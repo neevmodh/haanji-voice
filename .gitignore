@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+# AU data package (never committed)
+data/private/*
+!data/private/README.md
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+# runtime
+*.sqlite
+*.db
+ledger/*.jsonl
+audio_cache/
+# node
+node_modules/
+frontend/dist/
+.DS_Store
