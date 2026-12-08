@@ -88,3 +88,14 @@ uv run uvicorn haanji.api:app --app-dir backend --port 8000
 | `backend/haanji/lang/` | language registry, script detection, spoken digits, reply-pack loader |
 | `data/lang/` | Gujarati and Marathi reply packs (drafts pending native review) |
 | `docs/` | [architecture](docs/architecture.md), [v2 roadmap and research](docs/roadmap-v2.md), [operations and cost](docs/ops.md), [privacy and retention](docs/privacy.md), [requirements traceability](docs/requirements.md) |
+
+## Website
+
+`site/` is the public website (Home, Live call demo, Insights, Trust & benchmark): plain HTML, CSS and JS with
+no build step, ready for Vercel (`site/vercel.json`, clean URLs). The call page is a scripted demo of a real
+journey; the voice app itself runs from `backend/` as described above.
+
+```bash
+cd site && vercel deploy        # preview
+cd site && vercel deploy --prod # production
+```
