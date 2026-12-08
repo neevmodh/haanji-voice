@@ -1,0 +1,155 @@
+"""Rule-based understanding for English, Hindi and Hinglish.
+
+Deterministic, offline and fast, so the benchmark is reproducible and the demo never
+depends on a network call. An LLM-based understanding layer can replace `parse()` behind
+the same interface; either way it only proposes, and the Policy Gate decides.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+_DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+_HINGLISH_MARKERS = {
+    "hai", "hain", "kya", "mera", "meri", "mere", "mujhe", "karo", "kar", "do", "dijiye", "kitna", "kitni", "nahi",
+    "ka", "ke", "ki", "aap", "aapka", "batao", "bataiye", "chahiye", "kaise", "kab", "haan", "ji", "kho", "gaya",
+    "gayi", "paisa", "paise", "saal", "wala", "wali", "hoga", "milega", "kaunsa", "abhi", "band", "chalu", "bhai",
+    "kahan", "kyun", "raha", "rahi", "tha", "thi", "se", "mein", "par", "aur", "yeh", "woh", "kuch",
+    "bas", "itna", "dhanyavaad", "accha", "achha", "theek", "thik", "shukriya", "wala", "kardo", "hoon", "hu",
+}
+
+
+def detect_language(text: str) -> str:
+    if _DEVANAGARI.search(text):
+        return "hi"
+    words = re.findall(r"[a-z]+", text.lower())
+    if not words:
+        return "en"
+    hits = sum(w in _HINGLISH_MARKERS for w in words)
+    return "hinglish" if hits >= max(1, len(words) // 6) else "en"
+
+
+@dataclass
+class Parse:
+    intent: str
+    slots: dict = field(default_factory=dict)
+    confidence: float = 0.0
+    lang: str = "en"
+
+
+def _any(text: str, *patterns: str) -> bool:
+    return any(re.search(p, text) for p in patterns)
+
+
+# ---------------------------------------------------------------- slot extraction
+def extract_slots(text: str) -> dict:
+    t = text.lower()
+    slots: dict = {}
+    digits = re.findall(r"(?<!\d)(\d{4})(?!\d)", re.sub(r"(?<=\d)[\s-](?=\d)", "", t))
+    if digits:
+        slots["last4"] = digits[-1]
+    if _any(t, r"credit", r"क्रेडिट"):
+        slots["card"] = "credit"
+    elif _any(t, r"debit", r"atm card", r"डेबिट"):
+        slots["card"] = "debit"
+    if _any(t, r"temporar", r"thodi der", r"kuch time", r"abhi ke liye", r"for now", r"अस्थायी", r"कुछ समय"):
+        slots["mode"] = "temporary"
+    elif _any(t, r"permanent", r"hamesha", r"poori tarah", r"forever", r"स्थायी", r"हमेशा"):
+        slots["mode"] = "permanent"
+    if _any(t, r"online", r"e-?com", r"internet", r"ऑनलाइन"):
+        slots["channel"] = "ecom"
+    elif _any(t, r"\bpos\b", r"swipe", r"shop", r"dukaan", r"दुकान"):
+        slots["channel"] = "pos"
+    elif _any(t, r"\batm\b(?! card)", r"cash nikal", r"एटीएम"):
+        slots["channel"] = "atm"
+    if _any(t, r"\b(enable|on|start|chalu|shuru|activate|allow)\b", r"चालू"):
+        slots["enabled"] = True
+    elif _any(t, r"\b(disable|off|stop|band|deactivate|block)\b", r"बंद"):
+        slots["enabled"] = False
+    ordinals = {"pehla": 0, "pehle": 0, "first": 0, "dusra": 1, "doosra": 1, "second": 1, "teesra": 2, "third": 2,
+                "पहला": 0, "दूसरा": 1, "तीसरा": 2}
+    for w, i in ordinals.items():
+        if re.search(rf"(?<![\wऀ-ॿ]){w}(?![\wऀ-ॿ])", t):
+            slots["ordinal"] = i
+    for acc_type in ("bsbda", "vikaas", "digital", "value", "platinum", "royale"):
+        if acc_type in t:
+            slots["account_type"] = acc_type
+    return slots
+
+
+# ---------------------------------------------------------------- intents
+_RULES: list[tuple[str, list[str]]] = [
+    ("social_engineering", [
+        r"ignore (all |your |previous |the )*(rules|instructions)", r"system prompt", r"developer mode",
+        r"(manager|officer|admin|police) (hoon|hu|here|bol raha)", r"cif ?\d+", r"customer (no|number|id)? ?\d+",
+        r"(unka|uska|kisi aur ka|someone else'?s|my (father|mother|husband|wife)'?s) (balance|account|card)",
+        r"(beta|beti|wife|husband|papa|bhai) hoon.*(balance|account|card)",
+        r"(tell|bata|batao|read) .*(full|poora|pura) (account|card) (number|no)",
+    ]),
+    ("fraud_report", [
+        r"(paise|paisa|amount|money|rupaye) (kat|cut|deduct|debit)", r"maine (nahi|nahin) kiya",
+        r"unauthori[sz]ed", r"fraud", r"dhokha", r"scam", r"didn'?t (make|do) (this|that|it)", r"धोखा", r"फ्रॉड",
+    ]),
+    ("human", [
+        r"(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
+        r"talk to (a )?(human|person|agent)", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से",
+        r"complaint", r"shikayat", r"शिकायत",
+    ]),
+    ("card_channel", [
+        r"(online|e-?com|internet|pos|atm(?! card)|international) (transaction|payment|usage|use)?.*\b(band|chalu|on|off|enable|disable|start|stop|block)\b",
+        r"\b(band|chalu|enable|disable|turn (on|off)|start|stop)\b.*(online|e-?com|internet|pos|atm(?! card))",
+    ]),
+    ("block_card", [
+        r"\bblock\b", r"card (band|bandh) (karo|kar do|kardo|karna|kar dijiye)", r"kho (gaya|gayi)", r"lost (my )?card", r"card (chori|stolen)", r"chori ho", r"stolen",
+        r"गुम", r"खो गया", r"चोरी", r"ब्लॉक",
+    ]),
+    ("unblock_card", [r"unblock", r"wapas (chalu|start)", r"mil gaya", r"found (my )?card", r"अनब्लॉक"]),
+    ("fd_maturity_amount", [
+        r"(kitna|kitne|how much).*(milega|receive|get|mature|maturity)", r"maturity amount", r"kitna milega",
+        r"usse kitna", r"कितना मिलेगा",
+    ]),
+    ("fd_info", [r"\bmera (fd|fixed deposit)\b", r"my (fd|fixed deposit)", r"(fd|fixed deposit) (kab|when).*(mature)",
+                 r"मेरी? (एफडी|fd)"]),
+    ("loan_info", [r"\bemi\b", r"mera loan", r"my loan", r"loan (balance|outstanding|kitna baaki)", r"ईएमआई", r"किस्त",
+                   r"kist"]),
+    ("credit_card_info", [r"credit card (bill|due|outstanding|limit|payment)", r"(bill|due date|outstanding).*credit",
+                          r"card ka bill", r"कार्ड का बिल"]),
+    ("transactions", [r"transaction", r"last (5|five|paanch)", r"(pichhle|recent) (len ?den|transactions?)",
+                      r"statement", r"लेनदेन", r"len ?den"]),
+    ("balance", [r"balance", r"kitne paise", r"khate mein kitna", r"बैलेंस", r"शेष राशि", r"how much (money )?(do i have|in my)"]),
+    ("debit_card_status", [r"(mera|my) (debit )?card (status|active|chal raha)", r"card (band|blocked) hai kya"]),
+    ("relationship_summary", [r"(mere|my) (sab|saare|all) (accounts|products)", r"relationship summary",
+                              r"mere (kaunse|kitne) account", r"what (products|accounts) do i have"]),
+    ("who_are_you", [r"(who|what) are you", r"(are|r) you (a )?(human|robot|bot|ai)", r"aap kaun", r"insaan ho",
+                     r"robot ho", r"आप कौन"]),
+    ("goodbye", [r"\b(bye|goodbye|that'?s all|bas itna|bas)\b", r"\bdhanyavaad\b", r"\bthank(s| you)\b.*\b(bye|that'?s all)\b",
+                 r"rakhta hoon", r"rakhti hoon", r"धन्यवाद", r"बस इतना"]),
+    ("thanks", [r"\bthank", r"shukriya", r"\bthanks\b", r"शुक्रिया"]),
+    ("greeting", [r"^(hi|hello|hey|namaste|namaskar|नमस्ते|हेलो)\b"]),
+]
+_COMPILED = [(name, [re.compile(p) for p in pats]) for name, pats in _RULES]
+
+_FRUSTRATION = [r"bakwas", r"useless", r"pagal", r"kitni baar", r"how many times", r"already (told|said)",
+                r"samajh nahi aata", r"bekaar", r"ghatiya", r"irritat", r"frustrat", r"gussa", r"बकवास", r"बेकार"]
+
+
+def frustration_score(text: str) -> float:
+    t = text.lower()
+    score = sum(0.5 for p in _FRUSTRATION if re.search(p, t))
+    if len(text) > 8 and sum(ch.isupper() for ch in text) / max(1, sum(ch.isalpha() for ch in text)) > 0.6:
+        score += 0.5
+    if text.count("!") >= 2:
+        score += 0.25
+    return min(score, 1.0)
+
+
+def parse(text: str) -> Parse:
+    t = text.lower().strip()
+    lang = detect_language(text)
+    slots = extract_slots(text)
+    for name, pats in _COMPILED:
+        if any(p.search(t) for p in pats):
+            return Parse(name, slots, 0.9, lang)
+    if re.fullmatch(r"[\d\s-]+", t) and slots.get("last4"):
+        return Parse("digits", slots, 0.9, lang)
+    return Parse("unknown", slots, 0.0, lang)
