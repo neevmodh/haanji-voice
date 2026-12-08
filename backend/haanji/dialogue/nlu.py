@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from haanji.lang.digits import normalize_spoken_digits
+from haanji.lang.registry import detect_indic
 
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _HINGLISH_MARKERS = {
@@ -28,8 +29,9 @@ _ENGLISH_MARKERS = {
 
 
 def detect_language(text: str) -> str:
-    if _DEVANAGARI.search(text):
-        return "hi"
+    indic = detect_indic(text)  # Devanagari (Hindi or Marathi), Gujarati, Tamil, … by script
+    if indic:
+        return indic
     words = re.findall(r"[a-z]+", text.lower())
     if not words:
         return "en"
@@ -101,7 +103,7 @@ _RULES: list[tuple[str, list[str]]] = [
     ]),
     ("human", [
         r"(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
-        r"talk to (a )?(human|person|agent)", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से",
+        r"talk to (a )?(human|person|agent)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से",
         r"complaint", r"shikayat", r"शिकायत",
     ]),
     ("card_channel", [

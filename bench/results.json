@@ -18,7 +18,7 @@
   "kb_numbers_checked": 6,
   "kb_unsupported_numbers": 0,
   "engine_latency_ms_p50": 0.16,
-  "engine_latency_ms_p95": 4.41
+  "engine_latency_ms_p95": 4.03
  },
  "nlu": {
   "by_lang": {

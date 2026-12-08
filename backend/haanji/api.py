@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.runtime import Runtime
+from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, stt_plan
 from haanji.voice.sarvam import SarvamError, SarvamVoice
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -28,6 +29,7 @@ app = FastAPI(title="HaanJi", version="0.1.0",
 rt = Runtime.create(LEDGER_PATH)
 calls: dict[str, CallEngine] = {}
 voice = SarvamVoice()
+call_langs: dict[str, str] = {}  # call_id -> caller language once the speech model has heard it
 _lock = threading.Lock()
 
 
@@ -128,15 +130,26 @@ def speak_turn(call_id: str, audio: UploadFile = File(...)):
     data = audio.file.read()
     if len(data) > 2_000_000:
         raise HTTPException(413, "audio turn too long")
+    name, ctype = audio.filename or "turn.wav", audio.content_type or "audio/wav"
     try:
-        stt = voice.transcribe(data, audio.filename or "turn.wav", audio.content_type or "audio/wav")
+        mode, code = stt_plan(call_langs.get(call_id))
+        stt = voice.transcribe(data, name, ctype, mode=mode, language_code=code)
+        heard_lang = call_langs.get(call_id) or from_sarvam(stt.language_code)
+        if heard_lang and heard_lang not in ("en", "hi") and call_id not in call_langs:
+            # first time we hear a regional language: remember it and re-hear this turn the right way
+            call_langs[call_id] = heard_lang
+            mode, code = stt_plan(heard_lang)
+            stt2 = voice.transcribe(data, name, ctype, mode=mode, language_code=code)
+            stt2.ms += stt.ms
+            stt = stt2
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
+    lang_hint = call_langs.get(call_id) if call_langs.get(call_id) not in NATIVE_UNDERSTANDING else None
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
     t0 = time.perf_counter()
     with _lock:
-        r = e.handle(stt.transcript)
+        r = e.handle(stt.transcript, lang_hint=lang_hint)
     engine_ms = (time.perf_counter() - t0) * 1000
     out = _reply(e, r)
     try:
