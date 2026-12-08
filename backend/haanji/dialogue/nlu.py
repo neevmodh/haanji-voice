@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from haanji.lang.digits import normalize_spoken_digits
+
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _HINGLISH_MARKERS = {
     "hai", "hain", "kya", "mera", "meri", "mere", "mujhe", "karo", "kar", "do", "dijiye", "kitna", "kitni", "nahi",
@@ -50,7 +52,7 @@ def _any(text: str, *patterns: str) -> bool:
 
 # ---------------------------------------------------------------- slot extraction
 def extract_slots(text: str) -> dict:
-    t = text.lower()
+    t = normalize_spoken_digits(text).lower()
     slots: dict = {}
     digits = re.findall(r"(?<!\d)(\d{4})(?!\d)", re.sub(r"(?<=\d)[\s-](?=\d)", "", t))
     if digits:

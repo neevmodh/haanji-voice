@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 
+from haanji.lang.digits import normalize_spoken_digits
+
 _SECRET_WORDS = r"(otp|pin|cvv|password|passcode|mpin|ओटीपी|पिन|पासवर्ड)"
 # a secret word followed (within a few tokens) by digits
 _SECRET_NEAR_DIGITS = re.compile(_SECRET_WORDS + r"[^0-9]{0,20}(\d[\d\s-]{2,})", re.IGNORECASE)
@@ -24,7 +26,11 @@ def mask_number(number: str) -> str:
 
 
 def redact(text: str) -> str:
-    """Remove secrets and long numbers from free text before it is stored or sent to a model."""
+    """Remove secrets and long numbers from free text before it is stored or sent to a model.
+
+    Digits said as words ("four four five five six six", "chaar chaar paanch…") are turned into
+    digits first, so a spoken OTP is redacted just like a typed one."""
+    text = normalize_spoken_digits(text)
     text = _SECRET_NEAR_DIGITS.sub(lambda m: m.group(1) + " [REDACTED]", text)
     return _LONG_DIGITS.sub(lambda m: "[NUMBER-" + last4(m.group(0)) + "]", text)
 
