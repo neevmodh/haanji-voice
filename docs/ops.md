@@ -84,3 +84,13 @@ HaanJi now synthesizes only the first sentence before speaking. The browser fetc
 | Tamil / Telugu / Bengali (via translation) | 2.1–2.2 s | **1.0–1.2 s** |
 
 Speech-to-text time grows with the length of the caller's sentence, and the time to first audio grows with the length of HaanJi's first sentence. Both scale with the length of the speech; the engine itself stays under 70 ms.
+
+## Measured: live site (Vercel, 8 Dec 2026)
+
+A spoken call against https://haanji-psi.vercel.app (Sarvam voice reading the caller's lines, sent to `/speak` the way the browser does):
+
+| | Function in US East (default) | Function in Mumbai (`regions: bom1`) |
+|---|---|---|
+| Voice turn, request to reply audio | 2.7–2.9 s | **0.8–1.4 s** (1.4 s includes a cold start) |
+
+Sarvam is in India, so a US function crossed the ocean twice per turn. The same run found that a digits-only turn ("paanch paanch chhe aath") switched replies to English. It now keeps the caller's language, and a regression test covers it.
