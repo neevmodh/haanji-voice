@@ -1,0 +1,8994 @@
+{
+ "_meta": {
+  "source": "SIMULATED",
+  "note": "Synthetic look-alike of the AU UC3 data package. Fictional people and numbers.",
+  "seed": 2026
+ },
+ "customers": [
+  {
+   "cif_id": "CIF100000",
+   "name": "Rahul Khan",
+   "mobile": "9158813998",
+   "savings_accounts": [
+    {
+     "account_number": "2797309114170753",
+     "account_type": "Platinum",
+     "balance": 438249.16
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 339442.28,
+    "emi_amount": 8999.0,
+    "emis_paid": 19,
+    "emis_left": 41,
+    "emi_due_date": "2026-12-15"
+   },
+   "debit_card": {
+    "last4": "5568",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2797309114170753",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100001",
+   "name": "Divya Gupta",
+   "mobile": "9978809320",
+   "savings_accounts": [
+    {
+     "account_number": "2731778486488766",
+     "account_type": "Platinum",
+     "balance": 376032.26
+    },
+    {
+     "account_number": "2400297875347787",
+     "account_type": "BSBDA",
+     "balance": 30379.7
+    },
+    {
+     "account_number": "2804571784726714",
+     "account_type": "Value",
+     "balance": 121193.89
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-01-17",
+    "maturity_date": "2028-07-01"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "1362",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2731778486488766",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "3190",
+    "card_type": "Zenith",
+    "outstanding": 66945.68,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-11-28",
+    "due_date": "2026-12-15",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100002",
+   "name": "Gaurav Khan",
+   "mobile": "9073702838",
+   "savings_accounts": [
+    {
+     "account_number": "2686164252477647",
+     "account_type": "Vikaas",
+     "balance": 58495.72
+    },
+    {
+     "account_number": "2877188413301756",
+     "account_type": "Royale",
+     "balance": 141569.82
+    },
+    {
+     "account_number": "2205258983194893",
+     "account_type": "Platinum",
+     "balance": 436048.12
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-09-17",
+    "maturity_date": "2027-02-19"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "9482",
+    "card_type": "RuPay Classic",
+    "linked_account": "2686164252477647",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100003",
+   "name": "Ramesh Singh",
+   "mobile": "9380129110",
+   "savings_accounts": [
+    {
+     "account_number": "2406925666363228",
+     "account_type": "Digital",
+     "balance": 89542.89
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-02-06",
+    "maturity_date": "2028-04-23"
+   },
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 465750.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 9,
+    "emis_left": 27,
+    "emi_due_date": "2027-01-06"
+   },
+   "debit_card": {
+    "last4": "8864",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2406925666363228",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8458",
+    "card_type": "Ixigo AU",
+    "outstanding": 11112.43,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-09",
+    "due_date": "2026-12-18",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100004",
+   "name": "Anjali Gupta",
+   "mobile": "9262705860",
+   "savings_accounts": [
+    {
+     "account_number": "2421083949066882",
+     "account_type": "BSBDA",
+     "balance": 55919.08
+    },
+    {
+     "account_number": "2112658440932448",
+     "account_type": "Digital",
+     "balance": 144774.1
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "2630",
+    "card_type": "RuPay Classic",
+    "linked_account": "2421083949066882",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "2802",
+    "card_type": "Altura Plus",
+    "outstanding": 188683.75,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-12-04",
+    "due_date": "2026-12-11",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100005",
+   "name": "Neha Gupta",
+   "mobile": "9765237355",
+   "savings_accounts": [
+    {
+     "account_number": "2279264515474284",
+     "account_type": "Platinum",
+     "balance": 305302.1
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-10-30",
+    "maturity_date": "2028-07-04"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "2814",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2279264515474284",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100006",
+   "name": "Sunita Patel",
+   "mobile": "9967750031",
+   "savings_accounts": [
+    {
+     "account_number": "2378495183801253",
+     "account_type": "Digital",
+     "balance": 2668.21
+    },
+    {
+     "account_number": "2392419689821046",
+     "account_type": "Royale",
+     "balance": 754471.29
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-01-04",
+    "maturity_date": "2028-04-24"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 37582.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 17,
+    "emis_left": 19,
+    "emi_due_date": "2026-12-15"
+   },
+   "debit_card": {
+    "last4": "8837",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2378495183801253",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4735",
+    "card_type": "Altura Plus",
+    "outstanding": 71721.12,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-11-27",
+    "due_date": "2026-12-20",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100007",
+   "name": "Kavita Patel",
+   "mobile": "9728556898",
+   "savings_accounts": [
+    {
+     "account_number": "2222900442248527",
+     "account_type": "Platinum",
+     "balance": 441047.04
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 6.75,
+    "start_date": "2026-06-10",
+    "maturity_date": "2027-08-03"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "0226",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2222900442248527",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100008",
+   "name": "Sneha Patel",
+   "mobile": "9632337352",
+   "savings_accounts": [
+    {
+     "account_number": "2753478971331159",
+     "account_type": "Value",
+     "balance": 108166.45
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "1236",
+    "card_type": "Visa Gold",
+    "linked_account": "2753478971331159",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4456",
+    "card_type": "LIT",
+    "outstanding": 33360.21,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-11-25",
+    "due_date": "2026-12-19",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100009",
+   "name": "Shalini Yadav",
+   "mobile": "9881440190",
+   "savings_accounts": [
+    {
+     "account_number": "2697978025201612",
+     "account_type": "Value",
+     "balance": 84656.69
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 7.25,
+    "start_date": "2025-11-08",
+    "maturity_date": "2027-05-25"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 264930.56,
+    "emi_amount": 8999.0,
+    "emis_paid": 16,
+    "emis_left": 32,
+    "emi_due_date": "2027-01-02"
+   },
+   "debit_card": {
+    "last4": "4001",
+    "card_type": "Visa Gold",
+    "linked_account": "2697978025201612",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8560",
+    "card_type": "Vetta",
+    "outstanding": 17445.5,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-12-04",
+    "due_date": "2026-12-25",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100010",
+   "name": "Kavita Desai",
+   "mobile": "9982819539",
+   "savings_accounts": [
+    {
+     "account_number": "2116603304284514",
+     "account_type": "Vikaas",
+     "balance": 68593.06
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.25,
+    "start_date": "2025-08-16",
+    "maturity_date": "2028-04-11"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "0381",
+    "card_type": "RuPay Classic",
+    "linked_account": "2116603304284514",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "3704",
+    "card_type": "LIT",
+    "outstanding": 5891.96,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-07",
+    "due_date": "2026-12-19",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100011",
+   "name": "Harish Gupta",
+   "mobile": "9130066817",
+   "savings_accounts": [
+    {
+     "account_number": "2838564271051298",
+     "account_type": "Vikaas",
+     "balance": 35532.87
+    },
+    {
+     "account_number": "2725278120617695",
+     "account_type": "Royale",
+     "balance": 623167.94
+    }
+   ],
+   "fd": {
+    "fd_balance": 50000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-01-10",
+    "maturity_date": "2028-08-01"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "1904",
+    "card_type": "RuPay Classic",
+    "linked_account": "2838564271051298",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100012",
+   "name": "Rekha Rathore",
+   "mobile": "9447967452",
+   "savings_accounts": [
+    {
+     "account_number": "2346352136295863",
+     "account_type": "Platinum",
+     "balance": 24508.38
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-08-13",
+    "maturity_date": "2028-05-23"
+   },
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 31362.8,
+    "emi_amount": 4870.0,
+    "emis_paid": 53,
+    "emis_left": 7,
+    "emi_due_date": "2026-12-16"
+   },
+   "debit_card": {
+    "last4": "4886",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2346352136295863",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100013",
+   "name": "Kavita Choudhary",
+   "mobile": "9985568306",
+   "savings_accounts": [
+    {
+     "account_number": "2538965013327967",
+     "account_type": "Value",
+     "balance": 93422.06
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 460000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 8,
+    "emis_left": 40,
+    "emi_due_date": "2026-12-31"
+   },
+   "debit_card": {
+    "last4": "8350",
+    "card_type": "Visa Gold",
+    "linked_account": "2538965013327967",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "6354",
+    "card_type": "LIT",
+    "outstanding": 3384.96,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-07",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100014",
+   "name": "Rekha Agarwal",
+   "mobile": "9210761770",
+   "savings_accounts": [
+    {
+     "account_number": "2062614883615202",
+     "account_type": "Digital",
+     "balance": 112077.15
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.5,
+    "start_date": "2025-08-19",
+    "maturity_date": "2028-09-28"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 356000.44,
+    "emi_amount": 8999.0,
+    "emis_paid": 17,
+    "emis_left": 43,
+    "emi_due_date": "2027-01-07"
+   },
+   "debit_card": {
+    "last4": "4461",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2062614883615202",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100015",
+   "name": "Shalini Mehta",
+   "mobile": "9844419303",
+   "savings_accounts": [
+    {
+     "account_number": "2156697961567959",
+     "account_type": "Digital",
+     "balance": 109200.74
+    },
+    {
+     "account_number": "2056547056709048",
+     "account_type": "Royale",
+     "balance": 301927.43
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-11-09",
+    "maturity_date": "2027-07-19"
+   },
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 35843.2,
+    "emi_amount": 4870.0,
+    "emis_paid": 4,
+    "emis_left": 8,
+    "emi_due_date": "2027-01-02"
+   },
+   "debit_card": {
+    "last4": "0156",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2156697961567959",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8719",
+    "card_type": "Zenith",
+    "outstanding": 180658.03,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-11-20",
+    "due_date": "2026-12-12",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100016",
+   "name": "Shalini Meena",
+   "mobile": "9412634789",
+   "savings_accounts": [
+    {
+     "account_number": "2401376156105914",
+     "account_type": "Digital",
+     "balance": 23884.28
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 6.75,
+    "start_date": "2025-11-22",
+    "maturity_date": "2027-08-07"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "3541",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2401376156105914",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "2238",
+    "card_type": "Altura Plus",
+    "outstanding": 47818.62,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-11-27",
+    "due_date": "2026-12-19",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100017",
+   "name": "Ramesh Gupta",
+   "mobile": "9042476134",
+   "savings_accounts": [
+    {
+     "account_number": "2175442014613380",
+     "account_type": "Royale",
+     "balance": 657686.49
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "3051",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2175442014613380",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100018",
+   "name": "Manoj Rathore",
+   "mobile": "9681067090",
+   "savings_accounts": [
+    {
+     "account_number": "2151413633437010",
+     "account_type": "Royale",
+     "balance": 378464.86
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 17250.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 23,
+    "emis_left": 1,
+    "emi_due_date": "2026-12-16"
+   },
+   "debit_card": {
+    "last4": "7526",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2151413633437010",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4668",
+    "card_type": "Vetta",
+    "outstanding": 42195.33,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-11-27",
+    "due_date": "2026-12-23",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100019",
+   "name": "Sneha Sharma",
+   "mobile": "9233496770",
+   "savings_accounts": [
+    {
+     "account_number": "2475168865611410",
+     "account_type": "Royale",
+     "balance": 504638.78
+    },
+    {
+     "account_number": "2235953494042947",
+     "account_type": "Digital",
+     "balance": 78236.43
+    },
+    {
+     "account_number": "2818244602619568",
+     "account_type": "BSBDA",
+     "balance": 41766.28
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 53406.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 9,
+    "emis_left": 27,
+    "emi_due_date": "2026-12-26"
+   },
+   "debit_card": {
+    "last4": "8010",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2475168865611410",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "9170",
+    "card_type": "Altura",
+    "outstanding": 26324.76,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-11-20",
+    "due_date": "2026-12-15",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100020",
+   "name": "Deepak Choudhary",
+   "mobile": "9992398133",
+   "savings_accounts": [
+    {
+     "account_number": "2186158129991470",
+     "account_type": "Vikaas",
+     "balance": 148487.88
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-07-16",
+    "maturity_date": "2027-11-22"
+   },
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 362250.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 27,
+    "emis_left": 21,
+    "emi_due_date": "2027-01-06"
+   },
+   "debit_card": {
+    "last4": "7554",
+    "card_type": "RuPay Classic",
+    "linked_account": "2186158129991470",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "3481",
+    "card_type": "Altura",
+    "outstanding": 55908.35,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-11-25",
+    "due_date": "2026-12-16",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100021",
+   "name": "Mohit Verma",
+   "mobile": "9426283709",
+   "savings_accounts": [
+    {
+     "account_number": "2188987041517801",
+     "account_type": "Digital",
+     "balance": 57315.52
+    },
+    {
+     "account_number": "2252695637827608",
+     "account_type": "BSBDA",
+     "balance": 34999.04
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-10-10",
+    "maturity_date": "2028-03-30"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 85127.6,
+    "emi_amount": 4870.0,
+    "emis_paid": 5,
+    "emis_left": 19,
+    "emi_due_date": "2027-01-04"
+   },
+   "debit_card": {
+    "last4": "9612",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2188987041517801",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100022",
+   "name": "Rekha Singh",
+   "mobile": "9015431610",
+   "savings_accounts": [
+    {
+     "account_number": "2225021520511482",
+     "account_type": "Royale",
+     "balance": 746358.53
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 7.0,
+    "start_date": "2025-09-21",
+    "maturity_date": "2027-07-27"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "4183",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2225021520511482",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "3521",
+    "card_type": "Ixigo AU",
+    "outstanding": 4576.13,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-04",
+    "due_date": "2026-12-17",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100023",
+   "name": "Shalini Yadav",
+   "mobile": "9764129744",
+   "savings_accounts": [
+    {
+     "account_number": "2471393605504965",
+     "account_type": "Value",
+     "balance": 60163.71
+    },
+    {
+     "account_number": "2096056433387926",
+     "account_type": "Royale",
+     "balance": 758791.09
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 195500.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 19,
+    "emis_left": 17,
+    "emi_due_date": "2027-01-05"
+   },
+   "debit_card": {
+    "last4": "7710",
+    "card_type": "Visa Gold",
+    "linked_account": "2471393605504965",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100024",
+   "name": "Mohit Sharma",
+   "mobile": "9009897600",
+   "savings_accounts": [
+    {
+     "account_number": "2207016929844278",
+     "account_type": "Platinum",
+     "balance": 649793.57
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "6244",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2207016929844278",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4323",
+    "card_type": "LIT",
+    "outstanding": 90695.94,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-11-24",
+    "due_date": "2026-12-25",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100025",
+   "name": "Sunita Joshi",
+   "mobile": "9126686922",
+   "savings_accounts": [
+    {
+     "account_number": "2312947150295292",
+     "account_type": "BSBDA",
+     "balance": 33004.74
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-03-15",
+    "maturity_date": "2027-03-29"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "4256",
+    "card_type": "RuPay Classic",
+    "linked_account": "2312947150295292",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "5260",
+    "card_type": "Ixigo AU",
+    "outstanding": 59807.95,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-12-01",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100026",
+   "name": "Gaurav Jain",
+   "mobile": "9481013315",
+   "savings_accounts": [
+    {
+     "account_number": "2083781959610101",
+     "account_type": "Digital",
+     "balance": 114822.21
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-05-16",
+    "maturity_date": "2028-11-04"
+   },
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 41538.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 3,
+    "emis_left": 21,
+    "emi_due_date": "2026-12-22"
+   },
+   "debit_card": {
+    "last4": "5444",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2083781959610101",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "9218",
+    "card_type": "Ixigo AU",
+    "outstanding": 17641.42,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-08",
+    "due_date": "2026-12-20",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100027",
+   "name": "Kavita Choudhary",
+   "mobile": "9424744805",
+   "savings_accounts": [
+    {
+     "account_number": "2655856252845618",
+     "account_type": "Platinum",
+     "balance": 36154.53
+    },
+    {
+     "account_number": "2634056135750694",
+     "account_type": "Royale",
+     "balance": 643037.98
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 15824.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 40,
+    "emis_left": 8,
+    "emi_due_date": "2026-12-18"
+   },
+   "debit_card": {
+    "last4": "6981",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2655856252845618",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100028",
+   "name": "Divya Gupta",
+   "mobile": "9172466412",
+   "savings_accounts": [
+    {
+     "account_number": "2485258025797817",
+     "account_type": "BSBDA",
+     "balance": 75007.05
+    },
+    {
+     "account_number": "2878499961797855",
+     "account_type": "Vikaas",
+     "balance": 56817.95
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "6605",
+    "card_type": "RuPay Classic",
+    "linked_account": "2485258025797817",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "7088",
+    "card_type": "Ixigo AU",
+    "outstanding": 103725.78,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-11-29",
+    "due_date": "2026-12-17",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100029",
+   "name": "Divya Verma",
+   "mobile": "9293832717",
+   "savings_accounts": [
+    {
+     "account_number": "2435115937873667",
+     "account_type": "Digital",
+     "balance": 115149.26
+    },
+    {
+     "account_number": "2471473231245287",
+     "account_type": "Royale",
+     "balance": 617692.46
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 379500.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 2,
+    "emis_left": 22,
+    "emi_due_date": "2026-12-19"
+   },
+   "debit_card": {
+    "last4": "3274",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2435115937873667",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4314",
+    "card_type": "Altura",
+    "outstanding": 13780.08,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-11-21",
+    "due_date": "2026-12-13",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100030",
+   "name": "Harish Agarwal",
+   "mobile": "9271052865",
+   "savings_accounts": [
+    {
+     "account_number": "2518300071465557",
+     "account_type": "Digital",
+     "balance": 2949.75
+    },
+    {
+     "account_number": "2234888302265490",
+     "account_type": "Value",
+     "balance": 114890.97
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.25,
+    "start_date": "2025-09-04",
+    "maturity_date": "2028-08-17"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "8233",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2518300071465557",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "1922",
+    "card_type": "Vetta",
+    "outstanding": 77629.62,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-12-02",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100031",
+   "name": "Shalini Choudhary",
+   "mobile": "9860518376",
+   "savings_accounts": [
+    {
+     "account_number": "2825753707308090",
+     "account_type": "Digital",
+     "balance": 35767.91
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-08-21",
+    "maturity_date": "2028-05-08"
+   },
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 172500.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 14,
+    "emis_left": 10,
+    "emi_due_date": "2026-12-19"
+   },
+   "debit_card": {
+    "last4": "2773",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2825753707308090",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4172",
+    "card_type": "Vetta",
+    "outstanding": 3118.69,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-05",
+    "due_date": "2026-12-16",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100032",
+   "name": "Farhan Agarwal",
+   "mobile": "9383299077",
+   "savings_accounts": [
+    {
+     "account_number": "2175706016967644",
+     "account_type": "BSBDA",
+     "balance": 33568.45
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.5,
+    "start_date": "2025-10-30",
+    "maturity_date": "2028-03-29"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "7837",
+    "card_type": "RuPay Classic",
+    "linked_account": "2175706016967644",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100033",
+   "name": "Vikram Verma",
+   "mobile": "9773337436",
+   "savings_accounts": [
+    {
+     "account_number": "2446181183317820",
+     "account_type": "Value",
+     "balance": 144242.02
+    },
+    {
+     "account_number": "2049153216870784",
+     "account_type": "Vikaas",
+     "balance": 47838.18
+    },
+    {
+     "account_number": "2317367512725556",
+     "account_type": "BSBDA",
+     "balance": 39324.67
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 17802.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 3,
+    "emis_left": 9,
+    "emi_due_date": "2026-12-23"
+   },
+   "debit_card": {
+    "last4": "7472",
+    "card_type": "Visa Gold",
+    "linked_account": "2446181183317820",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "7973",
+    "card_type": "Vetta",
+    "outstanding": 31271.61,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-11-26",
+    "due_date": "2026-12-23",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100034",
+   "name": "Divya Jain",
+   "mobile": "9607638653",
+   "savings_accounts": [
+    {
+     "account_number": "2047087613750499",
+     "account_type": "Royale",
+     "balance": 475473.39
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-06-16",
+    "maturity_date": "2028-07-22"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 11868.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 42,
+    "emis_left": 6,
+    "emi_due_date": "2026-12-28"
+   },
+   "debit_card": {
+    "last4": "9162",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2047087613750499",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100035",
+   "name": "Harish Verma",
+   "mobile": "9976043438",
+   "savings_accounts": [
+    {
+     "account_number": "2168399568162104",
+     "account_type": "Value",
+     "balance": 23409.23
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-10-22",
+    "maturity_date": "2027-01-22"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 17250.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 23,
+    "emis_left": 1,
+    "emi_due_date": "2027-01-06"
+   },
+   "debit_card": {
+    "last4": "0352",
+    "card_type": "Visa Gold",
+    "linked_account": "2168399568162104",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100036",
+   "name": "Mohit Desai",
+   "mobile": "9477123762",
+   "savings_accounts": [
+    {
+     "account_number": "2453316188144337",
+     "account_type": "Platinum",
+     "balance": 29146.3
+    },
+    {
+     "account_number": "2001212066612055",
+     "account_type": "Value",
+     "balance": 59747.16
+    },
+    {
+     "account_number": "2328250701465761",
+     "account_type": "Vikaas",
+     "balance": 137526.56
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 7.75,
+    "start_date": "2026-09-20",
+    "maturity_date": "2027-04-23"
+   },
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 22402.0,
+    "emi_amount": 4870.0,
+    "emis_paid": 43,
+    "emis_left": 5,
+    "emi_due_date": "2026-12-17"
+   },
+   "debit_card": {
+    "last4": "6524",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2453316188144337",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8832",
+    "card_type": "Vetta",
+    "outstanding": 13699.45,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-12-03",
+    "due_date": "2026-12-17",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100037",
+   "name": "Sunita Yadav",
+   "mobile": "9116844558",
+   "savings_accounts": [
+    {
+     "account_number": "2957083409839439",
+     "account_type": "Royale",
+     "balance": 506960.95
+    },
+    {
+     "account_number": "2911907014784992",
+     "account_type": "Digital",
+     "balance": 46262.88
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-05-21",
+    "maturity_date": "2027-01-21"
+   },
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 23000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 10,
+    "emis_left": 2,
+    "emi_due_date": "2026-12-15"
+   },
+   "debit_card": {
+    "last4": "4049",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2957083409839439",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4684",
+    "card_type": "Altura",
+    "outstanding": 155.42,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-12-03",
+    "due_date": "2026-12-20",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100038",
+   "name": "Harish Choudhary",
+   "mobile": "9224599490",
+   "savings_accounts": [
+    {
+     "account_number": "2313139002644081",
+     "account_type": "Vikaas",
+     "balance": 85263.21
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 6.75,
+    "start_date": "2026-07-24",
+    "maturity_date": "2027-06-18"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "9536",
+    "card_type": "RuPay Classic",
+    "linked_account": "2313139002644081",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100039",
+   "name": "Suresh Mehta",
+   "mobile": "9575509008",
+   "savings_accounts": [
+    {
+     "account_number": "2493529750777394",
+     "account_type": "Vikaas",
+     "balance": 43447.15
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.75,
+    "start_date": "2026-04-18",
+    "maturity_date": "2027-09-24"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "0514",
+    "card_type": "RuPay Classic",
+    "linked_account": "2493529750777394",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100040",
+   "name": "Neha Singh",
+   "mobile": "9546268572",
+   "savings_accounts": [
+    {
+     "account_number": "2616765052651703",
+     "account_type": "BSBDA",
+     "balance": 56043.51
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.75,
+    "start_date": "2026-09-02",
+    "maturity_date": "2027-07-03"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "6996",
+    "card_type": "RuPay Classic",
+    "linked_account": "2616765052651703",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8342",
+    "card_type": "Vetta",
+    "outstanding": 47090.52,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-11-28",
+    "due_date": "2026-12-23",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100041",
+   "name": "Asha Meena",
+   "mobile": "9042491884",
+   "savings_accounts": [
+    {
+     "account_number": "2228539598932269",
+     "account_type": "Digital",
+     "balance": 50596.74
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 6.75,
+    "start_date": "2025-11-08",
+    "maturity_date": "2027-05-11"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "1095",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2228539598932269",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100042",
+   "name": "Sneha Desai",
+   "mobile": "9654620554",
+   "savings_accounts": [
+    {
+     "account_number": "2223861625896649",
+     "account_type": "Digital",
+     "balance": 62637.7
+    },
+    {
+     "account_number": "2071353493686367",
+     "account_type": "Platinum",
+     "balance": 574016.14
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-01-25",
+    "maturity_date": "2028-03-04"
+   },
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 299000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 10,
+    "emis_left": 26,
+    "emi_due_date": "2027-01-01"
+   },
+   "debit_card": {
+    "last4": "8006",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2223861625896649",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "2064",
+    "card_type": "LIT",
+    "outstanding": 21583.51,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-07",
+    "due_date": "2026-12-14",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100043",
+   "name": "Suresh Choudhary",
+   "mobile": "9145302544",
+   "savings_accounts": [
+    {
+     "account_number": "2174055458920420",
+     "account_type": "Vikaas",
+     "balance": 12740.69
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 6.75,
+    "start_date": "2025-11-24",
+    "maturity_date": "2027-12-02"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "8790",
+    "card_type": "RuPay Classic",
+    "linked_account": "2174055458920420",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100044",
+   "name": "Gaurav Gupta",
+   "mobile": "9903074899",
+   "savings_accounts": [
+    {
+     "account_number": "2100546598658461",
+     "account_type": "Value",
+     "balance": 87874.78
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-07-31",
+    "maturity_date": "2028-07-05"
+   },
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 46000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 20,
+    "emis_left": 4,
+    "emi_due_date": "2026-12-19"
+   },
+   "debit_card": {
+    "last4": "7348",
+    "card_type": "Visa Gold",
+    "linked_account": "2100546598658461",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8604",
+    "card_type": "LIT",
+    "outstanding": 251441.91,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-12-06",
+    "due_date": "2026-12-19",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100045",
+   "name": "Kiran Joshi",
+   "mobile": "9834190327",
+   "savings_accounts": [
+    {
+     "account_number": "2432989686703642",
+     "account_type": "Platinum",
+     "balance": 131206.55
+    },
+    {
+     "account_number": "2057554081950739",
+     "account_type": "Vikaas",
+     "balance": 108564.45
+    },
+    {
+     "account_number": "2923911317090574",
+     "account_type": "Value",
+     "balance": 114401.23
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 7.75,
+    "start_date": "2026-05-18",
+    "maturity_date": "2026-12-23"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "1966",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2432989686703642",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100046",
+   "name": "Vikram Meena",
+   "mobile": "9456505434",
+   "savings_accounts": [
+    {
+     "account_number": "2201412943214456",
+     "account_type": "Digital",
+     "balance": 37472.08
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "3823",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2201412943214456",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100047",
+   "name": "Sunita Khan",
+   "mobile": "9523903590",
+   "savings_accounts": [
+    {
+     "account_number": "2790845433839908",
+     "account_type": "Digital",
+     "balance": 102126.41
+    },
+    {
+     "account_number": "2164413207653646",
+     "account_type": "Royale",
+     "balance": 643992.39
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-10-22",
+    "maturity_date": "2027-09-18"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "8896",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2790845433839908",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100048",
+   "name": "Kiran Choudhary",
+   "mobile": "9308694329",
+   "savings_accounts": [
+    {
+     "account_number": "2537050062013914",
+     "account_type": "Digital",
+     "balance": 38080.87
+    },
+    {
+     "account_number": "2325017832633687",
+     "account_type": "Royale",
+     "balance": 80678.11
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "4807",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2537050062013914",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "2077",
+    "card_type": "Ixigo AU",
+    "outstanding": 139869.69,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-11-21",
+    "due_date": "2026-12-19",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100049",
+   "name": "Sunita Patel",
+   "mobile": "9304941735",
+   "savings_accounts": [
+    {
+     "account_number": "2101362703046186",
+     "account_type": "Royale",
+     "balance": 746366.36
+    },
+    {
+     "account_number": "2415536354926408",
+     "account_type": "Vikaas",
+     "balance": 62542.39
+    },
+    {
+     "account_number": "2621547712746221",
+     "account_type": "BSBDA",
+     "balance": 79814.33
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "2985",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2101362703046186",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "1088",
+    "card_type": "Altura",
+    "outstanding": 76700.79,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-12-05",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100050",
+   "name": "Meena Patel",
+   "mobile": "9620733745",
+   "savings_accounts": [
+    {
+     "account_number": "2932583851534828",
+     "account_type": "Vikaas",
+     "balance": 8297.48
+    },
+    {
+     "account_number": "2642894298733836",
+     "account_type": "Value",
+     "balance": 63845.11
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 69000.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 20,
+    "emis_left": 4,
+    "emi_due_date": "2026-12-28"
+   },
+   "debit_card": {
+    "last4": "0229",
+    "card_type": "RuPay Classic",
+    "linked_account": "2932583851534828",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100051",
+   "name": "Neha Yadav",
+   "mobile": "9524068630",
+   "savings_accounts": [
+    {
+     "account_number": "2453810598134170",
+     "account_type": "Digital",
+     "balance": 108327.89
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 92000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 40,
+    "emis_left": 8,
+    "emi_due_date": "2026-12-17"
+   },
+   "debit_card": {
+    "last4": "1362",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2453810598134170",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "7633",
+    "card_type": "Vetta",
+    "outstanding": 51441.18,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-11-28",
+    "due_date": "2026-12-26",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100052",
+   "name": "Kiran Khan",
+   "mobile": "9241546827",
+   "savings_accounts": [
+    {
+     "account_number": "2405373740024094",
+     "account_type": "Vikaas",
+     "balance": 55220.26
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 6.75,
+    "start_date": "2026-05-31",
+    "maturity_date": "2027-01-13"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "0741",
+    "card_type": "RuPay Classic",
+    "linked_account": "2405373740024094",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "1714",
+    "card_type": "LIT",
+    "outstanding": 25338.73,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-11-26",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100053",
+   "name": "Suresh Gupta",
+   "mobile": "9083964882",
+   "savings_accounts": [
+    {
+     "account_number": "2729958470265432",
+     "account_type": "Royale",
+     "balance": 742198.52
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 7.75,
+    "start_date": "2026-04-30",
+    "maturity_date": "2027-09-05"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "1557",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2729958470265432",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "7515",
+    "card_type": "LIT",
+    "outstanding": 119995.08,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-11-24",
+    "due_date": "2026-12-19",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100054",
+   "name": "Rahul Yadav",
+   "mobile": "9238733553",
+   "savings_accounts": [
+    {
+     "account_number": "2559022297779765",
+     "account_type": "BSBDA",
+     "balance": 19126.3
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.5,
+    "start_date": "2025-11-10",
+    "maturity_date": "2028-04-04"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 534750.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 29,
+    "emis_left": 31,
+    "emi_due_date": "2027-01-07"
+   },
+   "debit_card": {
+    "last4": "5547",
+    "card_type": "RuPay Classic",
+    "linked_account": "2559022297779765",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "5029",
+    "card_type": "Zenith",
+    "outstanding": 13430.87,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-12-03",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100055",
+   "name": "Meena Patel",
+   "mobile": "9191127993",
+   "savings_accounts": [
+    {
+     "account_number": "2130571786561006",
+     "account_type": "Digital",
+     "balance": 35362.58
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "3345",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2130571786561006",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100056",
+   "name": "Manoj Joshi",
+   "mobile": "9572397331",
+   "savings_accounts": [
+    {
+     "account_number": "2013404576568854",
+     "account_type": "Platinum",
+     "balance": 316645.57
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-09-14",
+    "maturity_date": "2028-06-17"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 66232.64,
+    "emi_amount": 8999.0,
+    "emis_paid": 4,
+    "emis_left": 8,
+    "emi_due_date": "2026-12-24"
+   },
+   "debit_card": {
+    "last4": "0677",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2013404576568854",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100057",
+   "name": "Kiran Choudhary",
+   "mobile": "9674537086",
+   "savings_accounts": [
+    {
+     "account_number": "2472817760399724",
+     "account_type": "Platinum",
+     "balance": 105152.4
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "3767",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2472817760399724",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100058",
+   "name": "Anjali Patel",
+   "mobile": "9556838208",
+   "savings_accounts": [
+    {
+     "account_number": "2250065308280886",
+     "account_type": "Royale",
+     "balance": 658312.7
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "1152",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2250065308280886",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100059",
+   "name": "Neha Rathore",
+   "mobile": "9590617641",
+   "savings_accounts": [
+    {
+     "account_number": "2631155126294653",
+     "account_type": "Digital",
+     "balance": 71210.43
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "7952",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2631155126294653",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "7288",
+    "card_type": "Altura Plus",
+    "outstanding": 32037.31,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-11-27",
+    "due_date": "2026-12-16",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100060",
+   "name": "Deepak Mehta",
+   "mobile": "9080833323",
+   "savings_accounts": [
+    {
+     "account_number": "2074401878597029",
+     "account_type": "Value",
+     "balance": 114447.12
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "4009",
+    "card_type": "Visa Gold",
+    "linked_account": "2074401878597029",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100061",
+   "name": "Kavita Meena",
+   "mobile": "9790059256",
+   "savings_accounts": [
+    {
+     "account_number": "2295415374183710",
+     "account_type": "BSBDA",
+     "balance": 75152.06
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-04-24",
+    "maturity_date": "2027-09-04"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "9320",
+    "card_type": "RuPay Classic",
+    "linked_account": "2295415374183710",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "6039",
+    "card_type": "Altura Plus",
+    "outstanding": 155798.97,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-11-27",
+    "due_date": "2026-12-11",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100062",
+   "name": "Priya Gupta",
+   "mobile": "9942567769",
+   "savings_accounts": [
+    {
+     "account_number": "2503516108958781",
+     "account_type": "Vikaas",
+     "balance": 119938.13
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 13846.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 41,
+    "emis_left": 7,
+    "emi_due_date": "2027-01-07"
+   },
+   "debit_card": {
+    "last4": "8560",
+    "card_type": "RuPay Classic",
+    "linked_account": "2503516108958781",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100063",
+   "name": "Anjali Singh",
+   "mobile": "9283266975",
+   "savings_accounts": [
+    {
+     "account_number": "2791123521706564",
+     "account_type": "Value",
+     "balance": 94139.97
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "9491",
+    "card_type": "Visa Gold",
+    "linked_account": "2791123521706564",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "5893",
+    "card_type": "Vetta",
+    "outstanding": 29560.88,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-11-26",
+    "due_date": "2026-12-25",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100064",
+   "name": "Asha Patel",
+   "mobile": "9236164471",
+   "savings_accounts": [
+    {
+     "account_number": "2279474457860946",
+     "account_type": "Vikaas",
+     "balance": 35243.81
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 65274.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 27,
+    "emis_left": 33,
+    "emi_due_date": "2026-12-12"
+   },
+   "debit_card": {
+    "last4": "9721",
+    "card_type": "RuPay Classic",
+    "linked_account": "2279474457860946",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100065",
+   "name": "Kiran Singh",
+   "mobile": "9890012583",
+   "savings_accounts": [
+    {
+     "account_number": "2085629957021197",
+     "account_type": "Platinum",
+     "balance": 256875.54
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-05-21",
+    "maturity_date": "2028-07-15"
+   },
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 55384.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 20,
+    "emis_left": 28,
+    "emi_due_date": "2027-01-05"
+   },
+   "debit_card": {
+    "last4": "4963",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2085629957021197",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100066",
+   "name": "Rekha Jain",
+   "mobile": "9998612113",
+   "savings_accounts": [
+    {
+     "account_number": "2969981386941340",
+     "account_type": "BSBDA",
+     "balance": 18220.39
+    },
+    {
+     "account_number": "2640501165983540",
+     "account_type": "Value",
+     "balance": 115355.08
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-06-25",
+    "maturity_date": "2027-01-31"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "5025",
+    "card_type": "RuPay Classic",
+    "linked_account": "2969981386941340",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "6335",
+    "card_type": "Altura Plus",
+    "outstanding": 111694.39,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-12-03",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100067",
+   "name": "Mohit Yadav",
+   "mobile": "9165268605",
+   "savings_accounts": [
+    {
+     "account_number": "2437144134540743",
+     "account_type": "BSBDA",
+     "balance": 8952.52
+    }
+   ],
+   "fd": {
+    "fd_balance": 50000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-02-04",
+    "maturity_date": "2028-09-18"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "9348",
+    "card_type": "RuPay Classic",
+    "linked_account": "2437144134540743",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100068",
+   "name": "Kiran Mehta",
+   "mobile": "9034710725",
+   "savings_accounts": [
+    {
+     "account_number": "2063197321394423",
+     "account_type": "BSBDA",
+     "balance": 124505.05
+    },
+    {
+     "account_number": "2540617186170049",
+     "account_type": "Royale",
+     "balance": 376696.57
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 6.75,
+    "start_date": "2026-10-19",
+    "maturity_date": "2028-06-22"
+   },
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 34500.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 9,
+    "emis_left": 3,
+    "emi_due_date": "2027-01-05"
+   },
+   "debit_card": {
+    "last4": "7459",
+    "card_type": "RuPay Classic",
+    "linked_account": "2063197321394423",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "5434",
+    "card_type": "Ixigo AU",
+    "outstanding": 160773.0,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-12-02",
+    "due_date": "2026-12-29",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100069",
+   "name": "Asha Patel",
+   "mobile": "9044814998",
+   "savings_accounts": [
+    {
+     "account_number": "2526536954017109",
+     "account_type": "Platinum",
+     "balance": 141703.9
+    },
+    {
+     "account_number": "2295914251059798",
+     "account_type": "Vikaas",
+     "balance": 101689.31
+    },
+    {
+     "account_number": "2433977432988347",
+     "account_type": "Digital",
+     "balance": 143115.16
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 6.75,
+    "start_date": "2025-10-05",
+    "maturity_date": "2028-03-12"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "2036",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2526536954017109",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100070",
+   "name": "Rahul Choudhary",
+   "mobile": "9342426930",
+   "savings_accounts": [
+    {
+     "account_number": "2759885287717721",
+     "account_type": "BSBDA",
+     "balance": 132819.5
+    },
+    {
+     "account_number": "2539093019304073",
+     "account_type": "Royale",
+     "balance": 50711.87
+    },
+    {
+     "account_number": "2013925395977338",
+     "account_type": "Vikaas",
+     "balance": 32568.2
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "1787",
+    "card_type": "RuPay Classic",
+    "linked_account": "2759885287717721",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100071",
+   "name": "Anjali Desai",
+   "mobile": "9173462520",
+   "savings_accounts": [
+    {
+     "account_number": "2149031083249575",
+     "account_type": "Royale",
+     "balance": 377880.38
+    },
+    {
+     "account_number": "2659874076040087",
+     "account_type": "BSBDA",
+     "balance": 54319.55
+    },
+    {
+     "account_number": "2367310648740208",
+     "account_type": "Vikaas",
+     "balance": 90908.91
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 8960.8,
+    "emi_amount": 4870.0,
+    "emis_paid": 10,
+    "emis_left": 2,
+    "emi_due_date": "2026-12-24"
+   },
+   "debit_card": {
+    "last4": "3852",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2149031083249575",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100072",
+   "name": "Suresh Mehta",
+   "mobile": "9541820127",
+   "savings_accounts": [
+    {
+     "account_number": "2416638099125117",
+     "account_type": "Vikaas",
+     "balance": 121357.66
+    },
+    {
+     "account_number": "2235167799693365",
+     "account_type": "Digital",
+     "balance": 144980.65
+    },
+    {
+     "account_number": "2613207641738315",
+     "account_type": "Platinum",
+     "balance": 585007.02
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-10-04",
+    "maturity_date": "2028-10-26"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "6237",
+    "card_type": "RuPay Classic",
+    "linked_account": "2416638099125117",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "7305",
+    "card_type": "Zenith",
+    "outstanding": 37902.05,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-12-04",
+    "due_date": "2026-12-29",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100073",
+   "name": "Rahul Patel",
+   "mobile": "9231522683",
+   "savings_accounts": [
+    {
+     "account_number": "2975522204536208",
+     "account_type": "BSBDA",
+     "balance": 103657.65
+    },
+    {
+     "account_number": "2412773073577156",
+     "account_type": "Digital",
+     "balance": 29685.42
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "4863",
+    "card_type": "RuPay Classic",
+    "linked_account": "2975522204536208",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100074",
+   "name": "Asha Jain",
+   "mobile": "9643735628",
+   "savings_accounts": [
+    {
+     "account_number": "2250176572315725",
+     "account_type": "Digital",
+     "balance": 110907.26
+    },
+    {
+     "account_number": "2418959955874923",
+     "account_type": "Vikaas",
+     "balance": 53175.08
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-05-27",
+    "maturity_date": "2027-12-18"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "1197",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2250176572315725",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "3794",
+    "card_type": "LIT",
+    "outstanding": 62522.66,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-11-23",
+    "due_date": "2026-12-11",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100075",
+   "name": "Imran Singh",
+   "mobile": "9639155107",
+   "savings_accounts": [
+    {
+     "account_number": "2297055558646053",
+     "account_type": "Value",
+     "balance": 57886.34
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 6.75,
+    "start_date": "2026-07-31",
+    "maturity_date": "2027-05-23"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "1741",
+    "card_type": "Visa Gold",
+    "linked_account": "2297055558646053",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100076",
+   "name": "Divya Yadav",
+   "mobile": "9133553767",
+   "savings_accounts": [
+    {
+     "account_number": "2221393392229028",
+     "account_type": "Digital",
+     "balance": 78261.46
+    },
+    {
+     "account_number": "2617392263879722",
+     "account_type": "BSBDA",
+     "balance": 4448.16
+    },
+    {
+     "account_number": "2193322438231591",
+     "account_type": "Value",
+     "balance": 135761.15
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 15824.0,
+    "emi_amount": 2150.0,
+    "emis_paid": 40,
+    "emis_left": 8,
+    "emi_due_date": "2026-12-23"
+   },
+   "debit_card": {
+    "last4": "2404",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2221393392229028",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4056",
+    "card_type": "Zenith",
+    "outstanding": 14865.73,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-11-23",
+    "due_date": "2026-12-20",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100077",
+   "name": "Farhan Verma",
+   "mobile": "9572735793",
+   "savings_accounts": [
+    {
+     "account_number": "2951187961420462",
+     "account_type": "Value",
+     "balance": 46268.1
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.0,
+    "start_date": "2026-03-17",
+    "maturity_date": "2028-08-22"
+   },
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 91069.88,
+    "emi_amount": 8999.0,
+    "emis_paid": 13,
+    "emis_left": 11,
+    "emi_due_date": "2026-12-16"
+   },
+   "debit_card": {
+    "last4": "2443",
+    "card_type": "Visa Gold",
+    "linked_account": "2951187961420462",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "9152",
+    "card_type": "LIT",
+    "outstanding": 47676.12,
+    "credit_limit": 200000.0,
+    "bill_date": "2026-12-01",
+    "due_date": "2026-12-24",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100078",
+   "name": "Shalini Sharma",
+   "mobile": "9677631211",
+   "savings_accounts": [
+    {
+     "account_number": "2290607911935468",
+     "account_type": "Platinum",
+     "balance": 630879.44
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 7.75,
+    "start_date": "2026-06-18",
+    "maturity_date": "2028-07-08"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "3436",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2290607911935468",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "1497",
+    "card_type": "Vetta",
+    "outstanding": 23509.42,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-12-05",
+    "due_date": "2026-12-14",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100079",
+   "name": "Kiran Verma",
+   "mobile": "9736535461",
+   "savings_accounts": [
+    {
+     "account_number": "2111683127288714",
+     "account_type": "Royale",
+     "balance": 219842.27
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Personal Loan",
+    "loan_balance": 172500.0,
+    "emi_amount": 18750.0,
+    "emis_paid": 26,
+    "emis_left": 10,
+    "emi_due_date": "2026-12-21"
+   },
+   "debit_card": {
+    "last4": "5811",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2111683127288714",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100080",
+   "name": "Manoj Desai",
+   "mobile": "9034513476",
+   "savings_accounts": [
+    {
+     "account_number": "2831203194464110",
+     "account_type": "Royale",
+     "balance": 303583.84
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 7.75,
+    "start_date": "2025-09-02",
+    "maturity_date": "2028-04-23"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "4531",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2831203194464110",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100081",
+   "name": "Sneha Agarwal",
+   "mobile": "9866060511",
+   "savings_accounts": [
+    {
+     "account_number": "2499306457111578",
+     "account_type": "Vikaas",
+     "balance": 121166.18
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "6273",
+    "card_type": "RuPay Classic",
+    "linked_account": "2499306457111578",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100082",
+   "name": "Pooja Meena",
+   "mobile": "9533984553",
+   "savings_accounts": [
+    {
+     "account_number": "2728062033288681",
+     "account_type": "Platinum",
+     "balance": 462159.21
+    },
+    {
+     "account_number": "2050820595174773",
+     "account_type": "Digital",
+     "balance": 50171.94
+    },
+    {
+     "account_number": "2756441702894028",
+     "account_type": "Vikaas",
+     "balance": 120122.8
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Car Loan",
+    "loan_balance": 23000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 22,
+    "emis_left": 2,
+    "emi_due_date": "2026-12-16"
+   },
+   "debit_card": {
+    "last4": "2494",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2728062033288681",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4589",
+    "card_type": "Vetta",
+    "outstanding": 150307.18,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-12-08",
+    "due_date": "2026-12-21",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100083",
+   "name": "Ramesh Rathore",
+   "mobile": "9626552401",
+   "savings_accounts": [
+    {
+     "account_number": "2162621245529795",
+     "account_type": "BSBDA",
+     "balance": 6257.83
+    },
+    {
+     "account_number": "2732163544334055",
+     "account_type": "Vikaas",
+     "balance": 95744.23
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 34500.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 9,
+    "emis_left": 3,
+    "emi_due_date": "2026-12-13"
+   },
+   "debit_card": {
+    "last4": "7266",
+    "card_type": "RuPay Classic",
+    "linked_account": "2162621245529795",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100084",
+   "name": "Asha Singh",
+   "mobile": "9170572023",
+   "savings_accounts": [
+    {
+     "account_number": "2749002900602652",
+     "account_type": "BSBDA",
+     "balance": 69394.71
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.75,
+    "start_date": "2025-12-16",
+    "maturity_date": "2028-10-21"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "9231",
+    "card_type": "RuPay Classic",
+    "linked_account": "2749002900602652",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100085",
+   "name": "Rahul Gupta",
+   "mobile": "9720849515",
+   "savings_accounts": [
+    {
+     "account_number": "2614884055491953",
+     "account_type": "Royale",
+     "balance": 187489.78
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-01-25",
+    "maturity_date": "2027-11-20"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "7729",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2614884055491953",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8676",
+    "card_type": "Altura Plus",
+    "outstanding": 31538.57,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-11-30",
+    "due_date": "2026-12-29",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100086",
+   "name": "Shalini Patel",
+   "mobile": "9326278494",
+   "savings_accounts": [
+    {
+     "account_number": "2712046306844503",
+     "account_type": "Digital",
+     "balance": 141267.05
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 69000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 30,
+    "emis_left": 6,
+    "emi_due_date": "2027-01-02"
+   },
+   "debit_card": {
+    "last4": "4859",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2712046306844503",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "2725",
+    "card_type": "Vetta",
+    "outstanding": 169753.65,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-11-21",
+    "due_date": "2026-12-13",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100087",
+   "name": "Kavita Agarwal",
+   "mobile": "9512366683",
+   "savings_accounts": [
+    {
+     "account_number": "2379569871349327",
+     "account_type": "Value",
+     "balance": 13528.44
+    }
+   ],
+   "fd": {
+    "fd_balance": 25000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-10-05",
+    "maturity_date": "2028-04-08"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "0430",
+    "card_type": "Visa Gold",
+    "linked_account": "2379569871349327",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100088",
+   "name": "Meena Singh",
+   "mobile": "9625695279",
+   "savings_accounts": [
+    {
+     "account_number": "2900140514459911",
+     "account_type": "Vikaas",
+     "balance": 2814.9
+    }
+   ],
+   "fd": {
+    "fd_balance": 500000.0,
+    "interest_rate": 7.5,
+    "start_date": "2026-10-13",
+    "maturity_date": "2027-11-27"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "9390",
+    "card_type": "RuPay Classic",
+    "linked_account": "2900140514459911",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100089",
+   "name": "Deepak Patel",
+   "mobile": "9140324557",
+   "savings_accounts": [
+    {
+     "account_number": "2656476014103335",
+     "account_type": "Platinum",
+     "balance": 527041.13
+    }
+   ],
+   "fd": null,
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 46000.0,
+    "emi_amount": 12500.0,
+    "emis_paid": 8,
+    "emis_left": 4,
+    "emi_due_date": "2026-12-11"
+   },
+   "debit_card": {
+    "last4": "1447",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2656476014103335",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "0602",
+    "card_type": "Ixigo AU",
+    "outstanding": 28081.24,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-11-30",
+    "due_date": "2026-12-22",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100090",
+   "name": "Kiran Desai",
+   "mobile": "9688944722",
+   "savings_accounts": [
+    {
+     "account_number": "2698073254701242",
+     "account_type": "BSBDA",
+     "balance": 30898.44
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "7806",
+    "card_type": "RuPay Classic",
+    "linked_account": "2698073254701242",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "4744",
+    "card_type": "Altura Plus",
+    "outstanding": 211042.45,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-11-21",
+    "due_date": "2026-12-20",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100091",
+   "name": "Arjun Sharma",
+   "mobile": "9811613446",
+   "savings_accounts": [
+    {
+     "account_number": "2227662818545807",
+     "account_type": "BSBDA",
+     "balance": 78581.63
+    },
+    {
+     "account_number": "2699295363376888",
+     "account_type": "Platinum",
+     "balance": 655215.58
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "4438",
+    "card_type": "RuPay Classic",
+    "linked_account": "2227662818545807",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "6993",
+    "card_type": "Vetta",
+    "outstanding": 167305.32,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-12-03",
+    "due_date": "2026-12-24",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100092",
+   "name": "Meena Agarwal",
+   "mobile": "9670960548",
+   "savings_accounts": [
+    {
+     "account_number": "2820202901720567",
+     "account_type": "Royale",
+     "balance": 541886.93
+    },
+    {
+     "account_number": "2324057527760576",
+     "account_type": "BSBDA",
+     "balance": 122208.99
+    }
+   ],
+   "fd": {
+    "fd_balance": 200000.0,
+    "interest_rate": 6.75,
+    "start_date": "2025-12-13",
+    "maturity_date": "2027-07-24"
+   },
+   "loan": {
+    "loan_type": "Business Loan",
+    "loan_balance": 22402.0,
+    "emi_amount": 4870.0,
+    "emis_paid": 55,
+    "emis_left": 5,
+    "emi_due_date": "2026-12-26"
+   },
+   "debit_card": {
+    "last4": "4675",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2820202901720567",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "8140",
+    "card_type": "Zenith",
+    "outstanding": 37542.3,
+    "credit_limit": 100000.0,
+    "bill_date": "2026-11-20",
+    "due_date": "2026-12-23",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100093",
+   "name": "Rahul Desai",
+   "mobile": "9470620579",
+   "savings_accounts": [
+    {
+     "account_number": "2152690656437143",
+     "account_type": "Vikaas",
+     "balance": 55364.05
+    },
+    {
+     "account_number": "2900095417270277",
+     "account_type": "Royale",
+     "balance": 779301.68
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "6316",
+    "card_type": "RuPay Classic",
+    "linked_account": "2152690656437143",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100094",
+   "name": "Kavita Yadav",
+   "mobile": "9133384419",
+   "savings_accounts": [
+    {
+     "account_number": "2598882676801123",
+     "account_type": "Digital",
+     "balance": 122288.11
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "7945",
+    "card_type": "RuPay Platinum",
+    "linked_account": "2598882676801123",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100095",
+   "name": "Rahul Agarwal",
+   "mobile": "9571474417",
+   "savings_accounts": [
+    {
+     "account_number": "2579059173260111",
+     "account_type": "Vikaas",
+     "balance": 54373.85
+    },
+    {
+     "account_number": "2521933890958400",
+     "account_type": "Value",
+     "balance": 127744.22
+    }
+   ],
+   "fd": {
+    "fd_balance": 250000.0,
+    "interest_rate": 7.25,
+    "start_date": "2025-10-27",
+    "maturity_date": "2028-02-13"
+   },
+   "loan": {
+    "loan_type": "Home Loan",
+    "loan_balance": 57953.56,
+    "emi_amount": 8999.0,
+    "emis_paid": 17,
+    "emis_left": 7,
+    "emi_due_date": "2026-12-25"
+   },
+   "debit_card": {
+    "last4": "9467",
+    "card_type": "RuPay Classic",
+    "linked_account": "2579059173260111",
+    "ecom": false,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "3745",
+    "card_type": "Ixigo AU",
+    "outstanding": 80895.12,
+    "credit_limit": 300000.0,
+    "bill_date": "2026-12-06",
+    "due_date": "2026-12-14",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100096",
+   "name": "Ramesh Agarwal",
+   "mobile": "9524343028",
+   "savings_accounts": [
+    {
+     "account_number": "2561932519914043",
+     "account_type": "Platinum",
+     "balance": 56928.86
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "6183",
+    "card_type": "Platinum Debit Card",
+    "linked_account": "2561932519914043",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "7786",
+    "card_type": "Vetta",
+    "outstanding": 11573.52,
+    "credit_limit": 500000.0,
+    "bill_date": "2026-11-27",
+    "due_date": "2026-12-24",
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "cif_id": "CIF100097",
+   "name": "Rekha Desai",
+   "mobile": "9372076402",
+   "savings_accounts": [
+    {
+     "account_number": "2434926974743916",
+     "account_type": "Value",
+     "balance": 17101.17
+    },
+    {
+     "account_number": "2598929014627786",
+     "account_type": "Digital",
+     "balance": 111313.76
+    }
+   ],
+   "fd": {
+    "fd_balance": 100000.0,
+    "interest_rate": 7.25,
+    "start_date": "2026-05-16",
+    "maturity_date": "2028-02-02"
+   },
+   "loan": null,
+   "debit_card": {
+    "last4": "6617",
+    "card_type": "Visa Gold",
+    "linked_account": "2434926974743916",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100098",
+   "name": "Manoj Joshi",
+   "mobile": "9967277277",
+   "savings_accounts": [
+    {
+     "account_number": "2064777974032876",
+     "account_type": "Royale",
+     "balance": 362128.52
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "2021",
+    "card_type": "Royale Debit Card",
+    "linked_account": "2064777974032876",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": null
+  },
+  {
+   "cif_id": "CIF100099",
+   "name": "Sneha Khan",
+   "mobile": "9508260409",
+   "savings_accounts": [
+    {
+     "account_number": "2391128767353662",
+     "account_type": "Vikaas",
+     "balance": 139190.53
+    },
+    {
+     "account_number": "2227402073328956",
+     "account_type": "BSBDA",
+     "balance": 37384.21
+    }
+   ],
+   "fd": null,
+   "loan": null,
+   "debit_card": {
+    "last4": "5106",
+    "card_type": "RuPay Classic",
+    "linked_account": "2391128767353662",
+    "ecom": true,
+    "pos": true,
+    "atm": true,
+    "status": "ACTIVE"
+   },
+   "credit_card": {
+    "last4": "2332",
+    "card_type": "Zenith",
+    "outstanding": 7844.02,
+    "credit_limit": 50000.0,
+    "bill_date": "2026-12-06",
+    "due_date": "2026-12-13",
+    "status": "ACTIVE"
+   }
+  }
+ ],
+ "transactions": [
+  {
+   "account_number": "2797309114170753",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 667.25
+  },
+  {
+   "account_number": "2797309114170753",
+   "date": "2026-12-06",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 10584.33
+  },
+  {
+   "account_number": "2797309114170753",
+   "date": "2026-11-29",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 12486.45
+  },
+  {
+   "account_number": "2797309114170753",
+   "date": "2026-11-24",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 21892.06
+  },
+  {
+   "account_number": "2797309114170753",
+   "date": "2026-11-19",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 21119.72
+  },
+  {
+   "account_number": "2731778486488766",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 14378.38
+  },
+  {
+   "account_number": "2731778486488766",
+   "date": "2026-12-05",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 13667.8
+  },
+  {
+   "account_number": "2731778486488766",
+   "date": "2026-12-05",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 21906.05
+  },
+  {
+   "account_number": "2731778486488766",
+   "date": "2026-12-06",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 16730.44
+  },
+  {
+   "account_number": "2731778486488766",
+   "date": "2026-11-19",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 12717.16
+  },
+  {
+   "account_number": "2400297875347787",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 20182.35
+  },
+  {
+   "account_number": "2400297875347787",
+   "date": "2026-12-08",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 22199.88
+  },
+  {
+   "account_number": "2400297875347787",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 23366.87
+  },
+  {
+   "account_number": "2400297875347787",
+   "date": "2026-12-06",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 11926.81
+  },
+  {
+   "account_number": "2400297875347787",
+   "date": "2026-11-23",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 22853.22
+  },
+  {
+   "account_number": "2804571784726714",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 15484.22
+  },
+  {
+   "account_number": "2804571784726714",
+   "date": "2026-12-04",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 5214.29
+  },
+  {
+   "account_number": "2804571784726714",
+   "date": "2026-12-01",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 5871.5
+  },
+  {
+   "account_number": "2804571784726714",
+   "date": "2026-11-24",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 902.11
+  },
+  {
+   "account_number": "2804571784726714",
+   "date": "2026-12-01",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 16223.36
+  },
+  {
+   "account_number": "2686164252477647",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 12690.34
+  },
+  {
+   "account_number": "2686164252477647",
+   "date": "2026-12-08",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 23298.86
+  },
+  {
+   "account_number": "2686164252477647",
+   "date": "2026-12-03",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 396.07
+  },
+  {
+   "account_number": "2686164252477647",
+   "date": "2026-11-30",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 24137.55
+  },
+  {
+   "account_number": "2686164252477647",
+   "date": "2026-12-01",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 7782.47
+  },
+  {
+   "account_number": "2877188413301756",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 24702.59
+  },
+  {
+   "account_number": "2877188413301756",
+   "date": "2026-12-06",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 15201.01
+  },
+  {
+   "account_number": "2877188413301756",
+   "date": "2026-11-29",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 23122.36
+  },
+  {
+   "account_number": "2877188413301756",
+   "date": "2026-12-03",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 11593.61
+  },
+  {
+   "account_number": "2877188413301756",
+   "date": "2026-12-05",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 21539.45
+  },
+  {
+   "account_number": "2205258983194893",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 7332.44
+  },
+  {
+   "account_number": "2205258983194893",
+   "date": "2026-12-08",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 21966.51
+  },
+  {
+   "account_number": "2205258983194893",
+   "date": "2026-12-03",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 18191.81
+  },
+  {
+   "account_number": "2205258983194893",
+   "date": "2026-12-06",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 19208.94
+  },
+  {
+   "account_number": "2205258983194893",
+   "date": "2026-12-05",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 23921.91
+  },
+  {
+   "account_number": "2406925666363228",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 21559.57
+  },
+  {
+   "account_number": "2406925666363228",
+   "date": "2026-12-05",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 23777.45
+  },
+  {
+   "account_number": "2406925666363228",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 21537.27
+  },
+  {
+   "account_number": "2406925666363228",
+   "date": "2026-11-27",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 13742.45
+  },
+  {
+   "account_number": "2406925666363228",
+   "date": "2026-11-15",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 7839.23
+  },
+  {
+   "account_number": "2421083949066882",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 21055.73
+  },
+  {
+   "account_number": "2421083949066882",
+   "date": "2026-12-06",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 13326.7
+  },
+  {
+   "account_number": "2421083949066882",
+   "date": "2026-12-05",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 2701.41
+  },
+  {
+   "account_number": "2421083949066882",
+   "date": "2026-12-06",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 9560.9
+  },
+  {
+   "account_number": "2421083949066882",
+   "date": "2026-11-15",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 8727.59
+  },
+  {
+   "account_number": "2112658440932448",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 12997.71
+  },
+  {
+   "account_number": "2112658440932448",
+   "date": "2026-12-03",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 22946.32
+  },
+  {
+   "account_number": "2112658440932448",
+   "date": "2026-12-07",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 20220.05
+  },
+  {
+   "account_number": "2112658440932448",
+   "date": "2026-11-30",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 4250.12
+  },
+  {
+   "account_number": "2112658440932448",
+   "date": "2026-11-19",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 8101.21
+  },
+  {
+   "account_number": "2279264515474284",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 22718.12
+  },
+  {
+   "account_number": "2279264515474284",
+   "date": "2026-12-03",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 12941.42
+  },
+  {
+   "account_number": "2279264515474284",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 1547.78
+  },
+  {
+   "account_number": "2279264515474284",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 6713.02
+  },
+  {
+   "account_number": "2279264515474284",
+   "date": "2026-12-01",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 14494.84
+  },
+  {
+   "account_number": "2378495183801253",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 21580.19
+  },
+  {
+   "account_number": "2378495183801253",
+   "date": "2026-12-03",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 17067.31
+  },
+  {
+   "account_number": "2378495183801253",
+   "date": "2026-12-03",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 15429.43
+  },
+  {
+   "account_number": "2378495183801253",
+   "date": "2026-11-24",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 8161.18
+  },
+  {
+   "account_number": "2378495183801253",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 4569.96
+  },
+  {
+   "account_number": "2392419689821046",
+   "date": "2026-12-09",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 24100.67
+  },
+  {
+   "account_number": "2392419689821046",
+   "date": "2026-12-04",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 21714.13
+  },
+  {
+   "account_number": "2392419689821046",
+   "date": "2026-11-29",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 770.45
+  },
+  {
+   "account_number": "2392419689821046",
+   "date": "2026-11-27",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 21394.33
+  },
+  {
+   "account_number": "2392419689821046",
+   "date": "2026-12-01",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 19405.83
+  },
+  {
+   "account_number": "2222900442248527",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 3917.7
+  },
+  {
+   "account_number": "2222900442248527",
+   "date": "2026-12-03",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 1054.81
+  },
+  {
+   "account_number": "2222900442248527",
+   "date": "2026-12-07",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 14670.95
+  },
+  {
+   "account_number": "2222900442248527",
+   "date": "2026-11-30",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 18931.09
+  },
+  {
+   "account_number": "2222900442248527",
+   "date": "2026-12-01",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 10599.86
+  },
+  {
+   "account_number": "2753478971331159",
+   "date": "2026-12-09",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 2731.2
+  },
+  {
+   "account_number": "2753478971331159",
+   "date": "2026-12-07",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 11427.62
+  },
+  {
+   "account_number": "2753478971331159",
+   "date": "2026-11-29",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 23271.69
+  },
+  {
+   "account_number": "2753478971331159",
+   "date": "2026-11-30",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 24185.06
+  },
+  {
+   "account_number": "2753478971331159",
+   "date": "2026-11-23",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 13675.13
+  },
+  {
+   "account_number": "2697978025201612",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 11933.95
+  },
+  {
+   "account_number": "2697978025201612",
+   "date": "2026-12-04",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 12498.93
+  },
+  {
+   "account_number": "2697978025201612",
+   "date": "2026-11-27",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 13261.96
+  },
+  {
+   "account_number": "2697978025201612",
+   "date": "2026-11-30",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 21521.56
+  },
+  {
+   "account_number": "2697978025201612",
+   "date": "2026-11-23",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 706.13
+  },
+  {
+   "account_number": "2116603304284514",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 16176.48
+  },
+  {
+   "account_number": "2116603304284514",
+   "date": "2026-12-06",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 22146.01
+  },
+  {
+   "account_number": "2116603304284514",
+   "date": "2026-12-05",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 15910.49
+  },
+  {
+   "account_number": "2116603304284514",
+   "date": "2026-12-03",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 20514.31
+  },
+  {
+   "account_number": "2116603304284514",
+   "date": "2026-12-01",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 9854.85
+  },
+  {
+   "account_number": "2838564271051298",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 24312.34
+  },
+  {
+   "account_number": "2838564271051298",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 17875.25
+  },
+  {
+   "account_number": "2838564271051298",
+   "date": "2026-12-05",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 18774.82
+  },
+  {
+   "account_number": "2838564271051298",
+   "date": "2026-11-24",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 2872.7
+  },
+  {
+   "account_number": "2838564271051298",
+   "date": "2026-11-19",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 7811.56
+  },
+  {
+   "account_number": "2725278120617695",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 11135.54
+  },
+  {
+   "account_number": "2725278120617695",
+   "date": "2026-12-07",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 15856.42
+  },
+  {
+   "account_number": "2725278120617695",
+   "date": "2026-11-29",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 2451.02
+  },
+  {
+   "account_number": "2725278120617695",
+   "date": "2026-11-27",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 21152.13
+  },
+  {
+   "account_number": "2725278120617695",
+   "date": "2026-11-23",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 18211.5
+  },
+  {
+   "account_number": "2346352136295863",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 24669.05
+  },
+  {
+   "account_number": "2346352136295863",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 15315.3
+  },
+  {
+   "account_number": "2346352136295863",
+   "date": "2026-11-29",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 8469.12
+  },
+  {
+   "account_number": "2346352136295863",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 24601.38
+  },
+  {
+   "account_number": "2346352136295863",
+   "date": "2026-11-19",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 7174.95
+  },
+  {
+   "account_number": "2538965013327967",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 2533.62
+  },
+  {
+   "account_number": "2538965013327967",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 21503.57
+  },
+  {
+   "account_number": "2538965013327967",
+   "date": "2026-12-05",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 2210.55
+  },
+  {
+   "account_number": "2538965013327967",
+   "date": "2026-11-27",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 23765.04
+  },
+  {
+   "account_number": "2538965013327967",
+   "date": "2026-11-19",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 18852.0
+  },
+  {
+   "account_number": "2062614883615202",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 13117.61
+  },
+  {
+   "account_number": "2062614883615202",
+   "date": "2026-12-06",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 13910.18
+  },
+  {
+   "account_number": "2062614883615202",
+   "date": "2026-12-01",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 10364.55
+  },
+  {
+   "account_number": "2062614883615202",
+   "date": "2026-11-30",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 17707.83
+  },
+  {
+   "account_number": "2062614883615202",
+   "date": "2026-11-19",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 4116.37
+  },
+  {
+   "account_number": "2156697961567959",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 5773.08
+  },
+  {
+   "account_number": "2156697961567959",
+   "date": "2026-12-08",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 19866.27
+  },
+  {
+   "account_number": "2156697961567959",
+   "date": "2026-11-29",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 968.0
+  },
+  {
+   "account_number": "2156697961567959",
+   "date": "2026-11-24",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 18922.83
+  },
+  {
+   "account_number": "2156697961567959",
+   "date": "2026-11-23",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 13940.81
+  },
+  {
+   "account_number": "2056547056709048",
+   "date": "2026-12-09",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 23273.24
+  },
+  {
+   "account_number": "2056547056709048",
+   "date": "2026-12-07",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16007.39
+  },
+  {
+   "account_number": "2056547056709048",
+   "date": "2026-12-05",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 9960.05
+  },
+  {
+   "account_number": "2056547056709048",
+   "date": "2026-11-27",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 10344.04
+  },
+  {
+   "account_number": "2056547056709048",
+   "date": "2026-11-15",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 19621.38
+  },
+  {
+   "account_number": "2401376156105914",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 4816.97
+  },
+  {
+   "account_number": "2401376156105914",
+   "date": "2026-12-06",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 1661.39
+  },
+  {
+   "account_number": "2401376156105914",
+   "date": "2026-12-05",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 24818.14
+  },
+  {
+   "account_number": "2401376156105914",
+   "date": "2026-11-24",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 24727.41
+  },
+  {
+   "account_number": "2401376156105914",
+   "date": "2026-12-01",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 11869.96
+  },
+  {
+   "account_number": "2175442014613380",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 1116.17
+  },
+  {
+   "account_number": "2175442014613380",
+   "date": "2026-12-04",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 23415.47
+  },
+  {
+   "account_number": "2175442014613380",
+   "date": "2026-12-01",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 15652.63
+  },
+  {
+   "account_number": "2175442014613380",
+   "date": "2026-11-30",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 13563.67
+  },
+  {
+   "account_number": "2175442014613380",
+   "date": "2026-11-15",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 8642.87
+  },
+  {
+   "account_number": "2151413633437010",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 13612.97
+  },
+  {
+   "account_number": "2151413633437010",
+   "date": "2026-12-03",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 6581.71
+  },
+  {
+   "account_number": "2151413633437010",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 18301.96
+  },
+  {
+   "account_number": "2151413633437010",
+   "date": "2026-11-30",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 2267.27
+  },
+  {
+   "account_number": "2151413633437010",
+   "date": "2026-11-27",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 2026.55
+  },
+  {
+   "account_number": "2475168865611410",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 9365.52
+  },
+  {
+   "account_number": "2475168865611410",
+   "date": "2026-12-08",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 13155.15
+  },
+  {
+   "account_number": "2475168865611410",
+   "date": "2026-12-01",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 17375.73
+  },
+  {
+   "account_number": "2475168865611410",
+   "date": "2026-11-27",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 21346.1
+  },
+  {
+   "account_number": "2475168865611410",
+   "date": "2026-11-27",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 5995.45
+  },
+  {
+   "account_number": "2235953494042947",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 759.64
+  },
+  {
+   "account_number": "2235953494042947",
+   "date": "2026-12-08",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 21248.12
+  },
+  {
+   "account_number": "2235953494042947",
+   "date": "2026-12-05",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 23747.23
+  },
+  {
+   "account_number": "2235953494042947",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 18892.35
+  },
+  {
+   "account_number": "2235953494042947",
+   "date": "2026-11-23",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 2509.61
+  },
+  {
+   "account_number": "2818244602619568",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 6158.06
+  },
+  {
+   "account_number": "2818244602619568",
+   "date": "2026-12-07",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 11037.88
+  },
+  {
+   "account_number": "2818244602619568",
+   "date": "2026-12-07",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 19413.7
+  },
+  {
+   "account_number": "2818244602619568",
+   "date": "2026-11-27",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 558.06
+  },
+  {
+   "account_number": "2818244602619568",
+   "date": "2026-11-23",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 18070.03
+  },
+  {
+   "account_number": "2186158129991470",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 9919.4
+  },
+  {
+   "account_number": "2186158129991470",
+   "date": "2026-12-07",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 670.15
+  },
+  {
+   "account_number": "2186158129991470",
+   "date": "2026-11-29",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 420.1
+  },
+  {
+   "account_number": "2186158129991470",
+   "date": "2026-11-21",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 17619.21
+  },
+  {
+   "account_number": "2186158129991470",
+   "date": "2026-11-15",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 723.92
+  },
+  {
+   "account_number": "2188987041517801",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 6540.73
+  },
+  {
+   "account_number": "2188987041517801",
+   "date": "2026-12-06",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 21783.15
+  },
+  {
+   "account_number": "2188987041517801",
+   "date": "2026-12-07",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 5074.16
+  },
+  {
+   "account_number": "2188987041517801",
+   "date": "2026-11-30",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 1353.74
+  },
+  {
+   "account_number": "2188987041517801",
+   "date": "2026-12-05",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 4882.34
+  },
+  {
+   "account_number": "2252695637827608",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 18129.34
+  },
+  {
+   "account_number": "2252695637827608",
+   "date": "2026-12-05",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 23980.61
+  },
+  {
+   "account_number": "2252695637827608",
+   "date": "2026-12-03",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 5924.59
+  },
+  {
+   "account_number": "2252695637827608",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 13869.58
+  },
+  {
+   "account_number": "2252695637827608",
+   "date": "2026-11-19",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 24519.41
+  },
+  {
+   "account_number": "2225021520511482",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 5158.67
+  },
+  {
+   "account_number": "2225021520511482",
+   "date": "2026-12-04",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 12163.88
+  },
+  {
+   "account_number": "2225021520511482",
+   "date": "2026-11-27",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 9021.65
+  },
+  {
+   "account_number": "2225021520511482",
+   "date": "2026-11-30",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 13014.29
+  },
+  {
+   "account_number": "2225021520511482",
+   "date": "2026-11-15",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 6436.21
+  },
+  {
+   "account_number": "2471393605504965",
+   "date": "2026-12-09",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 714.1
+  },
+  {
+   "account_number": "2471393605504965",
+   "date": "2026-12-07",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 20669.5
+  },
+  {
+   "account_number": "2471393605504965",
+   "date": "2026-11-27",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 11961.38
+  },
+  {
+   "account_number": "2471393605504965",
+   "date": "2026-11-24",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 8880.37
+  },
+  {
+   "account_number": "2471393605504965",
+   "date": "2026-11-27",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 1500.15
+  },
+  {
+   "account_number": "2096056433387926",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 16552.31
+  },
+  {
+   "account_number": "2096056433387926",
+   "date": "2026-12-04",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 4314.53
+  },
+  {
+   "account_number": "2096056433387926",
+   "date": "2026-11-29",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 22149.73
+  },
+  {
+   "account_number": "2096056433387926",
+   "date": "2026-11-30",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 18163.95
+  },
+  {
+   "account_number": "2096056433387926",
+   "date": "2026-11-19",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 2256.52
+  },
+  {
+   "account_number": "2207016929844278",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 7198.8
+  },
+  {
+   "account_number": "2207016929844278",
+   "date": "2026-12-07",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 7521.53
+  },
+  {
+   "account_number": "2207016929844278",
+   "date": "2026-11-29",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 11008.42
+  },
+  {
+   "account_number": "2207016929844278",
+   "date": "2026-12-03",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 13318.0
+  },
+  {
+   "account_number": "2207016929844278",
+   "date": "2026-12-05",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 5450.6
+  },
+  {
+   "account_number": "2312947150295292",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 7355.85
+  },
+  {
+   "account_number": "2312947150295292",
+   "date": "2026-12-06",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 865.71
+  },
+  {
+   "account_number": "2312947150295292",
+   "date": "2026-12-01",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 20979.7
+  },
+  {
+   "account_number": "2312947150295292",
+   "date": "2026-11-30",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 747.63
+  },
+  {
+   "account_number": "2312947150295292",
+   "date": "2026-11-15",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 8120.13
+  },
+  {
+   "account_number": "2083781959610101",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 22034.14
+  },
+  {
+   "account_number": "2083781959610101",
+   "date": "2026-12-07",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 12167.47
+  },
+  {
+   "account_number": "2083781959610101",
+   "date": "2026-11-27",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 16161.56
+  },
+  {
+   "account_number": "2083781959610101",
+   "date": "2026-11-24",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 21361.27
+  },
+  {
+   "account_number": "2083781959610101",
+   "date": "2026-11-19",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 22352.58
+  },
+  {
+   "account_number": "2655856252845618",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 11115.72
+  },
+  {
+   "account_number": "2655856252845618",
+   "date": "2026-12-04",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 16106.52
+  },
+  {
+   "account_number": "2655856252845618",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 326.47
+  },
+  {
+   "account_number": "2655856252845618",
+   "date": "2026-11-21",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 1922.48
+  },
+  {
+   "account_number": "2655856252845618",
+   "date": "2026-12-05",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 16298.95
+  },
+  {
+   "account_number": "2634056135750694",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 15383.28
+  },
+  {
+   "account_number": "2634056135750694",
+   "date": "2026-12-07",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 24376.81
+  },
+  {
+   "account_number": "2634056135750694",
+   "date": "2026-11-29",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 23783.63
+  },
+  {
+   "account_number": "2634056135750694",
+   "date": "2026-12-06",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 1559.52
+  },
+  {
+   "account_number": "2634056135750694",
+   "date": "2026-11-27",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 10984.71
+  },
+  {
+   "account_number": "2485258025797817",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 19442.66
+  },
+  {
+   "account_number": "2485258025797817",
+   "date": "2026-12-05",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 12253.51
+  },
+  {
+   "account_number": "2485258025797817",
+   "date": "2026-12-05",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 15852.84
+  },
+  {
+   "account_number": "2485258025797817",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 376.21
+  },
+  {
+   "account_number": "2485258025797817",
+   "date": "2026-11-23",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 20845.43
+  },
+  {
+   "account_number": "2878499961797855",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 11434.91
+  },
+  {
+   "account_number": "2878499961797855",
+   "date": "2026-12-04",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 11907.29
+  },
+  {
+   "account_number": "2878499961797855",
+   "date": "2026-11-29",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 17363.09
+  },
+  {
+   "account_number": "2878499961797855",
+   "date": "2026-11-24",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 782.04
+  },
+  {
+   "account_number": "2878499961797855",
+   "date": "2026-11-23",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 22346.64
+  },
+  {
+   "account_number": "2435115937873667",
+   "date": "2026-12-09",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 22978.99
+  },
+  {
+   "account_number": "2435115937873667",
+   "date": "2026-12-06",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 24132.03
+  },
+  {
+   "account_number": "2435115937873667",
+   "date": "2026-12-03",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 1878.03
+  },
+  {
+   "account_number": "2435115937873667",
+   "date": "2026-11-24",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 9897.51
+  },
+  {
+   "account_number": "2435115937873667",
+   "date": "2026-11-23",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 24433.63
+  },
+  {
+   "account_number": "2471473231245287",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 20167.32
+  },
+  {
+   "account_number": "2471473231245287",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 9916.37
+  },
+  {
+   "account_number": "2471473231245287",
+   "date": "2026-12-07",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 4538.95
+  },
+  {
+   "account_number": "2471473231245287",
+   "date": "2026-11-24",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 13552.1
+  },
+  {
+   "account_number": "2471473231245287",
+   "date": "2026-11-15",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 23016.78
+  },
+  {
+   "account_number": "2518300071465557",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 7120.46
+  },
+  {
+   "account_number": "2518300071465557",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 2039.98
+  },
+  {
+   "account_number": "2518300071465557",
+   "date": "2026-11-29",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 22508.98
+  },
+  {
+   "account_number": "2518300071465557",
+   "date": "2026-11-30",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 15888.6
+  },
+  {
+   "account_number": "2518300071465557",
+   "date": "2026-12-01",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 22435.19
+  },
+  {
+   "account_number": "2234888302265490",
+   "date": "2026-12-09",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 1182.47
+  },
+  {
+   "account_number": "2234888302265490",
+   "date": "2026-12-03",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 2325.74
+  },
+  {
+   "account_number": "2234888302265490",
+   "date": "2026-11-29",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 5330.39
+  },
+  {
+   "account_number": "2234888302265490",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3621.96
+  },
+  {
+   "account_number": "2234888302265490",
+   "date": "2026-11-19",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 7931.96
+  },
+  {
+   "account_number": "2825753707308090",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3796.17
+  },
+  {
+   "account_number": "2825753707308090",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 12131.57
+  },
+  {
+   "account_number": "2825753707308090",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 23956.82
+  },
+  {
+   "account_number": "2825753707308090",
+   "date": "2026-11-24",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 13145.46
+  },
+  {
+   "account_number": "2825753707308090",
+   "date": "2026-11-27",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 19510.52
+  },
+  {
+   "account_number": "2175706016967644",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 4819.97
+  },
+  {
+   "account_number": "2175706016967644",
+   "date": "2026-12-03",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 10488.6
+  },
+  {
+   "account_number": "2175706016967644",
+   "date": "2026-12-07",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 10924.34
+  },
+  {
+   "account_number": "2175706016967644",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 6703.92
+  },
+  {
+   "account_number": "2175706016967644",
+   "date": "2026-12-05",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 24783.61
+  },
+  {
+   "account_number": "2446181183317820",
+   "date": "2026-12-09",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 1859.86
+  },
+  {
+   "account_number": "2446181183317820",
+   "date": "2026-12-03",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 19104.56
+  },
+  {
+   "account_number": "2446181183317820",
+   "date": "2026-12-03",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 14211.32
+  },
+  {
+   "account_number": "2446181183317820",
+   "date": "2026-11-24",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 24830.12
+  },
+  {
+   "account_number": "2446181183317820",
+   "date": "2026-11-19",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 20264.81
+  },
+  {
+   "account_number": "2049153216870784",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 17279.09
+  },
+  {
+   "account_number": "2049153216870784",
+   "date": "2026-12-05",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 15291.82
+  },
+  {
+   "account_number": "2049153216870784",
+   "date": "2026-12-05",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 8985.57
+  },
+  {
+   "account_number": "2049153216870784",
+   "date": "2026-12-06",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 6379.37
+  },
+  {
+   "account_number": "2049153216870784",
+   "date": "2026-11-19",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16137.4
+  },
+  {
+   "account_number": "2317367512725556",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 12450.82
+  },
+  {
+   "account_number": "2317367512725556",
+   "date": "2026-12-05",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 8669.24
+  },
+  {
+   "account_number": "2317367512725556",
+   "date": "2026-12-07",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 5435.68
+  },
+  {
+   "account_number": "2317367512725556",
+   "date": "2026-11-27",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 7466.19
+  },
+  {
+   "account_number": "2317367512725556",
+   "date": "2026-11-27",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 2535.92
+  },
+  {
+   "account_number": "2047087613750499",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 18528.61
+  },
+  {
+   "account_number": "2047087613750499",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 16540.82
+  },
+  {
+   "account_number": "2047087613750499",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3234.57
+  },
+  {
+   "account_number": "2047087613750499",
+   "date": "2026-11-21",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 23437.0
+  },
+  {
+   "account_number": "2047087613750499",
+   "date": "2026-12-01",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 2155.19
+  },
+  {
+   "account_number": "2168399568162104",
+   "date": "2026-12-09",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 11314.72
+  },
+  {
+   "account_number": "2168399568162104",
+   "date": "2026-12-05",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 2107.64
+  },
+  {
+   "account_number": "2168399568162104",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 2543.35
+  },
+  {
+   "account_number": "2168399568162104",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 838.57
+  },
+  {
+   "account_number": "2168399568162104",
+   "date": "2026-12-01",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 10789.62
+  },
+  {
+   "account_number": "2453316188144337",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 8246.89
+  },
+  {
+   "account_number": "2453316188144337",
+   "date": "2026-12-08",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 14246.68
+  },
+  {
+   "account_number": "2453316188144337",
+   "date": "2026-12-05",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 7564.28
+  },
+  {
+   "account_number": "2453316188144337",
+   "date": "2026-11-30",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 3062.54
+  },
+  {
+   "account_number": "2453316188144337",
+   "date": "2026-11-23",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 3866.15
+  },
+  {
+   "account_number": "2001212066612055",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 22391.23
+  },
+  {
+   "account_number": "2001212066612055",
+   "date": "2026-12-05",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 18939.13
+  },
+  {
+   "account_number": "2001212066612055",
+   "date": "2026-12-01",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 24298.03
+  },
+  {
+   "account_number": "2001212066612055",
+   "date": "2026-11-30",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 1365.94
+  },
+  {
+   "account_number": "2001212066612055",
+   "date": "2026-11-27",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 24675.76
+  },
+  {
+   "account_number": "2328250701465761",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 19481.12
+  },
+  {
+   "account_number": "2328250701465761",
+   "date": "2026-12-05",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 13814.0
+  },
+  {
+   "account_number": "2328250701465761",
+   "date": "2026-12-07",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 17662.64
+  },
+  {
+   "account_number": "2328250701465761",
+   "date": "2026-11-27",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 2690.03
+  },
+  {
+   "account_number": "2328250701465761",
+   "date": "2026-12-05",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 21293.35
+  },
+  {
+   "account_number": "2957083409839439",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 7180.59
+  },
+  {
+   "account_number": "2957083409839439",
+   "date": "2026-12-06",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 11875.32
+  },
+  {
+   "account_number": "2957083409839439",
+   "date": "2026-12-03",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 5814.85
+  },
+  {
+   "account_number": "2957083409839439",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 1541.34
+  },
+  {
+   "account_number": "2957083409839439",
+   "date": "2026-12-05",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 21405.71
+  },
+  {
+   "account_number": "2911907014784992",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 12491.72
+  },
+  {
+   "account_number": "2911907014784992",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 17945.17
+  },
+  {
+   "account_number": "2911907014784992",
+   "date": "2026-12-03",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 12453.25
+  },
+  {
+   "account_number": "2911907014784992",
+   "date": "2026-12-06",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 2452.72
+  },
+  {
+   "account_number": "2911907014784992",
+   "date": "2026-11-23",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 18794.91
+  },
+  {
+   "account_number": "2313139002644081",
+   "date": "2026-12-09",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 22303.65
+  },
+  {
+   "account_number": "2313139002644081",
+   "date": "2026-12-03",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 14362.98
+  },
+  {
+   "account_number": "2313139002644081",
+   "date": "2026-12-07",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 14158.78
+  },
+  {
+   "account_number": "2313139002644081",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 2818.24
+  },
+  {
+   "account_number": "2313139002644081",
+   "date": "2026-11-23",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 17573.05
+  },
+  {
+   "account_number": "2493529750777394",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 24438.34
+  },
+  {
+   "account_number": "2493529750777394",
+   "date": "2026-12-06",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 4182.38
+  },
+  {
+   "account_number": "2493529750777394",
+   "date": "2026-11-29",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 13231.09
+  },
+  {
+   "account_number": "2493529750777394",
+   "date": "2026-11-27",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 21299.66
+  },
+  {
+   "account_number": "2493529750777394",
+   "date": "2026-11-23",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 7217.64
+  },
+  {
+   "account_number": "2616765052651703",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 19323.94
+  },
+  {
+   "account_number": "2616765052651703",
+   "date": "2026-12-05",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 23130.63
+  },
+  {
+   "account_number": "2616765052651703",
+   "date": "2026-12-01",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 18266.52
+  },
+  {
+   "account_number": "2616765052651703",
+   "date": "2026-11-27",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 5929.28
+  },
+  {
+   "account_number": "2616765052651703",
+   "date": "2026-11-27",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 1959.87
+  },
+  {
+   "account_number": "2228539598932269",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 22719.07
+  },
+  {
+   "account_number": "2228539598932269",
+   "date": "2026-12-08",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 22141.63
+  },
+  {
+   "account_number": "2228539598932269",
+   "date": "2026-12-07",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 7059.43
+  },
+  {
+   "account_number": "2228539598932269",
+   "date": "2026-11-21",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 18315.11
+  },
+  {
+   "account_number": "2228539598932269",
+   "date": "2026-11-19",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 17678.45
+  },
+  {
+   "account_number": "2223861625896649",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 22565.28
+  },
+  {
+   "account_number": "2223861625896649",
+   "date": "2026-12-08",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 11737.0
+  },
+  {
+   "account_number": "2223861625896649",
+   "date": "2026-12-03",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 15037.08
+  },
+  {
+   "account_number": "2223861625896649",
+   "date": "2026-11-24",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 22339.57
+  },
+  {
+   "account_number": "2223861625896649",
+   "date": "2026-11-19",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 7779.25
+  },
+  {
+   "account_number": "2071353493686367",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 7141.45
+  },
+  {
+   "account_number": "2071353493686367",
+   "date": "2026-12-04",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 533.25
+  },
+  {
+   "account_number": "2071353493686367",
+   "date": "2026-12-07",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 9692.24
+  },
+  {
+   "account_number": "2071353493686367",
+   "date": "2026-11-24",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 2749.2
+  },
+  {
+   "account_number": "2071353493686367",
+   "date": "2026-11-27",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 18384.46
+  },
+  {
+   "account_number": "2174055458920420",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 16936.74
+  },
+  {
+   "account_number": "2174055458920420",
+   "date": "2026-12-06",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 4456.99
+  },
+  {
+   "account_number": "2174055458920420",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 18763.62
+  },
+  {
+   "account_number": "2174055458920420",
+   "date": "2026-11-24",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 24446.8
+  },
+  {
+   "account_number": "2174055458920420",
+   "date": "2026-11-19",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 15174.34
+  },
+  {
+   "account_number": "2100546598658461",
+   "date": "2026-12-09",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 18571.1
+  },
+  {
+   "account_number": "2100546598658461",
+   "date": "2026-12-07",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 19061.95
+  },
+  {
+   "account_number": "2100546598658461",
+   "date": "2026-12-03",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 6798.37
+  },
+  {
+   "account_number": "2100546598658461",
+   "date": "2026-11-21",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 839.79
+  },
+  {
+   "account_number": "2100546598658461",
+   "date": "2026-11-23",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 10273.85
+  },
+  {
+   "account_number": "2432989686703642",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 686.8
+  },
+  {
+   "account_number": "2432989686703642",
+   "date": "2026-12-06",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 1691.86
+  },
+  {
+   "account_number": "2432989686703642",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 9010.52
+  },
+  {
+   "account_number": "2432989686703642",
+   "date": "2026-11-21",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 10564.03
+  },
+  {
+   "account_number": "2432989686703642",
+   "date": "2026-12-05",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 11293.48
+  },
+  {
+   "account_number": "2057554081950739",
+   "date": "2026-12-09",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 10671.3
+  },
+  {
+   "account_number": "2057554081950739",
+   "date": "2026-12-08",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 12298.89
+  },
+  {
+   "account_number": "2057554081950739",
+   "date": "2026-12-03",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 10647.41
+  },
+  {
+   "account_number": "2057554081950739",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 15282.51
+  },
+  {
+   "account_number": "2057554081950739",
+   "date": "2026-11-23",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 1504.35
+  },
+  {
+   "account_number": "2923911317090574",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 4433.15
+  },
+  {
+   "account_number": "2923911317090574",
+   "date": "2026-12-08",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 20275.33
+  },
+  {
+   "account_number": "2923911317090574",
+   "date": "2026-11-29",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 694.11
+  },
+  {
+   "account_number": "2923911317090574",
+   "date": "2026-11-21",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 18461.41
+  },
+  {
+   "account_number": "2923911317090574",
+   "date": "2026-11-15",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 4948.89
+  },
+  {
+   "account_number": "2201412943214456",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 19822.43
+  },
+  {
+   "account_number": "2201412943214456",
+   "date": "2026-12-08",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 4410.73
+  },
+  {
+   "account_number": "2201412943214456",
+   "date": "2026-12-05",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 21611.91
+  },
+  {
+   "account_number": "2201412943214456",
+   "date": "2026-11-24",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 11462.12
+  },
+  {
+   "account_number": "2201412943214456",
+   "date": "2026-12-05",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 21939.21
+  },
+  {
+   "account_number": "2790845433839908",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 9265.77
+  },
+  {
+   "account_number": "2790845433839908",
+   "date": "2026-12-04",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 17663.1
+  },
+  {
+   "account_number": "2790845433839908",
+   "date": "2026-12-05",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 19722.94
+  },
+  {
+   "account_number": "2790845433839908",
+   "date": "2026-11-27",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 14431.57
+  },
+  {
+   "account_number": "2790845433839908",
+   "date": "2026-11-27",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 16035.47
+  },
+  {
+   "account_number": "2164413207653646",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 22135.98
+  },
+  {
+   "account_number": "2164413207653646",
+   "date": "2026-12-08",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 24070.44
+  },
+  {
+   "account_number": "2164413207653646",
+   "date": "2026-11-29",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 18855.04
+  },
+  {
+   "account_number": "2164413207653646",
+   "date": "2026-11-24",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 2527.8
+  },
+  {
+   "account_number": "2164413207653646",
+   "date": "2026-11-27",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 24363.18
+  },
+  {
+   "account_number": "2537050062013914",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 8047.1
+  },
+  {
+   "account_number": "2537050062013914",
+   "date": "2026-12-06",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 11975.18
+  },
+  {
+   "account_number": "2537050062013914",
+   "date": "2026-12-01",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 10995.64
+  },
+  {
+   "account_number": "2537050062013914",
+   "date": "2026-11-30",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 12680.25
+  },
+  {
+   "account_number": "2537050062013914",
+   "date": "2026-12-01",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 14278.94
+  },
+  {
+   "account_number": "2325017832633687",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 16211.75
+  },
+  {
+   "account_number": "2325017832633687",
+   "date": "2026-12-05",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 19985.12
+  },
+  {
+   "account_number": "2325017832633687",
+   "date": "2026-12-03",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 6403.44
+  },
+  {
+   "account_number": "2325017832633687",
+   "date": "2026-12-03",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 24718.8
+  },
+  {
+   "account_number": "2325017832633687",
+   "date": "2026-11-15",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 18198.92
+  },
+  {
+   "account_number": "2101362703046186",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 15617.51
+  },
+  {
+   "account_number": "2101362703046186",
+   "date": "2026-12-06",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 14415.6
+  },
+  {
+   "account_number": "2101362703046186",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3747.72
+  },
+  {
+   "account_number": "2101362703046186",
+   "date": "2026-12-03",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 6319.64
+  },
+  {
+   "account_number": "2101362703046186",
+   "date": "2026-11-23",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 1801.95
+  },
+  {
+   "account_number": "2415536354926408",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 19690.71
+  },
+  {
+   "account_number": "2415536354926408",
+   "date": "2026-12-03",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 6348.24
+  },
+  {
+   "account_number": "2415536354926408",
+   "date": "2026-12-07",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 18908.56
+  },
+  {
+   "account_number": "2415536354926408",
+   "date": "2026-11-24",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 18025.25
+  },
+  {
+   "account_number": "2415536354926408",
+   "date": "2026-11-19",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 24229.37
+  },
+  {
+   "account_number": "2621547712746221",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 24166.49
+  },
+  {
+   "account_number": "2621547712746221",
+   "date": "2026-12-08",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 3405.99
+  },
+  {
+   "account_number": "2621547712746221",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 9263.51
+  },
+  {
+   "account_number": "2621547712746221",
+   "date": "2026-11-24",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 4824.79
+  },
+  {
+   "account_number": "2621547712746221",
+   "date": "2026-11-27",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 16127.88
+  },
+  {
+   "account_number": "2932583851534828",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 9319.61
+  },
+  {
+   "account_number": "2932583851534828",
+   "date": "2026-12-07",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 20655.0
+  },
+  {
+   "account_number": "2932583851534828",
+   "date": "2026-12-05",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 11641.0
+  },
+  {
+   "account_number": "2932583851534828",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 14790.04
+  },
+  {
+   "account_number": "2932583851534828",
+   "date": "2026-11-23",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 24144.64
+  },
+  {
+   "account_number": "2642894298733836",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 16455.74
+  },
+  {
+   "account_number": "2642894298733836",
+   "date": "2026-12-06",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 7332.01
+  },
+  {
+   "account_number": "2642894298733836",
+   "date": "2026-12-01",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 17840.25
+  },
+  {
+   "account_number": "2642894298733836",
+   "date": "2026-11-21",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 7817.7
+  },
+  {
+   "account_number": "2642894298733836",
+   "date": "2026-12-05",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 11546.2
+  },
+  {
+   "account_number": "2453810598134170",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 56.22
+  },
+  {
+   "account_number": "2453810598134170",
+   "date": "2026-12-03",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 6873.33
+  },
+  {
+   "account_number": "2453810598134170",
+   "date": "2026-12-05",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 12708.07
+  },
+  {
+   "account_number": "2453810598134170",
+   "date": "2026-11-30",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 15813.12
+  },
+  {
+   "account_number": "2453810598134170",
+   "date": "2026-12-01",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 23311.33
+  },
+  {
+   "account_number": "2405373740024094",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 19869.54
+  },
+  {
+   "account_number": "2405373740024094",
+   "date": "2026-12-08",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 6525.5
+  },
+  {
+   "account_number": "2405373740024094",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3675.36
+  },
+  {
+   "account_number": "2405373740024094",
+   "date": "2026-11-27",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 19760.76
+  },
+  {
+   "account_number": "2405373740024094",
+   "date": "2026-11-19",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 18712.04
+  },
+  {
+   "account_number": "2729958470265432",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 11544.52
+  },
+  {
+   "account_number": "2729958470265432",
+   "date": "2026-12-04",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 3713.06
+  },
+  {
+   "account_number": "2729958470265432",
+   "date": "2026-12-01",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 22097.35
+  },
+  {
+   "account_number": "2729958470265432",
+   "date": "2026-11-21",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 19175.08
+  },
+  {
+   "account_number": "2729958470265432",
+   "date": "2026-11-19",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 11815.08
+  },
+  {
+   "account_number": "2559022297779765",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 13440.34
+  },
+  {
+   "account_number": "2559022297779765",
+   "date": "2026-12-03",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 8273.26
+  },
+  {
+   "account_number": "2559022297779765",
+   "date": "2026-12-07",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 2129.28
+  },
+  {
+   "account_number": "2559022297779765",
+   "date": "2026-11-24",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 9414.38
+  },
+  {
+   "account_number": "2559022297779765",
+   "date": "2026-11-19",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 18143.51
+  },
+  {
+   "account_number": "2130571786561006",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 6269.14
+  },
+  {
+   "account_number": "2130571786561006",
+   "date": "2026-12-05",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 12966.57
+  },
+  {
+   "account_number": "2130571786561006",
+   "date": "2026-12-01",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 439.86
+  },
+  {
+   "account_number": "2130571786561006",
+   "date": "2026-11-27",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 17822.52
+  },
+  {
+   "account_number": "2130571786561006",
+   "date": "2026-11-19",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 21876.35
+  },
+  {
+   "account_number": "2013404576568854",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 16088.18
+  },
+  {
+   "account_number": "2013404576568854",
+   "date": "2026-12-06",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 11817.54
+  },
+  {
+   "account_number": "2013404576568854",
+   "date": "2026-11-27",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 24714.71
+  },
+  {
+   "account_number": "2013404576568854",
+   "date": "2026-12-06",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 20315.9
+  },
+  {
+   "account_number": "2013404576568854",
+   "date": "2026-12-01",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 23336.98
+  },
+  {
+   "account_number": "2472817760399724",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 23789.96
+  },
+  {
+   "account_number": "2472817760399724",
+   "date": "2026-12-07",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 14606.96
+  },
+  {
+   "account_number": "2472817760399724",
+   "date": "2026-12-05",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 20227.65
+  },
+  {
+   "account_number": "2472817760399724",
+   "date": "2026-12-06",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 4917.79
+  },
+  {
+   "account_number": "2472817760399724",
+   "date": "2026-11-23",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 7714.21
+  },
+  {
+   "account_number": "2250065308280886",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 2715.32
+  },
+  {
+   "account_number": "2250065308280886",
+   "date": "2026-12-05",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 23274.69
+  },
+  {
+   "account_number": "2250065308280886",
+   "date": "2026-12-07",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 5821.08
+  },
+  {
+   "account_number": "2250065308280886",
+   "date": "2026-12-06",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 2415.29
+  },
+  {
+   "account_number": "2250065308280886",
+   "date": "2026-11-23",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 4606.81
+  },
+  {
+   "account_number": "2631155126294653",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 8472.48
+  },
+  {
+   "account_number": "2631155126294653",
+   "date": "2026-12-08",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 3115.13
+  },
+  {
+   "account_number": "2631155126294653",
+   "date": "2026-12-03",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 6015.15
+  },
+  {
+   "account_number": "2631155126294653",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 21041.46
+  },
+  {
+   "account_number": "2631155126294653",
+   "date": "2026-11-27",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 2276.08
+  },
+  {
+   "account_number": "2074401878597029",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 15223.97
+  },
+  {
+   "account_number": "2074401878597029",
+   "date": "2026-12-05",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 10786.75
+  },
+  {
+   "account_number": "2074401878597029",
+   "date": "2026-12-01",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 24355.33
+  },
+  {
+   "account_number": "2074401878597029",
+   "date": "2026-11-30",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 22562.17
+  },
+  {
+   "account_number": "2074401878597029",
+   "date": "2026-11-15",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 12939.13
+  },
+  {
+   "account_number": "2295415374183710",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16012.24
+  },
+  {
+   "account_number": "2295415374183710",
+   "date": "2026-12-03",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 24096.2
+  },
+  {
+   "account_number": "2295415374183710",
+   "date": "2026-11-27",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 3495.07
+  },
+  {
+   "account_number": "2295415374183710",
+   "date": "2026-11-24",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 19033.53
+  },
+  {
+   "account_number": "2295415374183710",
+   "date": "2026-11-15",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 5870.11
+  },
+  {
+   "account_number": "2503516108958781",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 6480.57
+  },
+  {
+   "account_number": "2503516108958781",
+   "date": "2026-12-06",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 7520.41
+  },
+  {
+   "account_number": "2503516108958781",
+   "date": "2026-12-07",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 6413.6
+  },
+  {
+   "account_number": "2503516108958781",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 6238.06
+  },
+  {
+   "account_number": "2503516108958781",
+   "date": "2026-11-15",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 16555.83
+  },
+  {
+   "account_number": "2791123521706564",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 21437.84
+  },
+  {
+   "account_number": "2791123521706564",
+   "date": "2026-12-06",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 11751.31
+  },
+  {
+   "account_number": "2791123521706564",
+   "date": "2026-12-07",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 4724.15
+  },
+  {
+   "account_number": "2791123521706564",
+   "date": "2026-12-03",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 2805.24
+  },
+  {
+   "account_number": "2791123521706564",
+   "date": "2026-12-05",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16731.84
+  },
+  {
+   "account_number": "2279474457860946",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 3018.3
+  },
+  {
+   "account_number": "2279474457860946",
+   "date": "2026-12-05",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 7175.09
+  },
+  {
+   "account_number": "2279474457860946",
+   "date": "2026-12-01",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 4710.91
+  },
+  {
+   "account_number": "2279474457860946",
+   "date": "2026-11-21",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 20354.86
+  },
+  {
+   "account_number": "2279474457860946",
+   "date": "2026-11-19",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 16251.5
+  },
+  {
+   "account_number": "2085629957021197",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 14317.56
+  },
+  {
+   "account_number": "2085629957021197",
+   "date": "2026-12-07",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 9002.77
+  },
+  {
+   "account_number": "2085629957021197",
+   "date": "2026-12-07",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 21408.46
+  },
+  {
+   "account_number": "2085629957021197",
+   "date": "2026-11-21",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 5957.03
+  },
+  {
+   "account_number": "2085629957021197",
+   "date": "2026-11-19",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 19666.49
+  },
+  {
+   "account_number": "2969981386941340",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 8718.99
+  },
+  {
+   "account_number": "2969981386941340",
+   "date": "2026-12-05",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 4329.62
+  },
+  {
+   "account_number": "2969981386941340",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 3298.28
+  },
+  {
+   "account_number": "2969981386941340",
+   "date": "2026-12-06",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 6510.85
+  },
+  {
+   "account_number": "2969981386941340",
+   "date": "2026-11-19",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 8831.91
+  },
+  {
+   "account_number": "2640501165983540",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 16478.5
+  },
+  {
+   "account_number": "2640501165983540",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 6558.18
+  },
+  {
+   "account_number": "2640501165983540",
+   "date": "2026-11-27",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 8647.83
+  },
+  {
+   "account_number": "2640501165983540",
+   "date": "2026-11-27",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 14885.85
+  },
+  {
+   "account_number": "2640501165983540",
+   "date": "2026-11-15",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 17783.6
+  },
+  {
+   "account_number": "2437144134540743",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 3996.55
+  },
+  {
+   "account_number": "2437144134540743",
+   "date": "2026-12-06",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 24774.34
+  },
+  {
+   "account_number": "2437144134540743",
+   "date": "2026-11-27",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 14582.79
+  },
+  {
+   "account_number": "2437144134540743",
+   "date": "2026-11-30",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 6223.38
+  },
+  {
+   "account_number": "2437144134540743",
+   "date": "2026-11-27",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 639.94
+  },
+  {
+   "account_number": "2063197321394423",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 9256.57
+  },
+  {
+   "account_number": "2063197321394423",
+   "date": "2026-12-06",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 9503.34
+  },
+  {
+   "account_number": "2063197321394423",
+   "date": "2026-11-29",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 6501.07
+  },
+  {
+   "account_number": "2063197321394423",
+   "date": "2026-12-06",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 23476.32
+  },
+  {
+   "account_number": "2063197321394423",
+   "date": "2026-11-23",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 10211.81
+  },
+  {
+   "account_number": "2540617186170049",
+   "date": "2026-12-09",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 876.56
+  },
+  {
+   "account_number": "2540617186170049",
+   "date": "2026-12-05",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 14739.51
+  },
+  {
+   "account_number": "2540617186170049",
+   "date": "2026-11-29",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 11122.3
+  },
+  {
+   "account_number": "2540617186170049",
+   "date": "2026-11-21",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 18562.42
+  },
+  {
+   "account_number": "2540617186170049",
+   "date": "2026-11-23",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 24181.17
+  },
+  {
+   "account_number": "2526536954017109",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 22415.42
+  },
+  {
+   "account_number": "2526536954017109",
+   "date": "2026-12-03",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 4297.09
+  },
+  {
+   "account_number": "2526536954017109",
+   "date": "2026-11-29",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 22858.59
+  },
+  {
+   "account_number": "2526536954017109",
+   "date": "2026-12-06",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 417.83
+  },
+  {
+   "account_number": "2526536954017109",
+   "date": "2026-11-23",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 19684.25
+  },
+  {
+   "account_number": "2295914251059798",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 2231.48
+  },
+  {
+   "account_number": "2295914251059798",
+   "date": "2026-12-07",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 21251.73
+  },
+  {
+   "account_number": "2295914251059798",
+   "date": "2026-12-01",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 9066.25
+  },
+  {
+   "account_number": "2295914251059798",
+   "date": "2026-11-30",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 907.53
+  },
+  {
+   "account_number": "2295914251059798",
+   "date": "2026-11-19",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 6850.16
+  },
+  {
+   "account_number": "2433977432988347",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 449.62
+  },
+  {
+   "account_number": "2433977432988347",
+   "date": "2026-12-06",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16365.94
+  },
+  {
+   "account_number": "2433977432988347",
+   "date": "2026-11-29",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 20290.36
+  },
+  {
+   "account_number": "2433977432988347",
+   "date": "2026-12-06",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 10752.09
+  },
+  {
+   "account_number": "2433977432988347",
+   "date": "2026-12-05",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 22707.14
+  },
+  {
+   "account_number": "2759885287717721",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3221.37
+  },
+  {
+   "account_number": "2759885287717721",
+   "date": "2026-12-05",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 1041.87
+  },
+  {
+   "account_number": "2759885287717721",
+   "date": "2026-12-07",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 3250.36
+  },
+  {
+   "account_number": "2759885287717721",
+   "date": "2026-11-30",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 24877.0
+  },
+  {
+   "account_number": "2759885287717721",
+   "date": "2026-12-05",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 14257.58
+  },
+  {
+   "account_number": "2539093019304073",
+   "date": "2026-12-09",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 3128.45
+  },
+  {
+   "account_number": "2539093019304073",
+   "date": "2026-12-05",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 3371.15
+  },
+  {
+   "account_number": "2539093019304073",
+   "date": "2026-11-27",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 9372.69
+  },
+  {
+   "account_number": "2539093019304073",
+   "date": "2026-11-21",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 526.16
+  },
+  {
+   "account_number": "2539093019304073",
+   "date": "2026-11-15",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 5527.99
+  },
+  {
+   "account_number": "2013925395977338",
+   "date": "2026-12-09",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 20929.69
+  },
+  {
+   "account_number": "2013925395977338",
+   "date": "2026-12-07",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 868.16
+  },
+  {
+   "account_number": "2013925395977338",
+   "date": "2026-12-01",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 20090.18
+  },
+  {
+   "account_number": "2013925395977338",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 14590.25
+  },
+  {
+   "account_number": "2013925395977338",
+   "date": "2026-11-15",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 16235.75
+  },
+  {
+   "account_number": "2149031083249575",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 1803.81
+  },
+  {
+   "account_number": "2149031083249575",
+   "date": "2026-12-08",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 16703.56
+  },
+  {
+   "account_number": "2149031083249575",
+   "date": "2026-12-01",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 1157.41
+  },
+  {
+   "account_number": "2149031083249575",
+   "date": "2026-11-24",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 21871.6
+  },
+  {
+   "account_number": "2149031083249575",
+   "date": "2026-11-27",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 6541.25
+  },
+  {
+   "account_number": "2659874076040087",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 17376.3
+  },
+  {
+   "account_number": "2659874076040087",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 3218.31
+  },
+  {
+   "account_number": "2659874076040087",
+   "date": "2026-12-01",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 669.32
+  },
+  {
+   "account_number": "2659874076040087",
+   "date": "2026-11-30",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 13090.26
+  },
+  {
+   "account_number": "2659874076040087",
+   "date": "2026-11-23",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 15522.02
+  },
+  {
+   "account_number": "2367310648740208",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 20020.85
+  },
+  {
+   "account_number": "2367310648740208",
+   "date": "2026-12-04",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 8356.57
+  },
+  {
+   "account_number": "2367310648740208",
+   "date": "2026-12-03",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 14317.31
+  },
+  {
+   "account_number": "2367310648740208",
+   "date": "2026-12-06",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 7898.05
+  },
+  {
+   "account_number": "2367310648740208",
+   "date": "2026-11-23",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 12243.38
+  },
+  {
+   "account_number": "2416638099125117",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 9733.32
+  },
+  {
+   "account_number": "2416638099125117",
+   "date": "2026-12-05",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 19348.07
+  },
+  {
+   "account_number": "2416638099125117",
+   "date": "2026-11-29",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 12088.4
+  },
+  {
+   "account_number": "2416638099125117",
+   "date": "2026-11-27",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 22627.43
+  },
+  {
+   "account_number": "2416638099125117",
+   "date": "2026-11-19",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 9214.8
+  },
+  {
+   "account_number": "2235167799693365",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 19408.9
+  },
+  {
+   "account_number": "2235167799693365",
+   "date": "2026-12-03",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 20592.9
+  },
+  {
+   "account_number": "2235167799693365",
+   "date": "2026-11-27",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 17347.17
+  },
+  {
+   "account_number": "2235167799693365",
+   "date": "2026-11-27",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 18242.17
+  },
+  {
+   "account_number": "2235167799693365",
+   "date": "2026-12-05",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 24860.57
+  },
+  {
+   "account_number": "2613207641738315",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 8651.17
+  },
+  {
+   "account_number": "2613207641738315",
+   "date": "2026-12-08",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 23961.16
+  },
+  {
+   "account_number": "2613207641738315",
+   "date": "2026-12-03",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 15370.13
+  },
+  {
+   "account_number": "2613207641738315",
+   "date": "2026-11-24",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3667.03
+  },
+  {
+   "account_number": "2613207641738315",
+   "date": "2026-11-27",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 8297.53
+  },
+  {
+   "account_number": "2975522204536208",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 12476.98
+  },
+  {
+   "account_number": "2975522204536208",
+   "date": "2026-12-05",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 2353.5
+  },
+  {
+   "account_number": "2975522204536208",
+   "date": "2026-12-01",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 4729.41
+  },
+  {
+   "account_number": "2975522204536208",
+   "date": "2026-11-24",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 812.52
+  },
+  {
+   "account_number": "2975522204536208",
+   "date": "2026-12-05",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 18845.27
+  },
+  {
+   "account_number": "2412773073577156",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 258.88
+  },
+  {
+   "account_number": "2412773073577156",
+   "date": "2026-12-03",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 1816.81
+  },
+  {
+   "account_number": "2412773073577156",
+   "date": "2026-12-07",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 8696.99
+  },
+  {
+   "account_number": "2412773073577156",
+   "date": "2026-11-24",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 4523.38
+  },
+  {
+   "account_number": "2412773073577156",
+   "date": "2026-11-15",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 15364.28
+  },
+  {
+   "account_number": "2250176572315725",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 951.14
+  },
+  {
+   "account_number": "2250176572315725",
+   "date": "2026-12-06",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 8868.11
+  },
+  {
+   "account_number": "2250176572315725",
+   "date": "2026-11-27",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16986.45
+  },
+  {
+   "account_number": "2250176572315725",
+   "date": "2026-12-03",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 14917.72
+  },
+  {
+   "account_number": "2250176572315725",
+   "date": "2026-11-23",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 9585.1
+  },
+  {
+   "account_number": "2418959955874923",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 20938.83
+  },
+  {
+   "account_number": "2418959955874923",
+   "date": "2026-12-08",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 17828.37
+  },
+  {
+   "account_number": "2418959955874923",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 20401.07
+  },
+  {
+   "account_number": "2418959955874923",
+   "date": "2026-12-03",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 10920.61
+  },
+  {
+   "account_number": "2418959955874923",
+   "date": "2026-12-05",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 16037.35
+  },
+  {
+   "account_number": "2297055558646053",
+   "date": "2026-12-09",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 14390.71
+  },
+  {
+   "account_number": "2297055558646053",
+   "date": "2026-12-08",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 21236.25
+  },
+  {
+   "account_number": "2297055558646053",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 11502.49
+  },
+  {
+   "account_number": "2297055558646053",
+   "date": "2026-11-30",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 4687.93
+  },
+  {
+   "account_number": "2297055558646053",
+   "date": "2026-11-23",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 12815.68
+  },
+  {
+   "account_number": "2221393392229028",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 24167.06
+  },
+  {
+   "account_number": "2221393392229028",
+   "date": "2026-12-04",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 24350.85
+  },
+  {
+   "account_number": "2221393392229028",
+   "date": "2026-11-29",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 14988.67
+  },
+  {
+   "account_number": "2221393392229028",
+   "date": "2026-11-24",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 2096.15
+  },
+  {
+   "account_number": "2221393392229028",
+   "date": "2026-12-05",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 15044.42
+  },
+  {
+   "account_number": "2617392263879722",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 15083.28
+  },
+  {
+   "account_number": "2617392263879722",
+   "date": "2026-12-08",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 19339.97
+  },
+  {
+   "account_number": "2617392263879722",
+   "date": "2026-12-01",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 11524.15
+  },
+  {
+   "account_number": "2617392263879722",
+   "date": "2026-11-24",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 8566.2
+  },
+  {
+   "account_number": "2617392263879722",
+   "date": "2026-12-05",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 21480.7
+  },
+  {
+   "account_number": "2193322438231591",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 17919.05
+  },
+  {
+   "account_number": "2193322438231591",
+   "date": "2026-12-08",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16480.94
+  },
+  {
+   "account_number": "2193322438231591",
+   "date": "2026-12-01",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 13734.91
+  },
+  {
+   "account_number": "2193322438231591",
+   "date": "2026-11-30",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 12678.47
+  },
+  {
+   "account_number": "2193322438231591",
+   "date": "2026-11-27",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 19541.99
+  },
+  {
+   "account_number": "2951187961420462",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 13476.13
+  },
+  {
+   "account_number": "2951187961420462",
+   "date": "2026-12-08",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 13836.75
+  },
+  {
+   "account_number": "2951187961420462",
+   "date": "2026-12-07",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 7795.02
+  },
+  {
+   "account_number": "2951187961420462",
+   "date": "2026-11-21",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 5841.19
+  },
+  {
+   "account_number": "2951187961420462",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 24413.37
+  },
+  {
+   "account_number": "2290607911935468",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 24255.39
+  },
+  {
+   "account_number": "2290607911935468",
+   "date": "2026-12-06",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 4008.46
+  },
+  {
+   "account_number": "2290607911935468",
+   "date": "2026-12-01",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 3582.45
+  },
+  {
+   "account_number": "2290607911935468",
+   "date": "2026-11-27",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 13171.66
+  },
+  {
+   "account_number": "2290607911935468",
+   "date": "2026-11-23",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 2436.39
+  },
+  {
+   "account_number": "2111683127288714",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 18299.33
+  },
+  {
+   "account_number": "2111683127288714",
+   "date": "2026-12-05",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 6273.4
+  },
+  {
+   "account_number": "2111683127288714",
+   "date": "2026-12-01",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 23794.82
+  },
+  {
+   "account_number": "2111683127288714",
+   "date": "2026-12-06",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 14145.61
+  },
+  {
+   "account_number": "2111683127288714",
+   "date": "2026-11-15",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 22070.05
+  },
+  {
+   "account_number": "2831203194464110",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 205.57
+  },
+  {
+   "account_number": "2831203194464110",
+   "date": "2026-12-05",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 23607.02
+  },
+  {
+   "account_number": "2831203194464110",
+   "date": "2026-11-29",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 20544.32
+  },
+  {
+   "account_number": "2831203194464110",
+   "date": "2026-12-06",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 23527.0
+  },
+  {
+   "account_number": "2831203194464110",
+   "date": "2026-12-01",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 22268.86
+  },
+  {
+   "account_number": "2499306457111578",
+   "date": "2026-12-09",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 1219.33
+  },
+  {
+   "account_number": "2499306457111578",
+   "date": "2026-12-07",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 17472.69
+  },
+  {
+   "account_number": "2499306457111578",
+   "date": "2026-12-01",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3002.61
+  },
+  {
+   "account_number": "2499306457111578",
+   "date": "2026-12-03",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 10445.49
+  },
+  {
+   "account_number": "2499306457111578",
+   "date": "2026-12-01",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 15152.75
+  },
+  {
+   "account_number": "2728062033288681",
+   "date": "2026-12-09",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 21954.1
+  },
+  {
+   "account_number": "2728062033288681",
+   "date": "2026-12-05",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 19116.19
+  },
+  {
+   "account_number": "2728062033288681",
+   "date": "2026-12-01",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 2382.04
+  },
+  {
+   "account_number": "2728062033288681",
+   "date": "2026-11-30",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 17778.08
+  },
+  {
+   "account_number": "2728062033288681",
+   "date": "2026-11-19",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 5558.9
+  },
+  {
+   "account_number": "2050820595174773",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 12268.77
+  },
+  {
+   "account_number": "2050820595174773",
+   "date": "2026-12-07",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 17597.06
+  },
+  {
+   "account_number": "2050820595174773",
+   "date": "2026-12-05",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 834.96
+  },
+  {
+   "account_number": "2050820595174773",
+   "date": "2026-12-06",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 498.64
+  },
+  {
+   "account_number": "2050820595174773",
+   "date": "2026-12-05",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3616.75
+  },
+  {
+   "account_number": "2756441702894028",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 17424.29
+  },
+  {
+   "account_number": "2756441702894028",
+   "date": "2026-12-03",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 4182.09
+  },
+  {
+   "account_number": "2756441702894028",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 9697.32
+  },
+  {
+   "account_number": "2756441702894028",
+   "date": "2026-12-06",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 7090.03
+  },
+  {
+   "account_number": "2756441702894028",
+   "date": "2026-11-27",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 21310.78
+  },
+  {
+   "account_number": "2162621245529795",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 7599.93
+  },
+  {
+   "account_number": "2162621245529795",
+   "date": "2026-12-07",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 3380.64
+  },
+  {
+   "account_number": "2162621245529795",
+   "date": "2026-12-05",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 21345.32
+  },
+  {
+   "account_number": "2162621245529795",
+   "date": "2026-12-06",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 2328.36
+  },
+  {
+   "account_number": "2162621245529795",
+   "date": "2026-11-19",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 9794.6
+  },
+  {
+   "account_number": "2732163544334055",
+   "date": "2026-12-09",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 11422.01
+  },
+  {
+   "account_number": "2732163544334055",
+   "date": "2026-12-03",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 3387.31
+  },
+  {
+   "account_number": "2732163544334055",
+   "date": "2026-12-07",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 13415.88
+  },
+  {
+   "account_number": "2732163544334055",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 24662.26
+  },
+  {
+   "account_number": "2732163544334055",
+   "date": "2026-11-15",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 16181.02
+  },
+  {
+   "account_number": "2749002900602652",
+   "date": "2026-12-09",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 5258.47
+  },
+  {
+   "account_number": "2749002900602652",
+   "date": "2026-12-07",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 7411.24
+  },
+  {
+   "account_number": "2749002900602652",
+   "date": "2026-12-07",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 20439.82
+  },
+  {
+   "account_number": "2749002900602652",
+   "date": "2026-11-24",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 3500.04
+  },
+  {
+   "account_number": "2749002900602652",
+   "date": "2026-11-19",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 3060.87
+  },
+  {
+   "account_number": "2614884055491953",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 12409.55
+  },
+  {
+   "account_number": "2614884055491953",
+   "date": "2026-12-04",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 5175.92
+  },
+  {
+   "account_number": "2614884055491953",
+   "date": "2026-12-03",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 18504.69
+  },
+  {
+   "account_number": "2614884055491953",
+   "date": "2026-12-06",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 13250.76
+  },
+  {
+   "account_number": "2614884055491953",
+   "date": "2026-12-01",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 12098.37
+  },
+  {
+   "account_number": "2712046306844503",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 6392.44
+  },
+  {
+   "account_number": "2712046306844503",
+   "date": "2026-12-07",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 15030.08
+  },
+  {
+   "account_number": "2712046306844503",
+   "date": "2026-11-27",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 15254.29
+  },
+  {
+   "account_number": "2712046306844503",
+   "date": "2026-12-03",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 7381.55
+  },
+  {
+   "account_number": "2712046306844503",
+   "date": "2026-11-19",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 6097.58
+  },
+  {
+   "account_number": "2379569871349327",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 9321.28
+  },
+  {
+   "account_number": "2379569871349327",
+   "date": "2026-12-06",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 8267.47
+  },
+  {
+   "account_number": "2379569871349327",
+   "date": "2026-12-07",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 23893.93
+  },
+  {
+   "account_number": "2379569871349327",
+   "date": "2026-11-24",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 20688.21
+  },
+  {
+   "account_number": "2379569871349327",
+   "date": "2026-12-01",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 17187.7
+  },
+  {
+   "account_number": "2900140514459911",
+   "date": "2026-12-09",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 2916.35
+  },
+  {
+   "account_number": "2900140514459911",
+   "date": "2026-12-04",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 7163.9
+  },
+  {
+   "account_number": "2900140514459911",
+   "date": "2026-11-27",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 5446.84
+  },
+  {
+   "account_number": "2900140514459911",
+   "date": "2026-11-30",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 12536.72
+  },
+  {
+   "account_number": "2900140514459911",
+   "date": "2026-12-01",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 20047.39
+  },
+  {
+   "account_number": "2656476014103335",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 24989.9
+  },
+  {
+   "account_number": "2656476014103335",
+   "date": "2026-12-05",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 13969.1
+  },
+  {
+   "account_number": "2656476014103335",
+   "date": "2026-12-07",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 12150.96
+  },
+  {
+   "account_number": "2656476014103335",
+   "date": "2026-11-27",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 19831.8
+  },
+  {
+   "account_number": "2656476014103335",
+   "date": "2026-11-23",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 24882.39
+  },
+  {
+   "account_number": "2698073254701242",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 20924.47
+  },
+  {
+   "account_number": "2698073254701242",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 4783.75
+  },
+  {
+   "account_number": "2698073254701242",
+   "date": "2026-12-03",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 19446.82
+  },
+  {
+   "account_number": "2698073254701242",
+   "date": "2026-11-21",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 10017.7
+  },
+  {
+   "account_number": "2698073254701242",
+   "date": "2026-12-01",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 6555.58
+  },
+  {
+   "account_number": "2227662818545807",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 3761.38
+  },
+  {
+   "account_number": "2227662818545807",
+   "date": "2026-12-08",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 1632.56
+  },
+  {
+   "account_number": "2227662818545807",
+   "date": "2026-11-29",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 19476.17
+  },
+  {
+   "account_number": "2227662818545807",
+   "date": "2026-11-24",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 1443.37
+  },
+  {
+   "account_number": "2227662818545807",
+   "date": "2026-11-19",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 16319.68
+  },
+  {
+   "account_number": "2699295363376888",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 12689.83
+  },
+  {
+   "account_number": "2699295363376888",
+   "date": "2026-12-07",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 23432.56
+  },
+  {
+   "account_number": "2699295363376888",
+   "date": "2026-11-29",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 1110.04
+  },
+  {
+   "account_number": "2699295363376888",
+   "date": "2026-11-21",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 24237.68
+  },
+  {
+   "account_number": "2699295363376888",
+   "date": "2026-11-27",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 22724.21
+  },
+  {
+   "account_number": "2820202901720567",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 14517.1
+  },
+  {
+   "account_number": "2820202901720567",
+   "date": "2026-12-08",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 1863.34
+  },
+  {
+   "account_number": "2820202901720567",
+   "date": "2026-12-07",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 5585.76
+  },
+  {
+   "account_number": "2820202901720567",
+   "date": "2026-11-30",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 19123.56
+  },
+  {
+   "account_number": "2820202901720567",
+   "date": "2026-12-05",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 21689.81
+  },
+  {
+   "account_number": "2324057527760576",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 9104.76
+  },
+  {
+   "account_number": "2324057527760576",
+   "date": "2026-12-05",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 2510.09
+  },
+  {
+   "account_number": "2324057527760576",
+   "date": "2026-12-07",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 17690.19
+  },
+  {
+   "account_number": "2324057527760576",
+   "date": "2026-12-06",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 20973.62
+  },
+  {
+   "account_number": "2324057527760576",
+   "date": "2026-11-19",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 23133.51
+  },
+  {
+   "account_number": "2152690656437143",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 20781.16
+  },
+  {
+   "account_number": "2152690656437143",
+   "date": "2026-12-05",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 21213.42
+  },
+  {
+   "account_number": "2152690656437143",
+   "date": "2026-12-07",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 21772.48
+  },
+  {
+   "account_number": "2152690656437143",
+   "date": "2026-11-21",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 14540.23
+  },
+  {
+   "account_number": "2152690656437143",
+   "date": "2026-11-23",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 19601.09
+  },
+  {
+   "account_number": "2900095417270277",
+   "date": "2026-12-09",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 6638.6
+  },
+  {
+   "account_number": "2900095417270277",
+   "date": "2026-12-07",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 7071.65
+  },
+  {
+   "account_number": "2900095417270277",
+   "date": "2026-12-05",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 331.62
+  },
+  {
+   "account_number": "2900095417270277",
+   "date": "2026-11-30",
+   "description": "IMPS/Transfer in",
+   "type": "C",
+   "amount": 19028.92
+  },
+  {
+   "account_number": "2900095417270277",
+   "date": "2026-11-27",
+   "description": "UPI/From friend",
+   "type": "C",
+   "amount": 17659.8
+  },
+  {
+   "account_number": "2598882676801123",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 2633.18
+  },
+  {
+   "account_number": "2598882676801123",
+   "date": "2026-12-07",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 11697.7
+  },
+  {
+   "account_number": "2598882676801123",
+   "date": "2026-11-29",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 5309.12
+  },
+  {
+   "account_number": "2598882676801123",
+   "date": "2026-12-06",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 15349.26
+  },
+  {
+   "account_number": "2598882676801123",
+   "date": "2026-11-15",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 21627.72
+  },
+  {
+   "account_number": "2579059173260111",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 24137.65
+  },
+  {
+   "account_number": "2579059173260111",
+   "date": "2026-12-06",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 7061.26
+  },
+  {
+   "account_number": "2579059173260111",
+   "date": "2026-12-01",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 6741.35
+  },
+  {
+   "account_number": "2579059173260111",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 14692.46
+  },
+  {
+   "account_number": "2579059173260111",
+   "date": "2026-12-05",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 11960.03
+  },
+  {
+   "account_number": "2521933890958400",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 24363.68
+  },
+  {
+   "account_number": "2521933890958400",
+   "date": "2026-12-08",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 2636.62
+  },
+  {
+   "account_number": "2521933890958400",
+   "date": "2026-12-07",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 15070.43
+  },
+  {
+   "account_number": "2521933890958400",
+   "date": "2026-11-21",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 9292.65
+  },
+  {
+   "account_number": "2521933890958400",
+   "date": "2026-12-05",
+   "description": "NEFT/Refund",
+   "type": "C",
+   "amount": 61.67
+  },
+  {
+   "account_number": "2561932519914043",
+   "date": "2026-12-09",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 22405.95
+  },
+  {
+   "account_number": "2561932519914043",
+   "date": "2026-12-06",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 4290.8
+  },
+  {
+   "account_number": "2561932519914043",
+   "date": "2026-12-05",
+   "description": "UPI/Zomato",
+   "type": "D",
+   "amount": 18613.95
+  },
+  {
+   "account_number": "2561932519914043",
+   "date": "2026-11-30",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 10092.83
+  },
+  {
+   "account_number": "2561932519914043",
+   "date": "2026-11-23",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 8687.77
+  },
+  {
+   "account_number": "2434926974743916",
+   "date": "2026-12-09",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 2373.69
+  },
+  {
+   "account_number": "2434926974743916",
+   "date": "2026-12-04",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 18274.94
+  },
+  {
+   "account_number": "2434926974743916",
+   "date": "2026-12-07",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 16685.12
+  },
+  {
+   "account_number": "2434926974743916",
+   "date": "2026-12-06",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 12311.84
+  },
+  {
+   "account_number": "2434926974743916",
+   "date": "2026-11-19",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 408.01
+  },
+  {
+   "account_number": "2598929014627786",
+   "date": "2026-12-09",
+   "description": "UPI/Paytm Recharge",
+   "type": "D",
+   "amount": 6230.49
+  },
+  {
+   "account_number": "2598929014627786",
+   "date": "2026-12-04",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 22500.84
+  },
+  {
+   "account_number": "2598929014627786",
+   "date": "2026-12-01",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 8988.04
+  },
+  {
+   "account_number": "2598929014627786",
+   "date": "2026-12-03",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 23033.83
+  },
+  {
+   "account_number": "2598929014627786",
+   "date": "2026-11-23",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 1202.92
+  },
+  {
+   "account_number": "2064777974032876",
+   "date": "2026-12-09",
+   "description": "EMI/Loan",
+   "type": "D",
+   "amount": 3621.23
+  },
+  {
+   "account_number": "2064777974032876",
+   "date": "2026-12-03",
+   "description": "UPI/Amazon",
+   "type": "D",
+   "amount": 11093.39
+  },
+  {
+   "account_number": "2064777974032876",
+   "date": "2026-11-29",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 22540.11
+  },
+  {
+   "account_number": "2064777974032876",
+   "date": "2026-11-24",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 5162.92
+  },
+  {
+   "account_number": "2064777974032876",
+   "date": "2026-12-01",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 7798.22
+  },
+  {
+   "account_number": "2391128767353662",
+   "date": "2026-12-09",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 15695.97
+  },
+  {
+   "account_number": "2391128767353662",
+   "date": "2026-12-05",
+   "description": "INT CREDIT",
+   "type": "C",
+   "amount": 2384.08
+  },
+  {
+   "account_number": "2391128767353662",
+   "date": "2026-12-03",
+   "description": "BILL PAY/Electricity",
+   "type": "D",
+   "amount": 13198.35
+  },
+  {
+   "account_number": "2391128767353662",
+   "date": "2026-11-21",
+   "description": "ECOM/Flipkart",
+   "type": "D",
+   "amount": 8855.19
+  },
+  {
+   "account_number": "2391128767353662",
+   "date": "2026-12-01",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 6646.73
+  },
+  {
+   "account_number": "2227402073328956",
+   "date": "2026-12-09",
+   "description": "NEFT/Rent",
+   "type": "D",
+   "amount": 4507.37
+  },
+  {
+   "account_number": "2227402073328956",
+   "date": "2026-12-05",
+   "description": "SALARY CREDIT",
+   "type": "C",
+   "amount": 3432.69
+  },
+  {
+   "account_number": "2227402073328956",
+   "date": "2026-11-27",
+   "description": "POS/Reliance Smart",
+   "type": "D",
+   "amount": 22392.71
+  },
+  {
+   "account_number": "2227402073328956",
+   "date": "2026-11-27",
+   "description": "ATM WDL Jaipur",
+   "type": "D",
+   "amount": 5561.83
+  },
+  {
+   "account_number": "2227402073328956",
+   "date": "2026-11-15",
+   "description": "UPI/Swiggy",
+   "type": "D",
+   "amount": 10634.91
+  }
+ ]
+}
