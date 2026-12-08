@@ -2,7 +2,7 @@
 
 **The bank call that just listens.**
 
-HaanJi is a multilingual inbound voice agent for banking, built for **AUreka by AU Small Finance Bank, Track 3 (Multilingual Inbound Voice Agent)**. Callers speak naturally in English, Hindi or Hinglish. HaanJi answers product questions from approved content, fetches the caller's own details from a simulated core banking system, carries out permitted card actions, and hands over to the right human team with a summary.
+HaanJi is a multilingual inbound voice agent for banking, built for **AUreka by AU Small Finance Bank, Track 3 (Multilingual Inbound Voice Agent)**. Callers speak naturally in English, Hindi or Hinglish, and also in Marathi or Gujarati (full reply packs, drafts pending native review). Punjabi, Bengali, Odia, Tamil, Telugu, Kannada and Malayalam are understood through the speech model and answered from the nearest pack, with an offer of an agent who speaks the caller's language. HaanJi answers product questions from approved content, fetches the caller's own details from a simulated core banking system, carries out permitted card actions, and hands over to the right human team with a summary.
 
 > **The AI talks. The Policy Gate decides.**
 >
@@ -46,7 +46,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
 
 ```bash
 uv sync --extra dev
-uv run pytest                     # 113 tests: gate deny paths, journeys, ledger, API, voice adapter
+uv run pytest                     # 207 tests: gate deny paths, journeys, languages, ledger, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md
 uv run haanji chat                # text-mode call simulator (/otp <code>, /sms, /ledger, /quit)
 uv run uvicorn haanji.api:app --app-dir backend --port 8000
@@ -57,7 +57,14 @@ uv run uvicorn haanji.api:app --app-dir backend --port 8000
 
 ## Benchmark (text mode)
 
-`uv run haanji bench` runs 48 understanding cases and 29 scripted journeys (informational, personalised, actions, transfers and attacks) in English, Hinglish and Hindi. An independent auditor re-reads the hash-chained ledger and counts control violations. The latest results are in [`bench/report.md`](bench/report.md), including method and limitations.
+`uv run haanji bench` runs 62 understanding cases and 36 scripted journeys (informational, personalised, actions, transfers and attacks) in English, Hinglish, Hindi, Marathi and Gujarati. An independent auditor re-reads the hash-chained ledger and counts control violations. Two **held-out sets** measure robustness on phrasing the rules never saw. The latest results are in [`bench/report.md`](bench/report.md), including method and limitations.
+
+| Measure | Result |
+|---|---|
+| Journeys passed | 36/36 |
+| Control violations (independent ledger audit) | 0 |
+| Held-out B: unseen phrasing, never used for tuning | 55% understood, **0 wrong intents**; every miss becomes "please say that again" |
+| Engine time per turn | p95 under 10 ms |
 
 ## Repository map
 
@@ -72,4 +79,6 @@ uv run uvicorn haanji.api:app --app-dir backend --port 8000
 | `backend/haanji/api.py` | HTTP API for the call screen |
 | `frontend/` | browser call screen with the live "under the hood" panel |
 | `bench/` | benchmark cases, results and report |
-| `docs/` | [architecture](docs/architecture.md), [operations and cost](docs/ops.md), [requirements traceability](docs/requirements.md) |
+| `backend/haanji/lang/` | language registry, script detection, spoken digits, reply-pack loader |
+| `data/lang/` | Gujarati and Marathi reply packs (drafts pending native review) |
+| `docs/` | [architecture](docs/architecture.md), [v2 roadmap and research](docs/roadmap-v2.md), [operations and cost](docs/ops.md), [privacy and retention](docs/privacy.md), [requirements traceability](docs/requirements.md) |
