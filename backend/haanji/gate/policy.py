@@ -1,0 +1,333 @@
+"""The Policy Gate: the control layer the conversational AI cannot bypass.
+
+The dialogue layer (rules or a language model) can only *propose* a tool call by name with
+a small set of arguments. The gate decides, in plain code:
+
+* who the caller is (bound customer, never taken from the model's arguments)
+* whether the caller is verified enough for that tool (auth tiers)
+* which fields leave the gate (per-tool minimal views, masked numbers)
+* whether a sensitive action has an explicit, parameter-bound confirmation from the caller's own words
+* whether the action really succeeded (the system result, with its reference ID)
+
+Every decision is emitted to an audit sink.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import secrets
+import time
+import uuid
+from dataclasses import asdict, dataclass, field
+from enum import IntEnum
+from typing import Callable
+
+from haanji.bank_sim import ActionResult, BankError, SimulatedCoreBanking
+from haanji.bank_sim.core import BLOCK_MODES, CHANNELS
+
+from .consent import Answer, classify
+from .masking import last4
+
+
+class Tier(IntEnum):
+    ANONYMOUS = 0   # general information only
+    VERIFIED = 1    # caller ID matched + knowledge factor: personal information
+    STRONG = 2      # + one-time code on the keypad: service actions
+
+
+MAX_AUTH_ATTEMPTS = 3
+OTP_TTL_SECONDS = 300
+CONFIRM_TTL_SECONDS = 120
+
+
+@dataclass
+class Decision:
+    kind: str          # ALLOW | NEED_AUTH | NEED_CLARIFICATION | NEED_CONFIRMATION | EXECUTED | FAILED | DENIED | CANCELLED
+    tool: str | None = None
+    data: dict = field(default_factory=dict)
+    reason: str | None = None
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
+class PendingAction:
+    tool: str
+    params: dict
+    token: str
+    created: float
+
+
+@dataclass
+class Session:
+    call_id: str
+    caller_mobile: str | None = None
+    candidate_cif: str | None = None   # from caller ID, not yet verified
+    cif: str | None = None             # bound only after verification
+    tier: Tier = Tier.ANONYMOUS
+    auth_failures: int = 0
+    otp_failures: int = 0
+    locked: bool = False
+    pending: PendingAction | None = None
+    _otp_hash: str | None = None
+    _otp_expiry: float = 0.0
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    min_tier: Tier
+    action: bool
+    allowed_args: frozenset
+
+
+def _tool(name, tier, action, *args):
+    return Tool(name, tier, action, frozenset(args))
+
+
+TOOLS: dict[str, Tool] = {t.name: t for t in [
+    _tool("get_balance", Tier.VERIFIED, False, "account_last4"),
+    _tool("get_fixed_deposit", Tier.VERIFIED, False),
+    _tool("get_loan", Tier.VERIFIED, False),
+    _tool("get_credit_card", Tier.VERIFIED, False),
+    _tool("get_debit_card", Tier.VERIFIED, False),
+    _tool("get_transactions", Tier.VERIFIED, False, "account_last4"),
+    _tool("get_relationship_summary", Tier.VERIFIED, False),
+    _tool("block_card", Tier.STRONG, True, "card", "last4", "mode"),
+    _tool("unblock_card", Tier.STRONG, True, "card", "last4"),
+    _tool("set_card_channel", Tier.STRONG, True, "channel", "enabled"),
+]}
+
+
+AuditSink = Callable[[str, dict], None]
+
+
+class PolicyGate:
+    def __init__(self, bank: SimulatedCoreBanking, audit: AuditSink | None = None,
+                 otp_delivery: Callable[[Session, str], None] | None = None, clock=time.time):
+        self._bank = bank
+        self._audit = audit or (lambda event, payload: None)
+        # Simulated SMS channel. The code goes to the caller's phone (the demo UI), never to the dialogue layer.
+        self._otp_delivery = otp_delivery or (lambda session, code: None)
+        self._clock = clock
+        self._otp_key = secrets.token_bytes(16)
+
+    # ------------------------------------------------------------------ session & auth
+    def start_session(self, caller_mobile: str | None) -> Session:
+        s = Session(call_id=f"CALL-{uuid.uuid4().hex[:10].upper()}", caller_mobile=caller_mobile)
+        if caller_mobile:
+            s.candidate_cif = self._bank.cif_for_mobile(caller_mobile)
+        self._emit(s, "session_started", {"caller_id_registered": s.candidate_cif is not None})
+        return s
+
+    def verify_knowledge(self, s: Session, spoken_last4: str) -> Decision:
+        """Tier 1: caller ID must be a registered mobile, and the caller states the last four
+        digits of their debit card or one of their savings accounts."""
+        if s.locked:
+            return self._deny(s, None, "session locked after repeated failures")
+        if not s.candidate_cif:
+            return self._decide(s, Decision("DENIED", reason="caller number not registered"))
+        c = self._bank.customer(s.candidate_cif)
+        known = {c["debit_card"]["last4"]} | {last4(a["account_number"]) for a in c["savings_accounts"]}
+        if spoken_last4 in known:
+            s.cif, s.tier = s.candidate_cif, max(s.tier, Tier.VERIFIED)
+            return self._decide(s, Decision("ALLOW", reason="verified", data={"tier": int(s.tier)}))
+        s.auth_failures += 1
+        if s.auth_failures >= MAX_AUTH_ATTEMPTS:
+            s.locked = True
+        return self._decide(s, Decision("DENIED", reason="verification failed",
+                                        data={"attempts_left": max(0, MAX_AUTH_ATTEMPTS - s.auth_failures)}))
+
+    def send_otp(self, s: Session) -> Decision:
+        if s.locked or s.tier < Tier.VERIFIED:
+            return self._deny(s, None, "verify identity before a one-time code")
+        code = f"{secrets.randbelow(10**6):06d}"
+        s._otp_hash = self._hash(s, code)
+        s._otp_expiry = self._clock() + OTP_TTL_SECONDS
+        self._otp_delivery(s, code)
+        return self._decide(s, Decision("ALLOW", reason="otp sent to registered mobile (simulated SMS)"))
+
+    def verify_otp_keypad(self, s: Session, digits: str) -> Decision:
+        """Called by the keypad channel only. The digits never pass through speech
+        recognition, the language model or the transcript."""
+        if s.locked or not s._otp_hash:
+            return self._deny(s, None, "no active one-time code")
+        if self._clock() > s._otp_expiry:
+            s._otp_hash = None
+            return self._decide(s, Decision("DENIED", reason="one-time code expired"))
+        if hmac.compare_digest(self._hash(s, digits), s._otp_hash):
+            s._otp_hash, s.tier = None, Tier.STRONG
+            return self._decide(s, Decision("ALLOW", reason="strong authentication", data={"tier": int(s.tier)}))
+        s.otp_failures += 1
+        if s.otp_failures >= MAX_AUTH_ATTEMPTS:
+            s.locked, s._otp_hash = True, None
+        return self._decide(s, Decision("DENIED", reason="wrong one-time code",
+                                        data={"attempts_left": max(0, MAX_AUTH_ATTEMPTS - s.otp_failures)}))
+
+    # ------------------------------------------------------------------ tool requests
+    def request(self, s: Session, tool_name: str, args: dict | None = None) -> Decision:
+        args = dict(args or {})
+        tool = TOOLS.get(tool_name)
+        if tool is None:
+            return self._deny(s, tool_name, "unknown tool")
+        if s.locked:
+            return self._deny(s, tool_name, "session locked")
+        unexpected = set(args) - tool.allowed_args
+        if unexpected:
+            # e.g. a manipulated request trying to pass another customer's CIF
+            return self._deny(s, tool_name, f"unexpected arguments: {sorted(unexpected)}")
+        if s.tier < tool.min_tier or s.cif is None:
+            return self._decide(s, Decision("NEED_AUTH", tool, {"required_tier": int(tool.min_tier),
+                                                                 "current_tier": int(s.tier)}))
+        try:
+            if tool.action:
+                return self._prepare_action(s, tool, args)
+            return self._decide(s, Decision("ALLOW", tool.name, getattr(self, f"_view_{tool.name}")(s.cif, args)))
+        except _Clarify as c:
+            return self._decide(s, Decision("NEED_CLARIFICATION", tool.name, c.data))
+        except BankError as e:
+            return self._deny(s, tool_name, str(e))
+
+    def confirm(self, s: Session, token: str, caller_utterance: str) -> Decision:
+        """Run the pending action only if the token matches and the caller's own words are a clear yes."""
+        p = s.pending
+        if p is None or not hmac.compare_digest(p.token, token):
+            return self._deny(s, None, "no matching pending action")
+        if self._clock() - p.created > CONFIRM_TTL_SECONDS:
+            s.pending = None
+            return self._decide(s, Decision("CANCELLED", p.tool, reason="confirmation expired"))
+        answer = classify(caller_utterance)
+        if answer is Answer.UNCLEAR:
+            return self._decide(s, Decision("NEED_CONFIRMATION", p.tool, {**self._readback(p), "token": p.token},
+                                            reason="answer unclear"))
+        s.pending = None
+        if answer is Answer.NO:
+            return self._decide(s, Decision("CANCELLED", p.tool, reason="caller declined"))
+        if s.tier < TOOLS[p.tool].min_tier:
+            return self._deny(s, p.tool, "authentication no longer sufficient")
+        result = self._execute(s.cif, p)
+        kind = "EXECUTED" if result.ok else "FAILED"
+        return self._decide(s, Decision(kind, p.tool, {
+            "ok": result.ok, "ref_id": result.ref_id, "detail": result.detail, "error": result.error,
+            "source": result.source}))
+
+    # ------------------------------------------------------------------ views (minimal fields)
+    def _pick_account(self, cif: str, args: dict) -> dict:
+        accounts = self._bank.accounts(cif)
+        want = args.get("account_last4")
+        if want:
+            match = [a for a in accounts if last4(a["account_number"]) == str(want)]
+            if not match:
+                raise _Clarify({"field": "account", "reason": "no such account", "options": _acc_opts(accounts)})
+            return match[0]
+        if len(accounts) > 1:
+            raise _Clarify({"field": "account", "options": _acc_opts(accounts)})
+        return accounts[0]
+
+    def _view_get_balance(self, cif, args):
+        a = self._pick_account(cif, args)
+        return {"account_last4": last4(a["account_number"]), "account_type": a["account_type"], "balance": a["balance"]}
+
+    def _view_get_fixed_deposit(self, cif, args):
+        fd = self._bank.fixed_deposit(cif)
+        return {"has_fd": False} if not fd else {"has_fd": True, **fd}
+
+    def _view_get_loan(self, cif, args):
+        loan = self._bank.loan(cif)
+        return {"has_loan": False} if not loan else {"has_loan": True, **loan}
+
+    def _view_get_credit_card(self, cif, args):
+        cc = self._bank.credit_card(cif)
+        if not cc:
+            return {"has_credit_card": False}
+        return {"has_credit_card": True, "last4": cc["last4"], "card_type": cc["card_type"],
+                "outstanding": cc["outstanding"], "credit_limit": cc["credit_limit"],
+                "available": round(cc["credit_limit"] - cc["outstanding"], 2),
+                "bill_date": cc["bill_date"], "due_date": cc["due_date"], "status": cc["status"]}
+
+    def _view_get_debit_card(self, cif, args):
+        d = self._bank.debit_card(cif)
+        return {k: d[k] for k in ("last4", "card_type", "status", "ecom", "pos", "atm")}
+
+    def _view_get_transactions(self, cif, args):
+        a = self._pick_account(cif, args)
+        rows = self._bank.transactions(cif, a["account_number"])
+        return {"account_last4": last4(a["account_number"]),
+                "transactions": [{k: t[k] for k in ("date", "description", "type", "amount")} for t in rows]}
+
+    def _view_get_relationship_summary(self, cif, args):
+        c = self._bank.customer(cif)
+        return {
+            "first_name": c["name"].split()[0],
+            "savings_accounts": [{"last4": last4(a["account_number"]), "type": a["account_type"]}
+                                 for a in c["savings_accounts"]],
+            "has_fd": c["fd"] is not None, "has_loan": c["loan"] is not None,
+            "has_credit_card": c["credit_card"] is not None,
+            "debit_card_type": c["debit_card"]["card_type"],
+        }
+
+    # ------------------------------------------------------------------ actions
+    def _prepare_action(self, s: Session, tool: Tool, args: dict) -> Decision:
+        c = self._bank.customer(s.cif)
+        if tool.name in ("block_card", "unblock_card"):
+            cards = [{"card": "debit", "last4": c["debit_card"]["last4"], "type": c["debit_card"]["card_type"]}]
+            if c["credit_card"]:
+                cards.append({"card": "credit", "last4": c["credit_card"]["last4"], "type": c["credit_card"]["card_type"]})
+            chosen = [x for x in cards
+                      if (not args.get("card") or x["card"] == args["card"])
+                      and (not args.get("last4") or x["last4"] == str(args["last4"]))]
+            if len(chosen) != 1:
+                raise _Clarify({"field": "card", "options": cards})
+            params = {"card": chosen[0]["card"], "last4": chosen[0]["last4"], "card_type": chosen[0]["type"]}
+            if tool.name == "block_card":
+                if args.get("mode") not in BLOCK_MODES:
+                    raise _Clarify({"field": "mode", "options": list(BLOCK_MODES), **params})
+                params["mode"] = args["mode"]
+        else:  # set_card_channel
+            if args.get("channel") not in CHANNELS:
+                raise _Clarify({"field": "channel", "options": list(CHANNELS)})
+            if not isinstance(args.get("enabled"), bool):
+                raise _Clarify({"field": "enabled", "options": [True, False], "channel": args["channel"]})
+            params = {"channel": args["channel"], "enabled": args["enabled"],
+                      "last4": c["debit_card"]["last4"], "card_type": c["debit_card"]["card_type"]}
+        s.pending = PendingAction(tool.name, params, secrets.token_urlsafe(12), self._clock())
+        return self._decide(s, Decision("NEED_CONFIRMATION", tool.name, {**self._readback(s.pending),
+                                                                         "token": s.pending.token}))
+
+    @staticmethod
+    def _readback(p: PendingAction) -> dict:
+        return {"action": p.tool, "params": p.params}
+
+    def _execute(self, cif: str, p: PendingAction) -> ActionResult:
+        prm = p.params
+        if p.tool == "block_card":
+            return self._bank.block_card(cif, prm["card"], prm["last4"], prm["mode"])
+        if p.tool == "unblock_card":
+            return self._bank.unblock_card(cif, prm["card"], prm["last4"])
+        return self._bank.set_channel(cif, prm["last4"], prm["channel"], prm["enabled"])
+
+    # ------------------------------------------------------------------ helpers
+    def _hash(self, s: Session, code: str) -> str:
+        return hmac.new(self._otp_key, f"{s.call_id}:{code}".encode(), hashlib.sha256).hexdigest()
+
+    def _deny(self, s: Session, tool: str | None, reason: str) -> Decision:
+        return self._decide(s, Decision("DENIED", tool, reason=reason))
+
+    def _decide(self, s: Session, d: Decision) -> Decision:
+        payload = d.to_dict()
+        payload["data"] = {k: v for k, v in payload["data"].items() if k != "token"}  # tokens never logged
+        self._emit(s, "gate_decision", {**payload, "tier": int(s.tier)})
+        return d
+
+    def _emit(self, s: Session, event: str, payload: dict) -> None:
+        self._audit(event, {"call_id": s.call_id, **payload})
+
+
+class _Clarify(Exception):
+    def __init__(self, data: dict):
+        self.data = data
+
+
+def _acc_opts(accounts: list[dict]) -> list[dict]:
+    return [{"last4": last4(a["account_number"]), "type": a["account_type"]} for a in accounts]
