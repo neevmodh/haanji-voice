@@ -16,6 +16,7 @@ from haanji.kb import KnowledgeBase
 from .calc import fd_maturity_estimate
 from .nlu import detect_language, frustration_score, parse
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
+from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.lang.registry import LANGS, reply_language
 
 from .templates import DEPARTMENTS, PACKS, say, word
@@ -137,7 +138,11 @@ class CallEngine:
             if alt is not None:
                 p = alt
         caller = lang_hint if lang_hint in LANGS else p.lang
-        if len(text.split()) > 2 or caller not in ("en", "hinglish"):
+        # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
+        only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
+        if only_digits:
+            caller = self.caller_lang
+        elif len(text.split()) > 2 or caller not in ("en", "hinglish"):
             # mirror the caller; very short Roman-script replies keep the current language
             self.caller_lang = caller
             self.lang = reply_language(caller, PACKS)

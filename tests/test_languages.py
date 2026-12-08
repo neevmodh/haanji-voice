@@ -71,3 +71,17 @@ def test_translated_turns_are_logged_in_the_callers_language():
     e.handle("What is the FD rate for senior citizens", lang_hint="ta")
     turns = [x["payload"] for x in led.events() if x["event"] == "turn" and x["payload"]["role"] == "caller"]
     assert turns[-1]["lang"] == "ta"
+
+
+def test_digit_only_turn_keeps_the_language():
+    # found on the live site: the spoken last-4 "paanch paanch chhe aath" flipped replies to English
+    bank = SimulatedCoreBanking(generate())
+    c = next(iter(bank._customers.values()))
+    e = CallEngine(PolicyGate(bank), KnowledgeBase(), c["mobile"])
+    e.greet()
+    e.handle("mera debit card kho gaya hai block karo")
+    assert e.lang == "hinglish"
+    e.handle("Paanch paanch chhe aath.")
+    assert e.lang == "hinglish"
+    e.handle("4 5 2 1")
+    assert e.lang == "hinglish"
