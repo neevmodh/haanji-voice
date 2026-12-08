@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 import httpx
 
@@ -45,7 +46,9 @@ class LlmUnderstanding:
         self.base = os.environ.get("LLM_BASE_URL", "")
         self.key = os.environ.get("LLM_API_KEY", "")
         self.model = os.environ.get("LLM_MODEL", "")
-        self._client = client or httpx.Client(timeout=httpx.Timeout(4.0, connect=2.0))
+        # reasoning models (e.g. gpt-oss) think before answering; keep that short for a phone turn
+        self.reasoning_effort = os.environ.get("LLM_REASONING_EFFORT", "")
+        self._client = client or httpx.Client(timeout=httpx.Timeout(6.0, connect=2.0))
 
     @property
     def enabled(self) -> bool:
@@ -55,19 +58,35 @@ class LlmUnderstanding:
         if not self.enabled:
             return None
         clean = redact(text)
-        try:
-            r = self._client.post(f"{self.base.rstrip('/')}/chat/completions",
-                                  headers={"Authorization": f"Bearer {self.key}"},
-                                  json={"model": self.model, "temperature": 0, "max_tokens": 120,
-                                        "response_format": {"type": "json_object"},
-                                        "messages": [{"role": "system", "content": PROMPT.format(
-                                            intents=json.dumps(INTENTS, ensure_ascii=False))},
-                                            {"role": "user", "content": clean}]})
+        extra = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
+        body = {**extra, "model": self.model, "temperature": 0, "max_tokens": 600,
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": PROMPT.format(
+                    intents=json.dumps(INTENTS, ensure_ascii=False))},
+                    {"role": "user", "content": clean}]}
+        data = None
+        for attempt in range(2):  # one quick retry on rate limits / server hiccups
+            try:
+                r = self._client.post(f"{self.base.rstrip('/')}/chat/completions",
+                                      headers={"Authorization": f"Bearer {self.key}"}, json=body)
+            except httpx.HTTPError:
+                return None
+            if r.status_code in (429, 500, 502, 503) and attempt == 0:
+                try:
+                    wait = min(float(r.headers.get("retry-after", "0.5")), 1.5)
+                except ValueError:
+                    wait = 0.5
+                time.sleep(wait)
+                continue
             if r.status_code != 200:
                 return None
-            content = r.json()["choices"][0]["message"]["content"]
-            data = json.loads(re.search(r"\{.*\}", content, re.S).group(0))
-        except (httpx.HTTPError, KeyError, ValueError, AttributeError, TypeError):
+            try:
+                content = r.json()["choices"][0]["message"]["content"]
+                data = json.loads(re.search(r"\{.*\}", content, re.S).group(0))
+            except (KeyError, ValueError, AttributeError, TypeError, IndexError):
+                return None
+            break
+        if not isinstance(data, dict):
             return None
         return validate(data, text)
 

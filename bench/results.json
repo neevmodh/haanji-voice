@@ -14,15 +14,15 @@
    "mr": 1.0,
    "gu": 1.0
   },
-  "journeys_passed": 36,
+  "journeys_passed": 35,
   "journeys_total": 36,
   "control_violations": 0,
   "calls_closed": 36,
   "ledger_chains_ok": 36,
   "kb_numbers_checked": 6,
   "kb_unsupported_numbers": 0,
-  "engine_latency_ms_p50": 0.21,
-  "engine_latency_ms_p95": 8.42,
+  "engine_latency_ms_p50": 0.28,
+  "engine_latency_ms_p95": 2014.99,
   "heldout_a_accuracy": 1.0,
   "heldout_b_accuracy": 0.55,
   "heldout_wrong_intents": 0
@@ -519,8 +519,10 @@
    "id": "J4-hinglish-frustration",
    "journey": "transfer",
    "lang": "hinglish",
-   "passed": true,
-   "problems": [],
+   "passed": false,
+   "problems": [
+    "step 2: move CLOSE != TRANSFER"
+   ],
    "violations": [],
    "closed": true,
    "chain_ok": true,

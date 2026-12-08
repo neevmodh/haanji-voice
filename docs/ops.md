@@ -59,3 +59,16 @@ Prices change often; `docs/ops.md` is updated when the prototype runs on the org
 \*The first run quoted the general rate (7.25%), because speech-to-text spelled "senior" as સીનિયર and the knowledge base only knew સિનિયર. Fixed by treating long and short i/u as the same in both scripts, with a regression test.
 
 Text-to-speech is the biggest share of each turn. Next steps: synthesize the first sentence while the rest is prepared, and use streaming speech-to-text and text-to-speech so they overlap with the caller's speech.
+
+## Measured: language-model fallback (8 Dec 2026)
+
+`uv run haanji bench --hybrid` with Groq `openai/gpt-oss-120b` (`LLM_REASONING_EFFORT=low`), called only for turns the rules and concepts couldn't place:
+
+| Set | Rules + concepts | + language model | Wrong intents |
+|---|---|---|---|
+| Held-out A | 100% | 100% | 0 |
+| **Held-out B** (never used for tuning) | 55% | **98%** (39/40) | 1 |
+
+The one wrong intent: "fd ka paisa kab milega" ("when will I get my FD money") was read as *how much will my FD pay* (`fd_maturity_amount`) instead of *my FD details* (`fd_info`). Both are read-only, both require verification first, and the label itself is debatable. The model took a median of 668 ms per unclear turn (2.9 s worst) on the free tier. The spoken filler covers that wait. Free-tier rate limits are handled with one quick retry; if that fails, HaanJi asks the caller to repeat.
+
+The model only proposes an intent. It sees the redacted sentence, never customer data, and its output passes the same strict validation and Policy Gate as the rules.
