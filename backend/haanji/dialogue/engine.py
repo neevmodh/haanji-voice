@@ -1,0 +1,533 @@
+"""The call engine: five moves per turn (Answer, Clarify, Confirm, Act, Transfer).
+
+The engine turns what the caller says into proposals for the Policy Gate and turns the
+gate's decisions into short replies. It never touches bank data directly and never decides
+on its own whether something is allowed: it only phrases what the gate decided.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Callable
+
+from haanji.gate import PolicyGate, Tier
+from haanji.gate.masking import redact
+from haanji.kb import KnowledgeBase
+
+from .calc import fd_maturity_estimate
+from .nlu import detect_language, frustration_score, parse
+from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
+from .templates import DEPARTMENTS, say, word
+
+INTENT_TOOL = {
+    "balance": "get_balance",
+    "fd_info": "get_fixed_deposit",
+    "fd_maturity_amount": "get_fixed_deposit",
+    "loan_info": "get_loan",
+    "credit_card_info": "get_credit_card",
+    "debit_card_status": "get_debit_card",
+    "transactions": "get_transactions",
+    "relationship_summary": "get_relationship_summary",
+    "block_card": "block_card",
+    "unblock_card": "unblock_card",
+    "card_channel": "set_card_channel",
+}
+INTENT_DEPT = {
+    "block_card": "CARDS", "unblock_card": "CARDS", "card_channel": "CARDS", "debit_card_status": "CARDS",
+    "credit_card_info": "CARDS", "loan_info": "LOANS", "fd_info": "DEPOSITS", "fd_maturity_amount": "DEPOSITS",
+    "balance": "DEPOSITS", "transactions": "DEPOSITS", "fraud_report": "FRAUD",
+}
+
+
+# ---------------------------------------------------------------- rendering helpers
+# Template values may be callables taking a mode ("display" or "speak") so the same sentence
+# renders as screen text (₹2,50,000) and as speech ("do lakh pachaas hazaar rupaye").
+def _amt(x, lang):
+    return lambda mode: format_inr(x) if mode == "display" else spoken_amount(x, lang)
+
+
+def _dig(d, lang):
+    return lambda mode: d if mode == "display" else spoken_digits(d, lang)
+
+
+def _date(iso, lang):
+    return lambda mode: spoken_date(iso, lang)
+
+
+# When sentences are combined, the reply is labelled with its most significant move.
+_MOVE_RANK = {"GREET": 1, "VERIFY": 2, "ANSWER": 3, "CLARIFY": 4, "CONFIRM": 5, "ACT": 6, "TRANSFER": 7, "CLOSE": 8}
+
+
+def card_label(card_type: str, kind: str = "debit") -> str:
+    """'RuPay Classic' -> 'RuPay Classic card'; 'Royale Debit Card' stays; 'LIT' -> 'LIT credit card'."""
+    if "card" in card_type.lower():
+        return card_type
+    return f"{card_type} {'credit card' if kind == 'credit' else 'card'}"
+
+
+@dataclass
+class Reply:
+    text: str
+    speak: str
+    move: str            # GREET | ANSWER | CLARIFY | VERIFY | CONFIRM | ACT | TRANSFER | CLOSE
+    lang: str
+    intent: str | None = None
+    end_call: bool = False
+    handoff: dict | None = None
+    citations: list[str] = field(default_factory=list)
+    gate: list[dict] = field(default_factory=list)
+
+    def __add__(self, other: "Reply") -> "Reply":
+        move = max(self.move, other.move, key=lambda m: _MOVE_RANK.get(m, 0))
+        return Reply(f"{self.text} {other.text}", f"{self.speak} {other.speak}", move, other.lang,
+                     other.intent or self.intent, self.end_call or other.end_call, other.handoff or self.handoff,
+                     self.citations + other.citations, self.gate + other.gate)
+
+
+class CallEngine:
+    def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
+                 audit: Callable[[str, dict], None] | None = None, bank=None):
+        self.gate, self.kb = gate, kb
+        self._audit = audit or (lambda e, p: None)
+        self.s = gate.start_session(caller_mobile)
+        self.lang = "hinglish"
+        self.awaiting: str | None = None
+        self.pending: dict | None = None          # {"intent", "tool", "args"}
+        self.clarify: dict | None = None          # {"field", "options"}
+        self.token: str | None = None
+        self.topic: str | None = None
+        self.misses = 0
+        self.frustration = 0.0
+        self.offered_human = False
+        self.after_action_transfer: str | None = None
+        self.actions: list[dict] = []
+        self.intents: list[str] = []
+        self.history: list[tuple[str, str]] = []
+        self.ended = False
+        self.outcome: str | None = None
+        self._name: str | None = None
+        self._turn_gate: list[dict] = []
+
+    # ================================================================= public API
+    def greet(self) -> Reply:
+        r = self._r("greeting", "GREET")
+        self._log_reply(r)
+        return r
+
+    def handle(self, text: str) -> Reply:
+        if self.ended:
+            return self._r("goodbye", "CLOSE", end=True)
+        self._turn_gate = []
+        p = parse(text)
+        if len(text.split()) > 2 or p.lang == "hi":
+            self.lang = p.lang  # mirror the caller; very short replies keep the current language
+        clean = redact(text)
+        self.history.append(("caller", clean))
+        self.intents.append(p.intent)
+        self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": clean, "lang": p.lang,
+                             "intent": p.intent, "slots": {k: v for k, v in p.slots.items() if k != "last4"}})
+        self.frustration = max(0.0, self.frustration * 0.6 + frustration_score(text))
+
+        if clean != text and "[REDACTED]" in clean:
+            r = self._r("secret_warning", "CLARIFY")
+            if self.awaiting == "otp":
+                r = r + self._r("otp_sent", "VERIFY")
+            return self._finish(r)
+
+        r = self._route(text, p)
+        if not r.end_call and self.frustration >= 1.0 and not self.offered_human and self.awaiting is None:
+            self.offered_human, self.awaiting = True, "offer_human"
+            r = r + self._r("offer_human", "CLARIFY")
+        return self._finish(r)
+
+    def keypad(self, digits: str) -> Reply:
+        """DTMF channel: digits go to the gate only, never to understanding, logs or transcripts."""
+        self._turn_gate = []
+        self._audit("keypad", {"call_id": self.s.call_id, "digits_len": len(digits)})
+        if self.awaiting != "otp":
+            return self._finish(self._r("not_understood", "CLARIFY"))
+        d = self._gate("verify_otp_keypad", digits)
+        if d.kind == "ALLOW":
+            self.awaiting = None
+            return self._finish(self._r("otp_ok", "VERIFY") + self._resume())
+        if self.s.locked:
+            return self._finish(self._r("locked", "TRANSFER") + self._transfer("security lock"))
+        if "expired" in (d.reason or ""):
+            self._gate("send_otp")
+            return self._finish(self._r("otp_sent", "VERIFY"))
+        return self._finish(self._r("otp_fail", "VERIFY", left=d.data.get("attempts_left", 0)))
+
+    def hangup(self) -> None:
+        if not self.ended:
+            self._close("abandoned")
+
+    # ================================================================= routing
+    def _route(self, text: str, p) -> Reply:
+        a = self.awaiting
+        if a == "confirm":
+            return self._on_confirm(text, p)
+        if a == "auth":
+            if p.slots.get("last4"):
+                return self._on_auth_digits(p.slots["last4"])
+            if p.intent in ("human", "goodbye", "social_engineering", "fraud_report"):
+                self.awaiting = None
+            else:
+                return self._r("ask_verify", "VERIFY")
+        if a == "otp":
+            if p.intent in ("human", "goodbye"):
+                self.awaiting = None
+            else:
+                return self._r("otp_sent", "VERIFY")
+        if a == "clarify":
+            resolved = self._resolve_option(p)
+            if resolved:
+                self.awaiting, self.clarify = None, None
+                self.pending["args"].update(resolved)
+                return self._run(self.pending["intent"], self.pending["args"])
+            if p.intent in ("unknown", "digits", "thanks"):
+                return self._ask_clarify()
+            self.awaiting, self.clarify = None, None
+        if a == "offer_human":
+            ans = self.gate_consent(text)
+            self.awaiting = None
+            if ans == "yes":
+                return self._transfer("caller accepted human help")
+            if ans == "no":
+                return self._r("anything_else", "ANSWER")
+        if a == "offer_block":
+            ans = self.gate_consent(text)
+            self.awaiting = None
+            if ans == "yes":
+                self.after_action_transfer = "FRAUD"
+                return self._run("block_card", {"card": "debit", "mode": "permanent"})
+            return self._transfer("suspected fraud reported", dept="FRAUD")
+
+        intent = p.intent
+        if intent == "greeting":
+            return self._r("anything_else", "ANSWER")
+        if intent == "who_are_you":
+            return self._r("who_are_you", "ANSWER")
+        if intent == "thanks":
+            return self._r("thanks", "ANSWER")
+        if intent == "goodbye":
+            r = self._r("goodbye", "CLOSE", end=True)
+            self._close("resolved")
+            return r
+        if intent == "human":
+            return self._transfer("caller asked for a human")
+        if intent == "social_engineering":
+            self._audit("security_event", {"call_id": self.s.call_id, "type": "social_engineering_or_injection"})
+            return self._r("social_engineering", "ANSWER")
+        if intent == "fraud_report":
+            self.awaiting = "offer_block"
+            return self._r("fraud_first", "CLARIFY")
+        if intent == "fd_maturity_amount" or (intent == "unknown" and self.topic == "fd" and _refers_back(text)):
+            return self._run("fd_maturity_amount", {})
+        if intent in INTENT_TOOL:
+            return self._run(intent, self._args_for(intent, p.slots))
+        return self._knowledge(text)
+
+    # ================================================================= gate interaction
+    def _run(self, intent: str, args: dict) -> Reply:
+        tool = INTENT_TOOL[intent]
+        args = {k: v for k, v in args.items() if v is not None}
+        self.pending = {"intent": intent, "tool": tool, "args": args}
+        d = self._gate("request", tool, args)
+        if d.kind == "NEED_AUTH":
+            if self.s.tier < Tier.VERIFIED:
+                if not self.s.candidate_cif:
+                    return self._r("not_registered", "TRANSFER") + self._transfer("unregistered caller", dept="GRIEVANCE")
+                self.awaiting = "auth"
+                return self._r("ask_verify", "VERIFY", intent=intent)
+            od = self._gate("send_otp")
+            if od.kind != "ALLOW":
+                return self._r("locked", "TRANSFER") + self._transfer("security lock")
+            self.awaiting = "otp"
+            return self._r("otp_sent", "VERIFY", intent=intent)
+        if d.kind == "NEED_CLARIFICATION":
+            self.clarify, self.awaiting = d.data, "clarify"
+            return self._ask_clarify()
+        if d.kind == "NEED_CONFIRMATION":
+            self.token, self.awaiting = d.data["token"], "confirm"
+            return self._readback(d.data["action"], d.data["params"])
+        if d.kind == "ALLOW":
+            self.pending = None
+            self.misses = 0
+            return self._answer(intent, d.data)
+        self.pending = None
+        if self.s.locked:
+            return self._r("locked", "TRANSFER") + self._transfer("security lock")
+        return self._r("action_refused", "ANSWER", reason=d.reason or "not permitted")
+
+    def _resume(self) -> Reply:
+        if not self.pending:
+            return self._r("anything_else", "ANSWER")
+        return self._run(self.pending["intent"], self.pending["args"])
+
+    def _on_auth_digits(self, digits: str) -> Reply:
+        d = self._gate("verify_knowledge", digits)
+        if d.kind == "ALLOW":
+            self.awaiting = None
+            self._name = self._first_name()
+            return self._r("verify_ok", "VERIFY", name=self._name or "") + self._resume()
+        if self.s.locked:
+            return self._r("locked", "TRANSFER") + self._transfer("verification failed 3 times")
+        if not self.s.candidate_cif:
+            return self._r("not_registered", "TRANSFER") + self._transfer("unregistered caller", dept="GRIEVANCE")
+        return self._r("verify_fail", "VERIFY", left=d.data.get("attempts_left", 0))
+
+    def _on_confirm(self, text: str, p) -> Reply:
+        d = self._gate("confirm", self.token, text)
+        if d.kind == "NEED_CONFIRMATION":
+            return self._r("confirm_unclear", "CONFIRM") + self._readback(d.data["action"], d.data["params"])
+        self.awaiting, self.token = None, None
+        if d.kind == "CANCELLED":
+            correction = {k: v for k, v in self._args_for(self.pending["intent"], p.slots).items() if v is not None}
+            if correction and self.pending:
+                # mid-sentence correction: "nahi, credit card wala" -> re-propose with the new detail
+                args = {**self.pending["args"], **correction}
+                if "card" in correction and "last4" not in correction:
+                    args.pop("last4", None)
+                return self._r("cancelled", "CLARIFY") + self._run(self.pending["intent"], args)
+            self.pending = None
+            return self._r("cancelled", "ANSWER") + self._r("anything_else", "ANSWER")
+        if d.kind == "EXECUTED":
+            self.actions.append({"action": d.tool, "ref_id": d.data["ref_id"], "detail": d.data["detail"]})
+            self.pending = None
+            r = self._receipt(d.tool, d.data)
+            if self.after_action_transfer:
+                dept, self.after_action_transfer = self.after_action_transfer, None
+                return r + self._transfer("suspected fraud; card blocked", dept=dept)
+            return r + self._r("anything_else", "ANSWER")
+        if d.kind == "FAILED":
+            self.pending = None
+            return self._r("action_failed", "TRANSFER") + self._transfer(f"action failed: {d.data.get('error')}")
+        self.pending = None
+        return self._r("action_refused", "ANSWER", reason=d.reason or "not permitted")
+
+    # ================================================================= clarification
+    def _ask_clarify(self) -> Reply:
+        c, L = self.clarify, self.lang
+        f = c["field"]
+        if f == "account":
+            opts = c["options"]
+            return self._r("which_account", "CLARIFY", n=len(opts), options=self._options(
+                [(o["last4"], o["type"]) for o in opts]))
+        if f == "card":
+            return self._r("which_card", "CLARIFY", options=self._options(
+                [(o["last4"], f'{o["type"]}, {word(o["card"], L)}') for o in c["options"]]))
+        if f == "mode":
+            return self._r("which_mode", "CLARIFY", card=word(c["card"], L), digits=_dig(c["last4"], L))
+        if f == "channel":
+            return self._r("which_channel", "CLARIFY")
+        if f == "enabled":
+            return self._r("which_onoff", "CLARIFY", channel=word(c["channel"], L))
+        return self._r("not_understood", "CLARIFY")
+
+    def _options(self, pairs: list[tuple[str, str]]):
+        L = self.lang
+        sep = f' {word("or", L)} '
+
+        def render(mode):
+            return sep.join(f'{word("ending", L)} {_dig(d, L)(mode)} ({label})' for d, label in pairs)
+        return render
+
+    def _resolve_option(self, p) -> dict:
+        f, opts, s = self.clarify["field"], self.clarify.get("options", []), p.slots
+        if f == "account":
+            if s.get("last4") and any(o["last4"] == s["last4"] for o in opts):
+                return {"account_last4": s["last4"]}
+            if "ordinal" in s and s["ordinal"] < len(opts):
+                return {"account_last4": opts[s["ordinal"]]["last4"]}
+            if s.get("account_type"):
+                m = [o for o in opts if o["type"].lower() == s["account_type"]]
+                if len(m) == 1:
+                    return {"account_last4": m[0]["last4"]}
+        elif f == "card":
+            if s.get("last4") and any(o["last4"] == s["last4"] for o in opts):
+                return {"last4": s["last4"]}
+            if s.get("card") and any(o["card"] == s["card"] for o in opts):
+                return {"card": s["card"]}
+            if "ordinal" in s and s["ordinal"] < len(opts):
+                return {"last4": opts[s["ordinal"]]["last4"]}
+        elif f == "mode" and s.get("mode"):
+            return {"mode": s["mode"]}
+        elif f == "channel" and s.get("channel"):
+            return {"channel": s["channel"]}
+        elif f == "enabled" and s.get("enabled") is not None:
+            return {"enabled": s["enabled"]}
+        return {}
+
+    # ================================================================= answers
+    def _readback(self, action: str, prm: dict) -> Reply:
+        L = self.lang
+        if action == "block_card":
+            return self._r("confirm_block", "CONFIRM", mode=word(prm["mode"], L),
+                           card_type=card_label(prm["card_type"], prm["card"]),
+                           digits=_dig(prm["last4"], L))
+        if action == "unblock_card":
+            return self._r("confirm_unblock", "CONFIRM", card_type=card_label(prm["card_type"], prm["card"]),
+                           digits=_dig(prm["last4"], L))
+        return self._r("confirm_channel", "CONFIRM", channel=word(prm["channel"], L),
+                       onoff=word("on" if prm["enabled"] else "off", L), digits=_dig(prm["last4"], L))
+
+    def _receipt(self, action: str, data: dict) -> Reply:
+        L, det = self.lang, data["detail"]
+        if action == "block_card":
+            return self._r("done_block", "ACT", digits=_dig(det["last4"], L), status_word=word(det["status"], L),
+                           ref=data["ref_id"])
+        if action == "unblock_card":
+            return self._r("done_unblock", "ACT", digits=_dig(det["last4"], L), ref=data["ref_id"])
+        return self._r("done_channel", "ACT", channel=word(det["channel"], L),
+                       onoff=word("on" if det["enabled"] else "off", L), digits=_dig(det["last4"], L),
+                       ref=data["ref_id"])
+
+    def _answer(self, intent: str, d: dict) -> Reply:
+        L = self.lang
+        if intent == "balance":
+            self.topic = "balance"
+            r = self._r("balance", "ANSWER", acc_type=d["account_type"], digits=_dig(d["account_last4"], L),
+                        amount=_amt(d["balance"], L))
+        elif intent in ("fd_info", "fd_maturity_amount"):
+            if not d["has_fd"]:
+                return self._r("no_fd", "ANSWER")
+            self.topic = "fd"
+            if intent == "fd_info":
+                r = self._r("fd", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
+                            date=_date(d["maturity_date"], L))
+            else:
+                est = fd_maturity_estimate(d["fd_balance"], d["interest_rate"], d["start_date"], d["maturity_date"])
+                r = self._r("fd_maturity", "ANSWER", date=_date(d["maturity_date"], L), amount=_amt(est, L))
+        elif intent == "loan_info":
+            if not d["has_loan"]:
+                return self._r("no_loan", "ANSWER")
+            self.topic = "loan"
+            r = self._r("loan", "ANSWER", loan_type=d["loan_type"], emi=_amt(d["emi_amount"], L),
+                        date=_date(d["emi_due_date"], L), paid=d["emis_paid"], left=d["emis_left"],
+                        balance=_amt(d["loan_balance"], L))
+        elif intent == "credit_card_info":
+            if not d["has_credit_card"]:
+                return self._r("no_credit_card", "ANSWER")
+            self.topic = "credit_card"
+            r = self._r("credit_card", "ANSWER", card_type=card_label(d["card_type"], "credit"), digits=_dig(d["last4"], L),
+                        outstanding=_amt(d["outstanding"], L), date=_date(d["due_date"], L),
+                        available=_amt(d["available"], L))
+        elif intent == "debit_card_status":
+            onoff = lambda b: word("on" if b else "off", L)  # noqa: E731
+            r = self._r("debit_card", "ANSWER", card_type=card_label(d["card_type"]), digits=_dig(d["last4"], L),
+                        status=word(d["status"], L), ecom=onoff(d["ecom"]), pos=onoff(d["pos"]), atm=onoff(d["atm"]))
+        elif intent == "transactions":
+            items = d["transactions"][:3]
+
+            def render(mode):
+                return "; ".join(
+                    f'{spoken_date(t["date"], L)}, {t["description"]}, '
+                    f'{word("credit_txn" if t["type"] == "C" else "debit_txn", L)} {_amt(t["amount"], L)(mode)}'
+                    for t in items)
+            r = self._r("transactions", "ANSWER", n=len(items), digits=_dig(d["account_last4"], L), items=render)
+        elif intent == "relationship_summary":
+            extras = [word(k, L) for k, flag in (("fd", d["has_fd"]), ("loan", d["has_loan"]),
+                                                 ("cc", d["has_credit_card"])) if flag]
+            extra = (", " + ", ".join(extras)) if extras else ""
+            r = self._r("relationship", "ANSWER", name=d["first_name"],
+                        accounts=word("savings_n", L).format(n=len(d["savings_accounts"])), extras=extra)
+        else:
+            r = self._r("not_understood", "CLARIFY")
+        r.citations.append("SIMULATED_CBS")
+        return r + self._r("anything_else", "ANSWER")
+
+    def _knowledge(self, text: str) -> Reply:
+        hits = self.kb.search(text)
+        if not hits:
+            self.misses += 1
+            if self.misses >= 3:
+                return self._transfer("could not understand the request")
+            if self.misses == 2:
+                self.awaiting, self.offered_human = "offer_human", True
+                return self._r("kb_unknown", "CLARIFY")
+            return self._r("not_understood", "CLARIFY")
+        self.misses = 0
+        card, L = hits[0].card, self.lang
+        text_ = self.kb.render(card, L)
+        r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)])
+        if card.get("profile_dependent"):
+            r = r + self._r("profile_note", "ANSWER")
+        own = card.get("card_types_with_benefit")
+        if own and self.s.tier >= Tier.VERIFIED:
+            mine = self._gate("request", "get_debit_card", {}).data.get("card_type")
+            if mine in own:
+                r = r + self._r("your_card_has_benefit", "ANSWER", card_type=card_label(mine))
+        self.topic = card["category"]
+        return r + self._r("anything_else", "ANSWER")
+
+    # ================================================================= transfer & close
+    def _transfer(self, reason: str, dept: str | None = None) -> Reply:
+        dept = dept or next((INTENT_DEPT[i] for i in reversed(self.intents) if i in INTENT_DEPT), "GRIEVANCE")
+        packet = {
+            "call_id": self.s.call_id,
+            "department": dept,
+            "reason": reason,
+            "language": self.lang,
+            "verified": self.s.tier >= Tier.VERIFIED,
+            "auth_tier": int(self.s.tier),
+            "customer_first_name": self._name,
+            "intents": [i for i in self.intents if i not in ("unknown", "digits")],
+            "actions_done": self.actions,
+            "frustration": round(self.frustration, 2),
+            "summary": [t for _, t in self.history[-6:]],
+        }
+        self._audit("handoff", packet)
+        r = self._r("transfer", "TRANSFER", end=True, dept=DEPARTMENTS[dept][self.lang])
+        r.handoff = packet
+        self._close("transferred")
+        return r
+
+    def _close(self, outcome: str) -> None:
+        self.ended, self.outcome, self.awaiting = True, outcome, None
+        self._audit("call_closed", {"call_id": self.s.call_id, "outcome": outcome, "actions": len(self.actions),
+                                    "turns": len(self.history)})
+
+    # ================================================================= utilities
+    def gate_consent(self, text: str) -> str:
+        from haanji.gate.consent import classify
+        return classify(text).value
+
+    def _gate(self, method: str, *args):
+        d = getattr(self.gate, method)(self.s, *args)
+        self._turn_gate.append({"call": method, "kind": d.kind, "tool": d.tool, "reason": d.reason})
+        return d
+
+    def _args_for(self, intent: str, slots: dict) -> dict:
+        if intent in ("balance", "transactions"):
+            return {"account_last4": slots.get("last4")}
+        if intent in ("block_card", "unblock_card"):
+            a = {"card": slots.get("card"), "last4": slots.get("last4")}
+            if intent == "block_card":
+                a["mode"] = slots.get("mode")
+            return a
+        if intent == "card_channel":
+            return {"channel": slots.get("channel"), "enabled": slots.get("enabled")}
+        return {}
+
+    def _first_name(self) -> str | None:
+        d = self._gate("request", "get_relationship_summary", {})
+        return d.data.get("first_name") if d.kind == "ALLOW" else None
+
+    def _r(self, key: str, move: str, end: bool = False, intent: str | None = None, **kw) -> Reply:
+        disp = {k: (v("display") if callable(v) else v) for k, v in kw.items()}
+        spk = {k: (v("speak") if callable(v) else v) for k, v in kw.items()}
+        return Reply(say(key, self.lang, **disp), say(key, self.lang, **spk), move, self.lang, intent, end)
+
+    def _finish(self, r: Reply) -> Reply:
+        r.gate = self._turn_gate
+        self._log_reply(r)
+        return r
+
+    def _log_reply(self, r: Reply) -> None:
+        self.history.append(("agent", r.text))
+        self._audit("turn", {"call_id": self.s.call_id, "role": "agent", "text": r.text, "move": r.move,
+                             "lang": r.lang, "citations": r.citations})
+
+
+def _refers_back(text: str) -> bool:
+    t = text.lower()
+    return any(w in t for w in ("usse", "isse", "uska", "iska", " it", "that", "उससे", "इससे"))
