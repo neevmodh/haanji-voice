@@ -145,7 +145,12 @@ function render(r) {
   if (r.awaiting === "otp") pollSms();
   if (r.handoff) showHandoff(r.handoff);
   const done = () => { if (r.ended) finish(); else if (!state.ended) setMic("listening", "Listening… just talk"); };
-  if (r.audio_b64) { setMic("speaking", "HaanJi is speaking… interrupt any time"); ServerVoice.play(r.audio_b64, r.audio_codec, done); }
+  if (r.audio_b64) {
+    setMic("speaking", "HaanJi is speaking… interrupt any time");
+    const rest = r.speak_rest ? fetch(`/api/tts?lang=${r.lang}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: r.speak_rest }) }).then((x) => (x.ok ? x.json() : null)) : null;
+    ServerVoice.play(r.audio_b64, r.audio_codec, done, rest);
+  }
   else speak(r.speak, r.lang, done);
   refreshLedger();
 }

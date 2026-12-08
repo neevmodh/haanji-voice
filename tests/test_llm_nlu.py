@@ -59,3 +59,14 @@ def test_disabled_or_failing_model_falls_back_quietly(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "m")
     broken = LlmUnderstanding(client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500))))
     assert broken("anything") is None
+
+
+def test_knowledge_questions_never_wait_for_the_model(monkeypatch):
+    seen = []
+    llm = make(monkeypatch, {"intent": "kb_question"}, seen)
+    bank = SimulatedCoreBanking(generate())
+    c = next(iter(bank._customers.values()))
+    e = CallEngine(PolicyGate(bank), KnowledgeBase(), c["mobile"], fallback=llm)
+    e.greet()
+    r = e.handle("senior citizen ke liye FD rate kya hai")
+    assert r.move == "ANSWER" and "7.75" in r.text and not seen

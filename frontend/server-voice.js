@@ -76,14 +76,27 @@ window.ServerVoice = (() => {
     }
   }
 
-  function play(b64, codec, onEnd) {
+  let generation = 0;  // bumps on every stop, so queued audio from an interrupted reply never plays
+
+  function play(b64, codec, onEnd, nextPromise) {
     stopPlayback();
-    player = new Audio(`data:audio/${codec === "mp3" ? "mpeg" : codec};base64,${b64}`);
-    player.onended = () => { player = null; onEnd && onEnd(); };
-    player.play().catch(() => { player = null; onEnd && onEnd(); });
+    const gen = generation;
+    const start = (data, fmt, after) => {
+      if (gen !== generation) return;
+      player = new Audio(`data:audio/${fmt === "mp3" ? "mpeg" : fmt};base64,${data}`);
+      player.onended = () => { player = null; after(); };
+      player.play().catch(() => { player = null; after(); });
+    };
+    const finish = () => { if (gen === generation) onEnd && onEnd(); };
+    start(b64, codec, async () => {
+      // first sentence done: play the rest of the reply if it's ready (it was fetched meanwhile)
+      const next = nextPromise ? await nextPromise.catch(() => null) : null;
+      if (next && gen === generation) start(next.audio_b64, next.audio_codec, finish);
+      else finish();
+    });
   }
 
-  function stopPlayback() { if (player) { player.pause(); player = null; } }
+  function stopPlayback() { generation++; if (player) { player.pause(); player = null; } }
 
   function encodeWav(chunks, rate) {
     const len = chunks.reduce((n, c) => n + c.length, 0);
