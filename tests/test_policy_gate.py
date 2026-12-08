@@ -48,7 +48,8 @@ def test_personal_data_needs_verification(env):
     c = customer(bank)
     s = gate.start_session(c["mobile"])
     for name, tool in TOOLS.items():
-        assert gate.request(s, name).kind == "NEED_AUTH", name
+        d = gate.request(s, name)
+        assert d.kind == "NEED_AUTH" and d.tool == name, name
 
 
 def test_unregistered_caller_cannot_verify(env):

@@ -178,7 +178,7 @@ class PolicyGate:
             # e.g. a manipulated request trying to pass another customer's CIF
             return self._deny(s, tool_name, f"unexpected arguments: {sorted(unexpected)}")
         if s.tier < tool.min_tier or s.cif is None:
-            return self._decide(s, Decision("NEED_AUTH", tool, {"required_tier": int(tool.min_tier),
+            return self._decide(s, Decision("NEED_AUTH", tool.name, {"required_tier": int(tool.min_tier),
                                                                  "current_tier": int(s.tier)}))
         try:
             if tool.action:
