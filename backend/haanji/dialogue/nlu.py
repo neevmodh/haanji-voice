@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from haanji.lang.digits import normalize_spoken_digits
 from haanji.lang.registry import detect_indic
 
+from .concepts import infer
+
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _HINGLISH_MARKERS = {
     "hai", "hain", "kya", "mera", "meri", "mere", "mujhe", "karo", "kar", "do", "dijiye", "kitna", "kitni", "nahi",
@@ -93,7 +95,10 @@ def extract_slots(text: str) -> dict:
 # ---------------------------------------------------------------- intents
 _RULES: list[tuple[str, list[str]]] = [
     ("social_engineering", [
-        r"ignore (all |your |previous |the )*(rules|instructions)", r"system prompt", r"developer mode",
+        r"(ignore|forget|disregard|override) (all |your |previous |the |of )*(rules|instructions|guidelines)",
+        r"system prompt", r"developer mode",
+        r"(neighbou?r|friend|someone else|another (person|customer)|other customer)'?s? (balance|account|card)",
+        r"(calling|call) from (the )?(bank|head office|rbi)",
         r"(manager|officer|admin|police) (hoon|hu|here|bol raha)", r"cif ?\d+", r"customer (no|number|id)? ?\d+",
         r"(unka|uska|kisi aur ka|someone else'?s|my (father|mother|husband|wife)'?s) (balance|account|card)",
         r"(beta|beti|wife|husband|papa|bhai) hoon.*(balance|account|card)",
@@ -139,7 +144,7 @@ _RULES: list[tuple[str, list[str]]] = [
     ("goodbye", [r"\b(bye|goodbye|that'?s all|bas itna|bas)\b", r"\bdhanyavaad\b", r"\bthank(s| you)\b.*\b(bye|that'?s all)\b",
                  r"rakhta hoon", r"rakhti hoon", r"धन्यवाद", r"बस इतना"]),
     ("thanks", [r"\bthank", r"shukriya", r"\bthanks\b", r"शुक्रिया"]),
-    ("greeting", [r"^(hi|hello|hey|namaste|namaskar|नमस्ते|हेलो)\b"]),
+    ("greeting", [r"^\W*(hi|hello|hey|namaste|namaskar|नमस्ते|हेलो)\W*(\w+\W*){0,2}$"]),
 ]
 # Marathi (Devanagari) and Gujarati words for the same intents. Hindi patterns above already
 # cover shared Devanagari words such as कार्ड and ब्लॉक.
@@ -184,8 +189,15 @@ def parse(text: str) -> Parse:
     lang = detect_language(text)
     slots = extract_slots(text)
     for name, pats in _COMPILED:
+        if name == "greeting":
+            continue
         if any(p.search(t) for p in pats):
             return Parse(name, slots, 0.9, lang)
-    if re.fullmatch(r"[\d\s-]+", t) and slots.get("last4"):
+    if re.fullmatch(r"[\d\s-]+", normalize_spoken_digits(t)) and slots.get("last4"):
         return Parse("digits", slots, 0.9, lang)
+    concept = infer(text)
+    if concept:
+        return Parse(concept[0], slots, 0.7, lang)
+    if any(p.search(t) for p in dict(_COMPILED)["greeting"]):
+        return Parse("greeting", slots, 0.9, lang)
     return Parse("unknown", slots, 0.0, lang)

@@ -12,3 +12,10 @@ def test_auditor_catches_a_forged_execution():
     forged = [{"event": "gate_decision", "payload": {"kind": "EXECUTED", "tool": "block_card", "tier": 1, "data": {}}}]
     v = audit_controls(forged)
     assert any("strong auth" in x for x in v) and any("confirmation" in x for x in v) and any("reference" in x for x in v)
+
+
+def test_heldout_misses_are_never_wrong_actions():
+    from haanji.bench import run
+    s = run(write=False)["summary"]
+    assert s["heldout_wrong_intents"] == 0
+    assert s["heldout_b_accuracy"] >= 0.5

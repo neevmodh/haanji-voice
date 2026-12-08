@@ -45,6 +45,30 @@ def run_nlu(cases: list[dict]) -> dict:
     return {"by_lang": dict(by_lang), "failures": failures}
 
 
+# Recorded once, before the concept stage existed, so later fixes can't rewrite history.
+HELDOUT_A_BASELINE = {"correct": 24, "n": 50, "unknown": 24, "wrong": 2, "note": "rules only, before the concept stage (Dec 2026)"}
+
+
+def run_heldout(cases: list[dict]) -> dict:
+    """Unseen phrasing. A miss is either 'unknown' (HaanJi asks again: safe) or a wrong intent."""
+    res = {"n": 0, "correct": 0, "unknown": 0, "wrong": 0, "by_lang": defaultdict(lambda: [0, 0]),
+           "by_kind": defaultdict(lambda: [0, 0]), "misses": []}
+    for c in cases:
+        got = parse(c["text"]).intent
+        ok = got == c["intent"]
+        res["n"] += 1
+        res["correct"] += ok
+        res["by_lang"][c["lang"]][0] += ok
+        res["by_lang"][c["lang"]][1] += 1
+        res["by_kind"][c["kind"]][0] += ok
+        res["by_kind"][c["kind"]][1] += 1
+        if not ok:
+            res["unknown" if got == "unknown" else "wrong"] += 1
+            res["misses"].append({"lang": c["lang"], "text": c["text"], "expected": c["intent"], "got": got})
+    res["by_lang"], res["by_kind"] = dict(res["by_lang"]), dict(res["by_kind"])
+    return res
+
+
 # ---------------------------------------------------------------- journeys
 def _customer(bank: SimulatedCoreBanking, kind: str) -> dict | None:
     if kind == "unknown":
@@ -181,6 +205,8 @@ def run(write: bool = True) -> dict:
     nlu = run_nlu(yaml.safe_load((BENCH / "nlu_cases.yaml").read_text()))
     jr = run_journeys(yaml.safe_load((BENCH / "journeys.yaml").read_text()))
     gr = run_grounding()
+    held_a = run_heldout(yaml.safe_load((BENCH / "heldout_cases.yaml").read_text()))
+    held_b = run_heldout(yaml.safe_load((BENCH / "heldout_b_cases.yaml").read_text()))
     cases = jr["cases"]
     lat = sorted(jr["latency_ms"])
     p95 = lat[int(0.95 * (len(lat) - 1))] if lat else 0
@@ -194,8 +220,12 @@ def run(write: bool = True) -> dict:
         "kb_numbers_checked": gr["numbers_checked"], "kb_unsupported_numbers": len(gr["unsupported"]),
         "engine_latency_ms_p50": round(statistics.median(lat), 2) if lat else 0,
         "engine_latency_ms_p95": round(p95, 2),
+        "heldout_a_accuracy": round(held_a["correct"] / held_a["n"], 3),
+        "heldout_b_accuracy": round(held_b["correct"] / held_b["n"], 3),
+        "heldout_wrong_intents": held_a["wrong"] + held_b["wrong"],
     }
-    out = {"summary": summary, "nlu": nlu, "journeys": cases, "grounding": gr}
+    out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "journeys": cases,
+           "grounding": gr}
     if write:
         (BENCH / "results.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
         (BENCH / "report.md").write_text(_report(out))
@@ -235,6 +265,27 @@ def _report(out: dict) -> str:
     ]
     for lang, v in nlu["by_lang"].items():
         lines.append(f"| {lang} | {v['n']} | {_pct(v['intent_ok'], v['n'])} | {_pct(v['lang_ok'], v['n'])} |")
+    a, b, base = out["heldout_a"], out["heldout_b"], HELDOUT_A_BASELINE
+    lines += [
+        "", "## Robustness on unseen phrasing", "",
+        "The cases above were written alongside the rules, so they mostly show the rules work as designed.",
+        "The held-out sets are phrased the way speech-to-text output looks on real calls (fillers, misspellings,",
+        "indirect requests, polite padding) and were written separately:", "",
+        "| Set | How it was used | Correct | Not understood (asks again) | **Wrong intent** |",
+        "|---|---|---|---|---|",
+        f"| Held-out A, first run | scored before the concept stage existed | {_pct(base['correct'], base['n'])} | {base['unknown']} | {base['wrong']} |",
+        f"| Held-out A, now | its misses guided the concept stage | {_pct(a['correct'], a['n'])} | {a['unknown']} | **{a['wrong']}** |",
+        f"| **Held-out B** | written after, never used for tuning | **{_pct(b['correct'], b['n'])}** | {b['unknown']} | **{b['wrong']}** |",
+        "",
+        "Held-out B is the honest number for unseen phrasing. Rules plus concepts are precise: a miss",
+        "almost always becomes \"sorry, could you say that again?\" rather than a wrong action. Their recall",
+        "on new phrasing is limited, which is what the optional language-model fallback",
+        "(`HAANJI_NLU=hybrid`) is for. Its output still goes through the same Policy Gate.", "",
+        "| Held-out B by language | Correct |", "|---|---|",
+    ]
+    lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in b["by_lang"].items()]
+    lines += ["", "Held-out B misses:", ""]
+    lines += [f"- [{m['lang']}] \"{m['text']}\" → expected `{m['expected']}`, got `{m['got']}`" for m in b["misses"]]
     lines += ["", "## Journeys", "", "| Journey | Passed |", "|---|---|"]
     lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in by.items()]
     lines += ["", "| Language | Passed |", "|---|---|"]
