@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HaanJi · Contact-centre insights</title>
+<meta name="description" content="What callers need, where they struggle and how the AI is doing, computed only from HaanJi's hash-chained call ledger.">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;500;600&family=Mukta:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/assets/logo.svg" width="44" height="44" alt=""><span><b>HaanJi</b><small>हाँ जी · voice banking agent</small></span></a>
+  <nav class="nav" aria-label="Main">
+    <a href="/">Product</a>
+    <a href="/call">Live call</a>
+    <a href="/insights" aria-current="page">Insights</a>
+    <a href="/trust">Trust &amp; benchmark</a>
+  </nav>
+  <span class="badge ok">Ledger chain verified</span>
+</header>
+
+<main class="wrap" style="display:flex;flex-direction:column;gap:20px;padding-bottom:24px">
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px" class="rise">
+    <div style="flex:1 1 420px">
+      <h1 style="font-size:clamp(32px,4vw,48px)">Contact-centre insights</h1>
+      <p class="note" style="font-size:16px;margin-top:8px">What callers need, where they struggle, and how the AI is doing. Computed only from the call ledger.</p>
+    </div>
+    <span class="note">Demo traffic · 142 simulated calls</span>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
+    <div class="card kpi"><b>142</b><span>calls</span></div>
+    <div class="card kpi"><b style="color:var(--saffron-d)">80.6%</b><span>resolved by HaanJi</span></div>
+    <div class="card kpi"><b>6</b><span>card actions, each with a reference ID</span></div>
+    <div class="card kpi"><b>10</b><span>unanswered questions to add</span></div>
+    <div class="card kpi"><b style="color:var(--green)">7</b><span>social-engineering attempts refused</span></div>
+    <div class="card kpi"><b>5</b><span>languages heard</span></div>
+  </div>
+
+  <div class="row reveal">
+    <section class="card">
+      <h2 style="font-size:20px">Unresolved needs</h2>
+      <p class="note" style="margin:4px 0 10px">Questions approved content couldn’t answer: the knowledge-base backlog. Redacted.</p>
+      <div class="list">
+        <div><span>what are the charges for a cheque book</span><small>English</small></div>
+        <div><span>credit card ke reward points kaise redeem karein</span><small>Hinglish</small></div>
+        <div><span>can I open an NRI account over the phone</span><small>English</small></div>
+        <div><span>what is the daily UPI limit</span><small>English</small></div>
+        <div><span>locker ka charge kitna hai</span><small>Hinglish</small></div>
+        <div><span lang="hi">लॉकर का किराया कितना है</span><small>Hindi</small></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2 style="font-size:20px">Friction by journey</h2>
+      <p class="note" style="margin:4px 0 10px">High friction: 3+ clarifications, 8+ turns, a failed verification, or a transfer for not understanding.</p>
+      <div class="scroll">
+        <table>
+          <tr><th>Journey</th><th class="num">Calls</th><th class="num">Avg turns</th><th class="num">To a person</th><th class="num">High friction</th></tr>
+          <tr><td>Block a card</td><td class="num">24</td><td class="num">5.0</td><td class="num">4.2%</td><td class="num"><span class="status built">0%</span></td></tr>
+          <tr><td>Balance</td><td class="num">20</td><td class="num">3.4</td><td class="num">10%</td><td class="num"><span class="status built">5%</span></td></tr>
+          <tr><td>Product question</td><td class="num">19</td><td class="num">1.6</td><td class="num">0%</td><td class="num"><span class="status built">0%</span></td></tr>
+          <tr><td>Loan / EMI</td><td class="num">14</td><td class="num">3.0</td><td class="num">0%</td><td class="num"><span class="status built">0%</span></td></tr>
+          <tr><td>Fraud report</td><td class="num">11</td><td class="num">2.2</td><td class="num">100%</td><td class="num"><span class="status built">0%</span></td></tr>
+          <tr><td>Card on/off controls</td><td class="num">8</td><td class="num">4.1</td><td class="num">0%</td><td class="num"><span class="status built">0%</span></td></tr>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="row reveal">
+    <section class="card">
+      <h2 style="font-size:20px;margin-bottom:16px">Why calls went to a person</h2>
+      <div class="bar"><span>Asked for a human</span><span class="t"><span class="f" style="width:100%"></span></span><span class="n">12</span></div>
+      <div class="bar"><span>Suspected fraud</span><span class="t"><span class="f" style="width:83%"></span></span><span class="n">10</span></div>
+      <div class="bar"><span>Fraud, card blocked</span><span class="t"><span class="f" style="width:8%"></span></span><span class="n">1</span></div>
+      <div class="bar"><span>Verification failed</span><span class="t"><span class="f" style="width:8%"></span></span><span class="n">1</span></div>
+      <div class="bar"><span>Action failed</span><span class="t"><span class="f" style="width:8%"></span></span><span class="n">1</span></div>
+    </section>
+    <section class="card">
+      <h2 style="font-size:20px;margin-bottom:16px">Language of each call</h2>
+      <div class="bar warm"><span>Hinglish</span><span class="t"><span class="f" style="width:100%"></span></span><span class="n">64</span></div>
+      <div class="bar warm"><span>English</span><span class="t"><span class="f" style="width:73%"></span></span><span class="n">47</span></div>
+      <div class="bar warm"><span>Hindi</span><span class="t"><span class="f" style="width:22%"></span></span><span class="n">14</span></div>
+      <div class="bar warm"><span>Marathi</span><span class="t"><span class="f" style="width:14%"></span></span><span class="n">9</span></div>
+      <div class="bar warm"><span>Gujarati</span><span class="t"><span class="f" style="width:13%"></span></span><span class="n">8</span></div>
+    </section>
+    <section class="finding">
+      <span class="label" style="color:#2E2200">Finding</span>
+      <b>63% → 0%</b>
+      <p style="font-size:15px">Block-card friction after the fix: “pehla wala” is now understood, and after three tries HaanJi offers a person instead of looping.</p>
+    </section>
+  </div>
+
+  <section class="card reveal">
+    <h2 style="font-size:20px;margin-bottom:16px">Voice latency per stage (8 live Sarvam turns, 8 languages)</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div class="lat"><p class="note">Speech-to-text</p><b>445 ms</b> <small>median · 693 ms max</small></div>
+      <div class="lat"><p class="note">HaanJi engine + Policy Gate</p><b>46 ms</b> <small>median · 66 ms max</small></div>
+      <div class="lat"><p class="note">Text-to-speech (first sentence)</p><b>514 ms</b> <small>median · 781 ms max</small></div>
+    </div>
+  </section>
+  <p class="note">The running app serves this dashboard live at <code>/dashboard</code>, computed from its own ledger.</p>
+</main>
+
+<footer class="wrap foot" style="margin-top:40px">
+  <span>HaanJi · built for the AUreka hackathon. All data synthetic.</span>
+  <a href="https://github.com/neevmodh/haanji-voice">github.com/neevmodh/haanji-voice</a>
+</footer>
+<script src="/assets/site.js" defer></script>
+</body>
+</html>
