@@ -291,6 +291,20 @@ DEPARTMENTS = {
 }
 
 
+def _merge_regional_packs() -> None:
+    from haanji.lang.packs import load_packs
+    for code, pack in load_packs().items():
+        for key, text in pack["templates"].items():
+            T.setdefault(key, {})[code] = text
+        for key, text in pack["words"].items():
+            WORDS.setdefault(key, {})[code] = text
+        for key, text in pack["departments"].items():
+            DEPARTMENTS.setdefault(key, {})[code] = text
+
+
+_merge_regional_packs()
+
+
 def _complete_packs() -> set[str]:
     """Languages with a reply for every sentence and every word: only these are spoken."""
     langs = set.intersection(*(set(v) for v in T.values()))

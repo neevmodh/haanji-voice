@@ -59,28 +59,30 @@ def extract_slots(text: str) -> dict:
     digits = re.findall(r"(?<!\d)(\d{4})(?!\d)", re.sub(r"(?<=\d)[\s-](?=\d)", "", t))
     if digits:
         slots["last4"] = digits[-1]
-    if _any(t, r"credit", r"क्रेडिट"):
+    if _any(t, r"credit", r"क्रेडिट", r"ક્રેડિટ"):
         slots["card"] = "credit"
-    elif _any(t, r"debit", r"atm card", r"डेबिट"):
+    elif _any(t, r"debit", r"atm card", r"डेबिट", r"ડેબિટ"):
         slots["card"] = "debit"
-    if _any(t, r"temporar", r"thodi der", r"kuch time", r"abhi ke liye", r"for now", r"अस्थायी", r"कुछ समय"):
+    if _any(t, r"temporar", r"thodi der", r"kuch time", r"abhi ke liye", r"for now", r"अस्थायी", r"कुछ समय",
+            r"तात्पुरत", r"કામચલાઉ", r"થોડા સમય"):
         slots["mode"] = "temporary"
-    elif _any(t, r"permanent", r"hamesha", r"poori tarah", r"forever", r"स्थायी", r"हमेशा"):
+    elif _any(t, r"permanent", r"hamesha", r"poori tarah", r"forever", r"स्थायी", r"हमेशा", r"कायम", r"કાયમ"):
         slots["mode"] = "permanent"
-    if _any(t, r"online", r"e-?com", r"internet", r"ऑनलाइन"):
+    if _any(t, r"online", r"e-?com", r"internet", r"ऑनलाइन", r"ઓનલાઇન"):
         slots["channel"] = "ecom"
-    elif _any(t, r"\bpos\b", r"swipe", r"shop", r"dukaan", r"दुकान"):
+    elif _any(t, r"\bpos\b", r"swipe", r"shop", r"dukaan", r"दुकान", r"દુકાન"):
         slots["channel"] = "pos"
-    elif _any(t, r"\batm\b(?! card)", r"cash nikal", r"एटीएम"):
+    elif _any(t, r"\batm\b(?! card)", r"cash nikal", r"एटीएम", r"એટીએમ"):
         slots["channel"] = "atm"
-    if _any(t, r"\b(enable|on|start|chalu|shuru|activate|allow)\b", r"चालू"):
+    if _any(t, r"\b(enable|on|start|chalu|shuru|activate|allow)\b", r"चालू", r"सुरू", r"ચાલુ"):
         slots["enabled"] = True
-    elif _any(t, r"\b(disable|off|stop|band|deactivate|block)\b", r"बंद"):
+    elif _any(t, r"\b(disable|off|stop|band|deactivate|block)\b", r"बंद", r"બંધ"):
         slots["enabled"] = False
     ordinals = {"pehla": 0, "pehle": 0, "first": 0, "dusra": 1, "doosra": 1, "second": 1, "teesra": 2, "third": 2,
-                "पहला": 0, "दूसरा": 1, "तीसरा": 2}
+                "पहला": 0, "दूसरा": 1, "तीसरा": 2, "पहिले": 0, "पहिला": 0, "दुसरे": 1, "तिसरे": 2,
+                "પહેલું": 0, "પહેલા": 0, "બીજું": 1, "બીજા": 1, "ત્રીજું": 2}
     for w, i in ordinals.items():
-        if re.search(rf"(?<![\wऀ-ॿ]){w}(?![\wऀ-ॿ])", t):
+        if re.search(rf"(?<![\w\u0900-\u0DFF]){w}(?![\w\u0900-\u0DFF])", t):
             slots["ordinal"] = i
     for acc_type in ("bsbda", "vikaas", "digital", "value", "platinum", "royale"):
         if acc_type in t:
@@ -139,6 +141,28 @@ _RULES: list[tuple[str, list[str]]] = [
     ("thanks", [r"\bthank", r"shukriya", r"\bthanks\b", r"शुक्रिया"]),
     ("greeting", [r"^(hi|hello|hey|namaste|namaskar|नमस्ते|हेलो)\b"]),
 ]
+# Marathi (Devanagari) and Gujarati words for the same intents. Hindi patterns above already
+# cover shared Devanagari words such as कार्ड and ब्लॉक.
+_REGIONAL: dict[str, list[str]] = {
+    "fraud_report": [r"फसवणूक", r"मी (केला|केलेला) नाही", r"છેતરપિંડી", r"ફ્રૉ?ડ", r"મેં (નથી|નહોતો) કર્યો"],
+    "human": [r"माणसाशी", r"व्यक्तीशी", r"एजंट", r"तक्रार", r"માણસ સાથે", r"વ્યક્તિ સાથે", r"એજન્ટ", r"ફરિયાદ"],
+    "card_channel": [r"(ऑनलाइन|एटीएम|ATM|दुकान).*(बंद|सुरू)", r"(ઓનલાઇન|એટીએમ|ATM|દુકાન).*(બંધ|ચાલુ)"],
+    "block_card": [r"हरवल[ेा]", r"कार्ड.*बंद करा", r"ખોવાઈ", r"ચોરાઈ", r"ચોરી", r"બ્લૉ?ક", r"કાર્ડ.*બંધ કરો"],
+    "unblock_card": [r"अनब्लॉक", r"पुन्हा सुरू", r"અનબ્લૉ?ક", r"ફરી ચાલુ"],
+    "fd_maturity_amount": [r"किती मिळ", r"કેટલા મળશે", r"કેટલું મળશે"],
+    "fd_info": [r"माझी (एफडी|FD|मुदत ठेव)", r"મારી (એફડી|FD|ફિક્સ્ડ ડિપોઝિટ)"],
+    "loan_info": [r"हप्ता", r"माझे कर्ज", r"कर्जाचा", r"હપ્તો", r"મારી લોન", r"લોનનો"],
+    "credit_card_info": [r"क्रेडिट कार्ड.*(बिल|देय|थकबाकी)", r"ક્રેડિટ કાર્ડ.*(બિલ|બાકી)"],
+    "transactions": [r"व्यवहार", r"स्टेटमेंट", r"વ્યવહાર", r"સ્ટેટમેન્ટ", r"ટ્રાન્ઝેક્શન"],
+    "balance": [r"शिल्लक", r"बॅलन्स", r"बॅलेन्स", r"બેલેન્સ", r"બૅલેન્સ", r"કેટલા પૈસા"],
+    "debit_card_status": [r"डेबिट कार्ड.*(स्थिती|स्टेटस)", r"ડેબિટ કાર્ડ.*(સ્થિતિ|સ્ટેટસ)"],
+    "relationship_summary": [r"माझी सगळी खाती", r"મારા બધા ખાતા"],
+    "who_are_you": [r"तुम्ही कोण", r"આપ કોણ", r"તમે કોણ"],
+    "goodbye": [r"बस इतकेच", r"ठेवतो", r"ठेवते", r"આવજો", r"બસ આટલું"],
+    "thanks": [r"धन्यवाद", r"आभार", r"આભાર"],
+    "greeting": [r"^(नमस्कार|નમસ્તે|નમસ્કાર)"],
+}
+_RULES = [(name, pats + _REGIONAL.get(name, [])) for name, pats in _RULES]
 _COMPILED = [(name, [re.compile(p) for p in pats]) for name, pats in _RULES]
 
 _FRUSTRATION = [r"bakwas", r"useless", r"pagal", r"kitni baar", r"how many times", r"already (told|said)",

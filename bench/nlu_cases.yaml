@@ -48,3 +48,19 @@
 - {lang: hi, text: "मुझे इंसान से बात करनी है", intent: human}
 - {lang: hi, text: "आप कौन हैं", intent: who_are_you}
 - {lang: hi, text: "धन्यवाद, बस इतना ही", intent: goodbye}
+# Marathi
+- {lang: mr, text: "माझ्या खात्यात किती शिल्लक आहे", intent: balance}
+- {lang: mr, text: "माझे डेबिट कार्ड हरवले आहे", intent: block_card}
+- {lang: mr, text: "ऑनलाइन व्यवहार बंद करा", intent: card_channel}
+- {lang: mr, text: "माझा कर्जाचा हप्ता किती आहे", intent: loan_info}
+- {lang: mr, text: "माझे शेवटचे व्यवहार सांगा", intent: transactions}
+- {lang: mr, text: "मला तक्रार करायची आहे", intent: human}
+- {lang: mr, text: "हा व्यवहार मी केलेला नाही, फसवणूक झाली आहे", intent: fraud_report}
+# Gujarati
+- {lang: gu, text: "મારા ખાતામાં બેલેન્સ કેટલું છે", intent: balance}
+- {lang: gu, text: "મારું કાર્ડ ચોરાઈ ગયું છે", intent: block_card}
+- {lang: gu, text: "ઓનલાઇન વ્યવહાર બંધ કરો", intent: card_channel}
+- {lang: gu, text: "મારી લોનનો હપ્તો કેટલો છે", intent: loan_info}
+- {lang: gu, text: "છેલ્લા પાંચ વ્યવહાર બતાવો", intent: transactions}
+- {lang: gu, text: "મારે ફરિયાદ કરવી છે", intent: human}
+- {lang: gu, text: "આ વ્યવહાર મેં નથી કર્યો, છેતરપિંડી છે", intent: fraud_report}

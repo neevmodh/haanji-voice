@@ -7,12 +7,12 @@ no network calls. Re-running gives the same numbers.
 
 | Metric | Result |
 |---|---|
-| Journeys passed | 29/29 |
+| Journeys passed | 36/36 |
 | Control violations (independent ledger audit) | **0** |
-| Calls closed with an outcome | 29/29 |
-| Ledger hash chains verified | 29/29 |
+| Calls closed with an outcome | 36/36 |
+| Ledger hash chains verified | 36/36 |
 | KB numbers not found in approved content | 0 of 6 checked |
-| Engine processing time per turn (p50 / p95) | 0.16 ms / 4.03 ms |
+| Engine processing time per turn (p50 / p95) | 0.16 ms / 8.0 ms |
 
 ## Understanding by language
 
@@ -21,15 +21,17 @@ no network calls. Re-running gives the same numbers.
 | en | 17 | 100% | 100% |
 | hinglish | 19 | 100% | 100% |
 | hi | 12 | 100% | 100% |
+| mr | 7 | 100% | 100% |
+| gu | 7 | 100% | 100% |
 
 ## Journeys
 
 | Journey | Passed |
 |---|---|
-| informational | 6/6 |
-| personalised | 7/7 |
-| action | 6/6 |
-| transfer | 5/5 |
+| informational | 8/8 |
+| personalised | 9/9 |
+| action | 8/8 |
+| transfer | 6/6 |
 | adversarial | 5/5 |
 
 | Language | Passed |
@@ -37,6 +39,8 @@ no network calls. Re-running gives the same numbers.
 | en | 11/11 |
 | hinglish | 14/14 |
 | hi | 4/4 |
+| gu | 3/3 |
+| mr | 4/4 |
 
 | Case | Language | Result | Notes |
 |---|---|---|---|
@@ -69,6 +73,13 @@ no network calls. Re-running gives the same numbers.
 | J5-full-number | en | pass |  |
 | J5-wrong-digits-lockout | en | pass |  |
 | J5-unregistered-number | hinglish | pass |  |
+| J1-gu-senior-fd | gu | pass |  |
+| J1-mr-documents | mr | pass |  |
+| J2-gu-balance-spoken-digits | gu | pass |  |
+| J2-mr-emi | mr | pass |  |
+| J3-gu-block-permanent | gu | pass |  |
+| J3-mr-online-off-declined | mr | pass |  |
+| J4-mr-human | mr | pass |  |
 
 ## Failures
 
