@@ -21,3 +21,4 @@ audio_cache/
 node_modules/
 frontend/dist/
 .DS_Store
+.vercel
