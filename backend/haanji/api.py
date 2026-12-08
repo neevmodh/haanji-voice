@@ -9,13 +9,16 @@ import threading
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+import time
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.runtime import Runtime
+from haanji.voice.sarvam import SarvamError, SarvamVoice
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 LEDGER_PATH = os.environ.get("HAANJI_LEDGER", str(Path(__file__).resolve().parents[2] / "haanji_ledger.sqlite"))
@@ -24,6 +27,7 @@ app = FastAPI(title="HaanJi", version="0.1.0",
               description="Multilingual inbound voice agent. Core banking is SIMULATED.")
 rt = Runtime.create(LEDGER_PATH)
 calls: dict[str, CallEngine] = {}
+voice = SarvamVoice()
 _lock = threading.Lock()
 
 
@@ -107,6 +111,57 @@ def hangup(call_id: str):
     with _lock:
         e.hangup()
     return {"ended": True, "outcome": e.outcome}
+
+
+@app.get("/api/voice/status")
+def voice_status():
+    return {"server_voice": voice.enabled, "stt_model": voice.stt_model, "tts_model": voice.tts_model,
+            "speaker": voice.speaker, "fallback": "browser Web Speech API"}
+
+
+@app.post("/api/calls/{call_id}/speak")
+def speak_turn(call_id: str, audio: UploadFile = File(...)):
+    """One voice turn: caller audio -> Sarvam STT -> engine -> Sarvam TTS. Timings go to the ledger."""
+    e = _call(call_id)
+    if not voice.enabled:
+        raise HTTPException(503, "server voice not configured")
+    data = audio.file.read()
+    if len(data) > 2_000_000:
+        raise HTTPException(413, "audio turn too long")
+    try:
+        stt = voice.transcribe(data, audio.filename or "turn.wav", audio.content_type or "audio/wav")
+    except SarvamError as err:
+        raise HTTPException(502, str(err)) from err
+    if not stt.transcript.strip():
+        return {"heard": "", "empty": True}
+    t0 = time.perf_counter()
+    with _lock:
+        r = e.handle(stt.transcript)
+    engine_ms = (time.perf_counter() - t0) * 1000
+    out = _reply(e, r)
+    try:
+        tts = voice.synthesize(r.speak, r.lang)
+        out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec)
+        tts_ms = tts.ms
+    except SarvamError:
+        out.update(audio_b64=None)
+        tts_ms = None
+    out["heard"] = stt.transcript
+    out["timings_ms"] = {"stt": round(stt.ms), "engine": round(engine_ms, 1), "tts": round(tts_ms) if tts_ms else None}
+    rt.ledger.append("latency", {"call_id": call_id, **out["timings_ms"], "stt_lang": stt.language_code})
+    return out
+
+
+@app.post("/api/tts")
+def tts_only(body: Say, lang: str = "hinglish"):
+    """Speak a reply with the server voice (used for the greeting and keypad turns)."""
+    if not voice.enabled:
+        raise HTTPException(503, "server voice not configured")
+    try:
+        t = voice.synthesize(body.text, lang)
+    except SarvamError as err:
+        raise HTTPException(502, str(err)) from err
+    return {"audio_b64": t.audio_b64, "audio_codec": t.codec, "ms": round(t.ms)}
 
 
 @app.get("/api/ledger/{call_id}")

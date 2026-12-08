@@ -5,6 +5,19 @@
 
 const $ = (id) => document.getElementById(id);
 const state = { call: null, rec: null, listening: false, speaking: false, ended: true, busy: false };
+const useSarvam = () => $("engine").value === "sarvam";
+
+async function loadVoiceStatus() {
+  try {
+    const s = await (await fetch("/api/voice/status")).json();
+    if (s.server_voice) {
+      const opt = $("engine").querySelector('option[value="sarvam"]');
+      opt.disabled = false;
+      opt.textContent = `Sarvam · Indian voices (${s.speaker})`;
+      $("engine").value = "sarvam";
+    }
+  } catch (_) {}
+}
 
 // ------------------------------------------------------------------ setup
 async function loadCustomers() {
@@ -40,7 +53,31 @@ async function startCall() {
   $("callBtn").classList.add("end");
   $("ledgerBtn").disabled = false;
   render(r);
-  startListening();
+  if (useSarvam()) startServerVoice(); else startListening();
+}
+
+async function startServerVoice() {
+  try {
+    await ServerVoice.start({
+      onSpeechStart: () => setMic("listening", "Hearing you…"),
+      onBargeIn: () => setMic("listening", "Interrupted, listening…"),
+      onTurn: async (wav) => {
+        if (state.ended) return;
+        setMic("listening", "Understanding…");
+        const fd = new FormData();
+        fd.append("audio", wav, "turn.wav");
+        const res = await fetch(`/api/calls/${state.call}/speak`, { method: "POST", body: fd });
+        if (!res.ok) { setMic("idle", "Server voice failed, switching to browser speech"); $("engine").value = "browser"; ServerVoice.stop(); startListening(); return; }
+        const r = await res.json();
+        if (r.empty) { setMic("listening", "Listening… just talk"); return; }
+        bubble("caller", r.heard);
+        render(r);
+      },
+    });
+    setMic("listening", "Listening… just talk (Sarvam voice)");
+  } catch (e) {
+    setMic("idle", "Microphone blocked, type instead");
+  }
 }
 
 async function endCall() {
@@ -51,6 +88,7 @@ async function endCall() {
 function finish() {
   state.ended = true;
   stopListening();
+  if (window.ServerVoice) ServerVoice.stop();
   $("callBtn").textContent = "Call HaanJi";
   $("callBtn").classList.remove("end");
   $("keypad").classList.add("hidden");
@@ -78,14 +116,17 @@ $("typeForm").onsubmit = (e) => {
 };
 
 function render(r) {
-  bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}`);
+  const t = r.timings_ms ? ` · stt ${r.timings_ms.stt} ms, engine ${r.timings_ms.engine} ms, tts ${r.timings_ms.tts ?? "–"} ms` : "";
+  bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}${t}`);
   document.querySelectorAll("#moves li").forEach((li) => li.classList.toggle("on", li.dataset.move === r.move));
   document.querySelectorAll("#tiers li").forEach((li) => li.classList.toggle("on", Number(li.dataset.tier) <= r.tier));
   r.gate.forEach(addGate);
   $("keypad").classList.toggle("hidden", r.awaiting !== "otp");
   if (r.awaiting === "otp") pollSms();
   if (r.handoff) showHandoff(r.handoff);
-  speak(r.speak, r.lang, () => { if (r.ended) finish(); });
+  const done = () => { if (r.ended) finish(); else if (!state.ended) setMic("listening", "Listening… just talk"); };
+  if (r.audio_b64) { setMic("speaking", "HaanJi is speaking… interrupt any time"); ServerVoice.play(r.audio_b64, r.audio_codec, done); }
+  else speak(r.speak, r.lang, done);
   refreshLedger();
 }
 
@@ -162,7 +203,18 @@ function pickVoice(lang) {
   return voices.find((v) => v.lang === want) || voices.find((v) => v.lang.startsWith(want.slice(0, 2))) || null;
 }
 
-function speak(text, lang, done) {
+async function speak(text, lang, done) {
+  if (useSarvam()) {
+    try {
+      const res = await fetch(`/api/tts?lang=${lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      if (res.ok) {
+        const a = await res.json();
+        setMic("speaking", "HaanJi is speaking… interrupt any time");
+        ServerVoice.play(a.audio_b64, a.audio_codec, done);
+        return;
+      }
+    } catch (_) {}
+  }
   if (!("speechSynthesis" in window)) { done && done(); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -243,4 +295,5 @@ async function post(url, body) {
 }
 
 speechSynthesis && speechSynthesis.getVoices();
+loadVoiceStatus();
 loadCustomers();
