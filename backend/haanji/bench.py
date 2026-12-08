@@ -21,6 +21,7 @@ import yaml
 from haanji.bank_sim import SimulatedCoreBanking
 from haanji.bank_sim.synthetic import generate
 from haanji.dialogue.nlu import detect_language, parse
+from haanji.kb import KnowledgeBase
 from haanji.runtime import Runtime
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -320,3 +321,80 @@ def _report(out: dict) -> str:
 
 if __name__ == "__main__":
     print(json.dumps(run()["summary"], indent=1))
+
+
+# ---------------------------------------------------------------- demo traffic for the dashboard
+KB_GAP_QUESTIONS = [
+    ("hinglish", "locker ka charge kitna hai"), ("en", "what is the daily UPI limit"),
+    ("hinglish", "gold loan ka rate kya hai"), ("en", "can I open an NRI account over the phone"),
+    ("hi", "होम लोन प्रीपेमेंट पर कितना चार्ज लगता है"), ("hinglish", "credit card ke reward points kaise redeem karein"),
+    ("en", "what are the charges for a cheque book"), ("gu", "લૉકરનો ચાર્જ કેટલો છે"),
+]
+
+
+def _play_out(eng, rt, customer: dict, max_turns: int = 6) -> None:
+    """Answer whatever HaanJi is waiting for, the way a typical caller would, then say goodbye."""
+    for _ in range(max_turns):
+        if eng.ended:
+            return
+        a = eng.awaiting
+        if a == "auth":
+            eng.handle(customer["debit_card"]["last4"])
+        elif a == "otp":
+            eng.keypad(rt.sms_outbox.get(eng.s.call_id, "000000"))
+        elif a == "confirm":
+            eng.handle("nahi, rehne do")
+        elif a == "clarify":
+            eng.handle("pehla wala")
+        elif a in ("offer_human", "offer_block"):
+            eng.handle("nahi")
+        else:
+            eng.handle("bas itna hi, dhanyavaad")
+
+
+def simulate_traffic(ledger, seed_rounds: int = 1) -> int:
+    """Write realistic demo calls into `ledger`: every scripted journey, every held-out line as
+    a short call, and questions the sample knowledge base can't answer. Returns calls made."""
+    kb = KnowledgeBase()
+    n = 0
+    journeys = yaml.safe_load((BENCH / "journeys.yaml").read_text())
+    heldout = (yaml.safe_load((BENCH / "heldout_cases.yaml").read_text())
+               + yaml.safe_load((BENCH / "heldout_b_cases.yaml").read_text()))
+    for _ in range(seed_rounds):
+        for case in journeys:
+            rt = Runtime(SimulatedCoreBanking(generate()), kb, ledger)
+            c = _customer(rt.bank, case["customer"])
+            eng = rt.new_call(c["mobile"] if c else "9000000000")
+            eng.greet()
+            for i, step in enumerate(case["steps"]):
+                if case.get("fail_backend") and i == len(case["steps"]) - 1:
+                    rt.bank.fail_next_action = True
+                if "keypad" in step:
+                    eng.keypad(rt.sms_outbox.get(eng.s.call_id, "000000"))
+                else:
+                    eng.handle(_fill(step["say"], c))
+                if eng.ended:
+                    break
+            if not eng.ended:
+                eng.handle("bas itna hi, dhanyavaad")
+            eng.hangup()
+            n += 1
+        rt = Runtime(SimulatedCoreBanking(generate()), kb, ledger)
+        people = list(rt.bank._customers.values())
+        for i, case in enumerate(heldout):
+            cust = people[i % len(people)]
+            eng = rt.new_call(cust["mobile"])
+            eng.greet()
+            eng.handle(case["text"])
+            _play_out(eng, rt, cust)
+            eng.hangup()
+            n += 1
+        for i, (_lang, q) in enumerate(KB_GAP_QUESTIONS):
+            cust = people[-1 - i]
+            eng = rt.new_call(cust["mobile"])
+            eng.greet()
+            eng.handle(q)
+            _play_out(eng, rt, cust)
+            eng.hangup()
+            n += 1
+    return n

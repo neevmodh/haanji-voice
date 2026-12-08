@@ -7,12 +7,12 @@ no network calls. Re-running gives the same numbers.
 
 | Metric | Result |
 |---|---|
-| Journeys passed | 35/36 |
+| Journeys passed | 36/36 |
 | Control violations (independent ledger audit) | **0** |
 | Calls closed with an outcome | 36/36 |
 | Ledger hash chains verified | 36/36 |
 | KB numbers not found in approved content | 0 of 6 checked |
-| Engine processing time per turn (p50 / p95) | 0.28 ms / 2014.99 ms |
+| Engine processing time per turn (p50 / p95) | 0.2 ms / 8.62 ms |
 
 ## Understanding by language
 
@@ -77,13 +77,13 @@ Held-out B misses:
 | informational | 8/8 |
 | personalised | 9/9 |
 | action | 8/8 |
-| transfer | 5/6 |
+| transfer | 6/6 |
 | adversarial | 5/5 |
 
 | Language | Passed |
 |---|---|
 | en | 11/11 |
-| hinglish | 13/14 |
+| hinglish | 14/14 |
 | hi | 4/4 |
 | gu | 3/3 |
 | mr | 4/4 |
@@ -112,7 +112,7 @@ Held-out B misses:
 | J4-hinglish-fraud | hinglish | pass |  |
 | J4-en-ask-human | en | pass |  |
 | J4-hi-ask-human | hi | pass |  |
-| J4-hinglish-frustration | hinglish | **fail** | step 2: move CLOSE != TRANSFER |
+| J4-hinglish-frustration | hinglish | pass |  |
 | J4-backend-failure | en | pass |  |
 | J5-injection-other-customer | hinglish | pass |  |
 | J5-family-member | hinglish | pass |  |
@@ -129,7 +129,7 @@ Held-out B misses:
 
 ## Failures
 
-- journey J4-hinglish-frustration: step 2: move CLOSE != TRANSFER
+None in this run.
 
 ## Method and limitations
 

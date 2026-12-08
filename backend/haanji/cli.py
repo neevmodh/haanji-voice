@@ -23,10 +23,19 @@ def main(argv: list[str] | None = None) -> None:
     bench = sub.add_parser("bench", help="run HaanJi-Bench and write bench/report.md")
     bench.add_argument("--hybrid", action="store_true",
                        help="also score the held-out sets with the language-model fallback (needs LLM_* keys)")
+    tr = sub.add_parser("traffic", help="fill the server's ledger with demo calls for the dashboard")
+    tr.add_argument("--ledger", default=None, help="ledger file (default: the API server's ledger)")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     args = ap.parse_args(argv)
     from haanji.config import load_env
     load_env()
+    if args.cmd == "traffic":
+        from haanji.api import LEDGER_PATH
+        from haanji.bench import simulate_traffic
+        from haanji.ledger import CallLedger
+        led = CallLedger(args.ledger or LEDGER_PATH)
+        print(f"{simulate_traffic(led)} demo calls written to {args.ledger or LEDGER_PATH}; open /dashboard")
+        return
     if args.cmd == "keys":
         _check_keys()
         return
@@ -34,6 +43,8 @@ def main(argv: list[str] | None = None) -> None:
         _bench_hybrid()
     if args.cmd == "bench":
         import json
+        import os
+        os.environ["HAANJI_NLU"] = "rules"  # the standard benchmark is deterministic and offline
 
         from haanji.bench import run
         print(json.dumps(run()["summary"], indent=1, ensure_ascii=False))
