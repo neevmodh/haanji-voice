@@ -1,0 +1,98 @@
+# SAMPLE knowledge base for development only.
+# Every value below is a PLACEHOLDER with the right shape. It will be replaced by facts
+# extracted from the AU UC3 knowledge base (CASA+TD KB, Assets KB, MF/HI/LI/3-in-1 KB and
+# Rates at a Glance effective 23 April 2026) when the data package is received.
+meta:
+  status: SAMPLE
+  effective_date: "2026-04-23"
+  note: "Placeholder values. Not AU Bank's real rates or terms."
+
+cards:
+  - id: fd_rate_general_1y
+    category: deposits
+    aliases: [fd rate, fixed deposit rate, fd interest, fd byaj, एफडी ब्याज, fd pe interest, fd rate 1 year, ek saal fd]
+    tenure_months: 12
+    audience: general
+    value: 7.25
+    unit: percent_pa
+    source: {doc: "Rates at a Glance", section: "Term deposits < ₹3 crore"}
+    say:
+      en: "For a 1 year fixed deposit, the interest rate is {value} percent per year."
+      hinglish: "1 saal ke fixed deposit par {value} percent saalana byaj milta hai."
+      hi: "1 साल की फ़िक्स्ड डिपॉज़िट पर {value} प्रतिशत सालाना ब्याज मिलता है।"
+
+  - id: fd_rate_senior_1y
+    category: deposits
+    aliases: [senior citizen fd, senior citizen rate, sr citizen fd, buzurg fd, वरिष्ठ नागरिक एफडी, senior fd interest]
+    tenure_months: 12
+    audience: senior_citizen
+    value: 7.75
+    unit: percent_pa
+    source: {doc: "Rates at a Glance", section: "Term deposits < ₹3 crore, senior citizens"}
+    say:
+      en: "For senior citizens, a 1 year fixed deposit earns {value} percent per year."
+      hinglish: "Senior citizens ko 1 saal ke FD par {value} percent saalana byaj milta hai."
+      hi: "वरिष्ठ नागरिकों को 1 साल की एफडी पर {value} प्रतिशत सालाना ब्याज मिलता है।"
+
+  - id: fd_rate_general_2y
+    category: deposits
+    aliases: [2 year fd, do saal fd, fd 2 years, 24 month fd]
+    tenure_months: 24
+    audience: general
+    value: 7.5
+    unit: percent_pa
+    source: {doc: "Rates at a Glance", section: "Term deposits < ₹3 crore"}
+    say:
+      en: "For a 2 year fixed deposit, the interest rate is {value} percent per year."
+      hinglish: "2 saal ke fixed deposit par {value} percent saalana byaj milta hai."
+      hi: "2 साल की फ़िक्स्ड डिपॉज़िट पर {value} प्रतिशत सालाना ब्याज मिलता है।"
+
+  - id: savings_zero_balance
+    category: savings
+    aliases: [zero balance account, zero balance, basic savings, bsbda, minimum balance nahi, बिना बैलेंस खाता, zero balance khata, no minimum balance]
+    value: "BSBDA"
+    unit: product
+    source: {doc: "CASA + TD KB", section: "Basic Savings Bank Deposit Account"}
+    recommend_for: [zero_balance]
+    profile_dependent: true
+    say:
+      en: "Our Basic Savings Bank Deposit Account needs no minimum balance and comes with a RuPay Classic debit card."
+      hinglish: "Basic Savings Bank Deposit Account mein koi minimum balance nahi chahiye, aur saath mein RuPay Classic debit card milta hai."
+      hi: "बेसिक सेविंग्स बैंक डिपॉज़िट अकाउंट में कोई न्यूनतम बैलेंस नहीं चाहिए, और साथ में रुपे क्लासिक डेबिट कार्ड मिलता है।"
+
+  - id: account_opening_documents
+    category: savings
+    aliases: [documents, kyc documents, account opening documents, kaunse documents, kya documents chahiye, दस्तावेज़, kagaz, papers]
+    value: "Aadhaar, PAN, photograph"
+    unit: list
+    source: {doc: "CASA + TD KB", section: "Account opening - KYC"}
+    say:
+      en: "To open a savings account you need Aadhaar, PAN and a recent photograph."
+      hinglish: "Savings account kholne ke liye Aadhaar, PAN aur ek recent photo chahiye."
+      hi: "सेविंग्स अकाउंट खोलने के लिए आधार, पैन और एक हाल की फ़ोटो चाहिए।"
+
+  - id: debit_card_lounge
+    category: cards
+    aliases: [lounge access, airport lounge, lounge, लाउंज, lounge wala card, travel card]
+    value: "Royale Debit Card, Platinum Debit Card"
+    unit: list
+    source: {doc: "CASA + TD KB", section: "Debit card benefits"}
+    recommend_for: [lounge]
+    profile_dependent: true
+    card_types_with_benefit: ["Royale Debit Card", "Platinum Debit Card"]
+    say:
+      en: "Airport lounge access comes with the Royale Debit Card and the Platinum Debit Card."
+      hinglish: "Airport lounge access Royale Debit Card aur Platinum Debit Card ke saath milta hai."
+      hi: "एयरपोर्ट लाउंज एक्सेस रॉयल डेबिट कार्ड और प्लैटिनम डेबिट कार्ड के साथ मिलता है।"
+
+  - id: personal_loan_basics
+    category: loans
+    aliases: [personal loan, loan chahiye, personal loan eligibility, loan kaise milega, पर्सनल लोन]
+    value: "salaried or self-employed, age 21 to 60, income proof"
+    unit: text
+    source: {doc: "Assets KB", section: "Personal loan eligibility"}
+    profile_dependent: true
+    say:
+      en: "Personal loans are available to salaried and self-employed customers aged 21 to 60 with income proof."
+      hinglish: "Personal loan 21 se 60 saal ke salaried ya self-employed customers ko income proof ke saath milta hai."
+      hi: "पर्सनल लोन 21 से 60 साल के नौकरीपेशा या स्वरोज़गार ग्राहकों को आय प्रमाण के साथ मिलता है।"
