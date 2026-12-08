@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from haanji.dialogue.engine import CallEngine, Reply
+from haanji.config import load_env
 from haanji.runtime import Runtime
 from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, stt_plan
 from haanji.voice.sarvam import SarvamError, SarvamVoice
@@ -27,6 +28,7 @@ LEDGER_PATH = os.environ.get("HAANJI_LEDGER", str(Path(__file__).resolve().paren
 app = FastAPI(title="HaanJi", version="0.1.0",
               description="Multilingual inbound voice agent. Core banking is SIMULATED.")
 rt = Runtime.create(LEDGER_PATH)
+load_env()
 calls: dict[str, CallEngine] = {}
 voice = SarvamVoice()
 call_langs: dict[str, str] = {}  # call_id -> caller language once the speech model has heard it

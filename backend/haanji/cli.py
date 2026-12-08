@@ -20,8 +20,18 @@ def main(argv: list[str] | None = None) -> None:
     chat = sub.add_parser("chat", help="simulate a call in text mode")
     chat.add_argument("--customer", type=int, default=0, help="index of the synthetic customer calling")
     chat.add_argument("--unknown-caller", action="store_true", help="call from an unregistered number")
-    sub.add_parser("bench", help="run HaanJi-Bench and write bench/report.md")
+    bench = sub.add_parser("bench", help="run HaanJi-Bench and write bench/report.md")
+    bench.add_argument("--hybrid", action="store_true",
+                       help="also score the held-out sets with the language-model fallback (needs LLM_* keys)")
+    sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     args = ap.parse_args(argv)
+    from haanji.config import load_env
+    load_env()
+    if args.cmd == "keys":
+        _check_keys()
+        return
+    if args.cmd == "bench" and args.hybrid:
+        _bench_hybrid()
     if args.cmd == "bench":
         import json
 
@@ -60,6 +70,63 @@ def main(argv: list[str] | None = None) -> None:
         if r.end_call:
             break
     print(f"[call ended: {eng.outcome}] ledger chain ok: {rt.ledger.verify()[0]}")
+
+
+
+def _check_keys() -> None:
+    """Live check of each configured key. Never prints a key."""
+    import os
+
+    from haanji.dialogue.llm_nlu import LlmUnderstanding
+    from haanji.voice.sarvam import SarvamError, SarvamVoice
+
+    v = SarvamVoice()
+    if not v.enabled:
+        print("Sarvam: SARVAM_API_KEY is empty in .env -> browser voice will be used")
+    else:
+        try:
+            t = v.synthesize("Namaste, main HaanJi hoon.", "hinglish")
+            print(f"Sarvam: OK, text-to-speech answered in {t.ms:.0f} ms ({v.tts_model}, voice {v.speaker})")
+        except SarvamError as e:
+            print(f"Sarvam: FAILED - {e}")
+    llm = LlmUnderstanding()
+    if not llm.enabled:
+        print("Language model: LLM_API_KEY / LLM_MODEL empty -> rules only")
+    else:
+        p = llm("someone pinched my wallet with the plastic in it")
+        mode = os.environ.get("HAANJI_NLU", "rules")
+        if p is None:
+            print(f"Language model: FAILED - no valid answer from {llm.model} (check base URL, key and model name)")
+        else:
+            print(f"Language model: OK, {llm.model} read the test sentence as '{p.intent}' (HAANJI_NLU={mode})")
+
+
+def _bench_hybrid() -> None:
+    from pathlib import Path
+
+    import yaml
+
+    from haanji.dialogue.llm_nlu import LlmUnderstanding
+    from haanji.dialogue.nlu import parse
+
+    llm = LlmUnderstanding()
+    if not llm.enabled:
+        print("Set LLM_API_KEY and LLM_MODEL in .env first.")
+        return
+    bench = Path(__file__).resolve().parents[2] / "bench"
+    for name in ("heldout_cases.yaml", "heldout_b_cases.yaml"):
+        cases = yaml.safe_load((bench / name).read_text())
+        rules = hybrid = wrong = 0
+        for c in cases:
+            p = parse(c["text"])
+            rules += p.intent == c["intent"]
+            if p.intent == "unknown":
+                alt = llm(c["text"])
+                p = alt or p
+            hybrid += p.intent == c["intent"]
+            wrong += p.intent not in (c["intent"], "unknown")
+        n = len(cases)
+        print(f"{name}: rules {rules}/{n} ({rules / n:.0%}) -> hybrid {hybrid}/{n} ({hybrid / n:.0%}), wrong intents {wrong}")
 
 
 if __name__ == "__main__":
