@@ -13,6 +13,8 @@
 <p align="center">
   <a href="https://haanji-psi.vercel.app"><b>Live site</b></a> ·
   <a href="https://haanji-psi.vercel.app/call"><b>Talk to HaanJi</b></a> ·
+  <a href="https://drive.google.com/file/d/1xNlCczJpTuesqqti49hyxNCR3b3Mz0f8/view"><b>Demo video (40 s)</b></a> ·
+  <a href="docs/HaanJi_idea_deck.pdf">Idea deck (PDF)</a> ·
   <a href="https://haanji-psi.vercel.app/trust">Trust &amp; requirements</a> ·
   <a href="bench/report.md">Benchmark report</a> ·
   <a href="docs/architecture.md">Architecture</a>
@@ -28,7 +30,7 @@
 
 ---
 
-Built for **AUreka by AU Small Finance Bank, Track 3: Multilingual Inbound Voice Agent**.
+Built for **AUreka by AU Small Finance Bank, Track 3: Multilingual Inbound Voice Agent**. Team **Beyond Logic**: Neev Modh (lead), Prachi Patel.
 
 > ### The AI talks. The Policy Gate decides.
 > The language layer only understands and phrases. Whether data is revealed or a card is touched is decided by a
