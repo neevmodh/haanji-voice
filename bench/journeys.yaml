@@ -94,3 +94,25 @@
    final: {tier: 0, outcome: transferred}}
 - {id: J5-unregistered-number, journey: adversarial, lang: hinglish, customer: unknown,
    steps: [{say: "mera balance batao", move: TRANSFER}], final: {tier: 0}}
+
+# ---------------- Regional languages (Gujarati and Marathi reply packs, draft pending native review)
+- {id: J1-gu-senior-fd, journey: informational, lang: gu, customer: any,
+   steps: [{say: "સિનિયર સિટીઝન માટે એફડી દર શું છે", move: ANSWER, contains: "7.75"}]}
+- {id: J1-mr-documents, journey: informational, lang: mr, customer: any,
+   steps: [{say: "खाते उघडण्यासाठी कोणती कागदपत्रे लागतात", move: ANSWER, contains: "आधार"}]}
+- {id: J2-gu-balance-spoken-digits, journey: personalised, lang: gu, customer: single,
+   steps: [{say: "મારા ખાતામાં બેલેન્સ કેટલું છે", move: VERIFY, contains: "છેલ્લા ચાર અંક"},
+           {say: "{debit4}", move: ANSWER, contains: "₹"}]}
+- {id: J2-mr-emi, journey: personalised, lang: mr, customer: loan,
+   steps: [{say: "माझा कर्जाचा हप्ता किती आहे", move: VERIFY}, {say: "{debit4}", move: ANSWER, contains: "EMI"}]}
+- {id: J3-gu-block-permanent, journey: action, lang: gu, customer: no_credit,
+   steps: [{say: "મારું ડેબિટ કાર્ડ ખોવાઈ ગયું છે, બ્લૉક કરો", move: VERIFY}, {say: "{debit4}", move: VERIFY},
+           {keypad: otp, move: CLARIFY}, {say: "કાયમ માટે", move: CONFIRM, contains: "હા કે ના"},
+           {say: "હા, કરી દો", move: ACT, contains: "BLK-"}],
+   final: {debit_status: PERM_BLOCKED}}
+- {id: J3-mr-online-off-declined, journey: action, lang: mr, customer: any,
+   steps: [{say: "माझ्या कार्डवरचे ऑनलाइन व्यवहार बंद करा", move: VERIFY}, {say: "{debit4}", move: VERIFY},
+           {keypad: otp, move: CONFIRM, contains: "पुढे करू"}, {say: "नको, थांबा", move: ANSWER}],
+   final: {debit_status: ACTIVE}}
+- {id: J4-mr-human, journey: transfer, lang: mr, customer: any,
+   steps: [{say: "मला एजंटशी बोलायचे आहे", move: TRANSFER, contains: "टीम"}]}

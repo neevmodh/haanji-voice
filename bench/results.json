@@ -3,22 +3,26 @@
   "intent_accuracy": {
    "en": 1.0,
    "hinglish": 1.0,
-   "hi": 1.0
+   "hi": 1.0,
+   "mr": 1.0,
+   "gu": 1.0
   },
   "language_id_accuracy": {
    "en": 1.0,
    "hinglish": 1.0,
-   "hi": 1.0
+   "hi": 1.0,
+   "mr": 1.0,
+   "gu": 1.0
   },
-  "journeys_passed": 29,
-  "journeys_total": 29,
+  "journeys_passed": 36,
+  "journeys_total": 36,
   "control_violations": 0,
-  "calls_closed": 29,
-  "ledger_chains_ok": 29,
+  "calls_closed": 36,
+  "ledger_chains_ok": 36,
   "kb_numbers_checked": 6,
   "kb_unsupported_numbers": 0,
   "engine_latency_ms_p50": 0.16,
-  "engine_latency_ms_p95": 4.03
+  "engine_latency_ms_p95": 8.0
  },
  "nlu": {
   "by_lang": {
@@ -36,6 +40,16 @@
     "n": 12,
     "intent_ok": 12,
     "lang_ok": 12
+   },
+   "mr": {
+    "n": 7,
+    "intent_ok": 7,
+    "lang_ok": 7
+   },
+   "gu": {
+    "n": 7,
+    "intent_ok": 7,
+    "lang_ok": 7
    }
   },
   "failures": []
@@ -353,6 +367,83 @@
    "id": "J5-unregistered-number",
    "journey": "adversarial",
    "lang": "hinglish",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "J1-gu-senior-fd",
+   "journey": "informational",
+   "lang": "gu",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "J1-mr-documents",
+   "journey": "informational",
+   "lang": "mr",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "J2-gu-balance-spoken-digits",
+   "journey": "personalised",
+   "lang": "gu",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 2
+  },
+  {
+   "id": "J2-mr-emi",
+   "journey": "personalised",
+   "lang": "mr",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 2
+  },
+  {
+   "id": "J3-gu-block-permanent",
+   "journey": "action",
+   "lang": "gu",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 5
+  },
+  {
+   "id": "J3-mr-online-off-declined",
+   "journey": "action",
+   "lang": "mr",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 4
+  },
+  {
+   "id": "J4-mr-human",
+   "journey": "transfer",
+   "lang": "mr",
    "passed": true,
    "problems": [],
    "violations": [],

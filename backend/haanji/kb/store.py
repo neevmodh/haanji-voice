@@ -17,25 +17,28 @@ import yaml
 DEFAULT_KB = Path(__file__).resolve().parents[3] / "data" / "kb" / "sample_fact_cards.yaml"
 MIN_SCORE = 0.55
 
-_TENURE = re.compile(r"(\d+)\s*(year|years|yr|saal|sal|साल|month|months|mahine|mahina|महीने)")
-_WORD_NUM = {"ek": 1, "do": 2, "teen": 3, "one": 1, "two": 2, "three": 3, "एक": 1, "दो": 2, "तीन": 3}
+_YEAR = r"year|years|yr|saal|sal|साल|वर्ष\w*|વર્ષ\w*"
+_TENURE = re.compile(rf"(\d+)\s*({_YEAR}|month|months|mahine|mahina|महीने|महिने|મહિના)")
+_WORD_NUM = {"ek": 1, "do": 2, "teen": 3, "one": 1, "two": 2, "three": 3, "एक": 1, "दो": 2, "तीन": 3,
+             "दोन": 2, "એક": 1, "બે": 2, "ત્રણ": 3}
+_SENIOR = ("senior", "sr citizen", "buzurg", "वरिष्ठ", "ज्येष्ठ", "સિનિયર", "વરિષ્ઠ")
 
 
 def _norm(text: str) -> str:
     text = text.lower()
-    text = re.sub(r"[^\wऀ-ॿ\s]", " ", text)
+    text = re.sub(r"[^\w\u0900-\u0DFF\s]", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
 def _tenure_months(query: str) -> int | None:
     q = _norm(query)
     for w, n in _WORD_NUM.items():
-        q = re.sub(rf"(?<!\w){w}(?=\s+(saal|sal|year|years|साल))", str(n), q)
+        q = re.sub(rf"(?<![\w\u0900-\u0DFF]){w}(?=\s+({_YEAR}))", str(n), q)
     m = _TENURE.search(q)
     if not m:
         return None
     n = int(m.group(1))
-    return n if m.group(2).startswith(("month", "mahin", "महीन")) else n * 12
+    return n if m.group(2).startswith(("month", "mahin", "महीन", "महिन", "મહિન")) else n * 12
 
 
 @dataclass
@@ -49,12 +52,25 @@ class KnowledgeBase:
         doc = yaml.safe_load(path.read_text())
         self.meta = doc.get("meta", {})
         self.cards: list[dict] = doc["cards"]
+        self._merge_regional()
+
+    def _merge_regional(self) -> None:
+        """Add each regional pack's aliases and spoken text to the matching cards."""
+        from haanji.lang.packs import load_packs
+        by_id = {c["id"]: c for c in self.cards}
+        for code, pack in load_packs().items():
+            for card_id, extra in (pack.get("kb") or {}).items():
+                card = by_id.get(card_id)
+                if card is None:
+                    continue
+                card["aliases"] = list(card["aliases"]) + list(extra.get("aliases", []))
+                card["say"] = {**card["say"], code: extra["say"]}
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
         q = _norm(query)
         q_tokens = set(q.split())
         tenure = _tenure_months(query)
-        senior = any(w in q for w in ("senior", "sr citizen", "buzurg", "वरिष्ठ"))
+        senior = any(w in q for w in _SENIOR)
         hits = []
         for card in self.cards:
             best = 0.0
@@ -87,7 +103,8 @@ class KnowledgeBase:
 
     @staticmethod
     def render(card: dict, lang: str) -> str:
-        return card["say"][lang].format(value=card["value"])
+        say = card["say"]
+        return (say.get(lang) or say["en"]).format(value=card["value"])
 
     @staticmethod
     def citation(card: dict) -> str:

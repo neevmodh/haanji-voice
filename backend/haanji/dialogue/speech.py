@@ -97,7 +97,13 @@ def format_inr(amount) -> str:
     return f"{sign}₹{s}" + (f".{int(paise):02d}" if paise else "")
 
 
+def _regional(lang: str) -> bool:
+    return lang not in _SCALES
+
+
 def spoken_amount(amount, lang: str = "en") -> str:
+    if _regional(lang):
+        return format_inr(amount)  # the regional TTS voice reads ₹2,50,000 in its own language
     d = _to_decimal(amount)
     rupees, paise = int(abs(d)), int((abs(d) * 100) % 100)
     text = f"{number_words(rupees, lang)} {_RUPEES[lang]}"
@@ -108,9 +114,17 @@ def spoken_amount(amount, lang: str = "en") -> str:
 
 def spoken_digits(digits: str, lang: str = "en") -> str:
     """'4521' -> 'four five two one' / 'chaar paanch do ek'."""
+    if _regional(lang):
+        return " ".join(ch for ch in digits if ch.isdigit())  # '4 5 2 1': read digit by digit
     return " ".join(_below_100(int(ch), lang) for ch in digits if ch.isdigit())
 
 
 def spoken_date(iso: str, lang: str = "en") -> str:
     d = date.fromisoformat(iso)
+    if lang not in _MONTHS:
+        from haanji.lang.packs import load_packs
+        months = load_packs().get(lang, {}).get("months")
+        if months:
+            return f"{d.day} {months[d.month - 1]} {d.year}"
+        lang = "en"
     return f"{d.day} {_MONTHS[lang][d.month - 1]} {d.year}"
