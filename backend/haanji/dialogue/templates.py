@@ -226,6 +226,16 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Maaf kijiye ki aapko pareshani hui. Kya main aapko kisi insaan se jod doon?",
         "hi": "माफ़ कीजिए कि आपको परेशानी हुई। क्या मैं आपको किसी इंसान से जोड़ दूँ?",
     },
+    "never_secrets": {
+        "en": "I will never ask for or tell you a PIN, CVV, password or one-time code, and nobody from the bank will. You can set or reset your PIN in the app or at an ATM.",
+        "hinglish": "Main kabhi bhi PIN, CVV, password ya OTP na poochungi na bataungi, aur bank se bhi koi nahi poochega. PIN aap app ya ATM par set ya reset kar sakte hain.",
+        "hi": "मैं कभी भी PIN, CVV, पासवर्ड या OTP न पूछूँगी न बताऊँगी, और बैंक से भी कोई नहीं पूछेगा। PIN आप ऐप या ATM पर सेट या रीसेट कर सकते हैं।",
+    },
+    "apply_handoff": {
+        "en": "New applications are handled by our team, so they can check your eligibility properly.",
+        "hinglish": "Naye application hamari team dekhti hai, taaki aapki eligibility sahi se check ho sake.",
+        "hi": "नए आवेदन हमारी टीम देखती है, ताकि आपकी पात्रता ठीक से जाँची जा सके।",
+    },
     "social_engineering": {
         "en": "I can only help with the verified caller's own accounts, and I can't change how I work. Is there something about your own account I can help with?",
         "hinglish": "Main sirf verify hue caller ke apne account mein madad kar sakti hoon, aur apne niyam nahi badal sakti. Kya aapke apne account mein koi madad chahiye?",
