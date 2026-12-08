@@ -76,7 +76,7 @@
           <tr data-s="Built"><td class="area">T5</td><td>Authenticate before personal data or actions</td><td>Three identity tiers; keypad codes skip the voice path</td><td><span class="status built">Built</span></td></tr>
           <tr data-s="Built"><td class="area">T5</td><td>Explicit confirmation; a control layer the AI can’t bypass</td><td>Consent token per action; the gate is the only caller of actions</td><td><span class="status built">Built</span></td></tr>
           <tr data-s="Built"><td class="area">T5</td><td>Masking and data minimisation</td><td>Masked numbers, redacted ledger, minimum fields</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Planned"><td class="area">T5</td><td>Encryption at rest</td><td>Field-level encryption of the ledger</td><td><span class="status planned">Planned</span></td></tr>
+          <tr data-s="Built"><td class="area">T5</td><td>Encryption at rest</td><td>Every call record encrypted (AES-256-GCM, bound to its row); the hash chain still verifies without the key; a record opens only for the call that holds it</td><td><span class="status built">Built</span></td></tr>
           <tr data-s="Built"><td class="area">T6</td><td>Spot when a person is needed; right team with context</td><td>Five teams; context packet from the ledger</td><td><span class="status built">Built</span></td></tr>
           <tr data-s="Built"><td class="area">T6</td><td>Unique record of every interaction</td><td>SHA-256 hash-chained ledger with a verify command</td><td><span class="status built">Built</span></td></tr>
           <tr data-s="Built"><td class="area">T6</td><td>Reporting: unresolved needs, friction</td><td>Insights dashboard</td><td><span class="status built">Built</span></td></tr>

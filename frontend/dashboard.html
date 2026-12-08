@@ -107,7 +107,7 @@
     }
 
     async function load() {
-      const a = await (await fetch("/api/analytics")).json();
+      const a = await (await fetch("/api/analytics" + location.search)).json();
       $("chain").textContent = a.ledger_chain_ok ? "Ledger chain verified ✓" : "Ledger chain BROKEN";
       $("chain").style.background = a.ledger_chain_ok ? "" : "var(--bad-soft)";
       const o = a.outcomes;

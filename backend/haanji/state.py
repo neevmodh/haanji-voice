@@ -13,19 +13,14 @@ development, where the in-memory call table is enough anyway).
 """
 from __future__ import annotations
 
-import base64
 import copy
-import hashlib
-import hmac
 import io
-import os
 import pickle
 import secrets
 import time
 import zlib
 
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from haanji.crypto import DecryptError, derive, open_sealed, seal
 
 MAX_AGE_S = 2 * 60 * 60
 MAX_TOKEN = 60_000
@@ -37,22 +32,9 @@ class StateError(Exception):
 
 
 def _key() -> bytes:
-    explicit = os.environ.get("HAANJI_STATE_KEY")
-    if explicit:
-        return hashlib.sha256(explicit.encode()).digest()
-    for name in ("SARVAM_API_KEY", "LLM_API_KEY", "GROQ_API_KEY"):
-        v = os.environ.get(name)
-        if v:
-            return hmac.new(v.encode(), b"haanji-call-state-v1", hashlib.sha256).digest()
-    return _PROCESS_KEY
+    return derive("call-state") or _PROCESS_KEY
 
 
-def _b64(b: bytes) -> str:
-    return base64.urlsafe_b64encode(b).decode().rstrip("=")
-
-
-def _unb64(s: str) -> bytes:
-    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
 class _Pickler(pickle.Pickler):
@@ -110,19 +92,16 @@ def dump(rt, engine, extra: dict | None = None) -> str:
     }
     buf = io.BytesIO()
     _Pickler(buf, rt).dump((payload, engine))
-    nonce = secrets.token_bytes(12)
-    sealed = AESGCM(_key()).encrypt(nonce, zlib.compress(buf.getvalue(), 9), s.call_id.encode())
-    return f"{_b64(nonce)}.{_b64(sealed)}"
+    return seal(_key(), zlib.compress(buf.getvalue(), 9), s.call_id.encode())
 
 
 def load(rt, token: str, call_id: str):
     """Verify and restore a call. Returns (engine, extra). Raises StateError."""
     if not token or len(token) > MAX_TOKEN or token.count(".") != 1:
         raise StateError("bad call state")
-    nonce_s, sealed_s = token.split(".")
     try:
-        body = AESGCM(_key()).decrypt(_unb64(nonce_s), _unb64(sealed_s), call_id.encode())
-    except (ValueError, InvalidTag) as err:
+        body = open_sealed(_key(), token, call_id.encode())
+    except DecryptError as err:
         raise StateError("call state failed authentication") from err
     # authenticated: this is data a HaanJi server wrote itself, for this call
     payload, engine = _Unpickler(io.BytesIO(zlib.decompress(body)), rt).load()
