@@ -20,7 +20,14 @@ def main(argv: list[str] | None = None) -> None:
     chat = sub.add_parser("chat", help="simulate a call in text mode")
     chat.add_argument("--customer", type=int, default=0, help="index of the synthetic customer calling")
     chat.add_argument("--unknown-caller", action="store_true", help="call from an unregistered number")
+    sub.add_parser("bench", help="run HaanJi-Bench and write bench/report.md")
     args = ap.parse_args(argv)
+    if args.cmd == "bench":
+        import json
+
+        from haanji.bench import run
+        print(json.dumps(run()["summary"], indent=1, ensure_ascii=False))
+        return
 
     rt = Runtime.create()
     customers = list(rt.bank._customers.values())

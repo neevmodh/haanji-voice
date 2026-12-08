@@ -18,6 +18,12 @@ _HINGLISH_MARKERS = {
     "bas", "itna", "dhanyavaad", "accha", "achha", "theek", "thik", "shukriya", "wala", "kardo", "hoon", "hu",
 }
 
+_ENGLISH_MARKERS = {
+    "the", "is", "are", "my", "what", "how", "much", "i", "have", "it", "was", "to", "please", "from", "a", "an",
+    "your", "me", "you", "want", "when", "which", "can", "will", "show", "tell", "this", "that", "in", "of", "for",
+    "and", "with", "be", "did", "didn't", "don't", "account", "money",
+}
+
 
 def detect_language(text: str) -> str:
     if _DEVANAGARI.search(text):
@@ -25,8 +31,9 @@ def detect_language(text: str) -> str:
     words = re.findall(r"[a-z]+", text.lower())
     if not words:
         return "en"
-    hits = sum(w in _HINGLISH_MARKERS for w in words)
-    return "hinglish" if hits >= max(1, len(words) // 6) else "en"
+    hing = sum(w in _HINGLISH_MARKERS for w in words)
+    eng = sum(w in _ENGLISH_MARKERS for w in words)
+    return "hinglish" if hing >= 1 and hing >= eng * 0.5 else "en"
 
 
 @dataclass
@@ -98,6 +105,7 @@ _RULES: list[tuple[str, list[str]]] = [
     ("card_channel", [
         r"(online|e-?com|internet|pos|atm(?! card)|international) (transaction|payment|usage|use)?.*\b(band|chalu|on|off|enable|disable|start|stop|block)\b",
         r"\b(band|chalu|enable|disable|turn (on|off)|start|stop)\b.*(online|e-?com|internet|pos|atm(?! card))",
+        r"(ऑनलाइन|एटीएम|ई-?कॉमर्स).*(बंद|चालू)",
     ]),
     ("block_card", [
         r"\bblock\b", r"card (band|bandh) (karo|kar do|kardo|karna|kar dijiye)", r"kho (gaya|gayi)", r"lost (my )?card", r"card (chori|stolen)", r"chori ho", r"stolen",
@@ -116,7 +124,7 @@ _RULES: list[tuple[str, list[str]]] = [
                           r"card ka bill", r"कार्ड का बिल"]),
     ("transactions", [r"transaction", r"last (5|five|paanch)", r"(pichhle|recent) (len ?den|transactions?)",
                       r"statement", r"लेनदेन", r"len ?den"]),
-    ("balance", [r"balance", r"kitne paise", r"khate mein kitna", r"बैलेंस", r"शेष राशि", r"how much (money )?(do i have|in my)"]),
+    ("balance", [r"(?<!zero )(?<!minimum )\bbal[ae]n[cs]e?\b(?! account)", r"kitne paise", r"khate mein kitna", r"बैलेंस", r"शेष राशि", r"how much (money )?(do i have|in my)"]),
     ("debit_card_status", [r"(mera|my) (debit )?card (status|active|chal raha)", r"card (band|blocked) hai kya"]),
     ("relationship_summary", [r"(mere|my) (sab|saare|all) (accounts|products)", r"relationship summary",
                               r"mere (kaunse|kitne) account", r"what (products|accounts) do i have"]),
