@@ -91,6 +91,8 @@ uv run uvicorn haanji.api:app --app-dir backend --port 8000
 
 ## Website
 
+Live: **https://haanji-psi.vercel.app**
+
 `site/` is the public website (Home, Live call demo, Insights, Trust & benchmark): plain HTML, CSS and JS with
 no build step, ready for Vercel (`site/vercel.json`, clean URLs). The call page is a scripted demo of a real
 journey; the voice app itself runs from `backend/` as described above.
