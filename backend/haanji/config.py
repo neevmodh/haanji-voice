@@ -11,6 +11,8 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 def load_env(path: Path = ENV_FILE) -> None:
+    if os.environ.get("HAANJI_NO_DOTENV") == "1" and path == ENV_FILE:
+        return  # tests run without the developer's real keys
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():

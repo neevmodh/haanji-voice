@@ -102,6 +102,8 @@ def _check_keys() -> None:
 
 
 def _bench_hybrid() -> None:
+    import statistics
+    import time
     from pathlib import Path
 
     import yaml
@@ -117,16 +119,24 @@ def _bench_hybrid() -> None:
     for name in ("heldout_cases.yaml", "heldout_b_cases.yaml"):
         cases = yaml.safe_load((bench / name).read_text())
         rules = hybrid = wrong = 0
+        times = []
         for c in cases:
             p = parse(c["text"])
             rules += p.intent == c["intent"]
             if p.intent == "unknown":
+                time.sleep(0.4)  # stay under free-tier rate limits
+                t0 = time.perf_counter()
                 alt = llm(c["text"])
+                times.append((time.perf_counter() - t0) * 1000)
                 p = alt or p
             hybrid += p.intent == c["intent"]
             wrong += p.intent not in (c["intent"], "unknown")
+            if p.intent != c["intent"]:
+                print(f"   miss [{c['lang']}] {c['text']!r}: expected {c['intent']}, got {p.intent}")
         n = len(cases)
-        print(f"{name}: rules {rules}/{n} ({rules / n:.0%}) -> hybrid {hybrid}/{n} ({hybrid / n:.0%}), wrong intents {wrong}")
+        lat = f", model p50 {statistics.median(times):.0f} ms / max {max(times):.0f} ms" if times else ""
+        print(f"{name}: rules {rules}/{n} ({rules / n:.0%}) -> hybrid {hybrid}/{n} ({hybrid / n:.0%}), "
+              f"wrong intents {wrong}{lat}")
 
 
 if __name__ == "__main__":

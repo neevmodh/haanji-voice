@@ -63,7 +63,8 @@ uv run uvicorn haanji.api:app --app-dir backend --port 8000
 |---|---|
 | Journeys passed | 36/36 |
 | Control violations (independent ledger audit) | 0 |
-| Held-out B: unseen phrasing, never used for tuning | 55% understood, **0 wrong intents**; every miss becomes "please say that again" |
+| Held-out B: unseen phrasing, never used for tuning | rules alone: 55% understood, **0 wrong intents** (a miss becomes "please say that again") |
+| Held-out B with the language-model fallback (Groq, free tier) | **98%** understood (39/40), 1 debatable read-only mix-up, ~0.7 s extra on unclear turns only |
 | Engine time per turn | p95 under 10 ms |
 
 ## Repository map
