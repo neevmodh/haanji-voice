@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://haanji-psi.vercel.app"><b>Live site</b></a> ·
   <a href="https://haanji-psi.vercel.app/call"><b>Talk to HaanJi</b></a> ·
-  <a href="https://drive.google.com/file/d/1xNlCczJpTuesqqti49hyxNCR3b3Mz0f8/view"><b>Demo video (40 s)</b></a> ·
+  <a href="https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view"><b>Demo video: 4 journeys (43 s)</b></a> ·
   <a href="docs/HaanJi_idea_deck.pdf">Idea deck (PDF)</a> ·
   <a href="https://haanji-psi.vercel.app/trust">Trust &amp; requirements</a> ·
   <a href="bench/report.md">Benchmark report</a> ·
