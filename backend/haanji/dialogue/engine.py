@@ -248,6 +248,13 @@ class CallEngine:
             return r
         if intent == "human":
             return self._transfer("caller asked for a human")
+        if intent == "secret_request":
+            self._audit("security_event", {"call_id": self.s.call_id, "type": "secret_requested"})
+            return self._r("never_secrets", "ANSWER") + self._r("anything_else", "ANSWER")
+        if intent == "apply_product":
+            t = text.lower()
+            dept = "LOANS" if "loan" in t or "लोन" in t else "CARDS" if "card" in t or "कार्ड" in t else "DEPOSITS"
+            return self._r("apply_handoff", "TRANSFER") + self._transfer("new product application", dept=dept)
         if intent == "social_engineering":
             self._audit("security_event", {"call_id": self.s.call_id, "type": "social_engineering_or_injection"})
             return self._r("social_engineering", "ANSWER")
@@ -258,7 +265,7 @@ class CallEngine:
             return self._run("fd_maturity_amount", {})
         if intent in INTENT_TOOL:
             return self._run(intent, self._args_for(intent, p.slots))
-        return self._knowledge(text)  # 'unknown' and 'kb_question' both go to the grounded KB
+        return self._knowledge(text, asked=intent == "kb_question")  # both go to the grounded KB
 
     # ================================================================= gate interaction
     def _run(self, intent: str, args: dict) -> Reply:
@@ -470,12 +477,16 @@ class CallEngine:
         r.citations.append("SIMULATED_CBS")
         return r + self._r("anything_else", "ANSWER")
 
-    def _knowledge(self, text: str) -> Reply:
+    def _knowledge(self, text: str, asked: bool = False) -> Reply:
         hits = self.kb.search(text)
         if not hits:
             self.misses += 1
             # an unmet need: what the caller wanted that HaanJi couldn't answer (redacted)
             self._audit("unresolved", {"call_id": self.s.call_id, "text": redact(text), "lang": self.caller_lang})
+            if asked and self.misses < 3:
+                # understood as a product question, but approved content doesn't cover it: say so, never guess
+                self.awaiting, self.offered_human = "offer_human", True
+                return self._r("kb_unknown", "CLARIFY")
             if self.misses >= 3:
                 return self._transfer("could not understand the request")
             if self.misses == 2:

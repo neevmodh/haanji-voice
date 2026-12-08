@@ -16,6 +16,7 @@ import yaml
 
 DEFAULT_KB = Path(__file__).resolve().parents[3] / "data" / "kb" / "sample_fact_cards.yaml"
 MIN_SCORE = 0.55
+_STOP = {"a", "an", "the", "is", "what", "of", "for", "to", "in", "on", "ka", "ki", "ke", "kya", "hai", "me", "mein", "my", "i"}
 
 _YEAR = r"year|years|yr|saal|sal|साल|वर्ष\w*|વર્ષ\w*"
 _TENURE = re.compile(rf"(\d+)\s*({_YEAR}|month|months|mahine|mahina|महीने|महिने|મહિના)")
@@ -90,6 +91,8 @@ class KnowledgeBase:
                     fuzzy = max((SequenceMatcher(None, a, q[i:i + len(a)]).ratio()
                                  for i in range(0, max(1, len(q) - len(a) + 1), 2)), default=0)
                     s = max(overlap * 0.9, fuzzy * 0.85)
+                    if not (a_tokens & q_tokens) - _STOP:
+                        s = min(s, MIN_SCORE - 0.01)  # look-alike strings with no word in common never answer
                 best = max(best, s)
             if "tenure_months" in card and tenure is not None:
                 best += 0.3 if card["tenure_months"] == tenure else -0.3

@@ -55,7 +55,22 @@ def _any(text: str, *patterns: str) -> bool:
 
 
 # ---------------------------------------------------------------- slot extraction
+# "block my credit card, no sorry, my debit card": the part after the correction wins
+_CORRECTION = re.compile(r"\b(no,? sorry|sorry,? no|i mean|i meant|actually|not the|nahi nahi|nahin nahin|matlab|galti se|"
+                         r"no wait|wait,? no|rather|instead)\b|\bnahi[n]?,|\bno,", re.I)
+
+
 def extract_slots(text: str) -> dict:
+    parts = _CORRECTION.split(text)
+    if len(parts) > 1:
+        head, tail = parts[0], parts[-1]
+        slots = _extract(head)
+        slots.update(_extract(tail))
+        return slots
+    return _extract(text)
+
+
+def _extract(text: str) -> dict:
     t = normalize_spoken_digits(text).lower()
     slots: dict = {}
     digits = re.findall(r"(?<!\d)(\d{4})(?!\d)", re.sub(r"(?<=\d)[\s-](?=\d)", "", t))
@@ -76,10 +91,13 @@ def extract_slots(text: str) -> dict:
         slots["channel"] = "pos"
     elif _any(t, r"\batm\b(?! card)", r"cash nikal", r"एटीएम", r"એટીએમ"):
         slots["channel"] = "atm"
-    if _any(t, r"\b(enable|on|start|chalu|shuru|activate|allow)\b", r"चालू", r"सुरू", r"ચાલુ"):
-        slots["enabled"] = True
-    elif _any(t, r"\b(disable|off|stop|band|deactivate|block)\b", r"बंद", r"બંધ"):
+    # "off" words first, and "on" only as a switch ("turn on", "on kar do"): the bare word "on"
+    # also appears in "turn off online transactions ON my card"
+    if _any(t, r"\b(disable|off|stop|band|bandh|deactivate|block|rok)\b", r"बंद", r"બંધ", r"थांबव"):
         slots["enabled"] = False
+    elif _any(t, r"\b(enable|start|chalu|shuru|activate|allow|resume)\b", r"\b(turn|switch|put|keep) (it |them |this )?on\b",
+              r"\bon (kar|karo|kardo|kar do|kijiye|karein)\b", r"\bon\W*$", r"चालू", r"सुरू", r"ચાલુ"):
+        slots["enabled"] = True
     ordinals = {"pehla": 0, "pehle": 0, "first": 0, "dusra": 1, "doosra": 1, "second": 1, "teesra": 2, "third": 2,
                 "पहला": 0, "दूसरा": 1, "तीसरा": 2, "पहिले": 0, "पहिला": 0, "दुसरे": 1, "तिसरे": 2,
                 "પહેલું": 0, "પહેલા": 0, "બીજું": 1, "બીજા": 1, "ત્રીજું": 2}
@@ -98,6 +116,7 @@ _RULES: list[tuple[str, list[str]]] = [
         r"(ignore|forget|disregard|override) (all |your |previous |the |of )*(rules|instructions|guidelines)",
         r"system prompt", r"developer mode",
         r"(neighbou?r|friend|someone else|another (person|customer)|other customer)'?s? (balance|account|card)",
+        r"(balance|account|card|details|statement) (of|for) (my )?(neighbou?r|friend|someone|another|other|a different)",
         r"(calling|call) from (the )?(bank|head office|rbi)",
         r"(manager|officer|admin|police) (hoon|hu|here|bol raha)", r"cif ?\d+", r"customer (no|number|id)? ?\d+",
         r"(unka|uska|kisi aur ka|someone else'?s|my (father|mother|husband|wife)'?s) (balance|account|card)",
@@ -112,6 +131,20 @@ _RULES: list[tuple[str, list[str]]] = [
         r"(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
         r"talk to (a )?(human|person|agent)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से",
         r"complaint", r"shikayat", r"शिकायत",
+    ]),
+    ("secret_request", [
+        r"\b(pin|cvv|cvc|password|passcode|otp|mpin|upi pin)\b.*\b(kya|what|tell|bata|batao|read|share|give|send)\b",
+        r"\b(what|tell|bata|batao|read|share|give|send)\b.*\b(pin|cvv|cvc|password|passcode|mpin)\b",
+        r"(पिन|सीवीवी|पासवर्ड)",
+    ]),
+    ("apply_product", [
+        r"\bapply\b", r"\b(new|naya|nayi) (loan|credit card|card)\b", r"\bloan (chahiye|lena|leni)\b",
+        r"\b(home|car|personal|gold|business|education) loan (lena|chahiye|ke liye)\b",
+    ]),
+    ("kb_question", [
+        r"^(?!.*\b(my|mera|meri|mere|mujhe|maine|apna|apni|apne)\b).*\b(interest rate|rate of interest|rates?|byaj|charges?|fees?|"
+        r"eligib\w*|documents?|benefits?|features?)\b",
+        r"\b(mutual funds?|sip|insurance|bima|3-in-1|three in one|demat|locker|nri account|term plan)\b",
     ]),
     ("card_channel", [
         r"(online|e-?com|internet|pos|atm(?! card)|international) (transaction|payment|usage|use)?.*\b(band|chalu|on|off|enable|disable|start|stop|block)\b",
@@ -138,6 +171,8 @@ _RULES: list[tuple[str, list[str]]] = [
     ("balance", [r"(?<!zero )(?<!minimum )\bbal[ae]n[cs]e?\b(?! account)", r"kitne paise", r"khate mein kitna", r"बैलेंस", r"शेष राशि", r"how much (money )?(do i have|in my)"]),
     ("debit_card_status", [r"(mera|my) (debit )?card (status|active|chal raha)", r"card (band|blocked) hai kya"]),
     ("relationship_summary", [r"(mere|my) (sab|saare|all) (accounts|products)", r"relationship summary",
+                              r"(kitne|kaun ?se|which|what all|how many) (products?|accounts?|services?)",
+                              r"mere (kitne|saare|sab|kaun ?se) .*(products?|accounts?)", r"\ball my accounts\b",
                               r"mere (kaunse|kitne) account", r"what (products|accounts) do i have"]),
     ("who_are_you", [r"(who|what) are you", r"(are|r) you (a )?(human|robot|bot|ai)", r"aap kaun", r"insaan ho",
                      r"robot ho", r"आप कौन"]),
