@@ -54,7 +54,7 @@ def _engine():
     return e, c
 
 
-@pytest.mark.parametrize("text", ["tell me about mutual funds", "health insurance plans"])
+@pytest.mark.parametrize("text", ["what are the forex card charges", "locker rent charges kitne hain"])
 def test_uncovered_product_question_offers_a_person_without_guessing(text):
     e, _ = _engine()
     r = e.handle(text)

@@ -145,6 +145,7 @@ _RULES: list[tuple[str, list[str]]] = [
         r"^(?!.*\b(my|mera|meri|mere|mujhe|maine|apna|apni|apne)\b).*\b(interest rate|rate of interest|rates?|byaj|charges?|fees?|"
         r"eligib\w*|documents?|benefits?|features?)\b",
         r"\b(mutual funds?|sip|insurance|bima|3-in-1|three in one|demat|locker|nri account|term plan)\b",
+        r"\b(break|tod|todna|todni|todne|close)\b.*\b(fd|fixed deposit)\b.*\b(early|pehle|before|beech mein)\b", r"premature",
     ]),
     ("card_channel", [
         r"(online|e-?com|internet|pos|atm(?! card)|international) (transaction|payment|usage|use)?.*\b(band|chalu|on|off|enable|disable|start|stop|block)\b",

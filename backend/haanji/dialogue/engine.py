@@ -6,6 +6,8 @@ on its own whether something is allowed: it only phrases what the gate decided.
 """
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -34,6 +36,13 @@ INTENT_TOOL = {
     "unblock_card": "unblock_card",
     "card_channel": "set_card_channel",
 }
+# intents that also name a product the knowledge base describes
+_PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_status"}
+# the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
+_OWN = re.compile(r"\b(my|mera|meri|mere|apna|apni|apne)\s+(\w+\s+){0,2}(loan|fd|fixed deposit|deposit|emi|card|account|khata|"
+                  r"kist|policy)\b|(मेरा|मेरी|मेरे|माझे|माझी|माझा|મારી|મારું|મારા)\s+(\S+\s+){0,2}"
+                  r"(लोन|कर्ज|एफडी|ईएमआई|कार्ड|खाता|લોન|એફડી|કાર્ડ|ખાતું)")
+
 INTENT_DEPT = {
     "block_card": "CARDS", "unblock_card": "CARDS", "card_channel": "CARDS", "debit_card_status": "CARDS",
     "credit_card_info": "CARDS", "loan_info": "LOANS", "fd_info": "DEPOSITS", "fd_maturity_amount": "DEPOSITS",
@@ -263,6 +272,11 @@ class CallEngine:
             return self._r("fraud_first", "CLARIFY")
         if intent == "fd_maturity_amount" or (intent == "unknown" and self.topic == "fd" and _refers_back(text)):
             return self._run("fd_maturity_amount", {})
+        if intent in INTENT_TOOL and intent in _PRODUCT_TOPICS and not _OWN.search(text.lower()):
+            # "gold loan milta hai?" names a product, not the caller's own loan: answer from the KB
+            hits = self.kb.search(text)
+            if hits and hits[0].score >= 1.0:
+                return self._knowledge(text, asked=True)
         if intent in INTENT_TOOL:
             return self._run(intent, self._args_for(intent, p.slots))
         return self._knowledge(text, asked=intent == "kb_question")  # both go to the grounded KB

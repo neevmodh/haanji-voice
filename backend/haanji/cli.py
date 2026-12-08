@@ -28,7 +28,12 @@ def main(argv: list[str] | None = None) -> None:
     bench.add_argument("--audio", action="store_true",
                        help="audio mode: phone-band speech with noise through live hearing (needs SARVAM_API_KEY)")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
+    kbc = sub.add_parser("kb-check", help="validate a knowledge-base file before using it (sources, dates, numbers)")
+    kbc.add_argument("path", nargs="?", default=None)
     args = ap.parse_args(argv)
+    if args.cmd == "kb-check":
+        _kb_check(args.path)
+        return
     from haanji.config import load_env
     load_env()
     if args.cmd == "traffic":
@@ -160,3 +165,19 @@ def _bench_hybrid() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def _kb_check(path: str | None) -> None:
+    from collections import Counter
+    from pathlib import Path
+
+    from haanji.kb import KnowledgeBase
+    from haanji.kb.store import CATEGORIES, KBError
+    try:
+        kb = KnowledgeBase(Path(path)) if path else KnowledgeBase()
+    except KBError as err:
+        raise SystemExit(f"REJECTED: {err}") from err
+    by_cat = Counter(c["category"] for c in kb.cards)
+    print(f"OK: {len(kb.cards)} cards, status {kb.meta.get('status', '-')}, effective {kb.meta.get('effective_date', '-')}")
+    for cat in sorted(CATEGORIES):
+        print(f"  {cat:14} {by_cat.get(cat, 0):3}" + ("   <- no cards" if not by_cat.get(cat) else ""))

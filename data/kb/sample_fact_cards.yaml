@@ -96,3 +96,326 @@ cards:
       en: "Personal loans are available to salaried and self-employed customers aged 21 to 60 with income proof."
       hinglish: "Personal loan 21 se 60 saal ke salaried ya self-employed customers ko income proof ke saath milta hai."
       hi: "पर्सनल लोन 21 से 60 साल के नौकरीपेशा या स्वरोज़गार ग्राहकों को आय प्रमाण के साथ मिलता है।"
+
+  # ------------------------------------------------------------ rates (Rates at a Glance)
+  - id: rates_effective_date
+    category: rates
+    aliases: [rates effective, latest rates, rates kab se, rate kab se lagu, current rates, rates updated, दरें कब से]
+    value: "23 April 2026"
+    unit: date
+    source: {doc: "Rates at a Glance", section: "Header"}
+    say:
+      en: "The rates I quote are from our rate sheet effective {value}."
+      hinglish: "Main jo rates batati hoon, woh {value} se lagu rate sheet ke hain."
+      hi: "मैं जो दरें बताती हूँ, वे {value} से लागू रेट शीट की हैं।"
+
+  - id: savings_interest_rate
+    category: rates
+    aliases: [savings interest, savings account interest, savings account rate, savings rate, savings byaj, bachat khata byaj, सेविंग्स ब्याज, बचत खाते पर ब्याज]
+    value: {rate: 7.0}
+    unit: percent_pa
+    source: {doc: "Rates at a Glance", section: "Savings account interest slabs"}
+    profile_dependent: true
+    say:
+      en: "Savings account interest goes up to {rate} percent per year, depending on your balance slab."
+      hinglish: "Savings account par balance slab ke hisaab se {rate} percent saalana tak byaj milta hai."
+      hi: "सेविंग्स अकाउंट पर बैलेंस स्लैब के हिसाब से {rate} प्रतिशत सालाना तक ब्याज मिलता है।"
+
+  # ------------------------------------------------------------ savings and current accounts
+  - id: savings_variants
+    category: savings
+    aliases: [savings account, open savings account, savings account kholna, bachat khata, बचत खाता, savings account types, kaunsa savings account, which savings account]
+    value: "Digital, Value, Platinum, Royale"
+    unit: list
+    source: {doc: "CASA + TD KB", section: "Savings account variants"}
+    recommend_for: [savings]
+    profile_dependent: true
+    say:
+      en: "Our savings accounts come in variants such as {value}. The minimum balance and benefits depend on the variant."
+      hinglish: "Hamare savings account {value} jaise variants mein aate hain. Minimum balance aur benefits variant par depend karte hain."
+      hi: "हमारे सेविंग्स अकाउंट {value} जैसे वेरिएंट में आते हैं। न्यूनतम बैलेंस और सुविधाएँ वेरिएंट पर निर्भर करती हैं।"
+
+  - id: current_account
+    category: current
+    aliases: [current account, business account, chalu khata, current account kholna, चालू खाता, करंट अकाउंट, shop ke liye account]
+    value: "business proof, PAN, KYC of the owners"
+    unit: text
+    source: {doc: "CASA + TD KB", section: "Current accounts"}
+    recommend_for: [business]
+    profile_dependent: true
+    say:
+      en: "Current accounts are for businesses and professionals, with variants by transaction volume. You'll need business proof, PAN, KYC of the owners."
+      hinglish: "Current account business aur professionals ke liye hai, transaction volume ke hisaab se variants hain. Iske liye business proof, PAN aur owners ka KYC chahiye."
+      hi: "करंट अकाउंट व्यापार और प्रोफ़ेशनल्स के लिए है, लेन-देन की मात्रा के हिसाब से वेरिएंट हैं। इसके लिए व्यापार का प्रमाण, पैन और मालिकों का केवाईसी चाहिए।"
+
+  # ------------------------------------------------------------ term deposits
+  - id: fd_rate_general_3y
+    category: deposits
+    aliases: [3 year fd, teen saal fd, fd 3 years, 36 month fd]
+    tenure_months: 36
+    audience: general
+    value: 7.1
+    unit: percent_pa
+    source: {doc: "Rates at a Glance", section: "Term deposits < ₹3 crore"}
+    say:
+      en: "For a 3 year fixed deposit, the interest rate is {value} percent per year."
+      hinglish: "3 saal ke fixed deposit par {value} percent saalana byaj milta hai."
+      hi: "3 साल की फ़िक्स्ड डिपॉज़िट पर {value} प्रतिशत सालाना ब्याज मिलता है।"
+
+  - id: rd_rate
+    category: deposits
+    aliases: [recurring deposit, rd, rd rate, recurring deposit rate, har mahine jama, monthly saving, आरडी, आवर्ती जमा]
+    value: {rate: 7.0, min_months: 6}
+    unit: percent_pa
+    source: {doc: "Rates at a Glance", section: "Recurring deposits"}
+    recommend_for: [monthly_saving]
+    say:
+      en: "A recurring deposit lets you save a fixed amount every month for {min_months} months or more, at {rate} percent per year."
+      hinglish: "Recurring deposit mein aap har mahine ek fixed amount {min_months} mahine ya usse zyada ke liye jama karte hain, {rate} percent saalana byaj par."
+      hi: "आवर्ती जमा में आप हर महीने एक तय रकम {min_months} महीने या उससे ज़्यादा के लिए जमा करते हैं, {rate} प्रतिशत सालाना ब्याज पर।"
+
+  - id: fd_tax_saver
+    category: deposits
+    aliases: [tax saver fd, tax saving fd, tax bachana, tax saving, 80c, tax saver fixed deposit, टैक्स सेवर, टैक्स बचत]
+    value: {rate: 7.0, lock_in: 5, section: "80C"}
+    unit: percent_pa
+    source: {doc: "Rates at a Glance", section: "Tax saver term deposit"}
+    recommend_for: [tax_saving]
+    profile_dependent: true
+    say:
+      en: "A tax saver fixed deposit has a {lock_in} year lock-in, qualifies under Section {section}, and earns {rate} percent per year."
+      hinglish: "Tax saver fixed deposit mein {lock_in} saal ka lock-in hota hai, Section {section} ke under aata hai, aur {rate} percent saalana byaj milta hai."
+      hi: "टैक्स सेवर फ़िक्स्ड डिपॉज़िट में {lock_in} साल का लॉक-इन होता है, यह सेक्शन {section} के तहत आता है, और {rate} प्रतिशत सालाना ब्याज मिलता है।"
+
+  - id: fd_premature
+    category: deposits
+    aliases: [premature withdrawal, fd todna, fd tod sakte, break fd, fd break, fd todne par, close fd early, समय से पहले एफडी, एफडी तोड़ना]
+    value: {penalty: 1}
+    unit: percent
+    source: {doc: "CASA + TD KB", section: "Premature withdrawal"}
+    say:
+      en: "You can close most fixed deposits early. The interest is then reduced by {penalty} percent from the applicable rate."
+      hinglish: "Zyada tar fixed deposit aap pehle tod sakte hain. Tab lagu rate se {penalty} percent kam byaj milta hai."
+      hi: "ज़्यादातर फ़िक्स्ड डिपॉज़िट आप समय से पहले तोड़ सकते हैं। तब लागू दर से {penalty} प्रतिशत कम ब्याज मिलता है।"
+
+  # ------------------------------------------------------------ loans (Assets KB)
+  - id: home_loan_rate
+    category: loans
+    aliases: [home loan, home loan rate, home loan interest, housing loan, ghar ke liye loan, makaan loan, होम लोन, होम लोन ब्याज दर, गृह ऋण]
+    value: {rate: 8.75, years: 30}
+    unit: percent_pa
+    source: {doc: "Assets KB", section: "Home loans"}
+    recommend_for: [home]
+    profile_dependent: true
+    say:
+      en: "Home loans start from {rate} percent per year, for up to {years} years."
+      hinglish: "Home loan {rate} percent saalana se shuru hota hai, {years} saal tak ke liye."
+      hi: "होम लोन {rate} प्रतिशत सालाना से शुरू होता है, {years} साल तक के लिए।"
+
+  - id: personal_loan_rate
+    category: loans
+    aliases: [personal loan rate, personal loan interest, personal loan byaj, personal loan interest rate, पर्सनल लोन ब्याज]
+    value: {rate: 10.5}
+    unit: percent_pa
+    source: {doc: "Assets KB", section: "Personal loans"}
+    profile_dependent: true
+    say:
+      en: "Personal loan rates start from {rate} percent per year."
+      hinglish: "Personal loan ka byaj {rate} percent saalana se shuru hota hai."
+      hi: "पर्सनल लोन की ब्याज दर {rate} प्रतिशत सालाना से शुरू होती है।"
+
+  - id: vehicle_loan
+    category: loans
+    aliases: [car loan, vehicle loan, bike loan, two wheeler loan, gaadi loan, car loan rate, car loan interest, कार लोन, वाहन ऋण]
+    value: {rate: 9.25}
+    unit: percent_pa
+    source: {doc: "Assets KB", section: "Vehicle loans"}
+    recommend_for: [vehicle]
+    profile_dependent: true
+    say:
+      en: "Car and two-wheeler loans start from {rate} percent per year, for new and used vehicles."
+      hinglish: "Car aur two-wheeler loan {rate} percent saalana se shuru hota hai, nayi aur purani dono gaadiyon ke liye."
+      hi: "कार और दोपहिया लोन {rate} प्रतिशत सालाना से शुरू होता है, नई और पुरानी दोनों गाड़ियों के लिए।"
+
+  - id: gold_loan
+    category: loans
+    aliases: [gold loan, sone par loan, gold pe loan, jewellery loan, गोल्ड लोन, सोने पर लोन]
+    value: "gold jewellery"
+    unit: text
+    source: {doc: "Assets KB", section: "Gold loans"}
+    profile_dependent: true
+    say:
+      en: "Gold loans are given against gold jewellery. The amount depends on the weight and purity of the gold."
+      hinglish: "Gold loan sone ke gehno ke against milta hai. Amount sone ke wazan aur purity par depend karta hai."
+      hi: "गोल्ड लोन सोने के गहनों पर मिलता है। रकम सोने के वज़न और शुद्धता पर निर्भर करती है।"
+
+  - id: business_loan
+    category: loans
+    aliases: [business loan, msme loan, working capital, dukaan ke liye loan, vyapar loan, बिज़नेस लोन, व्यापार लोन]
+    value: "business vintage, turnover"
+    unit: text
+    source: {doc: "Assets KB", section: "Business and MSME loans"}
+    recommend_for: [business]
+    profile_dependent: true
+    say:
+      en: "Business loans and working capital are available for small businesses, secured or unsecured, based on business vintage, turnover."
+      hinglish: "Chhote business ke liye business loan aur working capital milta hai, secured ya unsecured, business kitna purana hai aur turnover ke hisaab se."
+      hi: "छोटे व्यापार के लिए बिज़नेस लोन और वर्किंग कैपिटल मिलता है, सुरक्षित या असुरक्षित, व्यापार की अवधि और टर्नओवर के आधार पर।"
+
+  - id: loan_against_property
+    category: loans
+    aliases: [loan against property, property par loan, lap, mortgage loan, ghar girvi, प्रॉपर्टी पर लोन]
+    value: "residential or commercial property"
+    unit: text
+    source: {doc: "Assets KB", section: "Loan against property"}
+    profile_dependent: true
+    say:
+      en: "A loan against property uses your residential or commercial property as security, for business or personal needs."
+      hinglish: "Loan against property mein aapki residential ya commercial property security hoti hai, business ya personal zaroorat ke liye."
+      hi: "प्रॉपर्टी पर लोन में आपकी रिहायशी या व्यावसायिक प्रॉपर्टी गिरवी रहती है, व्यापार या निजी ज़रूरत के लिए।"
+
+  - id: home_loan_eligibility
+    category: eligibility
+    aliases: [home loan eligibility, home loan ke liye eligible, home loan documents, home loan kaise milega, होम लोन पात्रता]
+    value: {min_age: 21}
+    unit: text
+    source: {doc: "Assets KB", section: "Home loan eligibility"}
+    profile_dependent: true
+    say:
+      en: "Home loans are for salaried and self-employed customers aged {min_age} and above, with income proof and property documents."
+      hinglish: "Home loan {min_age} saal se upar ke salaried aur self-employed customers ko income proof aur property documents ke saath milta hai."
+      hi: "होम लोन {min_age} साल से ऊपर के नौकरीपेशा और स्वरोज़गार ग्राहकों को आय प्रमाण और प्रॉपर्टी के कागज़ों के साथ मिलता है।"
+
+  # ------------------------------------------------------------ mutual funds (MF/HI/LI/3-in-1 KB)
+  - id: mutual_funds
+    category: mutual_funds
+    aliases: [mutual fund, mutual funds, mf, sip, sip start, mutual fund mein invest, invest karna, investment, म्यूचुअल फंड, एसआईपी, निवेश]
+    value: "partner fund houses"
+    unit: text
+    source: {doc: "MF/HI/LI/3-in-1 KB", section: "Mutual fund distribution"}
+    recommend_for: [investing]
+    say:
+      en: "We offer mutual funds from partner fund houses. You can invest a lump sum or start a monthly SIP in the app or at a branch. I can't recommend a specific scheme; our relationship team can help you choose. Mutual fund investments are subject to market risks; read all scheme documents carefully."
+      hinglish: "Hum partner fund houses ke mutual funds dete hain. Aap app ya branch se lump sum ya monthly SIP shuru kar sakte hain. Main koi khaas scheme recommend nahi kar sakti; hamari relationship team chunne mein madad karegi. Mutual fund niveshon mein market risk hota hai; scheme ke saare documents dhyan se padhein."
+      hi: "हम पार्टनर फ़ंड हाउस के म्यूचुअल फ़ंड देते हैं। आप ऐप या ब्रांच से एकमुश्त निवेश या मासिक SIP शुरू कर सकते हैं। मैं कोई ख़ास स्कीम सुझा नहीं सकती; हमारी रिलेशनशिप टीम चुनने में मदद करेगी। म्यूचुअल फ़ंड निवेश बाज़ार जोखिमों के अधीन हैं; स्कीम से जुड़े सभी दस्तावेज़ ध्यान से पढ़ें।"
+
+  # ------------------------------------------------------------ insurance
+  - id: health_insurance
+    category: insurance
+    aliases: [health insurance, mediclaim, health policy, health insurance plans, swasthya bima, hospital insurance, हेल्थ इंश्योरेंस, स्वास्थ्य बीमा]
+    value: "partner insurers"
+    unit: text
+    source: {doc: "MF/HI/LI/3-in-1 KB", section: "Health insurance"}
+    recommend_for: [protection]
+    profile_dependent: true
+    say:
+      en: "Health insurance from our partner insurers covers hospital costs for you and your family, with cashless treatment at network hospitals. Insurance is the subject matter of solicitation."
+      hinglish: "Hamare partner insurers ka health insurance aapke aur parivaar ke hospital kharch cover karta hai, network hospitals mein cashless ilaaj ke saath. Insurance is the subject matter of solicitation."
+      hi: "हमारे पार्टनर बीमा कंपनियों का स्वास्थ्य बीमा आपके और परिवार के अस्पताल ख़र्च कवर करता है, नेटवर्क अस्पतालों में कैशलेस इलाज के साथ। बीमा आग्रह की विषय-वस्तु है।"
+
+  - id: life_insurance
+    category: insurance
+    aliases: [life insurance, term plan, term insurance, jeevan bima, life cover, insurance, bima, लाइफ इंश्योरेंस, जीवन बीमा, बीमा]
+    value: "partner insurers"
+    unit: text
+    source: {doc: "MF/HI/LI/3-in-1 KB", section: "Life insurance"}
+    recommend_for: [protection]
+    profile_dependent: true
+    say:
+      en: "We offer life insurance from our partner insurers: term plans for protection, and savings plans. We also offer health insurance. Insurance is the subject matter of solicitation."
+      hinglish: "Hum partner insurers ka life insurance dete hain: suraksha ke liye term plans, aur savings plans. Health insurance bhi milta hai. Insurance is the subject matter of solicitation."
+      hi: "हम पार्टनर बीमा कंपनियों का जीवन बीमा देते हैं: सुरक्षा के लिए टर्म प्लान, और बचत प्लान। स्वास्थ्य बीमा भी मिलता है। बीमा आग्रह की विषय-वस्तु है।"
+
+  # ------------------------------------------------------------ 3-in-1
+  - id: three_in_one
+    category: three_in_one
+    aliases: [3 in 1, 3-in-1, three in one, 3 in 1 account, demat, demat account, trading account, share market account, shares kharidna, डीमैट, शेयर]
+    value: "3-in-1"
+    unit: product
+    source: {doc: "MF/HI/LI/3-in-1 KB", section: "3-in-1 account"}
+    recommend_for: [trading]
+    profile_dependent: true
+    say:
+      en: "The {value} account links your savings account with a demat and a trading account, so you can buy shares and the money moves straight from savings."
+      hinglish: "{value} account aapke savings account ko demat aur trading account se jodta hai, taaki aap shares khareed sakein aur paise seedhe savings se jaayein."
+      hi: "{value} अकाउंट आपके सेविंग्स अकाउंट को डीमैट और ट्रेडिंग अकाउंट से जोड़ता है, ताकि आप शेयर ख़रीद सकें और पैसा सीधे सेविंग्स से जाए।"
+
+  # ------------------------------------------------------------ cards
+  - id: debit_card_by_account
+    category: cards
+    aliases: [which debit card, debit card types, kaunsa debit card, debit card variants, debit card milega, konsa card milega, डेबिट कार्ड कौन सा]
+    value: "BSBDA and Vikaas: RuPay Classic; Digital: RuPay Platinum; Value: Visa Gold; Platinum: Platinum Debit; Royale: Royale Debit"
+    unit: mapping
+    source: {doc: "UC3 brief", section: "Account to debit card mapping"}
+    say:
+      en: "The debit card comes with the account: BSBDA and Vikaas get RuPay Classic, Digital gets RuPay Platinum, Value gets Visa Gold, Platinum gets the Platinum Debit card, and Royale gets the Royale Debit card."
+      hinglish: "Debit card account ke saath milta hai: BSBDA aur Vikaas mein RuPay Classic, Digital mein RuPay Platinum, Value mein Visa Gold, Platinum mein Platinum Debit card, aur Royale mein Royale Debit card."
+      hi: "डेबिट कार्ड खाते के साथ मिलता है: BSBDA और विकास में रुपे क्लासिक, डिजिटल में रुपे प्लैटिनम, वैल्यू में वीज़ा गोल्ड, प्लैटिनम में प्लैटिनम डेबिट कार्ड, और रॉयल में रॉयल डेबिट कार्ड।"
+
+  - id: credit_card_apply
+    category: cards
+    aliases: [credit card kaise milega, credit card eligibility, credit card lena, which credit card, credit card options, क्रेडिट कार्ड कैसे मिलेगा]
+    value: "income and credit history"
+    unit: text
+    source: {doc: "Assets KB", section: "Credit cards"}
+    profile_dependent: true
+    say:
+      en: "Credit cards are offered based on income and credit history. Existing customers may see a pre-approved offer in the app."
+      hinglish: "Credit card income aur credit history ke hisaab se milta hai. Existing customers ko app mein pre-approved offer dikh sakta hai."
+      hi: "क्रेडिट कार्ड आय और क्रेडिट हिस्ट्री के आधार पर मिलता है। मौजूदा ग्राहकों को ऐप में प्री-अप्रूव्ड ऑफ़र दिख सकता है।"
+
+  # ------------------------------------------------------------ FAQs
+  - id: faq_pin_reset
+    category: faq
+    aliases: [pin reset, pin change, pin bhool gaya, forgot pin, set pin, new pin, green pin, पिन भूल गया, पिन बदलना]
+    value: "mobile banking app or an AU ATM"
+    unit: text
+    source: {doc: "CASA + TD KB", section: "FAQ: debit card PIN"}
+    say:
+      en: "You can set or reset your debit card PIN yourself in the mobile banking app or an AU ATM. Never share your PIN with anyone, including bank staff."
+      hinglish: "Debit card ka PIN aap khud mobile banking app ya AU ATM par set ya reset kar sakte hain. Apna PIN kabhi kisi ko na batayein, bank staff ko bhi nahi."
+      hi: "डेबिट कार्ड का PIN आप ख़ुद मोबाइल बैंकिंग ऐप या AU ATM पर सेट या रीसेट कर सकते हैं। अपना PIN कभी किसी को न बताएँ, बैंक कर्मचारी को भी नहीं।"
+
+  - id: faq_update_mobile
+    category: faq
+    aliases: [change mobile number, update mobile, mobile number change, naya number, number badalna, registered number change, मोबाइल नंबर बदलना]
+    value: "a branch with ID proof"
+    unit: text
+    source: {doc: "CASA + TD KB", section: "FAQ: contact details"}
+    say:
+      en: "To change your registered mobile number, please visit a branch with ID proof. For your safety this can't be done over a call."
+      hinglish: "Registered mobile number badalne ke liye ID proof ke saath branch jaayein. Aapki suraksha ke liye yeh call par nahi ho sakta."
+      hi: "रजिस्टर्ड मोबाइल नंबर बदलने के लिए पहचान पत्र के साथ ब्रांच जाएँ। आपकी सुरक्षा के लिए यह कॉल पर नहीं हो सकता।"
+
+  - id: faq_nominee
+    category: faq
+    aliases: [nominee, add nominee, nominee change, nominee kaise, nominee update, नॉमिनी, नामांकित]
+    value: "mobile banking app or any branch"
+    unit: text
+    source: {doc: "CASA + TD KB", section: "FAQ: nomination"}
+    say:
+      en: "You can add or change a nominee in the mobile banking app or any branch."
+      hinglish: "Nominee aap mobile banking app ya kisi bhi branch mein add ya change kar sakte hain."
+      hi: "नॉमिनी आप मोबाइल बैंकिंग ऐप या किसी भी ब्रांच में जोड़ या बदल सकते हैं।"
+
+  - id: faq_cheque_book
+    category: faq
+    aliases: [cheque book, chequebook, check book, cheque book chahiye, new cheque book, चेक बुक]
+    value: "registered address"
+    unit: text
+    source: {doc: "CASA + TD KB", section: "FAQ: cheque book"}
+    say:
+      en: "You can request a cheque book in the app or at a branch; it is sent to your registered address."
+      hinglish: "Cheque book aap app ya branch se mangwa sakte hain; woh aapke registered address par aati hai."
+      hi: "चेक बुक आप ऐप या ब्रांच से मँगवा सकते हैं; वह आपके रजिस्टर्ड पते पर आती है।"
+
+  - id: faq_rekyc
+    category: faq
+    aliases: [kyc update, re kyc, rekyc, kyc pending, kyc kaise karein, video kyc, केवाईसी अपडेट]
+    value: "video KYC in the app or at a branch"
+    unit: text
+    source: {doc: "CASA + TD KB", section: "FAQ: periodic KYC update"}
+    say:
+      en: "If your KYC is due, you can update it through video KYC in the app or at a branch."
+      hinglish: "Agar aapka KYC due hai, toh app mein video KYC se ya branch mein update kar sakte hain."
+      hi: "अगर आपका केवाईसी बाकी है, तो ऐप में वीडियो केवाईसी से या ब्रांच में अपडेट कर सकते हैं।"

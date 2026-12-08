@@ -181,11 +181,14 @@ def run_journeys(cases: list[dict]) -> dict:
 def run_grounding(kb_path: Path | None = None) -> dict:
     """Every percentage the agent says in an informational answer must exist in an approved fact card."""
     from haanji.kb import KnowledgeBase
+    from haanji.kb.store import card_values
     kb = KnowledgeBase(kb_path) if kb_path else KnowledgeBase()
-    approved = {str(c["value"]) for c in kb.cards}
+    approved = {v for c in kb.cards for v in card_values(c)}
     rt = Runtime.create(bank=SimulatedCoreBanking(generate()))
     questions = ["FD rate kya hai", "senior citizen fd rate", "2 saal ka fd rate", "fixed deposit interest 1 year",
-                 "वरिष्ठ नागरिक एफडी ब्याज", "what is the senior citizen fd interest"]
+                 "वरिष्ठ नागरिक एफडी ब्याज", "what is the senior citizen fd interest",
+                 "home loan interest rate", "personal loan rate kya hai", "car loan interest rate",
+                 "recurring deposit rate", "savings account interest rate", "tax saver fd rate", "होम लोन ब्याज दर"]
     unsupported, checked = [], 0
     for q in questions:
         e = rt.new_call(None)
