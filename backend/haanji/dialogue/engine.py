@@ -16,7 +16,9 @@ from haanji.kb import KnowledgeBase
 from .calc import fd_maturity_estimate
 from .nlu import detect_language, frustration_score, parse
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
-from .templates import DEPARTMENTS, say, word
+from haanji.lang.registry import LANGS, reply_language
+
+from .templates import DEPARTMENTS, PACKS, say, word
 
 INTENT_TOOL = {
     "balance": "get_balance",
@@ -90,7 +92,9 @@ class CallEngine:
         self._audit = audit or (lambda e, p: None)
         self._fallback = fallback  # optional language-model understanding for 'unknown' turns
         self.s = gate.start_session(caller_mobile)
-        self.lang = "hinglish"
+        self.lang = "hinglish"          # language of HaanJi's replies (always a complete pack)
+        self.caller_lang = "hinglish"   # language the caller speaks (any of the registry)
+        self._lang_noted = False
         self.awaiting: str | None = None
         self.pending: dict | None = None          # {"intent", "tool", "args"}
         self.clarify: dict | None = None          # {"field", "options"}
@@ -114,7 +118,9 @@ class CallEngine:
         self._log_reply(r)
         return r
 
-    def handle(self, text: str) -> Reply:
+    def handle(self, text: str, lang_hint: str | None = None) -> Reply:
+        """One caller turn. `lang_hint` is the speech model's language when it translated the
+        caller's words to English (languages without native understanding rules)."""
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
@@ -123,8 +129,11 @@ class CallEngine:
             alt = self._fallback(text)
             if alt is not None:
                 p = alt
-        if len(text.split()) > 2 or p.lang == "hi":
-            self.lang = p.lang  # mirror the caller; very short replies keep the current language
+        caller = lang_hint if lang_hint in LANGS else p.lang
+        if len(text.split()) > 2 or caller not in ("en", "hinglish"):
+            # mirror the caller; very short Roman-script replies keep the current language
+            self.caller_lang = caller
+            self.lang = reply_language(caller, PACKS)
         clean = redact(text)
         self.history.append(("caller", clean))
         self.intents.append(p.intent)
@@ -139,6 +148,9 @@ class CallEngine:
             return self._finish(r)
 
         r = self._route(text, p)
+        if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
+            self._lang_noted = True
+            r = self._r("language_note", "GREET", name=LANGS[self.caller_lang].name) + r
         if not r.end_call and self.frustration >= 1.0 and not self.offered_human and self.awaiting is None:
             self.offered_human, self.awaiting = True, "offer_human"
             r = r + self._r("offer_human", "CLARIFY")
@@ -471,7 +483,8 @@ class CallEngine:
             "call_id": self.s.call_id,
             "department": dept,
             "reason": reason,
-            "language": self.lang,
+            "language": LANGS[self.caller_lang].name,
+            "reply_language": self.lang,
             "verified": self.s.tier >= Tier.VERIFIED,
             "auth_tier": int(self.s.tier),
             "customer_first_name": self._name,

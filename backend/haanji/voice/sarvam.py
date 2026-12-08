@@ -21,8 +21,9 @@ from dataclasses import dataclass
 
 import httpx
 
+
 BASE = "https://api.sarvam.ai"
-TTS_LANG = {"en": "en-IN", "hinglish": "hi-IN", "hi": "hi-IN"}
+from haanji.lang.registry import sarvam_code
 KEYTERMS = ["AU Bank", "HaanJi", "FD", "EMI", "debit card", "credit card", "RuPay", "Royale", "Vikaas",
             "BSBDA", "Platinum", "OTP", "ATM", "POS", "online"]
 
@@ -61,13 +62,14 @@ class SarvamVoice:
     def _headers(self) -> dict:
         return {"api-subscription-key": self.key}
 
-    def transcribe(self, audio: bytes, filename: str = "turn.wav", content_type: str = "audio/wav") -> SttResult:
+    def transcribe(self, audio: bytes, filename: str = "turn.wav", content_type: str = "audio/wav",
+                   mode: str | None = None, language_code: str = "unknown") -> SttResult:
         if not self.enabled:
             raise SarvamError("SARVAM_API_KEY not set")
         t0 = time.perf_counter()
 
         r = self._client.post("/speech-to-text", headers=self._headers(),
-                              data={"model": self.stt_model, "mode": self.stt_mode, "language_code": "unknown",
+                              data={"model": self.stt_model, "mode": mode or self.stt_mode, "language_code": language_code,
                                     "keyterms": json.dumps(KEYTERMS)},
                               files={"file": (filename, audio, content_type)})
         if r.status_code != 200:
@@ -80,7 +82,7 @@ class SarvamVoice:
             raise SarvamError("SARVAM_API_KEY not set")
         t0 = time.perf_counter()
         r = self._client.post("/text-to-speech", headers=self._headers(), json={
-            "text": text, "language_code": TTS_LANG.get(lang, "hi-IN"), "model": self.tts_model,
+            "text": text, "language_code": sarvam_code(lang), "model": self.tts_model,
             "speaker": self.speaker, "pace": pace, "speech_sample_rate": 22050, "output_audio_codec": "mp3"})
         if r.status_code != 200:
             raise SarvamError(f"text-to-speech {r.status_code}: {r.text[:200]}")

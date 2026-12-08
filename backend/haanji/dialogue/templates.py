@@ -241,6 +241,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Main samajh sakti hoon, yeh chinta ki baat hai. Aapki suraksha ke liye main turant card block kar sakti hoon, aur aapko fraud team se jodti hoon.",
         "hi": "मैं समझ सकती हूँ, यह चिंता की बात है। आपकी सुरक्षा के लिए मैं तुरंत कार्ड ब्लॉक कर सकती हूँ, और आपको फ्रॉड टीम से जोड़ती हूँ।",
     },
+    "language_note": {
+        "en": "I understand {name}. For now I'll reply in English. Say 'agent' any time and I'll connect you to a colleague who speaks {name}.",
+        "hinglish": "Main {name} samajh sakti hoon. Abhi main Hindi mein jawab dungi. Kabhi bhi 'agent' boliye, main aapko {name} bolne wale saathi se jod dungi.",
+        "hi": "मैं {name} समझ सकती हूँ। अभी मैं हिंदी में जवाब दूँगी। किसी भी समय 'एजेंट' बोलिए, मैं आपको {name} बोलने वाले साथी से जोड़ दूँगी।",
+    },
     "goodbye": {
         "en": "Thank you for calling AU Bank. Have a good day!",
         "hinglish": "AU Bank ko call karne ke liye dhanyavaad. Aapka din shubh ho!",
@@ -284,6 +289,17 @@ DEPARTMENTS = {
     "DEPOSITS": {"en": "accounts and deposits", "hinglish": "accounts aur deposits", "hi": "खाते और जमा"},
     "GRIEVANCE": {"en": "customer care", "hinglish": "customer care", "hi": "ग्राहक सेवा"},
 }
+
+
+def _complete_packs() -> set[str]:
+    """Languages with a reply for every sentence and every word: only these are spoken."""
+    langs = set.intersection(*(set(v) for v in T.values()))
+    langs &= set.intersection(*(set(v) for v in WORDS.values()))
+    langs &= set.intersection(*(set(v) for v in DEPARTMENTS.values()))
+    return langs
+
+
+PACKS = _complete_packs()
 
 
 def say(key: str, lang: str, **kw) -> str:

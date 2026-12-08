@@ -12,7 +12,7 @@ no network calls. Re-running gives the same numbers.
 | Calls closed with an outcome | 29/29 |
 | Ledger hash chains verified | 29/29 |
 | KB numbers not found in approved content | 0 of 6 checked |
-| Engine processing time per turn (p50 / p95) | 0.16 ms / 4.41 ms |
+| Engine processing time per turn (p50 / p95) | 0.16 ms / 4.03 ms |
 
 ## Understanding by language
 

@@ -64,3 +64,31 @@ def test_voice_turn_without_key_is_503(monkeypatch):
     monkeypatch.setattr(api, "voice", SarvamVoice(api_key=""))
     cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
     assert client.post(f"/api/calls/{cid}/speak", files={"audio": ("t.wav", b"x", "audio/wav")}).status_code == 503
+
+
+def test_regional_language_turn_is_reheard_in_translate_mode(monkeypatch):
+    import base64
+
+    import httpx
+
+    from haanji.voice.sarvam import SarvamVoice
+    modes = []
+
+    def handler(req):
+        if req.url.path == "/speech-to-text":
+            body = req.content.decode("utf-8", "ignore")
+            mode = "translate" if 'name="mode"\r\n\r\ntranslate' in body else "default"
+            modes.append(mode)
+            if mode == "translate":
+                return httpx.Response(200, json={"transcript": "What is the FD rate for senior citizens for one year",
+                                                 "language_code": "ta-IN"})
+            return httpx.Response(200, json={"transcript": "மூத்த குடிமக்களுக்கு FD வட்டி என்ன", "language_code": "ta-IN"})
+        return httpx.Response(200, json={"audios": [base64.b64encode(b"ID3").decode()]})
+
+    monkeypatch.setattr(api, "voice", SarvamVoice(api_key="k", client=httpx.Client(
+        base_url="https://api.sarvam.ai", transport=httpx.MockTransport(handler))))
+    cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    r = client.post(f"/api/calls/{cid}/speak", files={"audio": ("t.wav", b"RIFF", "audio/wav")}).json()
+    assert modes == ["default", "translate"] and "Tamil" in r["text"] and r["move"] == "ANSWER"
+    client.post(f"/api/calls/{cid}/speak", files={"audio": ("t.wav", b"RIFF", "audio/wav")})
+    assert modes[-1] == "translate" and len(modes) == 3   # later turns go straight to translate mode
