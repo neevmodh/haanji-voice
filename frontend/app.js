@@ -300,7 +300,7 @@ function showHandoff(h) {
 
 async function refreshLedger() {
   if (!state.call) return;
-  const { events, chain_ok } = await (await fetch(`/api/ledger/${state.call}`)).json();
+  const { events, chain_ok } = await (await fetch(`/api/calls/${state.call}/ledger`)).json();
   $("ledger").textContent = `${events.length} events · chain ${chain_ok ? "verified ✓" : "BROKEN ✗"}`;
   $("ledger").className = "ledger " + (chain_ok ? "ok" : "bad");
   if (!$("eventsCard").classList.contains("hidden")) showEvents(events);
@@ -308,7 +308,7 @@ async function refreshLedger() {
 
 $("ledgerBtn").onclick = async () => {
   $("eventsCard").classList.toggle("hidden");
-  const { events } = await (await fetch(`/api/ledger/${state.call}`)).json();
+  const { events } = await (await fetch(`/api/calls/${state.call}/ledger`)).json();
   showEvents(events);
 };
 

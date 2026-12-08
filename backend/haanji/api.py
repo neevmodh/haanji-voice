@@ -4,6 +4,7 @@ Run: uv run uvicorn haanji.api:app --reload --app-dir backend
 """
 from __future__ import annotations
 
+import hmac
 import os
 import threading
 from dataclasses import asdict
@@ -96,7 +97,8 @@ def _limit(request: Request, per_minute: int = 40) -> None:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "ledger_chain_ok": rt.ledger.verify()[0], "core_banking": "SIMULATED"}
+    return {"ok": True, "ledger_chain_ok": rt.ledger.verify()[0], "ledger_encrypted": rt.ledger.encrypted,
+            "core_banking": "SIMULATED"}
 
 
 @app.get("/api/demo/customers")
@@ -232,22 +234,42 @@ def tts_only(request: Request, body: Say, lang: str = "hinglish"):
 
 
 @app.get("/api/analytics")
-def analytics():
+def analytics(request: Request):
     """Containment, transfers, unresolved needs, friction, languages, security and latency."""
     from haanji.ledger.analytics import compute
+    _admin(request)
     out = compute(rt.ledger.events())
     out["ledger_chain_ok"] = rt.ledger.verify()[0]
     return out
 
 
 @app.get("/dashboard")
-def dashboard():
+def dashboard(request: Request):
+    _admin(request)
     return FileResponse(FRONTEND / "dashboard.html")
 
 
-@app.get("/api/ledger/{call_id}")
+@app.get("/api/calls/{call_id}/ledger")
 def ledger(call_id: str, x_haanji_state: str | None = Header(None)):
-    return {"events": rt.ledger.events(call_id), "chain_ok": rt.ledger.verify()[0]}
+    """A call's own audit trail. Readable only by someone holding that call's encrypted state,
+    so knowing (or guessing) a call id is not enough."""
+    if not x_haanji_state:
+        raise HTTPException(401, "call state required")
+    try:
+        load_state(rt, x_haanji_state, call_id)
+    except StateError as err:
+        raise HTTPException(403, str(err)) from err
+    return {"events": rt.ledger.events(call_id), "chain_ok": rt.ledger.verify()[0],
+            "encrypted_at_rest": rt.ledger.encrypted}
+
+
+def _admin(request: Request) -> None:
+    """Analytics show aggregated, redacted data. Set HAANJI_ADMIN_TOKEN to restrict them to staff."""
+    want = os.environ.get("HAANJI_ADMIN_TOKEN")
+    if want:
+        got = request.headers.get("x-admin-token") or request.query_params.get("token") or ""
+        if not hmac.compare_digest(got, want):
+            raise HTTPException(401, "admin token required")
 
 
 SITE = FRONTEND.parent / "site"

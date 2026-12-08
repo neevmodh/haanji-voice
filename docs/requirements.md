@@ -23,7 +23,7 @@ Every requirement in the AUreka Track 3 problem statement, where it is built, an
 | T5.2 | Explicit confirmation before sensitive actions | `gate/` consent tokens bound to exact action parameters | deny-path tests | done |
 | T5.3 | Control layer the conversational AI cannot bypass | `gate/` is the only path to `bank_sim` | architecture test + J5 attack call | done |
 | T5.4 | Never request, expose or store PIN/password/CVV/OTP outside a secure flow | keypad OTP goes to the gate only; redaction | log-scan test | done |
-| T5.5 | Access control, masking (no full numbers read aloud), encryption, data minimisation | `gate/masking.py`, ledger field encryption | unit tests | done (encryption at rest planned) |
+| T5.5 | Access control, masking (no full numbers read aloud), encryption, data minimisation | `gate/masking.py`, ledger field encryption | unit tests | done: AES-256-GCM call state in transit and ledger payloads at rest (`crypto.py`, `ledger/store.py`); a call's record is readable only with that call's state; analytics can be restricted with `HAANJI_ADMIN_TOKEN` |
 | T6.1 | Recognise when a human is needed; transfer to the correct department with a summary | `ledger/handoff`, agent desk UI | J4 demo | done |
 | T6.2 | Unique record per interaction: timestamps, intent, confirmations, system calls, outcomes, errors, escalations | `ledger/` hash chain | verify command + tamper test | done |
 | T6.3 | Reporting database and analytics on unresolved needs and high-friction journeys | `ledger/` analytics + dashboard | dashboard | done: /dashboard (containment, unresolved needs, friction by journey, transfers, languages, security, latency) |

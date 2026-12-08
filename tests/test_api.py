@@ -23,7 +23,7 @@ def test_full_call_over_http():
     assert r["move"] == "CONFIRM" and r["tier"] == 2
     r = client.post(f"/api/calls/{cid}/say", json={"text": "haan"}).json()
     assert r["move"] == "ACT"
-    led = client.get(f"/api/ledger/{cid}").json()
+    led = client.get(f"/api/calls/{cid}/ledger", headers={"X-HaanJi-State": r["state"]}).json()
     assert led["chain_ok"] and code not in str(led["events"])
 
 
@@ -56,7 +56,8 @@ def test_voice_turn_with_mocked_sarvam(monkeypatch):
     r = client.post(f"/api/calls/{cid}/speak", files={"audio": ("turn.wav", b"RIFF0000WAVE", "audio/wav")}).json()
     assert r["heard"].startswith("senior") and r["move"] == "ANSWER" and r["audio_b64"]
     assert set(r["timings_ms"]) == {"stt", "engine", "tts"}
-    assert any(e["event"] == "latency" for e in client.get(f"/api/ledger/{cid}").json()["events"])
+    led = client.get(f"/api/calls/{cid}/ledger", headers={"X-HaanJi-State": r["state"]}).json()
+    assert any(e["event"] == "latency" for e in led["events"])
 
 
 def test_voice_turn_without_key_is_503(monkeypatch):
@@ -95,10 +96,11 @@ def test_regional_language_turn_is_reheard_in_translate_mode(monkeypatch):
 
 
 def test_filler_and_voice_metrics():
-    cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    start = client.post("/api/calls", json={"customer_index": 0}).json()
+    cid = start["call_id"]
     f = client.get(f"/api/calls/{cid}/filler").json()
     assert f["text"] and f["lang"]
     assert client.post(f"/api/calls/{cid}/metrics", json={"name": "barge_in_stop_ms", "value": 263.4}).status_code == 200
     assert client.post(f"/api/calls/{cid}/metrics", json={"name": "anything", "value": 1}).status_code == 422
-    ev = client.get(f"/api/ledger/{cid}").json()["events"]
+    ev = client.get(f"/api/calls/{cid}/ledger", headers={"X-HaanJi-State": start["state"]}).json()["events"]
     assert any(e["event"] == "voice_metric" for e in ev)

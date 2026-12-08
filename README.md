@@ -105,7 +105,8 @@ Environment variables on Vercel (Project → Settings → Environment Variables)
 
 | Name | Why |
 |---|---|
-| `HAANJI_STATE_KEY` | any long random string; keeps calls working when Vercel switches instances |
+| `HAANJI_STATE_KEY` | any long random string; keeps calls working when Vercel switches instances, and is the root of the ledger encryption key |
+| `HAANJI_ADMIN_TOKEN` | optional; when set, `/dashboard` and `/api/analytics` need it (`?token=` or `X-Admin-Token`) |
 | `SARVAM_API_KEY` | Sarvam Indian voices; without it the call uses the browser's own speech |
 | `HAANJI_NLU`, `LLM_*` | optional language-model fallback, as in `.env.example` |
 
