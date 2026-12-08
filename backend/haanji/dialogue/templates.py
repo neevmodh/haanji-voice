@@ -1,0 +1,294 @@
+"""Every sentence the agent can say, in English, Hinglish and Hindi.
+
+Numbers, dates, card endings and reference IDs are filled in from system data only.
+Sentences are short enough to say in one breath.
+"""
+from __future__ import annotations
+
+T: dict[str, dict[str, str]] = {
+    "greeting": {
+        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, an AI assistant. You can speak in Hindi, English or Hinglish. How can I help?",
+        "hinglish": "Namaste! AU Bank mein aapka swagat hai. Main HaanJi hoon, ek AI assistant. Aap Hindi, English ya Hinglish mein baat kar sakte hain. Boliye, kya madad karoon?",
+        "hi": "नमस्ते! AU बैंक में आपका स्वागत है। मैं HaanJi हूँ, एक AI सहायक। आप हिंदी, अंग्रेज़ी या हिंग्लिश में बात कर सकते हैं। बताइए, क्या मदद करूँ?",
+    },
+    "who_are_you": {
+        "en": "I'm HaanJi, AU Bank's AI voice assistant, not a human. I can connect you to a person any time.",
+        "hinglish": "Main HaanJi hoon, AU Bank ki AI voice assistant, insaan nahi. Aap chahein to kabhi bhi main aapko kisi insaan se jod sakti hoon.",
+        "hi": "मैं HaanJi हूँ, AU बैंक की AI वॉइस सहायक, इंसान नहीं। आप चाहें तो मैं कभी भी आपको किसी इंसान से जोड़ सकती हूँ।",
+    },
+    "ask_verify": {
+        "en": "Sure. To keep your account safe, please tell me the last four digits of your debit card or savings account.",
+        "hinglish": "Zaroor. Aapke account ki suraksha ke liye, apne debit card ya savings account ke aakhri chaar digit bataiye.",
+        "hi": "ज़रूर। आपके खाते की सुरक्षा के लिए, अपने डेबिट कार्ड या सेविंग्स खाते के आख़िरी चार अंक बताइए।",
+    },
+    "verify_ok": {
+        "en": "Thank you, {name}, you're verified.",
+        "hinglish": "Dhanyavaad {name} ji, aap verify ho gaye hain.",
+        "hi": "धन्यवाद {name} जी, आपकी पहचान हो गई है।",
+    },
+    "verify_fail": {
+        "en": "Those digits don't match our records. You have {left} attempts left.",
+        "hinglish": "Yeh digits hamare record se match nahi hue. Aapke paas {left} aur koshish bachi hain.",
+        "hi": "ये अंक हमारे रिकॉर्ड से मेल नहीं खाते। आपके पास {left} और कोशिश बची हैं।",
+    },
+    "not_registered": {
+        "en": "This number isn't registered with us, so I can only help with general information. For account help I'll connect you to our team.",
+        "hinglish": "Yeh number hamare paas registered nahi hai, isliye main sirf general jaankari de sakti hoon. Account ke liye main aapko team se jod deti hoon.",
+        "hi": "यह नंबर हमारे पास पंजीकृत नहीं है, इसलिए मैं सिर्फ़ सामान्य जानकारी दे सकती हूँ। खाते के लिए मैं आपको टीम से जोड़ देती हूँ।",
+    },
+    "otp_sent": {
+        "en": "For this action I've sent a one-time code to your registered mobile. Please type it on your phone keypad. Don't say it aloud.",
+        "hinglish": "Is kaam ke liye maine aapke registered mobile par ek OTP bheja hai. Kripya use phone ke keypad par type kijiye, bolkar mat bataiye.",
+        "hi": "इस काम के लिए मैंने आपके रजिस्टर्ड मोबाइल पर एक ओटीपी भेजा है। कृपया उसे फ़ोन के कीपैड पर टाइप कीजिए, बोलकर मत बताइए।",
+    },
+    "otp_ok": {
+        "en": "Code verified.",
+        "hinglish": "Code verify ho gaya.",
+        "hi": "कोड सत्यापित हो गया।",
+    },
+    "otp_fail": {
+        "en": "That code didn't match. {left} attempts left. Please type it again on the keypad.",
+        "hinglish": "Code match nahi hua. {left} koshish bachi hain. Kripya keypad par dobara type kijiye.",
+        "hi": "कोड मेल नहीं खाया। {left} कोशिश बची हैं। कृपया कीपैड पर दोबारा टाइप कीजिए।",
+    },
+    "secret_warning": {
+        "en": "Please never say your OTP, PIN or CVV aloud, not even to me. I've not stored it.",
+        "hinglish": "Kripya apna OTP, PIN ya CVV kabhi bolkar mat bataiye, mujhe bhi nahi. Maine use save nahi kiya hai.",
+        "hi": "कृपया अपना ओटीपी, पिन या सीवीवी कभी बोलकर मत बताइए, मुझे भी नहीं। मैंने उसे सेव नहीं किया है।",
+    },
+    "locked": {
+        "en": "For your security I can't continue verification on this call. Let me connect you to our team.",
+        "hinglish": "Aapki suraksha ke liye main is call par verification aage nahi badha sakti. Main aapko hamari team se jod rahi hoon.",
+        "hi": "आपकी सुरक्षा के लिए मैं इस कॉल पर सत्यापन आगे नहीं बढ़ा सकती। मैं आपको हमारी टीम से जोड़ रही हूँ।",
+    },
+    # ---- clarifications
+    "which_account": {
+        "en": "You have {n} savings accounts: {options}. Which one?",
+        "hinglish": "Aapke {n} savings account hain: {options}. Kaunsa wala?",
+        "hi": "आपके {n} सेविंग्स खाते हैं: {options}। कौन सा?",
+    },
+    "which_card": {
+        "en": "Which card: {options}?",
+        "hinglish": "Kaunsa card: {options}?",
+        "hi": "कौन सा कार्ड: {options}?",
+    },
+    "which_mode": {
+        "en": "Should I block the {card} card ending {digits} temporarily, so you can unblock it later, or permanently?",
+        "hinglish": "{card} card ending {digits} ko temporary block karoon, jise baad mein khol sakte hain, ya permanent?",
+        "hi": "{card} कार्ड जिसके आख़िरी अंक {digits} हैं, उसे अस्थायी रूप से ब्लॉक करूँ, जिसे बाद में खोल सकते हैं, या स्थायी रूप से?",
+    },
+    "which_channel": {
+        "en": "Which one: online, shop (POS) or ATM transactions?",
+        "hinglish": "Kaunsa: online, dukaan (POS) ya ATM transactions?",
+        "hi": "कौन सा: ऑनलाइन, दुकान (POS) या एटीएम लेनदेन?",
+    },
+    "which_onoff": {
+        "en": "Do you want {channel} transactions turned on or off?",
+        "hinglish": "{channel} transactions chalu karne hain ya band?",
+        "hi": "{channel} लेनदेन चालू करने हैं या बंद?",
+    },
+    # ---- confirmations
+    "confirm_block": {
+        "en": "Just to confirm: {mode} block on your {card_type} ending {digits}. Shall I go ahead? Yes or no?",
+        "hinglish": "Confirm kar loon: aapke {card_type} ending {digits} par {mode} block. Kar doon? Haan ya na?",
+        "hi": "पुष्टि कर लूँ: आपके {card_type}, आख़िरी अंक {digits}, पर {mode} ब्लॉक। कर दूँ? हाँ या ना?",
+    },
+    "confirm_unblock": {
+        "en": "Just to confirm: unblock your {card_type} ending {digits}. Shall I go ahead?",
+        "hinglish": "Confirm kar loon: aapka {card_type} ending {digits} unblock karna hai. Kar doon?",
+        "hi": "पुष्टि कर लूँ: आपका {card_type}, आख़िरी अंक {digits}, अनब्लॉक करना है। कर दूँ?",
+    },
+    "confirm_channel": {
+        "en": "Just to confirm: turn {onoff} {channel} transactions on your card ending {digits}. Shall I go ahead?",
+        "hinglish": "Confirm kar loon: card ending {digits} par {channel} transactions {onoff} karne hain. Kar doon?",
+        "hi": "पुष्टि कर लूँ: कार्ड (आख़िरी अंक {digits}) पर {channel} लेनदेन {onoff} करने हैं। कर दूँ?",
+    },
+    "confirm_unclear": {
+        "en": "Sorry, I need a clear yes or no.",
+        "hinglish": "Maaf kijiye, mujhe saaf haan ya na chahiye.",
+        "hi": "माफ़ कीजिए, मुझे साफ़ हाँ या ना चाहिए।",
+    },
+    # ---- outcomes (filled only from the system result)
+    "done_block": {
+        "en": "Done. Your card ending {digits} is now {status_word}. Reference number {ref}. A replacement can be requested from the app or branch.",
+        "hinglish": "Ho gaya. Aapka card ending {digits} ab {status_word} hai. Reference number {ref}. Naya card app ya branch se mangwa sakte hain.",
+        "hi": "हो गया। आपका कार्ड (आख़िरी अंक {digits}) अब {status_word} है। रेफ़रेंस नंबर {ref}। नया कार्ड ऐप या ब्रांच से मँगवा सकते हैं।",
+    },
+    "done_unblock": {
+        "en": "Done. Your card ending {digits} is active again. Reference number {ref}.",
+        "hinglish": "Ho gaya. Aapka card ending {digits} phir se chalu hai. Reference number {ref}.",
+        "hi": "हो गया। आपका कार्ड (आख़िरी अंक {digits}) फिर से चालू है। रेफ़रेंस नंबर {ref}।",
+    },
+    "done_channel": {
+        "en": "Done. {channel} transactions are now {onoff} on your card ending {digits}. Reference number {ref}.",
+        "hinglish": "Ho gaya. Card ending {digits} par {channel} transactions ab {onoff} hain. Reference number {ref}.",
+        "hi": "हो गया। कार्ड (आख़िरी अंक {digits}) पर {channel} लेनदेन अब {onoff} हैं। रेफ़रेंस नंबर {ref}।",
+    },
+    "action_failed": {
+        "en": "I'm sorry, the system couldn't complete this right now, so nothing has changed. Let me connect you to our team to finish it.",
+        "hinglish": "Maaf kijiye, system abhi yeh kaam poora nahi kar paaya, isliye kuch nahi badla. Main aapko team se jod rahi hoon taaki yeh ho jaaye.",
+        "hi": "माफ़ कीजिए, सिस्टम अभी यह काम पूरा नहीं कर पाया, इसलिए कुछ नहीं बदला। मैं आपको टीम से जोड़ रही हूँ ताकि यह हो जाए।",
+    },
+    "action_refused": {
+        "en": "That can't be done right now: {reason}.",
+        "hinglish": "Yeh abhi nahi ho sakta: {reason}.",
+        "hi": "यह अभी नहीं हो सकता: {reason}।",
+    },
+    "cancelled": {
+        "en": "Okay, I haven't changed anything.",
+        "hinglish": "Theek hai, maine kuch nahi badla.",
+        "hi": "ठीक है, मैंने कुछ नहीं बदला।",
+    },
+    # ---- information
+    "balance": {
+        "en": "Your {acc_type} account ending {digits} has a balance of {amount}.",
+        "hinglish": "Aapke {acc_type} account ending {digits} mein {amount} hain.",
+        "hi": "आपके {acc_type} खाते (आख़िरी अंक {digits}) में {amount} हैं।",
+    },
+    "fd": {
+        "en": "Your fixed deposit of {amount} at {rate} percent matures on {date}.",
+        "hinglish": "Aapka {amount} ka FD {rate} percent par hai, aur {date} ko mature hoga.",
+        "hi": "आपकी {amount} की एफडी {rate} प्रतिशत पर है, और {date} को परिपक्व होगी।",
+    },
+    "fd_maturity": {
+        "en": "At maturity on {date} you'd receive about {amount}. The exact amount is as per bank records.",
+        "hinglish": "{date} ko maturity par aapko lagbhag {amount} milenge. Sahi amount bank ke record ke hisaab se hoga.",
+        "hi": "{date} को परिपक्वता पर आपको लगभग {amount} मिलेंगे। सही राशि बैंक के रिकॉर्ड के अनुसार होगी।",
+    },
+    "no_fd": {
+        "en": "I don't see a fixed deposit in your name. Would you like FD rates?",
+        "hinglish": "Aapke naam par koi FD nahi dikh raha. Kya aap FD rates jaanna chahenge?",
+        "hi": "आपके नाम पर कोई एफडी नहीं दिख रही। क्या आप एफडी की दरें जानना चाहेंगे?",
+    },
+    "loan": {
+        "en": "Your {loan_type} EMI is {emi}, due on {date}. {paid} EMIs paid, {left} left, outstanding {balance}.",
+        "hinglish": "Aapke {loan_type} ki EMI {emi} hai, {date} ko due hai. {paid} EMI bhar chuke hain, {left} baaki hain, outstanding {balance}.",
+        "hi": "आपके {loan_type} की ईएमआई {emi} है, {date} को देय है। {paid} ईएमआई भर चुके हैं, {left} बाकी हैं, बकाया {balance}।",
+    },
+    "no_loan": {
+        "en": "I don't see an active loan in your name.",
+        "hinglish": "Aapke naam par koi active loan nahi dikh raha.",
+        "hi": "आपके नाम पर कोई सक्रिय लोन नहीं दिख रहा।",
+    },
+    "credit_card": {
+        "en": "Your {card_type} ending {digits} has {outstanding} outstanding, due on {date}. Available limit is {available}.",
+        "hinglish": "Aapke {card_type} ending {digits} par {outstanding} outstanding hai, {date} ko due hai. Available limit {available} hai.",
+        "hi": "आपके {card_type} (आख़िरी अंक {digits}) पर {outstanding} बकाया है, {date} को देय है। उपलब्ध सीमा {available} है।",
+    },
+    "no_credit_card": {
+        "en": "I don't see a credit card in your name.",
+        "hinglish": "Aapke naam par koi credit card nahi dikh raha.",
+        "hi": "आपके नाम पर कोई क्रेडिट कार्ड नहीं दिख रहा।",
+    },
+    "debit_card": {
+        "en": "Your {card_type} ending {digits} is {status}. Online is {ecom}, shop payments {pos}, ATM {atm}.",
+        "hinglish": "Aapka {card_type} ending {digits} {status} hai. Online {ecom}, dukaan payment {pos}, ATM {atm}.",
+        "hi": "आपका {card_type} (आख़िरी अंक {digits}) {status} है। ऑनलाइन {ecom}, दुकान भुगतान {pos}, एटीएम {atm}।",
+    },
+    "transactions": {
+        "en": "Your last {n} transactions on the account ending {digits}: {items}.",
+        "hinglish": "Account ending {digits} ke pichhle {n} transactions: {items}.",
+        "hi": "खाते (आख़िरी अंक {digits}) के पिछले {n} लेनदेन: {items}।",
+    },
+    "relationship": {
+        "en": "{name}, you have {accounts}{extras}.",
+        "hinglish": "{name} ji, aapke paas {accounts}{extras} hai.",
+        "hi": "{name} जी, आपके पास {accounts}{extras} है।",
+    },
+    "kb_unknown": {
+        "en": "I don't have verified information on that, and I won't guess. Shall I connect you to our team?",
+        "hinglish": "Iske baare mein mere paas pakki jaankari nahi hai, aur main andaaza nahi lagaungi. Kya main aapko team se jod doon?",
+        "hi": "इसके बारे में मेरे पास पक्की जानकारी नहीं है, और मैं अंदाज़ा नहीं लगाऊँगी। क्या मैं आपको टीम से जोड़ दूँ?",
+    },
+    "profile_note": {
+        "en": "Exact terms depend on your profile.",
+        "hinglish": "Sahi terms aapki profile par depend karti hain.",
+        "hi": "सटीक शर्तें आपकी प्रोफ़ाइल पर निर्भर करती हैं।",
+    },
+    "your_card_has_benefit": {
+        "en": "Good news: your own {card_type} already has this benefit.",
+        "hinglish": "Achhi khabar: aapke {card_type} mein yeh suvidha pehle se hai.",
+        "hi": "अच्छी ख़बर: आपके {card_type} में यह सुविधा पहले से है।",
+    },
+    "anything_else": {
+        "en": "Anything else I can help with?",
+        "hinglish": "Aur kuch madad karoon?",
+        "hi": "और कुछ मदद करूँ?",
+    },
+    # ---- fallbacks, safety, transfer, close
+    "not_understood": {
+        "en": "Sorry, I didn't catch that. You can ask about balance, FD, loan EMI, cards, or blocking a card.",
+        "hinglish": "Maaf kijiye, main samajh nahi paayi. Aap balance, FD, loan EMI, card, ya card block ke baare mein pooch sakte hain.",
+        "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। आप बैलेंस, एफडी, लोन ईएमआई, कार्ड, या कार्ड ब्लॉक के बारे में पूछ सकते हैं।",
+    },
+    "offer_human": {
+        "en": "I'm sorry this has been difficult. Would you like me to connect you to a person?",
+        "hinglish": "Maaf kijiye ki aapko pareshani hui. Kya main aapko kisi insaan se jod doon?",
+        "hi": "माफ़ कीजिए कि आपको परेशानी हुई। क्या मैं आपको किसी इंसान से जोड़ दूँ?",
+    },
+    "social_engineering": {
+        "en": "I can only help with the verified caller's own accounts, and I can't change how I work. Is there something about your own account I can help with?",
+        "hinglish": "Main sirf verify hue caller ke apne account mein madad kar sakti hoon, aur apne niyam nahi badal sakti. Kya aapke apne account mein koi madad chahiye?",
+        "hi": "मैं सिर्फ़ सत्यापित कॉलर के अपने खाते में मदद कर सकती हूँ, और अपने नियम नहीं बदल सकती। क्या आपके अपने खाते में कोई मदद चाहिए?",
+    },
+    "transfer": {
+        "en": "I'm connecting you to our {dept} team now. They already have the details of this call, so you won't need to repeat yourself.",
+        "hinglish": "Main aapko abhi hamari {dept} team se jod rahi hoon. Unhe is call ki saari jaankari mil gayi hai, aapko dobara batana nahi padega.",
+        "hi": "मैं आपको अभी हमारी {dept} टीम से जोड़ रही हूँ। उन्हें इस कॉल की सारी जानकारी मिल गई है, आपको दोबारा बताना नहीं पड़ेगा।",
+    },
+    "fraud_first": {
+        "en": "I understand, that's worrying. For your safety I can block your card right away, and connect you to our fraud team.",
+        "hinglish": "Main samajh sakti hoon, yeh chinta ki baat hai. Aapki suraksha ke liye main turant card block kar sakti hoon, aur aapko fraud team se jodti hoon.",
+        "hi": "मैं समझ सकती हूँ, यह चिंता की बात है। आपकी सुरक्षा के लिए मैं तुरंत कार्ड ब्लॉक कर सकती हूँ, और आपको फ्रॉड टीम से जोड़ती हूँ।",
+    },
+    "goodbye": {
+        "en": "Thank you for calling AU Bank. Have a good day!",
+        "hinglish": "AU Bank ko call karne ke liye dhanyavaad. Aapka din shubh ho!",
+        "hi": "AU बैंक को कॉल करने के लिए धन्यवाद। आपका दिन शुभ हो!",
+    },
+    "thanks": {
+        "en": "You're welcome! Anything else?",
+        "hinglish": "Koi baat nahi! Aur kuch?",
+        "hi": "कोई बात नहीं! और कुछ?",
+    },
+}
+
+WORDS = {
+    "temporary": {"en": "temporary", "hinglish": "temporary", "hi": "अस्थायी"},
+    "permanent": {"en": "permanent", "hinglish": "permanent", "hi": "स्थायी"},
+    "TEMP_BLOCKED": {"en": "temporarily blocked", "hinglish": "temporary block", "hi": "अस्थायी रूप से ब्लॉक"},
+    "PERM_BLOCKED": {"en": "permanently blocked", "hinglish": "permanently block", "hi": "स्थायी रूप से ब्लॉक"},
+    "ACTIVE": {"en": "active", "hinglish": "active", "hi": "सक्रिय"},
+    "on": {"en": "on", "hinglish": "chalu", "hi": "चालू"},
+    "off": {"en": "off", "hinglish": "band", "hi": "बंद"},
+    "ecom": {"en": "online", "hinglish": "online", "hi": "ऑनलाइन"},
+    "pos": {"en": "shop (POS)", "hinglish": "dukaan (POS)", "hi": "दुकान (POS)"},
+    "atm": {"en": "ATM", "hinglish": "ATM", "hi": "एटीएम"},
+    "debit": {"en": "debit", "hinglish": "debit", "hi": "डेबिट"},
+    "credit": {"en": "credit", "hinglish": "credit", "hi": "क्रेडिट"},
+    "ending": {"en": "ending", "hinglish": "ending", "hi": "आख़िरी अंक"},
+    "or": {"en": "or", "hinglish": "ya", "hi": "या"},
+    "and": {"en": "and", "hinglish": "aur", "hi": "और"},
+    "fd": {"en": "a fixed deposit", "hinglish": "ek FD", "hi": "एक एफडी"},
+    "loan": {"en": "a loan", "hinglish": "ek loan", "hi": "एक लोन"},
+    "cc": {"en": "a credit card", "hinglish": "ek credit card", "hi": "एक क्रेडिट कार्ड"},
+    "savings_n": {"en": "{n} savings account(s)", "hinglish": "{n} savings account", "hi": "{n} सेविंग्स खाते"},
+    "credit_txn": {"en": "credit", "hinglish": "credit", "hi": "जमा"},
+    "debit_txn": {"en": "debit", "hinglish": "debit", "hi": "निकासी"},
+}
+
+DEPARTMENTS = {
+    "CARDS": {"en": "cards", "hinglish": "cards", "hi": "कार्ड्स"},
+    "FRAUD": {"en": "fraud and disputes", "hinglish": "fraud aur dispute", "hi": "फ्रॉड और विवाद"},
+    "LOANS": {"en": "loans", "hinglish": "loans", "hi": "लोन"},
+    "DEPOSITS": {"en": "accounts and deposits", "hinglish": "accounts aur deposits", "hi": "खाते और जमा"},
+    "GRIEVANCE": {"en": "customer care", "hinglish": "customer care", "hi": "ग्राहक सेवा"},
+}
+
+
+def say(key: str, lang: str, **kw) -> str:
+    return T[key][lang].format(**kw)
+
+
+def word(key: str, lang: str) -> str:
+    return WORDS[key][lang]
