@@ -1,0 +1,246 @@
+// HaanJi browser call screen.
+// Speech uses the browser's free Web Speech API (recognition + synthesis) so the demo runs
+// with zero API keys. The production voice path (Sarvam STT/TTS via Pipecat) plugs in on the
+// server side without changing the call logic.
+
+const $ = (id) => document.getElementById(id);
+const state = { call: null, rec: null, listening: false, speaking: false, ended: true, busy: false };
+
+// ------------------------------------------------------------------ setup
+async function loadCustomers() {
+  const list = await (await fetch("/api/demo/customers")).json();
+  const sel = $("customer");
+  sel.innerHTML = list.map((c) =>
+    `<option value="${c.index}" data-hint="${c.debit_card_last4_hint}">` +
+    `${c.first_name} · ${c.mobile_masked} · ${c.accounts} acct${c.accounts > 1 ? "s" : ""}` +
+    `${c.has_fd ? " · FD" : ""}${c.has_loan ? " · loan" : ""}${c.has_credit_card ? " · credit card" : ""}</option>`
+  ).join("") + `<option value="unknown">Unregistered number</option>`;
+  sel.onchange = showHint;
+  showHint();
+}
+
+function showHint() {
+  const opt = $("customer").selectedOptions[0];
+  $("hint").textContent = opt.value === "unknown"
+    ? "Calling from a number the bank doesn't know."
+    : `Demo hint: this caller's debit card ends ${opt.dataset.hint}.`;
+}
+
+// ------------------------------------------------------------------ call lifecycle
+$("callBtn").onclick = () => (state.ended ? startCall() : endCall());
+
+async function startCall() {
+  resetPanels();
+  const v = $("customer").value;
+  const body = v === "unknown" ? { caller_mobile: "9000000000" } : { customer_index: Number(v) };
+  const r = await post("/api/calls", body);
+  state.call = r.call_id;
+  state.ended = false;
+  $("callBtn").textContent = "Hang up";
+  $("callBtn").classList.add("end");
+  $("ledgerBtn").disabled = false;
+  render(r);
+  startListening();
+}
+
+async function endCall() {
+  if (state.call && !state.ended) await post(`/api/calls/${state.call}/hangup`, {});
+  finish();
+}
+
+function finish() {
+  state.ended = true;
+  stopListening();
+  $("callBtn").textContent = "Call HaanJi";
+  $("callBtn").classList.remove("end");
+  $("keypad").classList.add("hidden");
+  setMic("idle", "Call ended");
+  refreshLedger();
+}
+
+// ------------------------------------------------------------------ talking
+async function send(text) {
+  if (!state.call || state.ended || !text.trim() || state.busy) return;
+  state.busy = true;
+  bubble("caller", text);
+  try {
+    render(await post(`/api/calls/${state.call}/say`, { text }));
+  } finally {
+    state.busy = false;
+  }
+}
+
+$("typeForm").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("typeInput").value;
+  $("typeInput").value = "";
+  send(t);
+};
+
+function render(r) {
+  bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}`);
+  document.querySelectorAll("#moves li").forEach((li) => li.classList.toggle("on", li.dataset.move === r.move));
+  document.querySelectorAll("#tiers li").forEach((li) => li.classList.toggle("on", Number(li.dataset.tier) <= r.tier));
+  r.gate.forEach(addGate);
+  $("keypad").classList.toggle("hidden", r.awaiting !== "otp");
+  if (r.awaiting === "otp") pollSms();
+  if (r.handoff) showHandoff(r.handoff);
+  speak(r.speak, r.lang, () => { if (r.ended) finish(); });
+  refreshLedger();
+}
+
+// ------------------------------------------------------------------ keypad (DTMF) + simulated SMS
+const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"];
+$("keypad").querySelector(".keys").innerHTML = keys.map((k) =>
+  `<button type="button" class="${k === "✓" ? "send" : ""}" aria-label="${k === "⌫" ? "delete" : k === "✓" ? "send code" : k}">${k}</button>`).join("");
+$("keypad").querySelector(".keys").onclick = async (e) => {
+  const k = e.target.textContent;
+  if (!e.target.matches("button")) return;
+  const inp = $("kpInput");
+  if (k === "⌫") inp.value = inp.value.slice(0, -1);
+  else if (k === "✓") {
+    const digits = inp.value;
+    inp.value = "";
+    if (!digits) return;
+    bubble("caller", "•".repeat(digits.length) + "  (keypad)");
+    render(await post(`/api/calls/${state.call}/keypad`, { digits }));
+  } else if (inp.value.length < 8) inp.value += k;
+};
+
+async function pollSms() {
+  const { messages } = await (await fetch(`/api/calls/${state.call}/sms`)).json();
+  if (messages.length) {
+    $("smsText").textContent = messages[messages.length - 1];
+    $("sms").classList.remove("hidden");
+  }
+}
+
+// ------------------------------------------------------------------ speech: recognition with barge-in
+function startListening() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { state.listening = false; setMic("idle", "Speech not supported here, type instead (Chrome works best)"); return; }
+  const rec = new SR();
+  rec.lang = $("recLang").value;
+  rec.continuous = true;
+  rec.interimResults = true;
+  let interimEl = null;
+  rec.onresult = (ev) => {
+    let interim = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const res = ev.results[i];
+      const text = res[0].transcript.trim();
+      if (res.isFinal) {
+        if (interimEl) { interimEl.remove(); interimEl = null; }
+        if (text) send(text);
+      } else interim += text + " ";
+    }
+    interim = interim.trim();
+    // barge-in: the caller starts talking over the agent -> stop speaking immediately
+    if (interim.split(/\s+/).length >= 2 && state.speaking) { speechSynthesis.cancel(); state.speaking = false; }
+    if (interim) {
+      if (!interimEl) interimEl = bubble("caller interim", interim);
+      else interimEl.textContent = interim;
+    }
+  };
+  rec.onend = () => { if (!state.ended && state.listening) try { rec.start(); } catch (_) {} };
+  rec.onerror = (e) => { if (e.error === "not-allowed") setMic("idle", "Microphone blocked, type instead"); };
+  state.rec = rec;
+  state.listening = true;
+  try { rec.start(); setMic("listening", "Listening… just talk"); } catch (_) {}
+}
+$("recLang").onchange = () => { if (!state.ended) { stopListening(); startListening(); } };
+
+function stopListening() {
+  state.listening = false;
+  if (state.rec) try { state.rec.stop(); } catch (_) {}
+}
+
+// ------------------------------------------------------------------ speech: synthesis
+function pickVoice(lang) {
+  const want = lang === "hi" ? "hi-IN" : "en-IN";
+  const voices = speechSynthesis.getVoices();
+  return voices.find((v) => v.lang === want) || voices.find((v) => v.lang.startsWith(want.slice(0, 2))) || null;
+}
+
+function speak(text, lang, done) {
+  if (!("speechSynthesis" in window)) { done && done(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice(lang);
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = 1.02;
+  u.onstart = () => { state.speaking = true; setMic("speaking", "HaanJi is speaking… interrupt any time"); };
+  u.onend = u.onerror = () => {
+    state.speaking = false;
+    if (!state.ended) setMic(state.listening ? "listening" : "idle", state.listening ? "Listening… just talk" : "Type to talk");
+    done && done();
+  };
+  speechSynthesis.speak(u);
+}
+
+// ------------------------------------------------------------------ panels
+function bubble(cls, text, meta) {
+  const li = document.createElement("li");
+  li.className = cls;
+  li.textContent = text;
+  if (meta) { const m = document.createElement("span"); m.className = "meta"; m.textContent = meta; li.appendChild(m); }
+  $("transcript").appendChild(li);
+  li.scrollIntoView({ block: "end", behavior: "smooth" });
+  return li;
+}
+
+function addGate(g) {
+  const li = document.createElement("li");
+  const label = { request: "", verify_knowledge: "verify", send_otp: "send code", verify_otp_keypad: "keypad code", confirm: "confirm" }[g.call] ?? g.call;
+  li.innerHTML = `<span class="pill ${g.kind}">${g.kind}</span><span>${[label, g.tool].filter(Boolean).join(" · ")}</span>` +
+    (g.reason ? `<span class="why">— ${escapeHtml(g.reason)}</span>` : "");
+  $("gate").prepend(li);
+}
+
+function showHandoff(h) {
+  $("handoffCard").classList.remove("hidden");
+  const rows = {
+    Department: h.department, Reason: h.reason, Language: h.language,
+    Verified: h.verified ? `yes (tier ${h.auth_tier})` : "no", Customer: h.customer_first_name || "—",
+    Intents: h.intents.join(", ") || "—",
+    "Actions done": h.actions_done.map((a) => `${a.action} ${a.ref_id}`).join(", ") || "none",
+    Frustration: h.frustration, Summary: h.summary, "Caller said": h.caller_said.join(" | "),
+  };
+  $("handoff").innerHTML = Object.entries(rows).map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join("");
+}
+
+async function refreshLedger() {
+  if (!state.call) return;
+  const { events, chain_ok } = await (await fetch(`/api/ledger/${state.call}`)).json();
+  $("ledger").textContent = `${events.length} events · chain ${chain_ok ? "verified ✓" : "BROKEN ✗"}`;
+  $("ledger").className = "ledger " + (chain_ok ? "ok" : "bad");
+  if (!$("eventsCard").classList.contains("hidden")) showEvents(events);
+}
+
+$("ledgerBtn").onclick = async () => {
+  $("eventsCard").classList.toggle("hidden");
+  const { events } = await (await fetch(`/api/ledger/${state.call}`)).json();
+  showEvents(events);
+};
+
+function showEvents(events) {
+  $("events").innerHTML = events.map((e) =>
+    `<li>#${e.seq} ${e.event} ${escapeHtml(JSON.stringify(e.payload).slice(0, 180))} · ${e.hash.slice(0, 10)}…</li>`).join("");
+}
+
+function resetPanels() {
+  ["transcript", "gate", "events", "handoff"].forEach((id) => ($(id).innerHTML = ""));
+  ["handoffCard", "sms", "eventsCard"].forEach((id) => $(id).classList.add("hidden"));
+  $("ledger").textContent = "—";
+}
+
+function setMic(cls, text) { $("micState").className = "mic " + cls; $("micText").textContent = text; }
+function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+async function post(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+speechSynthesis && speechSynthesis.getVoices();
+loadCustomers();

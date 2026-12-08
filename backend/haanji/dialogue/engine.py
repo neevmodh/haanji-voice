@@ -473,13 +473,24 @@ class CallEngine:
             "intents": [i for i in self.intents if i not in ("unknown", "digits")],
             "actions_done": self.actions,
             "frustration": round(self.frustration, 2),
-            "summary": [t for _, t in self.history[-6:]],
+            "summary": self._summary(reason),
+            "caller_said": [t for role, t in self.history if role == "caller"][-3:],
         }
         self._audit("handoff", packet)
         r = self._r("transfer", "TRANSFER", end=True, dept=DEPARTMENTS[dept][self.lang])
         r.handoff = packet
         self._close("transferred")
         return r
+
+    def _summary(self, reason: str) -> str:
+        """One line for the human agent: who, what was asked, what was done, why the transfer."""
+        who = (f"{self._name}, verified (tier {int(self.s.tier)})" if self.s.tier >= Tier.VERIFIED
+               else "caller not verified")
+        asked = ", ".join(dict.fromkeys(i.replace("_", " ") for i in self.intents
+                                        if i not in ("unknown", "digits", "thanks", "greeting", "human")))
+        done = "; ".join(f'{a["action"].replace("_", " ")} done (ref {a["ref_id"]})' for a in self.actions)
+        parts = [who, f"asked about: {asked}" if asked else "", done, f"transfer: {reason}"]
+        return ". ".join(p for p in parts if p) + "."
 
     def _close(self, outcome: str) -> None:
         self.ended, self.outcome, self.awaiting = True, outcome, None
