@@ -30,6 +30,13 @@
       <div class="call-controls">
         <button id="callBtn" class="btn call">Call HaanJi</button>
         <label class="lang">
+          Voice
+          <select id="engine" aria-label="Voice engine">
+            <option value="browser">Browser (free, built in)</option>
+            <option value="sarvam" disabled>Sarvam · Indian voices</option>
+          </select>
+        </label>
+        <label class="lang">
           Speech
           <select id="recLang" aria-label="Speech recognition language">
             <option value="en-IN">English / Hinglish</option>
@@ -107,6 +114,7 @@
     </section>
   </main>
 
+  <script src="/static/server-voice.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,106 @@
+// Server voice mode: Sarvam AI speech-to-text and text-to-speech (Indian voices).
+// The mic stream uses the browser's echo cancellation and noise suppression. A small
+// energy-based voice activity detector finds where each caller turn starts and ends,
+// encodes it as 16 kHz WAV and sends it to the server. If the caller starts talking while
+// HaanJi is speaking, playback stops immediately (barge-in).
+
+window.ServerVoice = (() => {
+  const TARGET_RATE = 16000;
+  const END_SILENCE_MS = 750;    // pause that ends a turn
+  const MIN_SPEECH_MS = 250;     // ignore clicks and short noises
+  const BARGE_IN_MS = 220;       // sustained speech needed to interrupt playback
+  let ctx, src, proc, stream, floor = 0.01, on = false;
+  let frames = [], speaking = false, speechMs = 0, silenceMs = 0, player = null, busy = false;
+  let handlers = {};
+
+  async function start(h) {
+    handlers = h;
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+    });
+    ctx = new AudioContext();
+    src = ctx.createMediaStreamSource(stream);
+    proc = ctx.createScriptProcessor(2048, 1, 1);
+    src.connect(proc);
+    proc.connect(ctx.destination);
+    on = true;
+    proc.onaudioprocess = (ev) => on && onFrame(ev.inputBuffer.getChannelData(0));
+  }
+
+  function stop() {
+    on = false;
+    try { proc && proc.disconnect(); src && src.disconnect(); ctx && ctx.close(); } catch (_) {}
+    stream && stream.getTracks().forEach((t) => t.stop());
+    stopPlayback();
+  }
+
+  function onFrame(buf) {
+    const ms = (buf.length / ctx.sampleRate) * 1000;
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    const rms = Math.sqrt(sum / buf.length);
+    if (!speaking) floor = floor * 0.95 + rms * 0.05;           // adapt to room noise
+    const voiced = rms > Math.max(0.012, floor * 3);
+
+    if (voiced) {
+      speechMs += ms; silenceMs = 0;
+      if (player && speechMs >= BARGE_IN_MS) { stopPlayback(); handlers.onBargeIn && handlers.onBargeIn(); }
+      if (!speaking && speechMs >= 60) { speaking = true; handlers.onSpeechStart && handlers.onSpeechStart(); }
+    } else if (speaking) {
+      silenceMs += ms;
+    } else {
+      speechMs = 0;
+      frames = frames.slice(-4);                                   // keep a short pre-roll
+    }
+    if (speaking || frames.length < 4) frames.push(new Float32Array(buf));
+
+    if (speaking && silenceMs >= END_SILENCE_MS) {
+      const turn = frames; frames = []; speaking = false; silenceMs = 0;
+      const total = speechMs; speechMs = 0;
+      if (total >= MIN_SPEECH_MS && !busy) send(turn);
+    }
+  }
+
+  async function send(chunks) {
+    busy = true;
+    try {
+      const wav = encodeWav(chunks, ctx.sampleRate);
+      await handlers.onTurn(wav);
+    } finally {
+      busy = false;
+    }
+  }
+
+  function play(b64, codec, onEnd) {
+    stopPlayback();
+    player = new Audio(`data:audio/${codec === "mp3" ? "mpeg" : codec};base64,${b64}`);
+    player.onended = () => { player = null; onEnd && onEnd(); };
+    player.play().catch(() => { player = null; onEnd && onEnd(); });
+  }
+
+  function stopPlayback() { if (player) { player.pause(); player = null; } }
+
+  function encodeWav(chunks, rate) {
+    const len = chunks.reduce((n, c) => n + c.length, 0);
+    const merged = new Float32Array(len);
+    let o = 0;
+    for (const c of chunks) { merged.set(c, o); o += c.length; }
+    const ratio = rate / TARGET_RATE;
+    const out = new Int16Array(Math.floor(merged.length / ratio));
+    for (let i = 0; i < out.length; i++) {
+      const s = Math.max(-1, Math.min(1, merged[Math.floor(i * ratio)]));
+      out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    const buf = new ArrayBuffer(44 + out.length * 2);
+    const v = new DataView(buf);
+    const w = (p, s) => [...s].forEach((ch, i) => v.setUint8(p + i, ch.charCodeAt(0)));
+    w(0, "RIFF"); v.setUint32(4, 36 + out.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, TARGET_RATE, true); v.setUint32(28, TARGET_RATE * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, out.length * 2, true);
+    new Int16Array(buf, 44).set(out);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
+  return { start, stop, play, stopPlayback, isPlaying: () => !!player };
+})();

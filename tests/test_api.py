@@ -35,3 +35,32 @@ def test_keypad_rejects_non_digits_and_unknown_call():
 
 def test_frontend_served():
     assert "HaanJi" in client.get("/").text
+
+
+def test_voice_turn_with_mocked_sarvam(monkeypatch):
+    import base64
+
+    import httpx
+
+    from haanji.voice.sarvam import SarvamVoice
+
+    def handler(req):
+        if req.url.path == "/speech-to-text":
+            return httpx.Response(200, json={"transcript": "senior citizen FD rate kya hai", "language_code": "hi-IN"})
+        return httpx.Response(200, json={"audios": [base64.b64encode(b"ID3").decode()]})
+
+    mocked = SarvamVoice(api_key="k", client=httpx.Client(base_url="https://api.sarvam.ai",
+                                                           transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(api, "voice", mocked)
+    cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    r = client.post(f"/api/calls/{cid}/speak", files={"audio": ("turn.wav", b"RIFF0000WAVE", "audio/wav")}).json()
+    assert r["heard"].startswith("senior") and r["move"] == "ANSWER" and r["audio_b64"]
+    assert set(r["timings_ms"]) == {"stt", "engine", "tts"}
+    assert any(e["event"] == "latency" for e in client.get(f"/api/ledger/{cid}").json()["events"])
+
+
+def test_voice_turn_without_key_is_503(monkeypatch):
+    from haanji.voice.sarvam import SarvamVoice
+    monkeypatch.setattr(api, "voice", SarvamVoice(api_key=""))
+    cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    assert client.post(f"/api/calls/{cid}/speak", files={"audio": ("t.wav", b"x", "audio/wav")}).status_code == 503
