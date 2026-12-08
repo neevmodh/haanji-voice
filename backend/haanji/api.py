@@ -200,6 +200,20 @@ def tts_only(body: Say, lang: str = "hinglish"):
     return {"audio_b64": t.audio_b64, "audio_codec": t.codec, "ms": round(t.ms)}
 
 
+@app.get("/api/analytics")
+def analytics():
+    """Containment, transfers, unresolved needs, friction, languages, security and latency."""
+    from haanji.ledger.analytics import compute
+    out = compute(rt.ledger.events())
+    out["ledger_chain_ok"] = rt.ledger.verify()[0]
+    return out
+
+
+@app.get("/dashboard")
+def dashboard():
+    return FileResponse(FRONTEND / "dashboard.html")
+
+
 @app.get("/api/ledger/{call_id}")
 def ledger(call_id: str):
     return {"events": rt.ledger.events(call_id), "chain_ok": rt.ledger.verify()[0]}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HaanJi · Contact-centre insights</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .dash { max-width: 1180px; margin: 0 auto; padding: 24px 28px 48px; display: grid; gap: 18px; }
+    .dash h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+    .kpi .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi .l { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .kpi .s { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+    .bars { display: grid; gap: 8px; }
+    .bar { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 10px; font-size: 13px; }
+    .bar .track { display: block; background: var(--bg); border-radius: 6px; height: 12px; overflow: hidden; }
+    .bar .fill { display: block; background: var(--accent); height: 100%; border-radius: 6px; min-width: 4px; }
+    .bar .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .pill.hi { background: var(--bad-soft); color: var(--bad); }
+    .pill.mid { background: var(--warn-soft); color: var(--warn); }
+    .pill.lo { background: var(--ok-soft); color: var(--ok); }
+    .needs li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; list-style: none; }
+    .needs { margin: 0; padding: 0; max-height: 330px; overflow: auto; }
+    .needs .lang { color: var(--muted); font-size: 12px; margin-left: 6px; }
+    .note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    a.link { color: var(--accent); font-weight: 600; text-decoration: none; }
+    .empty { color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">हाँ</span>
+      <div>
+        <h1>HaanJi insights</h1>
+        <p class="tag">What callers need, where they struggle, and how the AI is doing</p>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="link" href="/">← Call screen</a>
+      <span class="sim-badge" id="chain">ledger …</span>
+    </div>
+  </header>
+
+  <main class="dash">
+    <section class="kpis" id="kpis"></section>
+
+    <section class="grid2">
+      <div class="panel">
+        <h2>Unresolved needs</h2>
+        <ul class="needs" id="needs"></ul>
+        <p class="note">What callers asked that HaanJi couldn't answer from approved content. Gaps to add to the knowledge base. Text is redacted.</p>
+      </div>
+      <div class="panel">
+        <h2>High-friction journeys</h2>
+        <table id="friction"></table>
+        <p class="note">High friction: 3+ clarifications, 8+ caller turns, a failed verification, or a transfer because HaanJi couldn't understand.</p>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel"><h2>Why calls went to a person</h2><div class="bars" id="reasons"></div></div>
+      <div class="panel"><h2>Transfers by team</h2><div class="bars" id="depts"></div></div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel"><h2>What callers asked for</h2><div class="bars" id="intents"></div></div>
+      <div class="panel"><h2>Language of each call</h2><div class="bars" id="langs"></div></div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel"><h2>Security</h2><table id="security"></table></div>
+      <div class="panel"><h2>Voice latency (live calls)</h2><table id="latency"></table>
+        <p class="note">Measured on server-voice calls; empty until a call uses Sarvam voice.</p></div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const LANG = { en: "English", hinglish: "Hinglish", hi: "Hindi", mr: "Marathi", gu: "Gujarati", pa: "Punjabi",
+      bn: "Bengali", or: "Odia", ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam" };
+    const LABEL = { block_card: "Block a card", balance: "Balance", loan_info: "Loan / EMI", card_channel: "Card on/off controls",
+      human: "Asked for a person", fraud_report: "Fraud report", credit_card_info: "Credit card bill",
+      transactions: "Recent transactions", social_engineering: "Social engineering attempt", fd_info: "Fixed deposit",
+      fd_maturity_amount: "FD maturity amount", unblock_card: "Unblock a card", debit_card_status: "Debit card status",
+      relationship_summary: "My products", who_are_you: "Who are you?", kb_question: "Product question", unclear: "Unclear request" };
+    const DEPT = { CARDS: "Cards", FRAUD: "Fraud & disputes", LOANS: "Loans", DEPOSITS: "Accounts & deposits", GRIEVANCE: "Customer care" };
+
+    function kpi(v, l, s = "") { return `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`; }
+    function bars(el, obj, label = (k) => k) {
+      const entries = Object.entries(obj);
+      if (!entries.length) { el.innerHTML = `<p class="empty">No data yet.</p>`; return; }
+      const max = Math.max(...entries.map(([, v]) => v));
+      el.innerHTML = entries.map(([k, v]) => `<div class="bar"><span>${esc(label(k))}</span>
+        <span class="track"><span class="fill" style="width:${(100 * v) / max}%"></span></span><span class="n">${v}</span></div>`).join("");
+    }
+
+    async function load() {
+      const a = await (await fetch("/api/analytics")).json();
+      $("chain").textContent = a.ledger_chain_ok ? "Ledger chain verified ✓" : "Ledger chain BROKEN";
+      $("chain").style.background = a.ledger_chain_ok ? "" : "var(--bad-soft)";
+      const o = a.outcomes;
+      $("kpis").innerHTML = [
+        kpi(a.calls, "calls"),
+        kpi(`${a.containment_pct}%`, "resolved by HaanJi", `${o.resolved || 0} resolved · ${o.transferred || 0} to a person`),
+        kpi(a.actions_completed, "card actions completed", "each with a system reference ID"),
+        kpi(a.unresolved_count, "unanswered questions", "knowledge gaps to fill"),
+        kpi(a.security.events, "security attempts refused", `${a.security.gate_denials} gate denials`),
+        kpi(Object.keys(a.language_mix).length, "languages heard"),
+      ].join("");
+      $("needs").innerHTML = a.unresolved_needs.length
+        ? a.unresolved_needs.map((u) => `<li>${esc(u.text)}<span class="lang">${esc(LANG[u.lang] || u.lang)}</span></li>`).join("")
+        : `<li class="empty">Nothing unanswered yet.</li>`;
+      const fr = a.friction_by_journey.filter((f) => f.calls >= 2).slice(0, 8);
+      $("friction").innerHTML = `<tr><th>Journey</th><th class="num">Calls</th><th class="num">Avg turns</th>
+        <th class="num">Clarifications</th><th class="num">To a person</th><th class="num">High friction</th></tr>` +
+        fr.map((f) => {
+          const cls = f.high_friction_pct >= 30 ? "hi" : f.high_friction_pct >= 10 ? "mid" : "lo";
+          return `<tr><td>${esc(LABEL[f.journey] || f.journey)}</td><td class="num">${f.calls}</td><td class="num">${f.avg_turns}</td>
+            <td class="num">${f.avg_clarifications}</td><td class="num">${f.transferred_pct}%</td>
+            <td class="num"><span class="pill ${cls}">${f.high_friction_pct}%</span></td></tr>`;
+        }).join("");
+      bars($("reasons"), a.transfer_reasons, (k) => k.charAt(0).toUpperCase() + k.slice(1));
+      bars($("depts"), a.transfers_by_department, (k) => DEPT[k] || k);
+      bars($("intents"), a.top_intents, (k) => LABEL[k] || k);
+      bars($("langs"), a.language_mix, (k) => LANG[k] || k);
+      const s = a.security;
+      $("security").innerHTML = `<tr><td>Social-engineering / injection attempts refused</td><td class="num">${s.events}</td></tr>
+        <tr><td>Requests denied by the Policy Gate</td><td class="num">${s.gate_denials}</td></tr>
+        <tr><td>Calls with a failed verification</td><td class="num">${s.calls_with_failed_verification}</td></tr>`;
+      const L = a.latency_ms, row = (n, k) => L[k] ? `<tr><td>${n}</td><td class="num">${L[k].p50} ms</td><td class="num">${L[k].p95} ms</td><td class="num">${L[k].n}</td></tr>` : "";
+      const b = a.barge_in_stop_ms;
+      $("latency").innerHTML = `<tr><th>Stage</th><th class="num">p50</th><th class="num">p95</th><th class="num">Turns</th></tr>` +
+        row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") +
+        (b.n ? `<tr><td>Stop talking when interrupted</td><td class="num">${b.p50} ms</td><td class="num">${b.p95} ms</td><td class="num">${b.n}</td></tr>` : "");
+    }
+    load();
+    setInterval(load, 5000);
+  </script>
+</body>
+</html>

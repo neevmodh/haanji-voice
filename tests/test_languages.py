@@ -59,3 +59,15 @@ def test_still_needs_verification_in_any_language():
     r = e.handle("Block my debit card, it was stolen", lang_hint="te")
     assert r.move == "VERIFY"
     assert e.gate._bank.debit_card(c["cif_id"])["status"] == "ACTIVE"
+
+
+def test_translated_turns_are_logged_in_the_callers_language():
+    from haanji.ledger import CallLedger
+    led = CallLedger(":memory:")
+    bank = SimulatedCoreBanking(generate())
+    c = next(iter(bank._customers.values()))
+    e = CallEngine(PolicyGate(bank), KnowledgeBase(), c["mobile"], audit=led)
+    e.greet()
+    e.handle("What is the FD rate for senior citizens", lang_hint="ta")
+    turns = [x["payload"] for x in led.events() if x["event"] == "turn" and x["payload"]["role"] == "caller"]
+    assert turns[-1]["lang"] == "ta"

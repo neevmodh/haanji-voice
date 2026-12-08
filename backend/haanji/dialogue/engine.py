@@ -85,6 +85,10 @@ class Reply:
                      self.citations + other.citations, self.gate + other.gate)
 
 
+# The order options are spoken in the clarifying question, for "pehla wala" / "the second one".
+_SPOKEN_ORDER = {"mode": ["temporary", "permanent"], "channel": ["ecom", "pos", "atm"], "enabled": [True, False]}
+
+
 class CallEngine:
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
                  audit: Callable[[str, dict], None] | None = None, fallback=None):
@@ -137,7 +141,7 @@ class CallEngine:
         clean = redact(text)
         self.history.append(("caller", clean))
         self.intents.append(p.intent)
-        self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": clean, "lang": p.lang,
+        self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": clean, "lang": caller,
                              "intent": p.intent, "slots": {k: v for k, v in p.slots.items() if k != "last4"}})
         self.frustration = max(0.0, self.frustration * 0.6 + frustration_score(text))
 
@@ -201,6 +205,11 @@ class CallEngine:
                 self.pending["args"].update(resolved)
                 return self._run(self.pending["intent"], self.pending["args"])
             if p.intent in ("unknown", "digits", "thanks"):
+                self.clarify["tries"] = self.clarify.get("tries", 0) + 1
+                if self.clarify["tries"] >= 2:
+                    # don't loop: after asking three times, offer a person instead
+                    self.awaiting, self.clarify, self.offered_human = "offer_human", None, True
+                    return self._r("offer_human", "CLARIFY")
                 return self._ask_clarify()
             self.awaiting, self.clarify = None, None
         if a == "offer_human":
@@ -366,12 +375,13 @@ class CallEngine:
                 return {"card": s["card"]}
             if "ordinal" in s and s["ordinal"] < len(opts):
                 return {"last4": opts[s["ordinal"]]["last4"]}
-        elif f == "mode" and s.get("mode"):
-            return {"mode": s["mode"]}
-        elif f == "channel" and s.get("channel"):
-            return {"channel": s["channel"]}
-        elif f == "enabled" and s.get("enabled") is not None:
-            return {"enabled": s["enabled"]}
+        elif f in _SPOKEN_ORDER:
+            key = {"mode": "mode", "channel": "channel", "enabled": "enabled"}[f]
+            if s.get(key) is not None:
+                return {key: s[key]}
+            order = _SPOKEN_ORDER[f]  # "the first one" = the first option as HaanJi said it
+            if "ordinal" in s and s["ordinal"] < len(order):
+                return {key: order[s["ordinal"]]}
         return {}
 
     # ================================================================= answers
@@ -456,6 +466,8 @@ class CallEngine:
         hits = self.kb.search(text)
         if not hits:
             self.misses += 1
+            # an unmet need: what the caller wanted that HaanJi couldn't answer (redacted)
+            self._audit("unresolved", {"call_id": self.s.call_id, "text": redact(text), "lang": self.caller_lang})
             if self.misses >= 3:
                 return self._transfer("could not understand the request")
             if self.misses == 2:

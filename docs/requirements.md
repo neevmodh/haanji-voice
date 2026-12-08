@@ -8,7 +8,7 @@ Every requirement in the AUreka Track 3 problem statement, where it is built, an
 | T1.2 | Speech-to-text in English, Hindi, Hinglish and code-mixed speech; accents and background noise | `voice/` (Sarvam STT, noise filter) | bench WER on AU recordings and noisy synthetic audio | done via Sarvam STT (needs key); WER bench planned |
 | T1.3 | Natural voice that does not imitate a specific person | `voice/` generic TTS speaker | this document + README | done (generic speaker, configurable) |
 | T1.4 | Turn-taking, barge-in, mid-sentence corrections, minimal delay | `voice/` (Smart Turn, interruptions, fillers) | demo + p50/p95 turn latency | barge-in done; streaming planned |
-| T2.1 | Intent and entities from incomplete or corrected speech; multi-turn context | `dialogue/` | bench intent/entity accuracy | done (rules; LLM fallback planned) |
+| T2.1 | Intent and entities from incomplete or corrected speech; multi-turn context | `dialogue/` | bench intent/entity accuracy | done (rules + concepts; Groq fallback measured 98% on held-out B) |
 | T2.2 | Clarify instead of guessing which account or card | `dialogue/` + `gate/` ambiguity results | bench multi-account cases | done |
 | T2.3 | Fallback for low confidence; every call ends with an answer, a completed request or a transfer | `dialogue/` call-closing logic | bench closed-call rate | done |
 | T3.1 | Answer product, policy, FAQ, eligibility, rate and card-benefit questions from the KB | `kb/` fact cards | bench KB cases | done (sample KB) |
@@ -26,7 +26,7 @@ Every requirement in the AUreka Track 3 problem statement, where it is built, an
 | T5.5 | Access control, masking (no full numbers read aloud), encryption, data minimisation | `gate/masking.py`, ledger field encryption | unit tests | done (encryption at rest planned) |
 | T6.1 | Recognise when a human is needed; transfer to the correct department with a summary | `ledger/handoff`, agent desk UI | J4 demo | done |
 | T6.2 | Unique record per interaction: timestamps, intent, confirmations, system calls, outcomes, errors, escalations | `ledger/` hash chain | verify command + tamper test | done |
-| T6.3 | Reporting database and analytics on unresolved needs and high-friction journeys | `ledger/` analytics + dashboard | dashboard | ledger done; dashboard planned |
+| T6.3 | Reporting database and analytics on unresolved needs and high-friction journeys | `ledger/` analytics + dashboard | dashboard | done: /dashboard (containment, unresolved needs, friction by journey, transfers, languages, security, latency) |
 | D.1 | Demo: informational, personalised, controlled action and human-transfer journeys | J1–J4 (+ J5 attack) | demo video | done in text + browser voice |
 | B.1 | Reproducible benchmark across languages and journeys, with failures and limitations | `bench/` | `bench/report.md` | text mode done; audio mode planned |
 | O.1 | Latency, reliability, maintainability, scale readiness, indicative cost | ledger timings, `docs/ops.md` | report | docs/ops.md; live latency logging done |
