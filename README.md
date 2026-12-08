@@ -28,6 +28,11 @@
   <img alt="banking" src="https://img.shields.io/badge/core%20banking-SIMULATED-B4580A">
 </p>
 
+<p align="center">
+  <a href="https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view"><img src="docs/media/demo-thumb.jpg" width="760" alt="Watch the 43-second demo: one live call covering all four required journeys"></a><br>
+  <sub>▶ Click to watch the 43-second demo: information → personalised → card block → human transfer, in one live call.</sub>
+</p>
+
 ---
 
 Built for **AUreka by AU Small Finance Bank, Track 3: Multilingual Inbound Voice Agent**. Team **Beyond Logic**: Neev Modh (lead), Prachi Patel.
@@ -45,8 +50,10 @@ Built for **AUreka by AU Small Finance Bank, Track 3: Multilingual Inbound Voice
 ## Contents
 
 - [Why HaanJi](#why-haanji)
+- [Screenshots](#screenshots)
 - [A real call](#a-real-call)
 - [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
 - [Security model](#security-model)
 - [Languages](#languages)
 - [Track 3 requirements, checked](#track-3-requirements-checked)
@@ -67,6 +74,21 @@ too freely. HaanJi is different in three ways:
 | **Talking** | menus, wake words, one language per call | no menu; speak naturally, switch language mid-call, interrupt any time |
 | **Acting** | the model calls tools directly | the model only *proposes*; a deterministic gate checks identity, scope and consent, then acts |
 | **Proving** | logs, if any | every turn, decision and outcome in a hash-chained, encrypted ledger, audited by the benchmark |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><a href="https://haanji-psi.vercel.app"><img src="docs/media/home.jpg" alt="HaanJi product page"></a><br><b>Product page</b>: what HaanJi does, in 12 languages</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/call"><img src="docs/media/call-four-journeys.jpg" alt="Live call screen after a four-journey call"></a><br><b>Live call</b>: the five moves, authentication tiers, every Policy Gate decision and the agent desk handoff</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/insights"><img src="docs/media/insights.jpg" alt="Contact-centre insights page"></a><br><b>Insights</b>: unmet needs, friction journeys, language mix, from the call record</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/trust"><img src="docs/media/trust.jpg" alt="Trust and requirements page"></a><br><b>Trust</b>: controls, the Track 3 requirement checklist and benchmark results</td>
+  </tr>
+</table>
+
+<p align="center"><a href="docs/HaanJi_idea_deck.pdf"><img src="docs/media/cover.jpg" width="560" alt="Idea deck cover"></a><br><sub>Idea deck (14 slides, PDF)</sub></p>
 
 ## A real call
 
@@ -128,6 +150,23 @@ flowchart LR
 | Personal (verified) | balance, FD details and maturity amount ("how much will I receive from it?"), loan EMI, credit card dues, recent transactions, relationship summary, debit card status |
 | Actions (verified + OTP + confirmation) | block a debit or credit card, temporary or permanent; unblock; switch online, shop (POS) or ATM use on or off |
 | Escalation | fraud report → block offered first → Fraud team; new applications → Loans, Cards or Deposits; frustration or low confidence → a person, with context |
+
+## Tech stack
+
+| Layer | Technology | Why |
+|---|---|---|
+| **Speech to text** | Sarvam Saaras | Indian languages and code-mixed Hinglish, phone-band audio |
+| **Text to speech** | Sarvam Bulbul | natural Indian voices; Indian number reading |
+| **Browser fallback** | Web Speech API | works with no keys at all |
+| **Understanding** | rules + concept matching, Groq LLM fallback (optional) | precise and free by default; the LLM handles only unclear turns |
+| **Dialogue** | five-move engine (answer · clarify · confirm · act · transfer) | every turn has one clear purpose |
+| **Control layer** | Policy Gate in plain Python | the only path to customer data and card actions |
+| **Backend** | Python 3.12, FastAPI, Pydantic | small, typed, fast |
+| **Bank interface** | simulated core banking (SQLite) | labelled `SIMULATED`; swaps for AU's API |
+| **Security** | AES-256-GCM, HMAC key derivation, SHA-256 hash chain | encrypted call state and tamper-evident records |
+| **Frontend** | HTML, CSS, JavaScript | call screen with mic and keypad, insights dashboard |
+| **Hosting** | Vercel, Mumbai region (`bom1`) | low latency for Indian callers |
+| **Testing** | pytest (276 tests), HaanJi-Bench | reproducible journeys, audio and held-out sets |
 
 ## Security model
 
