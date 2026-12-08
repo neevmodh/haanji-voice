@@ -165,6 +165,27 @@ def speak_turn(call_id: str, audio: UploadFile = File(...)):
     return out
 
 
+@app.get("/api/calls/{call_id}/filler")
+def filler(call_id: str):
+    """Short acknowledgement in the caller's current language, played if a lookup takes a moment."""
+    from haanji.dialogue.templates import say
+    e = _call(call_id)
+    return {"text": say("filler", e.lang), "lang": e.lang}
+
+
+class Metric(BaseModel):
+    name: str = Field(pattern="^(barge_in_stop_ms|filler_played)$")
+    value: float = Field(ge=0, le=60000)
+
+
+@app.post("/api/calls/{call_id}/metrics")
+def metric(call_id: str, m: Metric):
+    """Client-side voice timings (e.g. how fast playback stopped when the caller interrupted)."""
+    _call(call_id)
+    rt.ledger.append("voice_metric", {"call_id": call_id, "name": m.name, "value": round(m.value, 1)})
+    return {"ok": True}
+
+
 @app.post("/api/tts")
 def tts_only(body: Say, lang: str = "hinglish"):
     """Speak a reply with the server voice (used for the greeting and keypad turns)."""
