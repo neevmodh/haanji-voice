@@ -11,7 +11,7 @@ from pathlib import Path
 
 import time
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -19,11 +19,13 @@ from pydantic import BaseModel, Field
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.runtime import Runtime
+from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
 from haanji.voice.sarvam import SarvamError, SarvamVoice, hear
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
-LEDGER_PATH = os.environ.get("HAANJI_LEDGER", str(Path(__file__).resolve().parents[2] / "haanji_ledger.sqlite"))
+_DEFAULT_LEDGER = "/tmp/haanji_ledger.sqlite" if os.environ.get("VERCEL") else str(Path(__file__).resolve().parents[2] / "haanji_ledger.sqlite")
+LEDGER_PATH = os.environ.get("HAANJI_LEDGER", _DEFAULT_LEDGER)
 
 app = FastAPI(title="HaanJi", version="0.1.0",
               description="Multilingual inbound voice agent. Core banking is SIMULATED.")
@@ -49,15 +51,47 @@ class Keypad(BaseModel):
 
 
 def _reply(e: CallEngine, r: Reply) -> dict:
-    return {**asdict(r), "call_id": e.s.call_id, "tier": int(e.s.tier), "awaiting": e.awaiting,
-            "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS"}
+    cid = e.s.call_id
+    return {**asdict(r), "call_id": cid, "tier": int(e.s.tier), "awaiting": e.awaiting,
+            "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
+            # encrypted snapshot of the call, so any server instance can take the next turn
+            "state": dump_state(rt, e, {"lang": call_langs.get(cid)})}
 
 
-def _call(call_id: str) -> CallEngine:
+MAX_TURNS = 60
+
+
+def _call(call_id: str, state: str | None = None) -> CallEngine:
     e = calls.get(call_id)
+    if not e and state:
+        try:
+            e, extra = load_state(rt, state, call_id)
+        except StateError as err:
+            raise HTTPException(409, str(err)) from err
+        with _lock:
+            calls[call_id] = e
+            if extra.get("lang"):
+                call_langs[call_id] = extra["lang"]
     if not e:
         raise HTTPException(404, "unknown call")
+    if len(e.history) > MAX_TURNS:
+        raise HTTPException(429, "this demo call is too long; please start a new one")
     return e
+
+
+_hits: dict[str, list[float]] = {}
+
+
+def _limit(request: Request, per_minute: int = 40) -> None:
+    """Small per-client limit on the endpoints that spend speech credits (public demo)."""
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    now = time.time()
+    with _lock:
+        recent = [t for t in _hits.get(ip, []) if now - t < 60]
+        if len(recent) >= per_minute:
+            raise HTTPException(429, "too many voice requests; wait a minute")
+        recent.append(now)
+        _hits[ip] = recent
 
 
 @app.get("/api/health")
@@ -88,30 +122,30 @@ def start_call(body: StartCall):
 
 
 @app.post("/api/calls/{call_id}/say")
-def say(call_id: str, body: Say):
-    e = _call(call_id)
+def say(call_id: str, body: Say, x_haanji_state: str | None = Header(None)):
+    e = _call(call_id, x_haanji_state)
     with _lock:
         return _reply(e, e.handle(body.text))
 
 
 @app.post("/api/calls/{call_id}/keypad")
-def keypad(call_id: str, body: Keypad):
-    e = _call(call_id)
+def keypad(call_id: str, body: Keypad, x_haanji_state: str | None = Header(None)):
+    e = _call(call_id, x_haanji_state)
     with _lock:
         return _reply(e, e.keypad(body.digits))
 
 
 @app.get("/api/calls/{call_id}/sms")
-def sms(call_id: str):
+def sms(call_id: str, x_haanji_state: str | None = Header(None)):
     """SIMULATED SMS inbox of the caller's phone (stands in for the bank's OTP delivery)."""
-    _call(call_id)
+    _call(call_id, x_haanji_state)
     code = rt.sms_outbox.get(call_id)
-    return {"messages": [f"AU Bank: {code} is your one-time code for this call. Never share it."] if code else []}
+    return {"messages": [f"SIMULATED SMS: {code} is your one-time code for this call. Never share it."] if code else []}
 
 
 @app.post("/api/calls/{call_id}/hangup")
-def hangup(call_id: str):
-    e = _call(call_id)
+def hangup(call_id: str, x_haanji_state: str | None = Header(None)):
+    e = _call(call_id, x_haanji_state)
     with _lock:
         e.hangup()
     return {"ended": True, "outcome": e.outcome}
@@ -124,11 +158,13 @@ def voice_status():
 
 
 @app.post("/api/calls/{call_id}/speak")
-def speak_turn(call_id: str, audio: UploadFile = File(...)):
+def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
+               x_haanji_state: str | None = Header(None)):
     """One voice turn: caller audio -> Sarvam STT -> engine -> Sarvam TTS. Timings go to the ledger."""
-    e = _call(call_id)
+    e = _call(call_id, x_haanji_state)
     if not voice.enabled:
         raise HTTPException(503, "server voice not configured")
+    _limit(request)
     data = audio.file.read()
     if len(data) > 2_000_000:
         raise HTTPException(413, "audio turn too long")
@@ -162,10 +198,10 @@ def speak_turn(call_id: str, audio: UploadFile = File(...)):
 
 
 @app.get("/api/calls/{call_id}/filler")
-def filler(call_id: str):
+def filler(call_id: str, x_haanji_state: str | None = Header(None)):
     """Short acknowledgement in the caller's current language, played if a lookup takes a moment."""
     from haanji.dialogue.templates import say
-    e = _call(call_id)
+    e = _call(call_id, x_haanji_state)
     return {"text": say("filler", e.lang), "lang": e.lang}
 
 
@@ -175,18 +211,19 @@ class Metric(BaseModel):
 
 
 @app.post("/api/calls/{call_id}/metrics")
-def metric(call_id: str, m: Metric):
+def metric(call_id: str, m: Metric, x_haanji_state: str | None = Header(None)):
     """Client-side voice timings (e.g. how fast playback stopped when the caller interrupted)."""
-    _call(call_id)
+    _call(call_id, x_haanji_state)
     rt.ledger.append("voice_metric", {"call_id": call_id, "name": m.name, "value": round(m.value, 1)})
     return {"ok": True}
 
 
 @app.post("/api/tts")
-def tts_only(body: Say, lang: str = "hinglish"):
+def tts_only(request: Request, body: Say, lang: str = "hinglish"):
     """Speak a reply with the server voice (used for the greeting and keypad turns)."""
     if not voice.enabled:
         raise HTTPException(503, "server voice not configured")
+    _limit(request)
     try:
         t = voice.synthesize(body.text, lang)
     except SarvamError as err:
@@ -209,13 +246,29 @@ def dashboard():
 
 
 @app.get("/api/ledger/{call_id}")
-def ledger(call_id: str):
+def ledger(call_id: str, x_haanji_state: str | None = Header(None)):
     return {"events": rt.ledger.events(call_id), "chain_ok": rt.ledger.verify()[0]}
 
+
+SITE = FRONTEND.parent / "site"
 
 if FRONTEND.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
+    @app.get("/call")
+    def call_screen():
+        return FileResponse(FRONTEND / "index.html")
+
+if SITE.exists():
+    app.mount("/assets", StaticFiles(directory=SITE / "assets"), name="assets")
+    _PAGES = {"/": "index.html", "/insights": "insights.html", "/trust": "trust.html"}
+
+    def _page(name: str):
+        return lambda: FileResponse(SITE / name)
+
+    for _route, _file in _PAGES.items():
+        app.add_api_route(_route, _page(_file), methods=["GET"], include_in_schema=False)
+elif FRONTEND.exists():
     @app.get("/")
     def index():
         return FileResponse(FRONTEND / "index.html")

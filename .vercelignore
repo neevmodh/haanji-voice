@@ -1,0 +1,19 @@
+# Never upload secrets or the AU data package
+.env
+.env.*
+!.env.example
+data/private/
+*.sqlite
+*.sqlite-*
+# Not needed to run the app
+.git/
+.venv/
+.pytest_cache/
+__pycache__/
+tests/
+bench/
+docs/
+scripts/
+site/.vercel/
+site/.env*
+site/vercel.json

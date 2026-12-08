@@ -12,6 +12,7 @@ dependencies = [
   "pyyaml>=6.0",
   "httpx>=0.29.0",
   "python-multipart>=0.0.34",
+  "cryptography>=43",
 ]
 
 [project.optional-dependencies]
@@ -31,3 +32,6 @@ packages = ["backend/haanji"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["backend"]
+
+[tool.vercel]
+entrypoint = "app:app"

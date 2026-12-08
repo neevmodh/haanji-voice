@@ -7,6 +7,16 @@ const $ = (id) => document.getElementById(id);
 const state = { call: null, rec: null, listening: false, speaking: false, ended: true, busy: false };
 const useSarvam = () => $("engine").value === "sarvam";
 
+// The server returns an encrypted snapshot of the call with every reply; sending it back lets
+// any server instance continue the call (needed on serverless hosting such as Vercel).
+const _fetch = window.fetch.bind(window);
+window.fetch = (url, opts = {}) => {
+  if (state.token && typeof url === "string" && url.startsWith(`/api/calls/${state.call}/`)) {
+    opts = { ...opts, headers: { ...(opts.headers || {}), "X-HaanJi-State": state.token } };
+  }
+  return _fetch(url, opts);
+};
+
 async function loadVoiceStatus() {
   try {
     const s = await (await fetch("/api/voice/status")).json();
@@ -44,6 +54,7 @@ $("callBtn").onclick = () => (state.ended ? startCall() : endCall());
 
 async function startCall() {
   resetPanels();
+  state.token = null;
   const v = $("customer").value;
   const body = v === "unknown" ? { caller_mobile: "9000000000" } : { customer_index: Number(v) };
   const r = await post("/api/calls", body);
@@ -136,6 +147,7 @@ $("typeForm").onsubmit = (e) => {
 };
 
 function render(r) {
+  if (r.state) state.token = r.state;
   const t = r.timings_ms ? ` · stt ${r.timings_ms.stt} ms, engine ${r.timings_ms.engine} ms, tts ${r.timings_ms.tts ?? "–"} ms` : "";
   bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}${t}`);
   document.querySelectorAll("#moves li").forEach((li) => li.classList.toggle("on", li.dataset.move === r.move));

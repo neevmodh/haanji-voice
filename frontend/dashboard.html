@@ -4,6 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HaanJi · Contact-centre insights</title>
+    <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;500;600&family=Mukta:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="/static/styles.css" />
   <style>
     .dash { max-width: 1180px; margin: 0 auto; padding: 24px 28px 48px; display: grid; gap: 18px; }
@@ -40,17 +42,14 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">हाँ</span>
-      <div>
-        <h1>HaanJi insights</h1>
-        <p class="tag">What callers need, where they struggle, and how the AI is doing</p>
-      </div>
-    </div>
-    <div class="actions">
-      <a class="link" href="/">← Call screen</a>
-      <span class="sim-badge" id="chain">ledger …</span>
-    </div>
+    <a class="brand" href="/" style="display:flex;align-items:center;gap:12px"><img src="/static/logo.svg" width="44" height="44" alt=""><span><b>HaanJi</b><small>हाँ जी · voice banking agent</small></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/">Product</a>
+      <a href="/call">Live call</a>
+      <a href="/insights">Insights</a>
+      <a href="/trust">Trust &amp; benchmark</a>
+    </nav>
+    <span class="sim-badge" id="chain">ledger …</span>
   </header>
 
   <main class="dash">

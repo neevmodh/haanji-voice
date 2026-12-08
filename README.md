@@ -89,15 +89,27 @@ uv run uvicorn haanji.api:app --app-dir backend --port 8000
 | `data/lang/` | Gujarati and Marathi reply packs (drafts pending native review) |
 | `docs/` | [architecture](docs/architecture.md), [v2 roadmap and research](docs/roadmap-v2.md), [operations and cost](docs/ops.md), [privacy and retention](docs/privacy.md), [requirements traceability](docs/requirements.md) |
 
-## Website
+## Website and live demo
 
-Live: **https://haanji-psi.vercel.app**
+Live: **https://haanji-psi.vercel.app**: the site (`/`, `/insights`, `/trust`) and the real call screen at
+`/call`. Talk to HaanJi with your microphone, or type, and it runs the real engine and Policy Gate.
 
-`site/` is the public website (Home, Live call demo, Insights, Trust & benchmark): plain HTML, CSS and JS with
-no build step, ready for Vercel (`site/vercel.json`, clean URLs). The call page is a scripted demo of a real
-journey; the voice app itself runs from `backend/` as described above.
+The whole FastAPI app runs on Vercel (`app.py`, `vercel.json`, `.vercelignore`). Serverless instances
+don't share memory, so after every turn the server returns the call as an encrypted, authenticated
+snapshot (AES-256-GCM, `backend/haanji/state.py`) and the browser sends it back with the next turn.
+The browser can neither read it (no customer data before verification, no one-time-code material)
+nor change it. On Vercel the ledger lives in `/tmp`, per instance, so the live `/dashboard` there is sparse;
+`/insights` shows the demo-traffic figures.
+
+Environment variables on Vercel (Project → Settings → Environment Variables):
+
+| Name | Why |
+|---|---|
+| `HAANJI_STATE_KEY` | any long random string; keeps calls working when Vercel switches instances |
+| `SARVAM_API_KEY` | Sarvam Indian voices; without it the call uses the browser's own speech |
+| `HAANJI_NLU`, `LLM_*` | optional language-model fallback, as in `.env.example` |
 
 ```bash
-cd site && vercel deploy        # preview
-cd site && vercel deploy --prod # production
+vercel deploy          # preview
+vercel deploy --prod   # production
 ```

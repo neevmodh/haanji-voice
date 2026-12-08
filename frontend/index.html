@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HaanJi · the bank call that just listens</title>
+  <title>HaanJi · Live call</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;500;600&family=Mukta:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <header class="top">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">हाँ</span>
-      <div>
-        <h1>HaanJi</h1>
-        <p class="tag">The AI talks. The Policy Gate decides.</p>
-      </div>
-    </div>
-    <a href="/dashboard" style="margin-left:auto;margin-right:12px;color:var(--accent);font-weight:600;text-decoration:none">Insights →</a>
+    <a class="brand" href="/" style="display:flex;align-items:center;gap:12px"><img src="/static/logo.svg" width="44" height="44" alt=""><span><b>HaanJi</b><small>हाँ जी · voice banking agent</small></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/">Product</a>
+      <a href="/call" aria-current="page">Live call</a>
+      <a href="/insights">Insights</a>
+      <a href="/trust">Trust &amp; benchmark</a>
+    </nav>
     <span class="sim-badge" title="All customer data is synthetic and the bank integration is simulated">SIMULATED core banking · synthetic data</span>
   </header>
 
