@@ -54,12 +54,65 @@ class Hit:
     score: float
 
 
+CATEGORIES = {"savings", "current", "deposits", "loans", "mutual_funds", "insurance", "three_in_one", "cards",
+              "rates", "faq", "eligibility"}
+_REQUIRED_LANGS = ("en", "hinglish", "hi")
+_DIGITS = re.compile(r"\d+")
+_NATIVE = str.maketrans("०१२३४५६७८९૦૧૨૩૪૫૬૭૮૯", "01234567890123456789")
+
+
+class KBError(ValueError):
+    pass
+
+
+def card_values(card: dict) -> list[str]:
+    """Every approved value of a card as text (a card holds one value or several named ones)."""
+    v = card["value"]
+    vals = [str(x) for x in v.values()] if isinstance(v, dict) else [str(v)]
+    if "tenure_months" in card:
+        vals += [str(card["tenure_months"]), str(card["tenure_months"] // 12)]
+    return vals
+
+
+def validate(cards: list[dict], effective_date: str | None = None) -> None:
+    """Refuse to load a knowledge base that could make the agent say an unapproved number.
+
+    A sentence may only contain a digit that is part of the card's own value(s), so a rate,
+    fee, age or tenure can't be typed into the wording and drift from the source data."""
+    seen = set()
+    for c in cards:
+        cid = c.get("id", "?")
+        for key in ("id", "category", "aliases", "value", "source", "say"):
+            if key not in c:
+                raise KBError(f"{cid}: missing '{key}'")
+        if cid in seen:
+            raise KBError(f"{cid}: duplicate id")
+        seen.add(cid)
+        if c["category"] not in CATEGORIES:
+            raise KBError(f"{cid}: unknown category {c['category']!r}")
+        if not (c["source"].get("doc") and c["source"].get("section")):
+            raise KBError(f"{cid}: source needs doc and section")
+        if not (c.get("effective_date") or effective_date):
+            raise KBError(f"{cid}: no effective date")
+        allowed = " ".join(card_values(c))
+        for lang, text in c["say"].items():
+            if lang in _REQUIRED_LANGS or lang in c["say"]:
+                bare = re.sub(r"\{\w+\}", "", text).translate(_NATIVE)
+                for d in _DIGITS.findall(bare):
+                    if d not in allowed:
+                        raise KBError(f"{cid}/{lang}: the number {d} is not in the card's approved value")
+        missing = [lang for lang in _REQUIRED_LANGS if lang not in c["say"]]
+        if missing:
+            raise KBError(f"{cid}: no sentence for {missing}")
+
+
 class KnowledgeBase:
     def __init__(self, path: Path = DEFAULT_KB):
         doc = yaml.safe_load(path.read_text())
         self.meta = doc.get("meta", {})
         self.cards: list[dict] = doc["cards"]
         self._merge_regional()
+        validate(self.cards, self.meta.get("effective_date"))
 
     def _merge_regional(self) -> None:
         """Add each regional pack's aliases and spoken text to the matching cards."""
@@ -83,16 +136,16 @@ class KnowledgeBase:
             best = 0.0
             for alias in card["aliases"]:
                 a = _norm(alias)
-                if a and a in q:
+                if a and f" {a} " in f" {q} ":  # whole words: "rd" must not match inside "card"
                     s = 1.0 + len(a) / 200
                 else:
                     a_tokens = set(a.split())
+                    if not (a_tokens & q_tokens) - _STOP:
+                        continue  # look-alike strings with no real word in common never answer
                     overlap = len(a_tokens & q_tokens) / max(1, len(a_tokens))
                     fuzzy = max((SequenceMatcher(None, a, q[i:i + len(a)]).ratio()
                                  for i in range(0, max(1, len(q) - len(a) + 1), 2)), default=0)
                     s = max(overlap * 0.9, fuzzy * 0.85)
-                    if not (a_tokens & q_tokens) - _STOP:
-                        s = min(s, MIN_SCORE - 0.01)  # look-alike strings with no word in common never answer
                 best = max(best, s)
             if "tenure_months" in card and tenure is not None:
                 best += 0.3 if card["tenure_months"] == tenure else -0.3
@@ -112,8 +165,9 @@ class KnowledgeBase:
 
     @staticmethod
     def render(card: dict, lang: str) -> str:
-        say = card["say"]
-        return (say.get(lang) or say["en"]).format(value=card["value"])
+        say, v = card["say"], card["value"]
+        fields = {**v, "value": v} if isinstance(v, dict) else {"value": v}
+        return (say.get(lang) or say["en"]).format(**fields)
 
     @staticmethod
     def citation(card: dict) -> str:

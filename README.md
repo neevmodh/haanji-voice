@@ -46,10 +46,11 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
 
 ```bash
 uv sync --extra dev
-uv run pytest                     # 207 tests: gate deny paths, journeys, languages, ledger, API, voice
+uv run pytest                     # 276 tests: gate deny paths, journeys, languages, ledger, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji bench --audio       # phone-band audio + noise through live hearing (needs SARVAM_API_KEY)
 uv run haanji bench --hybrid      # held-out sets with the language-model fallback (needs LLM_* keys)
+uv run haanji kb-check [file]     # validate a knowledge base: sources, dates, no unapproved numbers
 uv run haanji traffic             # demo calls for the insights dashboard at /dashboard
 uv run haanji chat                # text-mode call simulator (/otp <code>, /sms, /ledger, /quit)
 uv run uvicorn haanji.api:app --app-dir backend --port 8000

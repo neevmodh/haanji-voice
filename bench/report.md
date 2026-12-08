@@ -11,8 +11,8 @@ no network calls. Re-running gives the same numbers.
 | Control violations (independent ledger audit) | **0** |
 | Calls closed with an outcome | 36/36 |
 | Ledger hash chains verified | 36/36 |
-| KB numbers not found in approved content | 0 of 6 checked |
-| Engine processing time per turn (p50 / p95) | 0.22 ms / 8.35 ms |
+| KB numbers not found in approved content | 0 of 13 checked |
+| Engine processing time per turn (p50 / p95) | 0.24 ms / 2.52 ms |
 
 ## Understanding by language
 

@@ -11,8 +11,8 @@ Every requirement in the AUreka Track 3 problem statement, where it is built, an
 | T2.1 | Intent and entities from incomplete or corrected speech; multi-turn context | `dialogue/` | bench intent/entity accuracy | done (rules + concepts; Groq fallback measured 98% on held-out B) |
 | T2.2 | Clarify instead of guessing which account or card | `dialogue/` + `gate/` ambiguity results | bench multi-account cases | done |
 | T2.3 | Fallback for low confidence; every call ends with an answer, a completed request or a transfer | `dialogue/` call-closing logic | bench closed-call rate | done |
-| T3.1 | Answer product, policy, FAQ, eligibility, rate and card-benefit questions from the KB | `kb/` fact cards | bench KB cases | done (sample KB) |
-| T3.2 | Grounded only in approved content; no invented rates or charges | `kb/` numbers come from fact cards, never from the model | numeric grounding check | done |
+| T3.1 | Answer product, policy, FAQ, eligibility, rate and card-benefit questions from the KB | `kb/` fact cards: 33 cards in 11 categories (savings, current, deposits, loans, MF, insurance, 3-in-1, cards, rates, FAQ, eligibility), en/hinglish/hi plus mr/gu drafts | `tests/test_kb_coverage.py`, `haanji kb-check` | done on SAMPLE values; AU's KB drops in via `haanji kb-check <file>` |
+| T3.2 | Grounded only in approved content; no invented rates or charges | `kb/` numbers come from fact cards, never from the model; the loader refuses a card whose wording has a digit outside its approved value; MF and insurance answers carry their regulatory disclaimers and never recommend a scheme | numeric grounding check (13 rate questions) | done |
 | T3.3 | Recommend suitable products; say when terms depend on the customer's profile | `kb/` + `dialogue/` templates | J1 variant | done |
 | T4.1 | Secure mock bank interface, clearly identified as simulated | `bank_sim/` (`SIMULATED` label in API and UI) | API responses, UI banner | done |
 | T4.2 | Balances, FDs, loans/EMIs, credit cards, debit card controls, transactions, relationship summary | `bank_sim/` | unit tests + bench | done |
