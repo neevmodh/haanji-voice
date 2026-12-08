@@ -25,6 +25,8 @@ def main(argv: list[str] | None = None) -> None:
                        help="also score the held-out sets with the language-model fallback (needs LLM_* keys)")
     tr = sub.add_parser("traffic", help="fill the server's ledger with demo calls for the dashboard")
     tr.add_argument("--ledger", default=None, help="ledger file (default: the API server's ledger)")
+    bench.add_argument("--audio", action="store_true",
+                       help="audio mode: phone-band speech with noise through live hearing (needs SARVAM_API_KEY)")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     args = ap.parse_args(argv)
     from haanji.config import load_env
@@ -38,6 +40,12 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.cmd == "keys":
         _check_keys()
+        return
+    if args.cmd == "bench" and args.audio:
+        import json as _json
+        from haanji.bench_audio import run as run_audio
+        print(_json.dumps(run_audio()["summary"], indent=1, ensure_ascii=False))
+        print("report: bench/audio_report.md")
         return
     if args.cmd == "bench" and args.hybrid:
         _bench_hybrid()

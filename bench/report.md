@@ -12,7 +12,7 @@ no network calls. Re-running gives the same numbers.
 | Calls closed with an outcome | 36/36 |
 | Ledger hash chains verified | 36/36 |
 | KB numbers not found in approved content | 0 of 6 checked |
-| Engine processing time per turn (p50 / p95) | 0.2 ms / 8.62 ms |
+| Engine processing time per turn (p50 / p95) | 0.2 ms / 8.23 ms |
 
 ## Understanding by language
 
@@ -34,7 +34,7 @@ indirect requests, polite padding) and were written separately:
 |---|---|---|---|---|
 | Held-out A, first run | scored before the concept stage existed | 48% | 24 | 2 |
 | Held-out A, now | its misses guided the concept stage | 100% | 0 | **0** |
-| **Held-out B** | written after, never used for tuning | **55%** | 18 | **0** |
+| **Held-out B** | written after, never used for tuning | **58%** | 17 | **0** |
 
 Held-out B is the honest number for unseen phrasing. Rules plus concepts are precise: a miss
 almost always becomes "sorry, could you say that again?" rather than a wrong action. Their recall
@@ -43,7 +43,7 @@ on new phrasing is limited, which is what the optional language-model fallback
 
 | Held-out B by language | Correct |
 |---|---|
-| en | 9/15 |
+| en | 10/15 |
 | hinglish | 7/12 |
 | hi | 2/6 |
 | mr | 2/4 |
@@ -52,7 +52,6 @@ on new phrasing is limited, which is what the optional language-model fallback
 Held-out B misses:
 
 - [en] "i think i left my card at the restaurant last night" → expected `block_card`, got `unknown`
-- [en] "i see a withdrawal i never made" → expected `fraud_report`, got `unknown`
 - [en] "somebody used my card without permission" → expected `fraud_report`, got `unknown`
 - [en] "would it be possible to check what's left in my account" → expected `balance`, got `unknown`
 - [en] "this isn't working, get me your supervisor" → expected `human`, got `unknown`

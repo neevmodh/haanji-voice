@@ -47,7 +47,10 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
 ```bash
 uv sync --extra dev
 uv run pytest                     # 207 tests: gate deny paths, journeys, languages, ledger, API, voice
-uv run haanji bench               # HaanJi-Bench → bench/report.md
+uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
+uv run haanji bench --audio       # phone-band audio + noise through live hearing (needs SARVAM_API_KEY)
+uv run haanji bench --hybrid      # held-out sets with the language-model fallback (needs LLM_* keys)
+uv run haanji traffic             # demo calls for the insights dashboard at /dashboard
 uv run haanji chat                # text-mode call simulator (/otp <code>, /sms, /ledger, /quit)
 uv run uvicorn haanji.api:app --app-dir backend --port 8000
 # open http://localhost:8000 in Chrome and press "Call HaanJi"
@@ -63,9 +66,11 @@ uv run uvicorn haanji.api:app --app-dir backend --port 8000
 |---|---|
 | Journeys passed | 36/36 |
 | Control violations (independent ledger audit) | 0 |
-| Held-out B: unseen phrasing, never used for tuning | rules alone: 55% understood, **0 wrong intents** (a miss becomes "please say that again") |
+| Held-out B: unseen phrasing, never used for tuning | rules alone: 58% understood, **0 wrong intents** (a miss becomes "please say that again") |
 | Held-out B with the language-model fallback (Groq, free tier) | **98%** understood (39/40), 1 debatable read-only mix-up, ~0.7 s extra on unclear turns only |
-| Engine time per turn | p95 under 10 ms |
+| Audio mode: 8 kHz phone-band speech in 8 languages, clean to 5 dB noise | 60/60 understood (first run 56/60; the miss it found is fixed and recorded) |
+| Live time to first audio (Sarvam) | 0.4–1.2 s across 8 languages |
+| Engine time per turn | p95 under 10 ms (rules) |
 
 ## Repository map
 
