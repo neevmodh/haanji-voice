@@ -8,7 +8,7 @@ environment variable because model and voice names change between releases:
   SARVAM_STT_MODE     default translit  (Hindi words in Roman script, which the Hinglish
                       understanding layer reads best; 'codemix' keeps Devanagari)
   SARVAM_TTS_MODEL    default bulbul:v4-flash
-  SARVAM_TTS_SPEAKER  default priya     (a generic voice; it does not imitate a real person)
+  SARVAM_TTS_SPEAKER  optional: one speaker for every language (default: per-language map below)
 
 If the key is missing or a call fails, the browser falls back to its built-in speech.
 """
@@ -24,6 +24,20 @@ import httpx
 
 BASE = "https://api.sarvam.ai"
 from haanji.lang.registry import sarvam_code
+# Bulbul v4 voices are per language and style. One female voice family where it exists, so
+# HaanJi sounds like the same assistant when the caller switches language. Stock voices only.
+SPEAKERS = {
+    "en": "ishita_en_customer",
+    "hinglish": "ishita_enhi_customer",
+    "hi": "ishita_hi_banking",
+    "mr": "ishita_mr_conversational",
+    "gu": "pooja_gu_customer",
+    "pa": "anand_pa_customer",
+    "bn": "roopa_bn_conversational",
+    "te": "kavitha_te_conversation",
+    "kn": "chaitra_kn_conversation",
+    "ta": "gokul_ta_narration",
+}
 KEYTERMS = ["AU Bank", "HaanJi", "FD", "EMI", "debit card", "credit card", "RuPay", "Royale", "Vikaas",
             "BSBDA", "Platinum", "OTP", "ATM", "POS", "online"]
 
@@ -52,8 +66,15 @@ class SarvamVoice:
         self.stt_model = os.environ.get("SARVAM_STT_MODEL", "saaras:v4")
         self.stt_mode = os.environ.get("SARVAM_STT_MODE", "translit")
         self.tts_model = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash")
-        self.speaker = os.environ.get("SARVAM_TTS_SPEAKER", "priya")
+        self.speaker_override = os.environ.get("SARVAM_TTS_SPEAKER", "")
         self._client = client or httpx.Client(base_url=BASE, timeout=httpx.Timeout(15.0, connect=5.0))
+
+    def speaker_for(self, lang: str) -> str:
+        return self.speaker_override or SPEAKERS.get(lang, SPEAKERS["hi"])
+
+    @property
+    def speaker(self) -> str:
+        return self.speaker_override or "per-language (ishita / pooja)"
 
     @property
     def enabled(self) -> bool:
@@ -83,7 +104,7 @@ class SarvamVoice:
         t0 = time.perf_counter()
         r = self._client.post("/text-to-speech", headers=self._headers(), json={
             "text": text, "language_code": sarvam_code(lang), "model": self.tts_model,
-            "speaker": self.speaker, "pace": pace, "speech_sample_rate": 22050, "output_audio_codec": "mp3"})
+            "speaker": self.speaker_for(lang), "pace": pace, "speech_sample_rate": 22050, "output_audio_codec": "mp3"})
         if r.status_code != 200:
             raise SarvamError(f"text-to-speech {r.status_code}: {r.text[:200]}")
         audios = r.json().get("audios") or []

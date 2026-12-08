@@ -38,3 +38,11 @@ def test_pack_never_asks_for_a_secret_aloud(lang):
     for key, by_lang in T.items():
         if key not in ("otp_sent", "otp_fail", "secret_warning"):
             assert not contains_secret_request(by_lang[lang]), (lang, key)
+
+
+@pytest.mark.parametrize("q", ["સીનિયર સિટીઝન માટે એફડી દર શું છે?", "સિનિયર સિટીઝન માટે એફડી દર શું છે?",
+                               "सीनियर सिटीजन एफडी दर किती", "सिनियर सिटिजन एफडी दर किती"])
+def test_senior_rate_regardless_of_vowel_spelling(q):
+    # found in a live speech test: STT wrote સીનિયર, and the general rate was quoted instead
+    hits = KnowledgeBase().search(q)
+    assert hits and hits[0].card["id"] == "fd_rate_senior_1y"

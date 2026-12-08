@@ -42,3 +42,20 @@ Prices change often; `docs/ops.md` is updated when the prototype runs on the org
 - Synthetic data only; the AU data package stays in `data/private/` (gitignored) and a pre-commit hook blocks it and `.env`.
 - Secrets come from environment variables; nothing is logged in clear.
 - The ledger stores redacted text and last-4 digits only; OTPs are compared as HMACs and never stored.
+
+## Measured: live voice round trip (8 Dec 2026)
+
+`scripts/voice_roundtrip.py` makes Sarvam speak a caller's question in 8 languages with different stock voices, then sends the audio through HaanJi's real voice turn. One run from a laptop in India:
+
+| Caller language | Heard correctly | Answer | STT | Engine | TTS | Total |
+|---|---|---|---|---|---|---|
+| Hinglish | yes | senior FD 7.75% | 327 ms | 44 ms | 817 ms | 1.2 s |
+| English | yes | documents | 241 ms | 34 ms | 1008 ms | 1.3 s |
+| Hindi | yes (Roman script) | asks to verify before blocking | 267 ms | 5 ms | 748 ms | 1.0 s |
+| Gujarati | yes | senior FD 7.75% in Gujarati* | 482 ms | 26 ms | 778 ms | 1.3 s |
+| Marathi | yes | documents in Marathi | 525 ms | 30 ms | 713 ms | 1.3 s |
+| Tamil / Telugu / Bengali | yes, via translation to English | answered in English, with an offer of a same-language agent | 450–565 ms | <50 ms | ~1.6 s | 2.1–2.2 s |
+
+\*The first run quoted the general rate (7.25%), because speech-to-text spelled "senior" as સીનિયર and the knowledge base only knew સિનિયર. Fixed by treating long and short i/u as the same in both scripts, with a regression test.
+
+Text-to-speech is the biggest share of each turn. Next steps: synthesize the first sentence while the rest is prepared, and use streaming speech-to-text and text-to-speech so they overlap with the caller's speech.

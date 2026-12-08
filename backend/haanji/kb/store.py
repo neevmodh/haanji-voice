@@ -21,11 +21,17 @@ _YEAR = r"year|years|yr|saal|sal|साल|वर्ष\w*|વર્ષ\w*"
 _TENURE = re.compile(rf"(\d+)\s*({_YEAR}|month|months|mahine|mahina|महीने|महिने|મહિના)")
 _WORD_NUM = {"ek": 1, "do": 2, "teen": 3, "one": 1, "two": 2, "three": 3, "एक": 1, "दो": 2, "तीन": 3,
              "दोन": 2, "એક": 1, "બે": 2, "ત્રણ": 3}
-_SENIOR = ("senior", "sr citizen", "buzurg", "वरिष्ठ", "ज्येष्ठ", "સિનિયર", "વરિષ્ઠ")
+_SENIOR = ("senior", "sr citizen", "buzurg", "वरिष्ठ", "ज्येष्ठ", "जेष्ठ", "सिनियर", "सीनियर", "सिनिअर",
+           "બુઝુર્ગ", "સિનિયર", "વરિષ્ઠ", "જ્યેષ્ઠ")
+
+
+# Speech-to-text spells loanwords with either short or long vowels (सिनियर / सीनियर,
+# સિનિયર / સીનિયર). Fold long i/u to short so both spellings match the same alias.
+_VOWEL_FOLD = str.maketrans({"ी": "ि", "ू": "ु", "ई": "इ", "ऊ": "उ", "ી": "િ", "ૂ": "ુ", "ઈ": "ઇ", "ઊ": "ઉ"})
 
 
 def _norm(text: str) -> str:
-    text = text.lower()
+    text = text.lower().translate(_VOWEL_FOLD)
     text = re.sub(r"[^\w\u0900-\u0DFF\s]", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
@@ -70,7 +76,7 @@ class KnowledgeBase:
         q = _norm(query)
         q_tokens = set(q.split())
         tenure = _tenure_months(query)
-        senior = any(w in q for w in _SENIOR)
+        senior = any(w.translate(_VOWEL_FOLD) in q for w in _SENIOR)
         hits = []
         for card in self.cards:
             best = 0.0
