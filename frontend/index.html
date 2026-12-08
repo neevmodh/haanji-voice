@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HaanJi · the bank call that just listens</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">हाँ</span>
+      <div>
+        <h1>HaanJi</h1>
+        <p class="tag">The AI talks. The Policy Gate decides.</p>
+      </div>
+    </div>
+    <span class="sim-badge" title="All customer data is synthetic and the bank integration is simulated">SIMULATED core banking · synthetic data</span>
+  </header>
+
+  <main class="grid">
+    <!-- ================= caller phone ================= -->
+    <section class="phone" aria-label="Caller phone">
+      <div class="phone-head">
+        <label for="customer">Calling as</label>
+        <select id="customer" aria-label="Choose a synthetic customer"></select>
+        <p id="hint" class="hint"></p>
+      </div>
+
+      <div class="call-controls">
+        <button id="callBtn" class="btn call">Call HaanJi</button>
+        <label class="lang">
+          Speech
+          <select id="recLang" aria-label="Speech recognition language">
+            <option value="en-IN">English / Hinglish</option>
+            <option value="hi-IN">हिंदी</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="micState" class="mic idle" aria-live="polite"><span class="dot"></span><span id="micText">Not in a call</span></div>
+
+      <ol id="transcript" class="transcript" aria-live="polite"></ol>
+
+      <div id="sms" class="sms hidden" role="status">
+        <strong>Messages · AU Bank</strong>
+        <p id="smsText"></p>
+      </div>
+
+      <div id="keypad" class="keypad hidden" aria-label="Phone keypad">
+        <p class="kp-title">Type the one-time code on the keypad. Don't say it aloud.</p>
+        <input id="kpInput" inputmode="numeric" maxlength="8" readonly aria-label="Digits typed">
+        <div class="keys"></div>
+      </div>
+
+      <form id="typeForm" class="type-form">
+        <input id="typeInput" placeholder="…or type what the caller says" autocomplete="off" aria-label="Type caller utterance">
+        <button class="btn">Send</button>
+      </form>
+      <p class="note">Use headphones for hands-free talk and interruptions (barge-in).</p>
+    </section>
+
+    <!-- ================= under the hood ================= -->
+    <section class="hood" aria-label="What the agent is doing">
+      <div class="card">
+        <h2>Five moves</h2>
+        <ul id="moves" class="moves">
+          <li data-move="ANSWER">Answer</li>
+          <li data-move="CLARIFY">Clarify</li>
+          <li data-move="VERIFY">Verify</li>
+          <li data-move="CONFIRM">Confirm</li>
+          <li data-move="ACT">Act</li>
+          <li data-move="TRANSFER">Transfer</li>
+        </ul>
+      </div>
+
+      <div class="card row">
+        <div>
+          <h2>Authentication</h2>
+          <ol id="tiers" class="tiers">
+            <li data-tier="0">General info</li>
+            <li data-tier="1">Verified · personal info</li>
+            <li data-tier="2">Strong · actions</li>
+          </ol>
+        </div>
+        <div>
+          <h2>Call ledger</h2>
+          <p id="ledger" class="ledger">—</p>
+          <button id="ledgerBtn" class="btn ghost small" disabled>View events</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Policy Gate decisions</h2>
+        <ol id="gate" class="gate"></ol>
+      </div>
+
+      <div id="handoffCard" class="card handoff hidden">
+        <h2>Agent desk · incoming transfer</h2>
+        <dl id="handoff"></dl>
+      </div>
+
+      <div id="eventsCard" class="card hidden">
+        <h2>Ledger events (redacted, hash-chained)</h2>
+        <ol id="events" class="events"></ol>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
