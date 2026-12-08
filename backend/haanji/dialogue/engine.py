@@ -129,7 +129,10 @@ class CallEngine:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
         p = parse(text)
-        if p.intent == "unknown" and self._fallback and self.awaiting in (None, "clarify"):
+        # The language model is the last resort: only when neither the rules nor the approved
+        # knowledge base recognise the sentence (product questions never wait for it).
+        if (p.intent == "unknown" and self._fallback and self.awaiting in (None, "clarify")
+                and not self.kb.search(text)):
             alt = self._fallback(text)
             if alt is not None:
                 p = alt

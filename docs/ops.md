@@ -72,3 +72,15 @@ Text-to-speech is the biggest share of each turn. Next steps: synthesize the fir
 The one wrong intent: "fd ka paisa kab milega" ("when will I get my FD money") was read as *how much will my FD pay* (`fd_maturity_amount`) instead of *my FD details* (`fd_info`). Both are read-only, both require verification first, and the label itself is debatable. The model took a median of 668 ms per unclear turn (2.9 s worst) on the free tier. The spoken filler covers that wait. Free-tier rate limits are handled with one quick retry; if that fails, HaanJi asks the caller to repeat.
 
 The model only proposes an intent. It sees the redacted sentence, never customer data, and its output passes the same strict validation and Policy Gate as the rules.
+
+## Measured: first-sentence speech (8 Dec 2026, second run)
+
+HaanJi now synthesizes only the first sentence before speaking. The browser fetches the rest while that plays, and barge-in cancels both. The language model is consulted only when neither the rules nor the approved knowledge base recognise the sentence. On the first hybrid run, product questions had waited up to 3.6 s for it.
+
+| Caller language | Time to first audio, before | After |
+|---|---|---|
+| Hinglish / English / Hindi | 1.0–1.3 s | **0.4–1.1 s** |
+| Gujarati / Marathi | 1.3 s | **1.1–1.2 s** |
+| Tamil / Telugu / Bengali (via translation) | 2.1–2.2 s | **1.0–1.2 s** |
+
+Speech-to-text time grows with the length of the caller's sentence, and the time to first audio grows with the length of HaanJi's first sentence. Both scale with the length of the speech; the engine itself stays under 70 ms.

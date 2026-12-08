@@ -20,6 +20,7 @@ from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.runtime import Runtime
 from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, stt_plan
+from haanji.voice.chunking import first_and_rest
 from haanji.voice.sarvam import SarvamError, SarvamVoice
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -154,9 +155,11 @@ def speak_turn(call_id: str, audio: UploadFile = File(...)):
         r = e.handle(stt.transcript, lang_hint=lang_hint)
     engine_ms = (time.perf_counter() - t0) * 1000
     out = _reply(e, r)
+    first, rest = first_and_rest(r.speak)
     try:
-        tts = voice.synthesize(r.speak, r.lang)
-        out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec)
+        # speak the first sentence as soon as it's ready; the browser fetches the rest meanwhile
+        tts = voice.synthesize(first, r.lang)
+        out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec, speak_rest=rest)
         tts_ms = tts.ms
     except SarvamError:
         out.update(audio_b64=None)
