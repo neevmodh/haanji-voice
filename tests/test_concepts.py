@@ -31,3 +31,11 @@ def test_precise_rules_win_over_concepts():
 @pytest.mark.parametrize("text", ["zero balance account chahiye, kaunsa hai", "minimum balance kitna rakhna padta hai"])
 def test_product_questions_are_not_personal_balance(text):
     assert parse(text).intent != "balance"
+
+
+@pytest.mark.parametrize("text", ["Someone took money from my account and I did not do it.",
+                                  "money was taken from my account without my permission",
+                                  "I never made this payment, money got debited"])
+def test_fraud_phrasings_found_by_audio_bench(text):
+    # found by the audio benchmark: "did not" (not "didn't") read as a balance request
+    assert parse(text).intent == "fraud_report"

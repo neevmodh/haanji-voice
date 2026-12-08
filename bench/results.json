@@ -22,9 +22,9 @@
   "kb_numbers_checked": 6,
   "kb_unsupported_numbers": 0,
   "engine_latency_ms_p50": 0.2,
-  "engine_latency_ms_p95": 8.62,
+  "engine_latency_ms_p95": 8.23,
   "heldout_a_accuracy": 1.0,
-  "heldout_b_accuracy": 0.55,
+  "heldout_b_accuracy": 0.575,
   "heldout_wrong_intents": 0
  },
  "nlu": {
@@ -118,12 +118,12 @@
  },
  "heldout_b": {
   "n": 40,
-  "correct": 22,
-  "unknown": 18,
+  "correct": 23,
+  "unknown": 17,
   "wrong": 0,
   "by_lang": {
    "en": [
-    9,
+    10,
     15
    ],
    "hinglish": [
@@ -145,7 +145,7 @@
   },
   "by_kind": {
    "indirect": [
-    17,
+    18,
     30
    ],
    "misspelling": [
@@ -166,12 +166,6 @@
     "lang": "en",
     "text": "i think i left my card at the restaurant last night",
     "expected": "block_card",
-    "got": "unknown"
-   },
-   {
-    "lang": "en",
-    "text": "i see a withdrawal i never made",
-    "expected": "fraud_report",
     "got": "unknown"
    },
    {

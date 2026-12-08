@@ -19,9 +19,8 @@ from pydantic import BaseModel, Field
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.runtime import Runtime
-from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, stt_plan
 from haanji.voice.chunking import first_and_rest
-from haanji.voice.sarvam import SarvamError, SarvamVoice
+from haanji.voice.sarvam import SarvamError, SarvamVoice, hear
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 LEDGER_PATH = os.environ.get("HAANJI_LEDGER", str(Path(__file__).resolve().parents[2] / "haanji_ledger.sqlite"))
@@ -135,19 +134,11 @@ def speak_turn(call_id: str, audio: UploadFile = File(...)):
         raise HTTPException(413, "audio turn too long")
     name, ctype = audio.filename or "turn.wav", audio.content_type or "audio/wav"
     try:
-        mode, code = stt_plan(call_langs.get(call_id))
-        stt = voice.transcribe(data, name, ctype, mode=mode, language_code=code)
-        heard_lang = call_langs.get(call_id) or from_sarvam(stt.language_code)
-        if heard_lang and heard_lang not in ("en", "hi") and call_id not in call_langs:
-            # first time we hear a regional language: remember it and re-hear this turn the right way
-            call_langs[call_id] = heard_lang
-            mode, code = stt_plan(heard_lang)
-            stt2 = voice.transcribe(data, name, ctype, mode=mode, language_code=code)
-            stt2.ms += stt.ms
-            stt = stt2
+        stt, lang, lang_hint = hear(voice, data, name, ctype, call_langs.get(call_id))
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
-    lang_hint = call_langs.get(call_id) if call_langs.get(call_id) not in NATIVE_UNDERSTANDING else None
+    if lang and lang not in ("en", "hi"):
+        call_langs[call_id] = lang  # later turns go straight to the right mode
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
     t0 = time.perf_counter()
