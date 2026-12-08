@@ -246,6 +246,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Main {name} samajh sakti hoon. Abhi main Hindi mein jawab dungi. Kabhi bhi 'agent' boliye, main aapko {name} bolne wale saathi se jod dungi.",
         "hi": "मैं {name} समझ सकती हूँ। अभी मैं हिंदी में जवाब दूँगी। किसी भी समय 'एजेंट' बोलिए, मैं आपको {name} बोलने वाले साथी से जोड़ दूँगी।",
     },
+    "filler": {
+        "en": "One moment, let me check.",
+        "hinglish": "Ek second, dekh rahi hoon.",
+        "hi": "एक सेकंड, देख रही हूँ।",
+    },
     "goodbye": {
         "en": "Thank you for calling AU Bank. Have a good day!",
         "hinglish": "AU Bank ko call karne ke liye dhanyavaad. Aapka din shubh ho!",

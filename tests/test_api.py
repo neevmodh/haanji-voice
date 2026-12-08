@@ -92,3 +92,13 @@ def test_regional_language_turn_is_reheard_in_translate_mode(monkeypatch):
     assert modes == ["default", "translate"] and "Tamil" in r["text"] and r["move"] == "ANSWER"
     client.post(f"/api/calls/{cid}/speak", files={"audio": ("t.wav", b"RIFF", "audio/wav")})
     assert modes[-1] == "translate" and len(modes) == 3   # later turns go straight to translate mode
+
+
+def test_filler_and_voice_metrics():
+    cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    f = client.get(f"/api/calls/{cid}/filler").json()
+    assert f["text"] and f["lang"]
+    assert client.post(f"/api/calls/{cid}/metrics", json={"name": "barge_in_stop_ms", "value": 263.4}).status_code == 200
+    assert client.post(f"/api/calls/{cid}/metrics", json={"name": "anything", "value": 1}).status_code == 422
+    ev = client.get(f"/api/ledger/{cid}").json()["events"]
+    assert any(e["event"] == "voice_metric" for e in ev)

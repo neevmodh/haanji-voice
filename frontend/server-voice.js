@@ -10,7 +10,7 @@ window.ServerVoice = (() => {
   const MIN_SPEECH_MS = 250;     // ignore clicks and short noises
   const BARGE_IN_MS = 220;       // sustained speech needed to interrupt playback
   let ctx, src, proc, stream, floor = 0.01, on = false;
-  let frames = [], speaking = false, speechMs = 0, silenceMs = 0, player = null, busy = false;
+  let frames = [], speaking = false, speechMs = 0, silenceMs = 0, player = null, busy = false, onsetAt = 0;
   let handlers = {};
 
   async function start(h) {
@@ -43,8 +43,13 @@ window.ServerVoice = (() => {
     const voiced = rms > Math.max(0.012, floor * 3);
 
     if (voiced) {
+      if (speechMs === 0) onsetAt = performance.now();
       speechMs += ms; silenceMs = 0;
-      if (player && speechMs >= BARGE_IN_MS) { stopPlayback(); handlers.onBargeIn && handlers.onBargeIn(); }
+      if (player && speechMs >= BARGE_IN_MS) {
+        stopPlayback();
+        // time from the caller's first sound to silence from HaanJi
+        handlers.onBargeIn && handlers.onBargeIn(performance.now() - onsetAt);
+      }
       if (!speaking && speechMs >= 60) { speaking = true; handlers.onSpeechStart && handlers.onSpeechStart(); }
     } else if (speaking) {
       silenceMs += ms;

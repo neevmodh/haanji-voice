@@ -56,17 +56,37 @@ async function startCall() {
   if (useSarvam()) startServerVoice(); else startListening();
 }
 
+const fillerCache = {};
+async function playFiller() {
+  try {
+    const f = await (await fetch(`/api/calls/${state.call}/filler`)).json();
+    if (!fillerCache[f.lang]) {
+      const r = await fetch(`/api/tts?lang=${f.lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f.text }) });
+      if (!r.ok) return;
+      fillerCache[f.lang] = await r.json();
+    }
+    if (!ServerVoice.isPlaying()) ServerVoice.play(fillerCache[f.lang].audio_b64, fillerCache[f.lang].audio_codec);
+  } catch (_) {}
+}
+
 async function startServerVoice() {
   try {
     await ServerVoice.start({
       onSpeechStart: () => setMic("listening", "Hearing you…"),
-      onBargeIn: () => setMic("listening", "Interrupted, listening…"),
+      onBargeIn: (ms) => {
+        setMic("listening", "Interrupted, listening…");
+        fetch(`/api/calls/${state.call}/metrics`, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "barge_in_stop_ms", value: ms }) }).catch(() => {});
+      },
       onTurn: async (wav) => {
         if (state.ended) return;
         setMic("listening", "Understanding…");
         const fd = new FormData();
         fd.append("audio", wav, "turn.wav");
+        // If understanding + lookup takes more than a moment, acknowledge instead of dead air.
+        const fillerTimer = setTimeout(playFiller, 700);
         const res = await fetch(`/api/calls/${state.call}/speak`, { method: "POST", body: fd });
+        clearTimeout(fillerTimer);
         if (!res.ok) { setMic("idle", "Server voice failed, switching to browser speech"); $("engine").value = "browser"; ServerVoice.stop(); startListening(); return; }
         const r = await res.json();
         if (r.empty) { setMic("listening", "Listening… just talk"); return; }
