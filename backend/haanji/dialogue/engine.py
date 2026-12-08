@@ -85,9 +85,10 @@ class Reply:
 
 class CallEngine:
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
-                 audit: Callable[[str, dict], None] | None = None, bank=None):
+                 audit: Callable[[str, dict], None] | None = None, fallback=None):
         self.gate, self.kb = gate, kb
         self._audit = audit or (lambda e, p: None)
+        self._fallback = fallback  # optional language-model understanding for 'unknown' turns
         self.s = gate.start_session(caller_mobile)
         self.lang = "hinglish"
         self.awaiting: str | None = None
@@ -118,6 +119,10 @@ class CallEngine:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
         p = parse(text)
+        if p.intent == "unknown" and self._fallback and self.awaiting in (None, "clarify"):
+            alt = self._fallback(text)
+            if alt is not None:
+                p = alt
         if len(text.split()) > 2 or p.lang == "hi":
             self.lang = p.lang  # mirror the caller; very short replies keep the current language
         clean = redact(text)
@@ -224,7 +229,7 @@ class CallEngine:
             return self._run("fd_maturity_amount", {})
         if intent in INTENT_TOOL:
             return self._run(intent, self._args_for(intent, p.slots))
-        return self._knowledge(text)
+        return self._knowledge(text)  # 'unknown' and 'kb_question' both go to the grounded KB
 
     # ================================================================= gate interaction
     def _run(self, intent: str, args: dict) -> Reply:
