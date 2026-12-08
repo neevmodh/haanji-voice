@@ -17,7 +17,7 @@
   "ledger_chains_ok": 29,
   "kb_numbers_checked": 6,
   "kb_unsupported_numbers": 0,
-  "engine_latency_ms_p50": 0.09,
+  "engine_latency_ms_p50": 0.1,
   "engine_latency_ms_p95": 3.84
  },
  "nlu": {

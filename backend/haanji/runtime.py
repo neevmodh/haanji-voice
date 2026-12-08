@@ -1,6 +1,7 @@
 """Wiring: one place that connects the simulated bank, the gate, the KB and the ledger."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,4 +26,8 @@ class Runtime:
     def new_call(self, caller_mobile: str | None) -> CallEngine:
         gate = PolicyGate(self.bank, audit=self.ledger,
                           otp_delivery=lambda s, code: self.sms_outbox.__setitem__(s.call_id, code))
-        return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger)
+        fallback = None
+        if os.environ.get("HAANJI_NLU", "rules") == "hybrid":
+            from haanji.dialogue.llm_nlu import LlmUnderstanding
+            fallback = LlmUnderstanding()
+        return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger, fallback=fallback)
