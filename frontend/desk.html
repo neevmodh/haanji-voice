@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HaanJi · Agent desk</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .desk { max-width: 1100px; margin: 0 auto; padding: 24px 28px 48px; display: grid; gap: 14px; }
+    .top { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+    .top b { font-size: 22px; font-variant-numeric: tabular-nums; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 8px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .tag { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg); border: 1px solid var(--line); }
+    .tag.hot { background: #fde8e8; border-color: #f2b8b8; color: #8a1c1c; }
+    .sum { font-size: 15px; }
+    .said { color: var(--muted); font-size: 13px; margin: 0; padding-left: 18px; }
+    button { cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 12px; font: inherit; }
+    button.go { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .empty { color: var(--muted); padding: 24px; text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="desk">
+    <h1>Agent desk <span class="tag">SIMULATED</span></h1>
+    <div class="top" id="top"></div>
+    <div id="list" aria-live="polite"></div>
+    <p class="empty" id="live"></p>
+  </main>
+  <script>
+    const q = new URLSearchParams(location.search), token = q.get("token");
+    const H = token ? { "X-Admin-Token": token, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const mmss = (s) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+
+    async function act(id, action) {
+      const note = action === "resolve" ? (prompt("Resolution note (no card numbers, PINs or OTPs):") || "") : "";
+      const r = await fetch(`/api/desk/${id}/${action}`, { method: "POST", headers: H, body: JSON.stringify({ agent: "agent-1", note }) });
+      if (!r.ok) alert((await r.json()).detail);
+      load();
+    }
+    window.act = act;
+
+    function card(i) {
+      const hot = i.priority >= 40;
+      const said = (i.caller_said || []).map((t) => `<li>${esc(t)}</li>`).join("");
+      const btn = i.status === "queued" ? `<button class="go" onclick="act('${i.call_id}','accept')">Accept</button>`
+        : i.status === "accepted" ? `<button class="go" onclick="act('${i.call_id}','resolve')">Resolve</button>` : "";
+      return `<article class="card"><div class="row">
+        <span class="tag ${hot ? "hot" : ""}">${esc(i.department)}</span>
+        <span class="tag">${esc(i.status)}</span>
+        <span class="tag">${i.verified ? "verified · tier " + i.auth_tier : "not verified"}</span>
+        <span class="tag">${esc(i.language)}</span>
+        ${i.status === "queued" ? `<span class="tag">waiting ${mmss(i.waiting_s)}</span>` : ""}
+        <span style="margin-left:auto">${btn}</span></div>
+        <div class="sum">${esc(i.summary)}</div>
+        <div class="row"><small>Reason: ${esc(i.reason)}</small><small>· Actions done: ${esc((i.actions_done || []).join(", ") || "none")}</small></div>
+        <ul class="said">${said}</ul>
+        ${(i.history || []).map((h) => `<small>${esc(h.action)} by ${esc(h.agent)}${h.note ? ": " + esc(h.note) : ""}</small>`).join("")}
+      </article>`;
+    }
+
+    async function load() {
+      const r = await fetch("/api/desk/queue", { headers: H });
+      if (!r.ok) { document.getElementById("list").innerHTML = `<p class="empty">Staff token required (add ?token=…)</p>`; return; }
+      const d = await r.json();
+      document.getElementById("top").innerHTML =
+        `<span><b>${d.stats.queued}</b> waiting</span><span><b>${d.stats.accepted}</b> with an agent</span><span><b>${d.stats.resolved}</b> resolved</span><span>longest wait <b>${mmss(d.stats.longest_wait_s)}</b></span>`;
+      document.getElementById("list").innerHTML = d.items.map(card).join("") || `<p class="empty">No transfers yet. Make a call and ask for a human.</p>`;
+      const live = await (await fetch("/api/desk/live", { headers: H })).json();
+      document.getElementById("live").textContent = `${live.live.length} call(s) in progress on this server`;
+    }
+    load(); setInterval(load, 4000);
+  </script>
+</body>
+</html>

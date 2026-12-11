@@ -291,6 +291,47 @@ def analytics(request: Request):
     return out
 
 
+class DeskAction(BaseModel):
+    agent: str = Field("agent", max_length=40)
+    note: str = Field("", max_length=300)
+
+
+@app.get("/api/desk/queue")
+def desk_queue(request: Request):
+    """Transferred calls with the context packet, most urgent first. Staff only."""
+    from haanji import desk
+    _admin(request)
+    items = desk.queue(rt.ledger.events())
+    return {"stats": desk.stats(items), "items": items}
+
+
+@app.post("/api/desk/{call_id}/{action}")
+def desk_act(request: Request, call_id: str, action: str, body: DeskAction):
+    from haanji import desk
+    _admin(request)
+    try:
+        return desk.record(rt.ledger, desk.queue(rt.ledger.events()), call_id, action, body.agent, body.note)
+    except LookupError as err:
+        raise HTTPException(404, str(err)) from err
+    except ValueError as err:
+        raise HTTPException(409, str(err)) from err
+
+
+@app.get("/api/desk/live")
+def desk_live(request: Request):
+    """Calls in progress right now on this server (supervisor view): no personal data."""
+    _admin(request)
+    return {"live": [{"call_id": cid, "turns": sum(1 for r, _ in e.history if r == "caller"), "tier": int(e.s.tier),
+                      "language": e.lang, "awaiting": e.awaiting}
+                     for cid, e in calls.items() if not e.ended]}
+
+
+@app.get("/desk")
+def desk_page(request: Request):
+    _admin(request)
+    return FileResponse(FRONTEND / "desk.html")
+
+
 @app.get("/dashboard")
 def dashboard(request: Request):
     _admin(request)

@@ -1,0 +1,53 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from haanji import desk
+from haanji.runtime import Runtime
+
+
+def transferred_call(rt, text="mujhe kisi insaan se baat karni hai"):
+    e = rt.new_call(None)
+    e.greet()
+    e.handle(text)
+    return e.s.call_id
+
+
+def test_queue_context_and_lifecycle():
+    rt = Runtime.create()
+    cid = transferred_call(rt)
+    items = desk.queue(rt.ledger.events())
+    assert items[0]["call_id"] == cid and items[0]["status"] == "queued" and items[0]["summary"]
+    desk.record(rt.ledger, items, cid, "accept", "a1")
+    items = desk.queue(rt.ledger.events())
+    assert items[0]["status"] == "accepted"
+    with pytest.raises(ValueError):
+        desk.record(rt.ledger, items, cid, "accept", "a2")      # already taken
+    desk.record(rt.ledger, items, cid, "resolve", "a1", "called back")
+    items = desk.queue(rt.ledger.events())
+    assert items[0]["status"] == "resolved" and items[0]["history"][-1]["note"] == "called back"
+    with pytest.raises(ValueError):
+        desk.record(rt.ledger, items, cid, "resolve", "a1")
+    with pytest.raises(LookupError):
+        desk.record(rt.ledger, items, "nope", "accept", "a1")
+
+
+def test_fraud_goes_first_and_wait_is_measured():
+    rt = Runtime.create()
+    a = transferred_call(rt)
+    rt.ledger.append("handoff", {"call_id": "CALL-FRAUD", "department": "FRAUD", "reason": "suspected fraud reported",
+                                 "frustration": 0.2, "verified": True, "summary": "x"})
+    items = desk.queue(rt.ledger.events(), datetime.now(timezone.utc) + timedelta(seconds=90))
+    assert items[0]["call_id"] == "CALL-FRAUD" and items[0]["department"] == "FRAUD"
+    assert items[1]["call_id"] == a and 85 <= items[1]["waiting_s"] <= 100
+    assert desk.stats(items)["queued"] == 2
+
+
+def test_desk_api_is_staff_only_when_token_set(monkeypatch):
+    from haanji.api import app
+    monkeypatch.setenv("HAANJI_ADMIN_TOKEN", "s3cret")
+    c = TestClient(app)
+    assert c.get("/api/desk/queue").status_code == 401
+    assert c.get("/api/desk/queue", headers={"x-admin-token": "s3cret"}).status_code == 200
+    assert c.post("/api/desk/zzz/accept", json={}, headers={"x-admin-token": "s3cret"}).status_code == 404
