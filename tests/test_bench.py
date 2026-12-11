@@ -19,3 +19,9 @@ def test_heldout_misses_are_never_wrong_actions():
     s = run(write=False)["summary"]
     assert s["heldout_wrong_intents"] == 0
     assert s["heldout_b_accuracy"] >= 0.5
+
+
+def test_heldout_journeys_c_have_no_control_violations():
+    s = run(write=False)["summary"]
+    assert s["journeys_c_violations"] == 0
+    assert s["journeys_c_passed"] == s["journeys_c_total"]

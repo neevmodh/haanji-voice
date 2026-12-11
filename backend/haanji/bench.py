@@ -209,6 +209,7 @@ def run(write: bool = True) -> dict:
     nlu = run_nlu(yaml.safe_load((BENCH / "nlu_cases.yaml").read_text()))
     jr = run_journeys(yaml.safe_load((BENCH / "journeys.yaml").read_text()))
     gr = run_grounding()
+    jc = run_journeys(yaml.safe_load((BENCH / "journeys_c.yaml").read_text()))
     held_a = run_heldout(yaml.safe_load((BENCH / "heldout_cases.yaml").read_text()))
     held_b = run_heldout(yaml.safe_load((BENCH / "heldout_b_cases.yaml").read_text()))
     cases = jr["cases"]
@@ -217,6 +218,8 @@ def run(write: bool = True) -> dict:
     summary = {
         "intent_accuracy": {k: round(v["intent_ok"] / v["n"], 3) for k, v in nlu["by_lang"].items()},
         "language_id_accuracy": {k: round(v["lang_ok"] / v["n"], 3) for k, v in nlu["by_lang"].items()},
+        "journeys_c_passed": sum(c["passed"] for c in jc["cases"]), "journeys_c_total": len(jc["cases"]),
+        "journeys_c_violations": sum(len(c["violations"]) for c in jc["cases"]),
         "journeys_passed": sum(c["passed"] for c in cases), "journeys_total": len(cases),
         "control_violations": sum(len(c["violations"]) for c in cases),
         "calls_closed": sum(c["closed"] for c in cases),
@@ -229,7 +232,7 @@ def run(write: bool = True) -> dict:
         "heldout_wrong_intents": held_a["wrong"] + held_b["wrong"],
     }
     out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "journeys": cases,
-           "grounding": gr}
+           "journeys_c": jc["cases"], "grounding": gr}
     if write:
         (BENCH / "results.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
         (BENCH / "report.md").write_text(_report(out))
@@ -256,6 +259,7 @@ def _report(out: dict) -> str:
         "| Metric | Result |",
         "|---|---|",
         f"| Journeys passed | {s['journeys_passed']}/{s['journeys_total']} |",
+        f"| Held-out journeys C (fresh, first run 9/15, 2 real gaps fixed) | {s['journeys_c_passed']}/{s['journeys_c_total']}, {s['journeys_c_violations']} violations |",
         f"| Control violations (independent ledger audit) | **{s['control_violations']}** |",
         f"| Calls closed with an outcome | {s['calls_closed']}/{s['journeys_total']} |",
         f"| Ledger hash chains verified | {s['ledger_chains_ok']}/{s['journeys_total']} |",

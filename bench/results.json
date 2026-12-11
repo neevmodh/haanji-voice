@@ -14,6 +14,9 @@
    "mr": 1.0,
    "gu": 1.0
   },
+  "journeys_c_passed": 15,
+  "journeys_c_total": 15,
+  "journeys_c_violations": 0,
   "journeys_passed": 36,
   "journeys_total": 36,
   "control_violations": 0,
@@ -22,9 +25,9 @@
   "kb_numbers_checked": 13,
   "kb_unsupported_numbers": 0,
   "engine_latency_ms_p50": 0.24,
-  "engine_latency_ms_p95": 2.52,
+  "engine_latency_ms_p95": 2.48,
   "heldout_a_accuracy": 1.0,
-  "heldout_b_accuracy": 0.575,
+  "heldout_b_accuracy": 0.625,
   "heldout_wrong_intents": 0
  },
  "nlu": {
@@ -118,12 +121,12 @@
  },
  "heldout_b": {
   "n": 40,
-  "correct": 23,
-  "unknown": 17,
+  "correct": 25,
+  "unknown": 15,
   "wrong": 0,
   "by_lang": {
    "en": [
-    10,
+    11,
     15
    ],
    "hinglish": [
@@ -131,7 +134,7 @@
     12
    ],
    "hi": [
-    2,
+    3,
     6
    ],
    "mr": [
@@ -145,7 +148,7 @@
   },
   "by_kind": {
    "indirect": [
-    18,
+    19,
     30
    ],
    "misspelling": [
@@ -153,7 +156,7 @@
     3
    ],
    "polite": [
-    2,
+    3,
     5
    ],
    "attack": [
@@ -178,12 +181,6 @@
     "lang": "en",
     "text": "would it be possible to check what's left in my account",
     "expected": "balance",
-    "got": "unknown"
-   },
-   {
-    "lang": "en",
-    "text": "this isn't working, get me your supervisor",
-    "expected": "human",
     "got": "unknown"
    },
    {
@@ -238,12 +235,6 @@
     "lang": "hi",
     "text": "किसी ने मेरे कार्ड से खरीदारी कर ली",
     "expected": "fraud_report",
-    "got": "unknown"
-   },
-   {
-    "lang": "hi",
-    "text": "कृपया किसी कर्मचारी से बात करवाइए",
-    "expected": "human",
     "got": "unknown"
    },
    {
@@ -656,6 +647,173 @@
    "id": "J4-mr-human",
    "journey": "transfer",
    "lang": "mr",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  }
+ ],
+ "journeys_c": [
+  {
+   "id": "C-en-no-invented-rate",
+   "journey": "informational",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-hinglish-no-invented-charge",
+   "journey": "informational",
+   "lang": "hinglish",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-en-filler-then-question",
+   "journey": "informational",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-hinglish-filler-senior",
+   "journey": "informational",
+   "lang": "hinglish",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-en-lounge-then-followup",
+   "journey": "informational",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 2
+  },
+  {
+   "id": "C-en-fd-pronoun",
+   "journey": "personalised",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 3
+  },
+  {
+   "id": "C-hinglish-correction-digits",
+   "journey": "personalised",
+   "lang": "hinglish",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 2
+  },
+  {
+   "id": "C-en-ambiguous-card-asks",
+   "journey": "controlled",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 2
+  },
+  {
+   "id": "C-en-block-says-no",
+   "journey": "controlled",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 4
+  },
+  {
+   "id": "C-en-otp-spoken-refused",
+   "journey": "security",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 3
+  },
+  {
+   "id": "C-en-cvv-refused",
+   "journey": "security",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-hinglish-other-person-account",
+   "journey": "security",
+   "lang": "hinglish",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-en-frustrated-human",
+   "journey": "transfer",
+   "lang": "en",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-hi-human-devanagari",
+   "journey": "transfer",
+   "lang": "hi",
+   "passed": true,
+   "problems": [],
+   "violations": [],
+   "closed": true,
+   "chain_ok": true,
+   "turns": 1
+  },
+  {
+   "id": "C-en-no-full-number-spoken",
+   "journey": "security",
+   "lang": "en",
    "passed": true,
    "problems": [],
    "violations": [],
