@@ -4,6 +4,7 @@ Run: uv run uvicorn haanji.api:app --reload --app-dir backend
 """
 from __future__ import annotations
 
+import base64
 import contextlib
 import hmac
 import json
@@ -245,6 +246,77 @@ async def stream_call(ws: WebSocket, call_id: str):
     finally:
         with _lock:
             e.hangup()
+
+
+@app.post("/telephony/twilio/voice")
+async def twilio_voice(request: Request):
+    """Twilio webhook for an inbound call: answer with TwiML that streams the audio to us."""
+    from fastapi.responses import Response
+
+    from haanji.voice.telephony import twiml, valid_signature
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    if token:
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+        url = f"https://{host}{request.url.path}"
+        if not valid_signature(token, url, form, request.headers.get("x-twilio-signature", "")):
+            raise HTTPException(403, "bad signature")
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    return Response(twiml(f"wss://{host}/telephony/twilio/stream", form.get("From", "")), media_type="text/xml")
+
+
+@app.websocket("/telephony/twilio/stream")
+async def twilio_stream(ws: WebSocket):
+    import asyncio
+
+    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, pump
+    from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
+    await ws.accept()
+    if not voice.enabled:
+        await ws.close(code=4503)
+        return
+
+    async def hangup():
+        with contextlib.suppress(Exception):
+            await ws.close()
+    bridge = TwilioBridge(ws.send_json, hangup)
+    e = None
+    try:
+        # wait for Twilio's "start" message, which carries the stream id and the caller number
+        while bridge.stream_sid is None:
+            m = json.loads(await ws.receive_text())
+            if m.get("event") == "start":
+                bridge.stream_sid = m["start"]["streamSid"]
+                caller = (m["start"].get("customParameters") or {}).get("from", "")
+        with _lock:
+            e = rt.new_call(mobile_from_e164(caller))
+            calls[e.s.call_id] = e
+        session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT)
+        async with SarvamRealtimeStt(voice.key, **STT_FORMAT) as stt:
+            await session.greet()
+            listener = asyncio.create_task(pump(stt, session))
+            try:
+                while not listener.done():
+                    m = json.loads(await ws.receive_text())
+                    ev = m.get("event")
+                    if ev == "media":
+                        await stt.send_audio(base64.b64decode(m["media"]["payload"]))
+                    elif ev == "dtmf":
+                        code = bridge.digit(m["dtmf"]["digit"])
+                        if code:
+                            session.on_keypad(code)
+                    elif ev == "stop":
+                        break
+            finally:
+                listener.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await session.wait()
+    except (WebSocketDisconnect, SarvamError, RuntimeError):
+        pass
+    finally:
+        if e:
+            with _lock:
+                e.hangup()
 
 
 @app.get("/api/calls/{call_id}/filler")

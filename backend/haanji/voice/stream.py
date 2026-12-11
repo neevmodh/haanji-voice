@@ -89,8 +89,9 @@ class StreamSession:
     """One call over a streaming channel (browser or phone)."""
 
     def __init__(self, engine, tts, send: Send, ledger=None, *, clock: Callable[[], float] = time.perf_counter,
-                 filler_after: float = FILLER_AFTER_S):
+                 filler_after: float = FILLER_AFTER_S, tts_format: dict | None = None):
         self.e, self.tts, self.send, self.ledger = engine, tts, send, ledger
+        self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
         self.clock, self.filler_after = clock, filler_after
         self.speaking = False
         self._turn: asyncio.Task | None = None
@@ -177,7 +178,7 @@ class StreamSession:
 
     async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply") -> None:
         try:
-            audio = await asyncio.to_thread(self.tts.synthesize, text, lang)
+            audio = await asyncio.to_thread(lambda: self.tts.synthesize(text, lang, **self.tts_format))
         except SarvamError:
             await self.send({"type": "audio", "audio_b64": None, "text": text, "tag": tag, "seq": seq})
             return

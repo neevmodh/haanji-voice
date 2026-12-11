@@ -98,19 +98,20 @@ class SarvamVoice:
         body = r.json()
         return SttResult(body.get("transcript", ""), body.get("language_code"), (time.perf_counter() - t0) * 1000)
 
-    def synthesize(self, text: str, lang: str, pace: float = 1.0) -> TtsResult:
+    def synthesize(self, text: str, lang: str, pace: float = 1.0, codec: str = "mp3",
+                   sample_rate: int = 22050) -> TtsResult:
         if not self.enabled:
             raise SarvamError("SARVAM_API_KEY not set")
         t0 = time.perf_counter()
         r = self._client.post("/text-to-speech", headers=self._headers(), json={
             "text": text, "language_code": sarvam_code(lang), "model": self.tts_model,
-            "speaker": self.speaker_for(lang), "pace": pace, "speech_sample_rate": 22050, "output_audio_codec": "mp3"})
+            "speaker": self.speaker_for(lang), "pace": pace, "speech_sample_rate": sample_rate, "output_audio_codec": codec})
         if r.status_code != 200:
             raise SarvamError(f"text-to-speech {r.status_code}: {r.text[:200]}")
         audios = r.json().get("audios") or []
         if not audios:
             raise SarvamError("text-to-speech returned no audio")
-        return TtsResult(audios[0], "mp3", (time.perf_counter() - t0) * 1000)
+        return TtsResult(audios[0], codec, (time.perf_counter() - t0) * 1000)
 
 
 def hear(voice: SarvamVoice, audio: bytes, filename: str, content_type: str,

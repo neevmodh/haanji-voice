@@ -14,7 +14,7 @@ class FakeTts:
     def __init__(self, fail=False):
         self.said, self.fail = [], fail
 
-    def synthesize(self, text, lang):
+    def synthesize(self, text, lang, **kw):
         if self.fail:
             raise SarvamError("down")
         self.said.append(text)
@@ -54,7 +54,7 @@ def test_turn_streams_reply_then_audio_per_sentence():
 
 def test_barge_in_stops_speech_and_is_measured():
     class Slow(FakeTts):
-        def synthesize(self, text, lang):
+        def synthesize(self, text, lang, **kw):
             import time
             time.sleep(0.05)
             return super().synthesize(text, lang)

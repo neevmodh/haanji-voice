@@ -1,0 +1,74 @@
+"""Phone line adapter (Twilio Media Streams protocol).
+
+A phone call arrives as an 8 kHz mu-law stream. Sarvam's realtime speech-to-text accepts that
+format directly and its text-to-speech can answer in it, so no transcoding is needed: this
+module only translates between the carrier's JSON messages and `StreamSession` events.
+
+  POST /telephony/twilio/voice   -> TwiML that connects the call to our WebSocket
+  WS   /telephony/twilio/stream  -> media in, media out, keypad digits (DTMF) for the OTP
+
+The caller's number is used only to look the customer up. It is never spoken or logged.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import hashlib
+import hmac
+from xml.sax.saxutils import quoteattr
+
+MAX_DTMF = 8
+TTS_FORMAT = {"codec": "mulaw", "sample_rate": 8000}
+STT_FORMAT = {"encoding": "mulaw", "sample_rate": 8000}
+
+
+def valid_signature(auth_token: str, url: str, params: dict[str, str], signature: str) -> bool:
+    """Twilio request signature: HMAC-SHA1 of the URL plus the sorted form fields."""
+    data = url + "".join(f"{k}{params[k]}" for k in sorted(params))
+    want = base64.b64encode(hmac.new(auth_token.encode(), data.encode(), hashlib.sha1).digest()).decode()
+    return hmac.compare_digest(want, signature or "")
+
+
+def twiml(stream_url: str, caller: str) -> str:
+    return ('<?xml version="1.0" encoding="UTF-8"?><Response><Connect>'
+            f"<Stream url={quoteattr(stream_url)}><Parameter name=\"from\" value={quoteattr(caller)}/></Stream>"
+            "</Connect></Response>")
+
+
+def mobile_from_e164(number: str) -> str | None:
+    digits = "".join(c for c in number if c.isdigit())
+    return digits[-10:] if len(digits) >= 10 else None
+
+
+class TwilioBridge:
+    """Turns StreamSession events into Twilio messages and Twilio events into session calls."""
+
+    def __init__(self, ws_send, hangup):
+        self._ws_send, self._hangup = ws_send, hangup      # async callables
+        self.stream_sid: str | None = None
+        self.dtmf = ""
+        self._pending_close: asyncio.Task | None = None
+
+    async def send(self, ev: dict) -> None:
+        """The `send` given to StreamSession."""
+        kind = ev.get("type")
+        if kind == "audio" and ev.get("audio_b64") and self.stream_sid:
+            await self._ws_send({"event": "media", "streamSid": self.stream_sid, "media": {"payload": ev["audio_b64"]}})
+        elif kind == "stop" and self.stream_sid:
+            await self._ws_send({"event": "clear", "streamSid": self.stream_sid})   # drop audio already queued at the carrier
+        elif kind == "ended":
+            self._pending_close = asyncio.create_task(self._close_later())
+
+    async def _close_later(self) -> None:
+        await asyncio.sleep(2.5)   # let the last sentence finish before the line drops
+        await self._hangup()
+
+    def digit(self, d: str) -> str | None:
+        """Collect keypad presses. Returns the full code on '#' or when long enough, else None."""
+        if d == "#" or len(self.dtmf) + 1 >= MAX_DTMF:
+            code = self.dtmf + (d if d.isdigit() else "")
+            self.dtmf = ""
+            return code if len(code) >= 4 else None
+        if d.isdigit():
+            self.dtmf += d
+        return None
