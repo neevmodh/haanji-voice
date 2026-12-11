@@ -1,0 +1,25 @@
+# Render Blueprint: the long-lived server for streaming voice and the phone line.
+# The static product site stays on Vercel; Render runs the app that holds WebSockets open.
+# Secrets are never stored here: Render asks for each `sync: false` value in its dashboard.
+services:
+  - type: web
+    name: haanji-voice
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter            # the free plan sleeps after 15 idle minutes, so the first phone call would fail
+    region: singapore        # closest Render region to India (lower speech delay)
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false          # you paste it in the dashboard
+      - key: TWILIO_AUTH_TOKEN
+        sync: false          # makes the phone webhook reject unsigned requests
+      - key: HAANJI_STATE_KEY
+        generateValue: true
+      - key: HAANJI_ADMIN_TOKEN
+        generateValue: true  # protects /desk, /dashboard and analytics
+      - key: HAANJI_LEDGER
+        value: /tmp/haanji_ledger.sqlite
+      - key: HAANJI_NLU
+        value: rules         # set to "hybrid" and add LLM_* keys for the language-model fallback

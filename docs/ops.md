@@ -29,6 +29,8 @@ Prices change often; `docs/ops.md` is updated when the prototype runs on the org
 - The engine is stateless per request apart from the in-memory call session. Move sessions to Redis to run several API workers behind a load balancer.
 - The ledger moves from SQLite to Postgres (same hash-chain scheme, one chain per day or per shard).
 - Streaming voice and the Twilio phone adapter (`/telephony/twilio/*`) run on a long-lived host: build the `Dockerfile` and point the carrier's webhook at `https://<host>/telephony/twilio/voice`. Set `TWILIO_AUTH_TOKEN` so the webhook rejects unsigned requests. Not yet exercised on a live phone line.
+
+**Render (recommended host).** `render.yaml` is a Blueprint: in Render choose New → Blueprint, pick this repo, paste `SARVAM_API_KEY` and `TWILIO_AUTH_TOKEN` when asked (the state key and staff token are generated). Use the Starter plan: the free plan sleeps and would drop the first call. The ledger lives in `/tmp` there, so it resets on each deploy until a shared database is added. Vercel keeps serving the product site.
 - Rate limits per caller number and per IP; timeouts and retries on speech providers with a browser or human fallback.
 
 ## Reliability rules
