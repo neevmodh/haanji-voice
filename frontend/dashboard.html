@@ -142,7 +142,8 @@
       const L = a.latency_ms, row = (n, k) => L[k] ? `<tr><td>${n}</td><td class="num">${L[k].p50} ms</td><td class="num">${L[k].p95} ms</td><td class="num">${L[k].n}</td></tr>` : "";
       const b = a.barge_in_stop_ms;
       $("latency").innerHTML = `<tr><th>Stage</th><th class="num">p50</th><th class="num">p95</th><th class="num">Turns</th></tr>` +
-        row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") +
+        row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") + row("Streaming: first audio after caller stops", "first_audio_ms") +
+        (a.barge_in_server_ms.n ? `<tr><td>Server stop signal on interruption</td><td class="num">${a.barge_in_server_ms.p50} ms</td><td class="num">${a.barge_in_server_ms.p95} ms</td><td class="num">${a.barge_in_server_ms.n}</td></tr>` : "") +
         (b.n ? `<tr><td>Stop talking when interrupted</td><td class="num">${b.p50} ms</td><td class="num">${b.p95} ms</td><td class="num">${b.n}</td></tr>` : "");
     }
     load();

@@ -130,3 +130,19 @@ def test_stream_route_refuses_without_server_voice():
             ws.receive_json()
     assert exc.value.code == 4503
     assert c.get("/api/voice/status").json()["streaming"] is False
+
+
+def test_analytics_reports_streaming_latency_and_barge_in():
+    from haanji.ledger.analytics import compute
+
+    async def go():
+        rt, e, out, s = make()
+        s.on_final("mera balance kitna hai", None)
+        await s.wait()
+        s.speaking = True
+        await s.barge_in()
+        return rt
+    rt = asyncio.run(go())
+    a = compute(rt.ledger.events())
+    assert a["latency_ms"]["first_audio_ms"]["n"] == 1
+    assert a["barge_in_server_ms"]["n"] == 1

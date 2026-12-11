@@ -29,7 +29,7 @@ def compute(events: list[dict]) -> dict:
     calls: dict[str, dict] = defaultdict(lambda: {
         "intents": [], "langs": Counter(), "clarify": 0, "caller_turns": 0, "outcome": "open",
         "handoff": None, "actions": 0, "denied": 0, "security": 0, "verify_fail": 0})
-    unresolved, lat, barge = [], defaultdict(list), []
+    unresolved, lat, barge, barge_srv, fillers = [], defaultdict(list), [], [], 0
     security = Counter()
     for e in events:
         p, cid, ev = e["payload"], e["call_id"], e["event"]
@@ -58,11 +58,15 @@ def compute(events: list[dict]) -> dict:
         elif ev == "unresolved":
             unresolved.append({"text": p.get("text", ""), "lang": p.get("lang", "?"), "call_id": cid})
         elif ev == "latency":
-            for k in ("stt", "engine", "tts"):
+            for k in ("stt", "engine", "tts", "first_audio_ms"):
                 if p.get(k) is not None:
                     lat[k].append(float(p[k]))
         elif ev == "voice_metric" and p.get("name") == "barge_in_stop_ms":
             barge.append(float(p["value"]))
+        elif ev == "voice_metric" and p.get("name") == "barge_in_server_ms":
+            barge_srv.append(float(p["value"]))
+        elif ev == "voice_metric" and p.get("name") == "filler_played":
+            fillers += 1
 
     calls = {k: v for k, v in calls.items() if v["caller_turns"]}
     n = len(calls)
@@ -107,4 +111,6 @@ def compute(events: list[dict]) -> dict:
                      "calls_with_failed_verification": sum(bool(c["verify_fail"]) for c in calls.values())},
         "latency_ms": {k: {"p50": _p(v, 0.5), "p95": _p(v, 0.95), "n": len(v)} for k, v in lat.items()},
         "barge_in_stop_ms": {"p50": _p(barge, 0.5), "p95": _p(barge, 0.95), "n": len(barge)},
+        "barge_in_server_ms": {"p50": _p(barge_srv, 0.5), "p95": _p(barge_srv, 0.95), "n": len(barge_srv)},
+        "fillers_played": fillers,
     }
