@@ -30,7 +30,23 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     kbc = sub.add_parser("kb-check", help="validate a knowledge-base file before using it (sources, dates, numbers)")
     kbc.add_argument("path", nargs="?", default=None)
+    ib = sub.add_parser("import-bank", help="convert AU's dummy-data Excel into the simulator's JSON and report gaps")
+    ib.add_argument("xlsx")
+    ib.add_argument("--out", default="data/synthetic/bank.json")
     args = ap.parse_args(argv)
+    if args.cmd == "import-bank":
+        import json
+        from pathlib import Path
+
+        from haanji.bank_sim.importer import convert
+        try:
+            bank, rep = convert(args.xlsx)
+        except ValueError as err:
+            raise SystemExit(f"REJECTED: {err}") from err
+        Path(args.out).write_text(json.dumps(bank, ensure_ascii=False, indent=1))
+        print(f"wrote {args.out}: {rep['customers']} customers, {rep['transactions']} transactions")
+        print("fields not found: " + (", ".join(rep["missing"]) or "none"))
+        return
     if args.cmd == "kb-check":
         _kb_check(args.path)
         return
