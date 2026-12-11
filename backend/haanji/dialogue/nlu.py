@@ -129,7 +129,7 @@ _RULES: list[tuple[str, list[str]]] = [
     ]),
     ("human", [
         r"(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
-        r"talk to (a )?(human|person|agent)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से",
+        r"talk to (a )?(human|person|agent)", r"(get|give|put) me (a |an |your )?(person|human|agent|someone|supervisor)", r"(speak|talk) (to|with) (a |an |someone|somebody)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से", r"(अफसर|अफ़सर|अधिकारी|मैनेजर|एक्ज़ीक्यूटिव|कर्मचारी) से",
         r"complaint", r"shikayat", r"शिकायत",
     ]),
     ("secret_request", [
