@@ -318,8 +318,11 @@ from demo traffic. A production deployment would use a managed database (see [`d
   values are samples. Both drop in without code changes, and `haanji kb-check` validates the real knowledge base on
   arrival.
 - **Marathi and Gujarati** replies are drafts awaiting native-speaker review.
-- **Speech is turn-based** (request and response). Streaming speech-to-text and text-to-speech, and a learned
-  end-of-turn model, are planned to cut delay further.
+- **Streaming voice** (`/api/calls/{id}/stream`, server-side end-of-turn, instant barge-in) and a **Twilio phone
+  adapter** are built and tested with fakes. They need a long-lived host (see `Dockerfile`) and have not yet been
+  run against a live phone line. Vercel keeps the turn-based path.
+- **Agent desk** at `/desk` (transfer queue, context packets, audited accept and resolve actions).
+- **Importer** for AU's Excel package: `haanji import-bank file.xlsx` reports any column it cannot find.
 - **The live ledger is per instance** on Vercel; production needs a shared database.
 - **Rules-only understanding** misses unusual phrasing (58% on held-out B) but never picks a wrong intent. The
   optional language-model fallback raises this to 98%.
@@ -327,7 +330,7 @@ from demo traffic. A production deployment would use a managed database (see [`d
 ## Roadmap (prototype phase, 10–20 December 2026)
 
 1. Swap in AU's customer data, knowledge base, rate sheet and sample recordings, and re-run every benchmark.
-2. Streaming speech in and out, and learned turn detection.
+2. Run streaming voice and the phone line on a live host and measure first-audio latency on real calls.
 3. Native review of Marathi and Gujarati, and more reply packs.
 4. A shared database for the ledger and analytics.
 

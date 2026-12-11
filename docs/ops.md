@@ -4,12 +4,12 @@
 
 | Stage | Target | How |
 |---|---|---|
-| End-of-turn detection | 600–750 ms of silence | adaptive energy detector in the browser; Smart Turn model planned for the streaming pipeline |
-| Speech-to-text | ~300–600 ms | Sarvam Saaras REST today; streaming WebSocket planned to overlap with speech |
+| End-of-turn detection | ~700 ms of silence | streaming mode: server-side voice-activity detection in Sarvam's realtime speech-to-text (`silence_duration_ms`); turn-based mode: adaptive energy detector in the browser |
+| Speech-to-text | overlaps with speech | streaming mode (`/api/calls/{id}/stream`, phone line); turn-based REST on serverless hosts |
 | Engine + Policy Gate | < 5 ms p95 | measured by HaanJi-Bench (text mode) |
-| Text-to-speech first audio | ~300–700 ms | Sarvam Bulbul; streaming TTS planned |
+| Text-to-speech first audio | ~300–700 ms | Sarvam Bulbul, first sentence spoken while the rest is synthesized |
 
-Each voice turn writes `{stt, engine, tts}` milliseconds to the ledger (`latency` events), so p50/p95 are computed from real calls rather than claimed.
+Streaming turns write `first_audio_ms` (caller stops → first audio queued) and `barge_in_server_ms` (interruption heard → stop sent); the dashboard shows p50/p95 for both. Turn-based turns write `{stt, engine, tts}` milliseconds to the ledger (`latency` events), so p50/p95 are computed from real calls rather than claimed.
 
 ## Indicative cost per call (assumptions, to verify against current price lists)
 
@@ -28,7 +28,7 @@ Prices change often; `docs/ops.md` is updated when the prototype runs on the org
 
 - The engine is stateless per request apart from the in-memory call session. Move sessions to Redis to run several API workers behind a load balancer.
 - The ledger moves from SQLite to Postgres (same hash-chain scheme, one chain per day or per shard).
-- The voice layer moves to a streaming pipeline (Pipecat or LiveKit Agents) with SIP for real phone numbers.
+- Streaming voice and the Twilio phone adapter (`/telephony/twilio/*`) run on a long-lived host: build the `Dockerfile` and point the carrier's webhook at `https://<host>/telephony/twilio/voice`. Set `TWILIO_AUTH_TOKEN` so the webhook rejects unsigned requests. Not yet exercised on a live phone line.
 - Rate limits per caller number and per IP; timeouts and retries on speech providers with a browser or human fallback.
 
 ## Reliability rules
