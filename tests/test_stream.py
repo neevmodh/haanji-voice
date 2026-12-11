@@ -116,3 +116,17 @@ def test_keypad_digits_never_reach_logs_or_messages():
         return rt, out
     rt, out = asyncio.run(go())
     assert "123456" not in repr(out) and "123456" not in repr(rt.ledger.events())
+
+
+def test_stream_route_refuses_without_server_voice():
+    from fastapi.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect
+
+    from haanji.api import app
+    c = TestClient(app)
+    call = c.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with c.websocket_connect(f"/api/calls/{call}/stream") as ws:
+            ws.receive_json()
+    assert exc.value.code == 4503
+    assert c.get("/api/voice/status").json()["streaming"] is False

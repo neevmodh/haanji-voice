@@ -157,7 +157,7 @@ def hangup(call_id: str, x_haanji_state: str | None = Header(None)):
 
 @app.get("/api/voice/status")
 def voice_status():
-    return {"server_voice": voice.enabled, "stt_model": voice.stt_model, "tts_model": voice.tts_model,
+    return {"server_voice": voice.enabled, "streaming": voice.enabled and not os.environ.get("VERCEL"), "stt_model": voice.stt_model, "tts_model": voice.tts_model,
             "speaker": voice.speaker, "fallback": "browser Web Speech API"}
 
 
