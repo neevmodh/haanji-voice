@@ -15,3 +15,15 @@ def first_and_rest(text: str) -> tuple[str, str]:
     while len(first) < MIN_FIRST and i < len(parts) - 1:
         first, i = f"{first} {parts[i]}", i + 1
     return first, " ".join(parts[i:])
+
+
+def sentences(text: str) -> list[str]:
+    """Every sentence in order, with very short ones joined to the next so audio doesn't stutter."""
+    parts = [p for p in _SENT.split(text.strip()) if p]
+    out: list[str] = []
+    for p in parts:
+        if out and len(out[-1]) < MIN_FIRST:
+            out[-1] = f"{out[-1]} {p}"
+        else:
+            out.append(p)
+    return out or ([text.strip()] if text.strip() else [])

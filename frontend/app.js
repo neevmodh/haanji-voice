@@ -26,6 +26,10 @@ async function loadVoiceStatus() {
       opt.textContent = `Sarvam · Indian voices (${s.speaker})`;
       $("engine").value = "sarvam";
     }
+    if (s.streaming) {
+      const st = $("engine").querySelector('option[value="stream"]');
+      if (st) { st.disabled = false; st.textContent = "Sarvam · live streaming (fastest)"; $("engine").value = "stream"; }
+    }
   } catch (_) {}
 }
 
@@ -64,7 +68,27 @@ async function startCall() {
   $("callBtn").classList.add("end");
   $("ledgerBtn").disabled = false;
   render(r);
-  if (useSarvam()) startServerVoice(); else startListening();
+  if ($("engine").value === "stream") startStreamVoice(); else if (useSarvam()) startServerVoice(); else startListening();
+}
+
+async function startStreamVoice() {
+  try {
+    await StreamVoice.start(state.call, {
+      onBargeIn: () => setMic("listening", "Interrupted, listening…"),
+      onIdle: () => setMic("listening", "Listening… just talk (streaming)"),
+      onClose: (code) => { if (!state.ended && code === 4503) { $("engine").value = "sarvam"; startServerVoice(); } },
+      onEvent: (ev) => {
+        if (ev.type === "heard") bubble("caller", ev.text);
+        else if (ev.type === "reply") { setMic("speaking", "HaanJi is speaking…"); render(ev); }
+        else if (ev.type === "ended") finish();
+        else if (ev.type === "error") setMic("idle", ev.message);
+      },
+    });
+    setMic("listening", "Listening… just talk (streaming)");
+  } catch (e) {
+    $("engine").value = "sarvam";
+    state.ended ? 0 : startServerVoice();
+  }
 }
 
 const fillerCache = {};
@@ -120,6 +144,7 @@ function finish() {
   state.ended = true;
   stopListening();
   if (window.ServerVoice) ServerVoice.stop();
+  if (window.StreamVoice) StreamVoice.stop();
   $("callBtn").textContent = "Call HaanJi";
   $("callBtn").classList.remove("end");
   $("keypad").classList.add("hidden");
