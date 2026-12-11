@@ -13,6 +13,7 @@ dependencies = [
   "httpx>=0.29.0",
   "python-multipart>=0.0.34",
   "cryptography>=43",
+  "websockets>=13",
 ]
 
 [project.optional-dependencies]

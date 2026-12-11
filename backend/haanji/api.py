@@ -4,7 +4,9 @@ Run: uv run uvicorn haanji.api:app --reload --app-dir backend
 """
 from __future__ import annotations
 
+import contextlib
 import hmac
+import json
 import os
 import threading
 from dataclasses import asdict
@@ -12,7 +14,7 @@ from pathlib import Path
 
 import time
 
-from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -197,6 +199,52 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
     out["timings_ms"] = {"stt": round(stt.ms), "engine": round(engine_ms, 1), "tts": round(tts_ms) if tts_ms else None}
     rt.ledger.append("latency", {"call_id": call_id, **out["timings_ms"], "stt_lang": stt.language_code})
     return out
+
+
+@app.websocket("/api/calls/{call_id}/stream")
+async def stream_call(ws: WebSocket, call_id: str):
+    """Streaming voice. Client sends 16 kHz mono PCM frames (binary) and small JSON controls
+    ({"type":"keypad","digits":"123456"} or {"type":"hangup"}); the server sends JSON events
+    (heard, reply, audio, stop, ended). Needs a long-lived server, not a serverless function."""
+    import asyncio
+
+    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, pump
+    await ws.accept()
+    e = calls.get(call_id)
+    if not e or not voice.enabled:
+        await ws.close(code=4404 if not e else 4503)
+        return
+    session = StreamSession(e, voice, ws.send_json, rt.ledger)
+    try:
+        async with SarvamRealtimeStt(voice.key, language=call_langs.get(call_id)) as stt:
+            await session.greet()
+            listener = asyncio.create_task(pump(stt, session))
+            try:
+                while True:
+                    msg = await ws.receive()
+                    if msg.get("type") == "websocket.disconnect":
+                        break
+                    if msg.get("bytes"):
+                        await stt.send_audio(msg["bytes"])
+                    elif msg.get("text"):
+                        ctl = json.loads(msg["text"])
+                        if ctl.get("type") == "keypad" and str(ctl.get("digits", "")).isdigit():
+                            session.on_keypad(str(ctl["digits"]))
+                        elif ctl.get("type") == "hangup":
+                            break
+                    if listener.done():
+                        listener.result()
+            finally:
+                listener.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await session.wait()
+    except SarvamError as err:
+        await ws.send_json({"type": "error", "message": str(err)})
+    except WebSocketDisconnect:
+        pass
+    finally:
+        with _lock:
+            e.hangup()
 
 
 @app.get("/api/calls/{call_id}/filler")
