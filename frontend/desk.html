@@ -55,7 +55,7 @@
         ${i.status === "queued" ? `<span class="tag">waiting ${mmss(i.waiting_s)}</span>` : ""}
         <span style="margin-left:auto">${btn}</span></div>
         <div class="sum">${esc(i.summary)}</div>
-        <div class="row"><small>Reason: ${esc(i.reason)}</small><small>· Actions done: ${esc((i.actions_done || []).join(", ") || "none")}</small></div>
+        <div class="row"><small>Reason: ${esc(i.reason)}</small><small>· Actions done: ${esc((i.actions_done || []).map((a) => typeof a === "string" ? a : `${a.action}${a.ref_id ? " (" + a.ref_id + ")" : ""}`).join(", ") || "none")}</small></div>
         <ul class="said">${said}</ul>
         ${(i.history || []).map((h) => `<small>${esc(h.action)} by ${esc(h.agent)}${h.note ? ": " + esc(h.note) : ""}</small>`).join("")}
       </article>`;
