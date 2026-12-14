@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from haanji.gate import PolicyGate, Tier
+from haanji.gate.policy import TX_FILTERS
 from haanji.gate.masking import redact
 from haanji.kb import KnowledgeBase
 
@@ -131,6 +132,7 @@ class CallEngine:
         self.token: str | None = None
         self.topic: str | None = None
         self._fd_asked: str | None = None
+        self._tx_payee: str | None = None
         self.misses = 0
         self.frustration = 0.0
         self.offered_human = False
@@ -528,20 +530,63 @@ class CallEngine:
             r = self._r("debit_card", "ANSWER", card_type=card_label(d["card_type"]), digits=_dig(d["last4"], L),
                         status=word(d["status"], L), ecom=onoff(d["ecom"]), pos=onoff(d["pos"]), atm=onoff(d["atm"]))
         elif intent == "transactions":
-            items = d["transactions"][:3]
+            def render_rows(rows):
+                def render(mode):
+                    return "; ".join(
+                        f'{spoken_date(t["date"], L)}, {t["description"]}, '
+                        f'{word("credit_txn" if t["type"] == "C" else "debit_txn", L)} {_amt(t["amount"], L)(mode)}'
+                        for t in rows)
+                return render
+            if not d.get("filtered"):
+                items = d["transactions"][:3]
+                r = self._r("transactions", "ANSWER", n=len(items), digits=_dig(d["account_last4"], L),
+                            items=render_rows(items))
+            else:
+                f = d["filters"]
+                base = word("tx_" + (f.get("kind") or f.get("direction") or "any"), L)
+                key = "above_amt" if "min_amount" in f else ("about_amt" if f.get("approx") else "of_amt") \
+                    if ("min_amount" in f or "amount" in f) else None
 
-            def render(mode):
-                return "; ".join(
-                    f'{spoken_date(t["date"], L)}, {t["description"]}, '
-                    f'{word("credit_txn" if t["type"] == "C" else "debit_txn", L)} {_amt(t["amount"], L)(mode)}'
-                    for t in items)
-            r = self._r("transactions", "ANSWER", n=len(items), digits=_dig(d["account_last4"], L), items=render)
+                def what(mode, base=base, key=key):   # "transactions above ₹5,000": say the filter back
+                    if not key:
+                        return base
+                    return base + word(key, L).format(amount=_amt(f.get("min_amount", f.get("amount")), L)(mode))
+                when = (word("today_w", L) if f.get("days") == 0 else
+                        word("since_date", L).format(date=spoken_date(d["since"], L))) if d["since"] else ""
+                digits = _dig(d["account_last4"], L)
+                if not d["count"]:
+                    r = self._r("tx_none", "ANSWER", what=what, digits=digits, when=when)
+                    if d.get("last_match"):
+                        r = r + self._r("tx_last_was", "ANSWER", item=render_rows([d["last_match"]]))
+                else:
+                    r = self._r("tx_found", "ANSWER", what=what, digits=digits, when=when,
+                                items=render_rows(d["transactions"]))
+                    if d["count"] > 1:
+                        r = r + self._r("tx_total", "ANSWER", n=d["count"], total=_amt(d["total"], L))
+            if self._tx_payee:
+                r = self._r("tx_no_payee", "ANSWER") + r
+                self._tx_payee = None
         elif intent == "relationship_summary":
             extras = [word(k, L) for k, flag in (("fd", d["has_fd"]), ("loan", d["has_loan"]),
                                                  ("cc", d["has_credit_card"])) if flag]
             extra = (", " + ", ".join(extras)) if extras else ""
             r = self._r("relationship", "ANSWER", name=d["first_name"],
                         accounts=word("savings_n", L).format(n=len(d["savings_accounts"])), extras=extra)
+            r = r + self._r("summary_savings" if d.get("has_savings_only") else "summary_money", "ANSWER",
+                            deposits=_amt(d["deposits_total"], L))
+            if d.get("loan_outstanding") is not None:
+                r = r + self._r("summary_loan", "ANSWER", amount=_amt(d["loan_outstanding"], L))
+            if d.get("card_outstanding") is not None:
+                r = r + self._r("summary_card", "ANSWER", amount=_amt(d["card_outstanding"], L))
+            if "upcoming" in d:
+                if d["upcoming"]:
+                    def due(mode):
+                        return "; ".join(word("due_" + u["what"], L).format(amount=_amt(u["amount"], L)(mode),
+                                                                           date=spoken_date(u["date"], L))
+                                         for u in d["upcoming"])
+                    r = r + self._r("summary_due", "ANSWER", days=d["days"], items=due)
+                else:
+                    r = r + self._r("summary_nothing_due", "ANSWER", days=d["days"])
         else:
             r = self._r("not_understood", "CLARIFY")
         r.citations.append("SIMULATED_CBS")
@@ -627,8 +672,13 @@ class CallEngine:
         return d
 
     def _args_for(self, intent: str, slots: dict) -> dict:
-        if intent in ("balance", "transactions"):
+        if intent == "balance":
             return {"account_last4": slots.get("last4")}
+        if intent == "transactions":
+            self._tx_payee = slots.get("payee")   # the records hold no sender names: said, never checked
+            return {"account_last4": slots.get("last4"), **{k: slots[k] for k in TX_FILTERS if slots.get(k) is not None}}
+        if intent == "relationship_summary":
+            return {"days": slots["days"]} if slots.get("days") else {}
         if intent in ("block_card", "unblock_card"):
             a = {"card": slots.get("card"), "last4": slots.get("last4")}
             if intent == "block_card":
