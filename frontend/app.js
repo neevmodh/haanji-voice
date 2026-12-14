@@ -74,6 +74,7 @@ async function startCall() {
 async function startStreamVoice() {
   try {
     await StreamVoice.start(state.call, {
+      state: state.token,
       onBargeIn: () => setMic("listening", "Interrupted, listening…"),
       onIdle: () => setMic("listening", "Listening… just talk (streaming)"),
       onClose: (code) => { if (!state.ended && code === 4503) { $("engine").value = "sarvam"; startServerVoice(); } },

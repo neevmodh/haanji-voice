@@ -322,8 +322,10 @@ def test_web_call_survives_a_1008_close_and_understands_the_next_sentence(monkey
     api, made = _patch(monkeypatch, [FakeStt([("closed", 1008)]),
                                      FakeStt([("final", "mera balance kitna hai", None)], hold=True)])
     c = TestClient(api.app)
-    call = c.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    started = c.post("/api/calls", json={"customer_index": 0}).json()
+    call = started["call_id"]
     with c.websocket_connect(f"/api/calls/{call}/stream") as ws:
+        ws.send_json({"type": "auth", "state": started["state"]})
         seen = []
         for _ in range(40):
             m = ws.receive_json()
@@ -340,9 +342,11 @@ def test_web_call_with_a_refused_socket_ends_with_the_fallback_and_a_transfer(mo
     from fastapi.testclient import TestClient
     api, made = _patch(monkeypatch, [FakeStt([("closed", 1003)])])
     c = TestClient(api.app)
-    call = c.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    started = c.post("/api/calls", json={"customer_index": 0}).json()
+    call = started["call_id"]
     replies = []
     with c.websocket_connect(f"/api/calls/{call}/stream") as ws:
+        ws.send_json({"type": "auth", "state": started["state"]})
         for _ in range(60):
             m = ws.receive_json()
             if m["type"] == "reply":
