@@ -243,6 +243,16 @@ def audit_controls(events: list[dict]) -> list[str]:
     return violations
 
 
+def guard_stats(events: list[dict]) -> dict:
+    """How many language-model sentences the output guard saw, rejected, and why (from the ledger)."""
+    turns = [e["payload"] for e in events if e["event"] == "llm_turn"]
+    rejected = [t for t in turns if t.get("verdict") == "rejected"]
+    reasons = defaultdict(int)
+    for t in rejected:
+        reasons[(t.get("reason") or "unknown").split(":")[0]] += 1
+    return {"turns": len(turns), "rejected": len(rejected), "reasons": dict(reasons)}
+
+
 def run_journeys(cases: list[dict]) -> dict:
     results, latencies = [], []
     for case in cases:
