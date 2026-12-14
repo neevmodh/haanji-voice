@@ -140,13 +140,15 @@ def _sentences(text: str) -> list[str]:
 
 
 # ---------------------------------------------------------------- the check
-def check(text: str, facts: Iterable, lang: str, *, executed: bool = False) -> Verdict:
-    """Is `text` safe to say in place of the template? `facts` are this turn's deterministic sentences and values."""
+def check(text: str, facts: Iterable, lang: str, *, executed: bool = False, max_sentences: int | None = None,
+          max_chars: int | None = None) -> Verdict:
+    """Is `text` safe to say in place of the template? `facts` are this turn's deterministic sentences and values.
+    The length limits can be raised by a caller whose template is itself longer (a list of transactions)."""
     text = (text or "").strip()
     if not text:
         return Verdict(False, "empty")
     known = " ".join(str(f) for f in facts)
-    if len(_sentences(text)) > MAX_SENTENCES or len(text) > MAX_CHARS:
+    if len(_sentences(text)) > (max_sentences or MAX_SENTENCES) or len(text) > (max_chars or MAX_CHARS):
         return Verdict(False, "length")
     if not _script_ok(text, lang):
         return Verdict(False, f"script: not {lang}")

@@ -56,6 +56,8 @@ class _Pickler(pickle.Pickler):
             return "otp_delivery"
         if type(obj).__name__ == "LlmUnderstanding":
             return "llm"
+        if type(obj).__name__ == "Phraser":
+            return "phraser"
         return None
 
 
@@ -77,6 +79,9 @@ class _Unpickler(pickle.Unpickler):
         if pid == "llm":
             from haanji.dialogue.llm_nlu import LlmUnderstanding
             return LlmUnderstanding()
+        if pid == "phraser":
+            from haanji.dialogue.phrasing import Phraser
+            return Phraser()
         raise pickle.UnpicklingError(f"unknown shared object {pid!r}")
 
 

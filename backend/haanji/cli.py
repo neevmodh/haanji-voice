@@ -28,6 +28,8 @@ def main(argv: list[str] | None = None) -> None:
     bench.add_argument("--audio", action="store_true",
                        help="audio mode: phone-band speech with noise through live hearing (needs SARVAM_API_KEY)")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
+    sub.add_parser("phrase-ab", help="5 scripted calls with template wording and with model wording (needs SARVAM_API_KEY); "
+                                     "writes bench/phrasing_ab.md")
     sub.add_parser("bench-au", help="play AU's Test Cases (data/private/au_test_cases.yaml) against "
                                     "HAANJI_BANK_DATA and HAANJI_KB; report in data/private/")
     vd = sub.add_parser("voice-dict", help="upload the pronunciation dictionary to Sarvam and print its ID")
@@ -71,6 +73,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "keys":
         _check_keys()
         return
+    if args.cmd == "phrase-ab":
+        _phrase_ab()
+        return
     if args.cmd == "voice-dict":
         from haanji.voice.sarvam import SarvamError, SarvamVoice
         voice = SarvamVoice()
@@ -113,6 +118,7 @@ def main(argv: list[str] | None = None) -> None:
         import json
         import os
         os.environ["HAANJI_NLU"] = "rules"  # the standard benchmark is deterministic and offline
+        os.environ["HAANJI_PHRASING"] = "template"
 
         from haanji.bench import run
         print(json.dumps(run()["summary"], indent=1, ensure_ascii=False))
@@ -180,6 +186,86 @@ def _check_keys() -> None:
             print(f"Language model: FAILED - no valid answer from {llm.model} (check base URL, key and model name)")
         else:
             print(f"Language model: OK, {llm.model} read the test sentence as '{p.intent}' (HAANJI_NLU={mode})")
+
+
+AB_CALLS = [
+    ("hinglish balance", "any", ["mera balance batao"]),
+    ("english deposit", "fd", ["what is my fixed deposit amount", "and when does it mature"]),
+    ("hindi balance", "any", ["मेरा बैलेंस बताओ"]),
+    ("hinglish transactions", "any", ["meri last 3 transactions dikhao", "thank you"]),
+    ("english card and loan", "loan", ["how much is my loan emi", "ok thanks"]),
+]
+
+
+def _phrase_ab() -> None:
+    """The same 5 calls twice, template wording and model wording, against the synthetic bank. Only synthetic data
+    leaves this machine. Writes bench/phrasing_ab.md with the transcripts, the guard verdicts and the latency."""
+    import os
+    import statistics
+    import time
+    from pathlib import Path
+
+    from haanji.bank_sim import SimulatedCoreBanking
+    from haanji.bank_sim.synthetic import generate
+    from haanji.bench import _customer, _verify, bench_kb
+    from haanji.dialogue.phrasing import Phraser
+    from haanji.runtime import Runtime
+
+    os.environ["HAANJI_PHRASING"] = "llm"
+    if not Phraser().enabled:
+        print("Set SARVAM_API_KEY in .env first.")
+        return
+    lines = ["# Template wording against model wording", "",
+             "Five scripted calls against the synthetic bank, once with the reviewed templates and once with the model",
+             "rewriting the wording (`sarvam-105b-conversations`). Facts are filled by code; the output guard checks every",
+             "rewrite. Written by `uv run haanji phrase-ab`. Judge which you would rather hear.", ""]
+    model_ms, added, verdicts = [], [], {}
+    for name, who, said in AB_CALLS:
+        rows = []
+        for mode in ("template", "model"):
+            rt = Runtime.create(bank=SimulatedCoreBanking(generate()), kb=bench_kb())
+            c = _customer(rt.bank, who) or _customer(rt.bank, "any")
+            e = rt.new_call(c["mobile"])
+            e._phraser = Phraser() if mode == "model" else None
+            _verify(e, c)
+            out = []
+            for text in said:
+                t0 = time.perf_counter()
+                r = e.handle(text)
+                out.append((text, r.text, (time.perf_counter() - t0) * 1000))
+                time.sleep(0.3)
+            rows.append(out)
+            notes = []
+            if mode == "model":
+                for ev in rt.ledger.events(e.s.call_id):
+                    p = ev["payload"]
+                    if ev["event"] == "llm_turn" and p.get("kind") == "phrase":
+                        notes.append(p)
+                        model_ms.append(p["ms"])
+                        verdicts[p["verdict"] + (": " + p["reason"].split(":")[0] if p["reason"] else "")] = \
+                            verdicts.get(p["verdict"] + (": " + p["reason"].split(":")[0] if p["reason"] else ""), 0) + 1
+        lines += [f"## {name}", ""]
+        by_key = {tuple(n["keys"]): n for n in notes}
+        for (text, tpl, t_ms), (_, mod, m_ms) in zip(*rows):
+            added.append(m_ms - t_ms)
+            lines += [f"**Caller:** {text}", "", f"- Template: {tpl}", f"- Model: {mod}" + ("" if mod != tpl else "  *(same: the template was spoken)*"),
+                      f"- Turn time: template {t_ms:.0f} ms, model {m_ms:.0f} ms", ""]
+        for n in notes:
+            lines += [f"- Guard: {n['verdict']}{': ' + n['reason'] if n['reason'] else ''}; rewrite offered (placeholders, no customer data): "
+                      f"`{n['candidate']}` [{n['ms']:.0f} ms]"]
+        lines += [""]
+    def pct(xs, q):
+        xs = sorted(xs)
+        return xs[min(len(xs) - 1, int(round(q * (len(xs) - 1))))] if xs else 0.0
+    summary = (f"Model calls: {len(model_ms)}; verdicts: {verdicts}. Model time p50 {statistics.median(model_ms) if model_ms else 0:.0f} ms, "
+               f"p95 {pct(model_ms, 0.95):.0f} ms, max {max(model_ms) if model_ms else 0:.0f} ms. "
+               f"Added time per turn p50 {statistics.median(added) if added else 0:.0f} ms, p95 {pct(added, 0.95):.0f} ms "
+               f"(n={len(added)}; only {len(model_ms)} of these turns were eligible for rewording).")
+    lines += ["## Summary", "", summary, ""]
+    out = Path(__file__).resolve().parents[2] / "bench" / "phrasing_ab.md"
+    out.write_text("\n".join(lines))
+    print(summary)
+    print(f"transcripts: {out}")
 
 
 def _bench_hybrid() -> None:

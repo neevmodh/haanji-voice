@@ -30,4 +30,7 @@ class Runtime:
         if fallback is None and os.environ.get("HAANJI_NLU", "rules") == "hybrid":
             from haanji.dialogue.llm_nlu import LlmUnderstanding
             fallback = LlmUnderstanding()
-        return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger, fallback=fallback)
+        from haanji.dialogue.phrasing import Phraser
+        phraser = Phraser()
+        return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger, fallback=fallback,
+                          phraser=phraser if phraser.enabled else None)
