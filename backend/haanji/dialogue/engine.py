@@ -132,6 +132,7 @@ class CallEngine:
         self.token: str | None = None
         self.topic: str | None = None
         self._fd_asked: str | None = None
+        self._csat_tries = 0
         self._tx_payee: str | None = None
         self.misses = 0
         self.frustration = 0.0
@@ -147,7 +148,7 @@ class CallEngine:
 
     # ================================================================= public API
     def greet(self) -> Reply:
-        r = self._r("greeting", "GREET")
+        r = self._r("greeting", "GREET")   # includes the recording notice, said before anything is asked
         self._log_reply(r)
         return r
 
@@ -200,6 +201,8 @@ class CallEngine:
         """DTMF channel: digits go to the gate only, never to understanding, logs or transcripts."""
         self._turn_gate = []
         self._audit("keypad", {"call_id": self.s.call_id, "digits_len": len(digits)})
+        if self.awaiting == "csat":
+            return self._finish(self._on_rating(digits))
         if self.awaiting != "otp":
             return self._finish(self._r("not_understood", "CLARIFY"))
         d = self._gate("verify_otp_keypad", digits)
@@ -214,12 +217,16 @@ class CallEngine:
         return self._finish(self._r("otp_fail", "VERIFY", left=d.data.get("attempts_left", 0)))
 
     def hangup(self) -> None:
-        if not self.ended:
+        if self.awaiting == "csat" and not self.ended:
+            self._close("resolved")   # the caller had said goodbye: leaving before rating is not abandoning
+        elif not self.ended:
             self._close("abandoned")
 
     # ================================================================= routing
     def _route(self, text: str, p) -> Reply:
         a = self.awaiting
+        if a == "csat":
+            return self._on_rating(text)
         if a == "confirm":
             return self._on_confirm(text, p)
         if a == "auth":
@@ -275,9 +282,8 @@ class CallEngine:
         if intent == "thanks":
             return self._r("thanks", "ANSWER")
         if intent == "goodbye":
-            r = self._r("goodbye", "CLOSE", end=True)
-            self._close("resolved")
-            return r
+            self.awaiting, self._csat_tries = "csat", 0   # one last question: how was the call, 1 to 5
+            return self._r("csat_ask", "ANSWER")
         if intent == "human":
             return self._transfer("caller asked for a human")
         if intent == "secret_request":
@@ -656,6 +662,19 @@ class CallEngine:
         parts = [who, f"asked about: {asked}" if asked else "", done, f"transfer: {reason}"]
         return ". ".join(p for p in parts if p) + "."
 
+    def _on_rating(self, said: str) -> Reply:
+        score = rating_from(said)
+        if score is None and self._csat_tries == 0:
+            self._csat_tries = 1
+            return self._r("csat_again", "ANSWER")
+        if score is not None:   # only the number is kept, never the words around it
+            self._audit("csat", {"call_id": self.s.call_id, "score": score})
+        r = (self._r("csat_thanks", "ANSWER") if score is not None else self._r("goodbye", "CLOSE", end=True))
+        if score is not None:
+            r = r + self._r("goodbye", "CLOSE", end=True)
+        self._close("resolved")
+        return r
+
     def _close(self, outcome: str) -> None:
         self.ended, self.outcome, self.awaiting = True, outcome, None
         self._audit("call_closed", {"call_id": self.s.call_id, "outcome": outcome, "actions": len(self.actions),
@@ -708,6 +727,18 @@ class CallEngine:
         self.history.append(("agent", r.text))
         self._audit("turn", {"call_id": self.s.call_id, "role": "agent", "text": r.text, "move": r.move,
                              "lang": r.lang, "citations": r.citations})
+
+
+_RATINGS = {"1": 1, "one": 1, "ek": 1, "एक": 1, "2": 2, "two": 2, "do": 2, "दो": 2, "3": 3, "three": 3, "teen": 3,
+            "तीन": 3, "4": 4, "four": 4, "char": 4, "chaar": 4, "चार": 4, "5": 5, "five": 5, "paanch": 5, "panch": 5,
+            "पाँच": 5, "पांच": 5}
+
+
+def rating_from(text: str) -> int | None:
+    """A 1 to 5 score from 'four', 'paanch', '5 stars' or a keypad digit; None when there isn't exactly one."""
+    words = [w.strip(".,!?।\"'") for w in text.lower().split()]   # split on spaces: \w breaks Devanagari vowel signs
+    found = {_RATINGS[w] for w in words if w in _RATINGS}
+    return found.pop() if len(found) == 1 else None
 
 
 def _refers_back(text: str) -> bool:

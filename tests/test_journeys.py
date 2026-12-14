@@ -206,7 +206,8 @@ def test_every_call_closes_and_ledger_verifies(rt):
     c = pick(rt)
     e = call(rt, c)
     e.handle("lounge access wala card kaunsa hai")
-    r = e.handle("bas itna hi, dhanyavaad")
+    assert e.handle("bas itna hi, dhanyavaad").move == "ANSWER"   # asks for a 1 to 5 rating first
+    r = e.handle("5")
     assert r.move == "CLOSE" and e.outcome == "resolved"
     assert rt.ledger.verify() == (True, None)
     closed = [ev for ev in rt.ledger.events(e.s.call_id) if ev["event"] == "call_closed"]

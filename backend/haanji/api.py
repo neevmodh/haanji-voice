@@ -51,7 +51,7 @@ class Say(BaseModel):
 
 
 class Keypad(BaseModel):
-    digits: str = Field(..., pattern=r"^\d{4,8}$")
+    digits: str = Field(..., pattern=r"^\d{1,8}$")
 
 
 def _reply(e: CallEngine, r: Reply) -> dict:

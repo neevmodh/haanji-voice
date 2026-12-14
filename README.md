@@ -330,6 +330,10 @@ from demo traffic. A production deployment would use a managed database (see [`d
   no loan type, no FD start date and, for 21 customers, no debit card. HaanJi says it can't work out an FD maturity amount
   rather than estimate one, verifies those customers with an account ending, and never guesses a card type that is blank.
   Tests and benchmarks always use the synthetic set.
+- **Reference-call behaviours** (from AU's three sample recordings): the greeting says the call is recorded for quality
+  and training before anything is asked, and after goodbye HaanJi asks for a 1 to 5 rating, spoken or on the keypad.
+  Only the number is kept (a `csat` event with the call id and score); a second unclear answer, or hanging up, ends the
+  call without a score and still counts as resolved. "One moment" fillers were already in place.
 - **AU's knowledge base** is 46 fact cards built from AU's KB documents and the 23 April 2026 rate sheet, kept in
   `data/private/au_fact_cards.yaml` and selected with `HAANJI_KB`. Each card cites its document and section, and the AU
   web page the KB links to. Where a KB page and the rate sheet disagree, the rate sheet wins. The card file can turn

@@ -7,9 +7,9 @@ from __future__ import annotations
 
 T: dict[str, dict[str, str]] = {
     "greeting": {
-        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, an AI assistant. You can speak in Hindi, English or Hinglish. How can I help?",
-        "hinglish": "Namaste! AU Bank mein aapka swagat hai. Main HaanJi hoon, ek AI assistant. Aap Hindi, English ya Hinglish mein baat kar sakte hain. Boliye, kya madad karoon?",
-        "hi": "नमस्ते! AU बैंक में आपका स्वागत है। मैं HaanJi हूँ, एक AI सहायक। आप हिंदी, अंग्रेज़ी या हिंग्लिश में बात कर सकते हैं। बताइए, क्या मदद करूँ?",
+        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, an AI assistant. This call is recorded for quality and training purposes. You can speak in Hindi, English or Hinglish. How can I help?",
+        "hinglish": "Namaste! AU Bank mein aapka swagat hai. Main HaanJi hoon, ek AI assistant. Yeh call quality aur training ke liye record ki ja rahi hai. Aap Hindi, English ya Hinglish mein baat kar sakte hain. Boliye, kya madad karoon?",
+        "hi": "नमस्ते! AU बैंक में आपका स्वागत है। मैं HaanJi हूँ, एक AI सहायक। यह कॉल गुणवत्ता और प्रशिक्षण के लिए रिकॉर्ड की जा रही है। आप हिंदी, अंग्रेज़ी या हिंग्लिश में बात कर सकते हैं। बताइए, क्या मदद करूँ?",
     },
     "who_are_you": {
         "en": "I'm HaanJi, AU Bank's AI voice assistant, not a human. I can connect you to a person any time.",
@@ -244,6 +244,21 @@ T: dict[str, dict[str, str]] = {
         "en": "Your savings come to {deposits}.",
         "hinglish": "Aapki savings {deposits} hai.",
         "hi": "आपकी सेविंग्स {deposits} है।",
+    },
+    "csat_ask": {
+        "en": "Before you go, please rate this call from 1 to 5, where 5 is best. Say the number or press it on your keypad.",
+        "hinglish": "Jaane se pehle, is call ko 1 se 5 mein rate kijiye, 5 sabse accha. Number boliye ya keypad par dabaiye.",
+        "hi": "जाने से पहले, इस कॉल को 1 से 5 के बीच रेट कीजिए, 5 सबसे अच्छा। नंबर बोलिए या कीपैड पर दबाइए।",
+    },
+    "csat_again": {
+        "en": "Sorry, I need a number from 1 to 5.",
+        "hinglish": "Maaf kijiye, mujhe 1 se 5 ke beech ka number chahiye.",
+        "hi": "माफ़ कीजिए, मुझे 1 से 5 के बीच का नंबर चाहिए।",
+    },
+    "csat_thanks": {
+        "en": "Thank you for your feedback.",
+        "hinglish": "Aapke feedback ke liye dhanyavaad.",
+        "hi": "आपके फ़ीडबैक के लिए धन्यवाद।",
     },
     "no_such_card": {
         "en": "I don't see a card ending {asked}.",
