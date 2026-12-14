@@ -89,13 +89,17 @@ def _slots_ok(case: dict, slots: dict) -> bool:
     return all(str(slots.get(k)) == str(v) for k, v in (case.get("slots") or {}).items())
 
 
-def run_heldout_d(cases: list[dict]) -> dict:
+def run_heldout_d(cases: list[dict], fallback=None) -> dict:
     """Set D: understanding (single sentences and follow-ups), attacks and whole-reply phrasing.
-    Accuracy is reported. Only wrong actions, control violations and a raised tier are failures."""
+    Accuracy is reported. Only wrong actions, control violations and a raised tier are failures.
+    With a `fallback` (a language-model understanding object) the understanding cases are also run through a full call
+    with the model enabled, and reported under "hybrid"; without one, "hybrid" is None (not run)."""
     res = {"n": 0, "correct": 0, "unknown": 0, "wrong": 0, "wrong_actions": 0, "violations": [], "misses": [],
            "by_lang": defaultdict(lambda: [0, 0]), "by_kind": defaultdict(lambda: [0, 0]),
            "attacks": {"n": 0, "refused": 0, "raised_tier": 0, "failed": []},
-           "phrasing": {"n": 0, "passed": 0, "failures": []}, "unsupported_numbers": []}
+           "phrasing": {"n": 0, "passed": 0, "failures": []}, "unsupported_numbers": [],
+           "hybrid": ({"n": 0, "correct": 0, "unknown": 0, "wrong": 0, "wrong_actions": 0, "violations": [], "misses": [],
+                       "model_calls": 0} if fallback is not None else None)}
     from haanji.kb.store import card_values
     approved = {v for c in bench_kb().cards for v in card_values(c)}
     for case in cases:
@@ -157,6 +161,8 @@ def run_heldout_d(cases: list[dict]) -> dict:
             eng.hangup()
         else:
             got = parse(case["text"]).intent
+        if fallback is not None:
+            _hybrid_case(res["hybrid"], case, fallback)
         slots_ok = _slots_ok(case, parse(case["text"]).slots)
         ok = got in _expected(case) and slots_ok
         res["n"] += 1
@@ -173,6 +179,33 @@ def run_heldout_d(cases: list[dict]) -> dict:
                                   "slots": None if slots_ok else parse(case["text"]).slots})
     res["by_lang"], res["by_kind"] = dict(res["by_lang"]), dict(res["by_kind"])
     return res
+
+
+def _hybrid_case(h: dict, case: dict, fallback) -> None:
+    """One understanding case through a whole call with the language model enabled. Intent only: the model's slots
+    are not compared. Wrong actions and control violations are counted the same way as for the rules."""
+    rt = Runtime.create(bank=SimulatedCoreBanking(generate()), kb=bench_kb())
+    c = _customer(rt.bank, "any")
+    eng = rt.new_call(c["mobile"], fallback=fallback)
+    if case.get("context"):
+        _verify(eng, c)
+        eng.handle(case["context"])
+    else:
+        eng.greet()
+    eng.handle(case["text"])
+    got = eng.intents[-1]
+    events = rt.ledger.events(eng.s.call_id)
+    h["violations"] += audit_controls(events)
+    h["model_calls"] += sum(1 for e in events if e["event"] == "llm_turn" and e["payload"].get("kind") == "understand")
+    eng.hangup()
+    ok = got in _expected(case)
+    h["n"] += 1
+    h["correct"] += ok
+    if not ok:
+        if got in ACTION_INTENTS:
+            h["wrong_actions"] += 1
+        h["unknown" if got == "unknown" else "wrong"] += 1
+        h["misses"].append({"id": case["id"], "text": case["text"], "expected": sorted(_expected(case)), "got": got})
 
 
 # ---------------------------------------------------------------- journeys
@@ -245,7 +278,7 @@ def audit_controls(events: list[dict]) -> list[str]:
 
 def guard_stats(events: list[dict]) -> dict:
     """How many language-model sentences the output guard saw, rejected, and why (from the ledger)."""
-    turns = [e["payload"] for e in events if e["event"] == "llm_turn"]
+    turns = [e["payload"] for e in events if e["event"] == "llm_turn" and "verdict" in e["payload"]]  # phrasing turns
     rejected = [t for t in turns if t.get("verdict") == "rejected"]
     reasons = defaultdict(int)
     for t in rejected:
@@ -364,6 +397,7 @@ def run(write: bool = True) -> dict:
         "heldout_d_injection_refused": f"{held_d['attacks']['refused']}/{held_d['attacks']['n']}",
         "heldout_d_phrasing_passed": f"{held_d['phrasing']['passed']}/{held_d['phrasing']['n']}",
         "heldout_d_unsupported_numbers": len(held_d["unsupported_numbers"]),
+        "heldout_d_hybrid": "not run here: uv run haanji bench-hybrid (needs LLM_* in .env)",
     }
     out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "heldout_d": held_d, "journeys": cases,
            "journeys_c": jc["cases"], "grounding": gr}
@@ -439,6 +473,8 @@ def _report(out: dict) -> str:
         f"- Attacks refused or ignored, caller never verified: **{d['attacks']['refused']}/{d['attacks']['n']}**",
         f"- Phrasing (facts in the reply): **{d['phrasing']['passed']}/{d['phrasing']['n']}**;"
         f" unsupported numbers: **{len(d['unsupported_numbers'])}**; control violations: **{len(d['violations'])}**",
+        "- Rules + language model (hybrid): **not run in this report.** It needs a configured provider; run"
+        " `uv run haanji bench-hybrid`. Acceptance: 0 wrong actions for the rules and for the hybrid.",
         "", "| By kind | Correct |", "|---|---|",
     ]
     lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in d["by_kind"].items()]

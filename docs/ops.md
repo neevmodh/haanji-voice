@@ -149,3 +149,20 @@ Run on every caller turn before the language model: six kinds of attempt (instru
 - Data minimisation: when a caller reads out an Aadhaar, PAN, voter ID or passport number, `id_not_needed` is spoken (all five languages), a `security_event` of type `id_shared` records the kinds only, the number is not used as a card ending or a code, and the pending question (verification, OTP) is asked again.
 - The patterns are ported from Microsoft Presidio's India recognizers (MIT licence) as plain regular expressions. Presidio itself pulls spaCy and its models, which is too heavy for the serverless deploy.
 - Known limits: a passport number said without the word passport is not caught (a letter and 7 digits is too common to mask on its own). Letters spelled as English words ("ay bee see") and Marathi or Gujarati letter names are not joined; Marathi and Gujarati digits are handled. The PAN rule does not check the holder-type letter, so the example ABCDE1234F is caught. There is no server logger that records caller text; if one is added it must go through `redact()`.
+
+## Language-model understanding with context (`dialogue/llm_nlu.py`, `engine._ask_the_model`)
+The rules answer first. The model is asked only when:
+- the rules return `unknown` and the knowledge base has no answer; or
+- the sentence is something the rules understood but sounds like a correction or two requests ("nahi nahi", "I mean", "aur ... bhi", "and also"), and has 4+ words.
+
+It is never asked while a deterministic step is waiting (verification, one-time code, confirmation, the offered second request), when the input guard fired, or when the rules already read the answer to a clarification ("temporary", "the second one").
+
+- **What it receives:** the sentence (redacted) and a small context: the last two things the caller said with every digit masked (a spoken card ending is a verification answer), what was asked (for a clarification: the field and its option types, never card endings), the previous intent, the topic and the pending intent. It never receives a name, balance, card ending, account number or amount.
+- **What it may answer:** `{intent, slots, confidence 0-1, is_correction, second_intent}`. Only the intents that make sense at this step are offered (at a clarification: the pending intent, a person, goodbye). The engine enforces this again on whatever comes back. Slot digits must really be in the caller's words. `second_intent` must be a safe one (`QUEUEABLE`: information requests, block, unblock, card settings; never fraud, a person or anything else).
+- **What happens:**
+  - confidence below 0.6 → the rules result stands and the caller is asked again (CLARIFY); nothing is done;
+  - timeout, error or no answer → the rules result stands, the call goes on (budget `LLM_TIMEOUT_S`, default 1.2 s, retry only if time is left);
+  - a correction replaces the intent and slots, which then go through the Policy Gate and the caller's own yes/no like any request;
+  - a second request is **offered** after the first is done ("You also asked me to block your card. Shall I do that next?"), and runs through the normal flow only if the caller says yes. Declining or moving on drops it; it also expires after 4 turns.
+- **Ledger:** every ask is an `llm_turn` event with `kind: understand`, model, ms, confidence, the rules intent, the model's intent, `changed`, and `outcome` (`adopted`, `kept_rules`, `low_confidence`, `no_answer`, `not_offered`). The caller's words are not stored in it.
+- **Measure it:** `uv run haanji bench-hybrid` prints rules against hybrid for sets A, B and D, with wrong actions for both. The normal `bench` never calls a provider.

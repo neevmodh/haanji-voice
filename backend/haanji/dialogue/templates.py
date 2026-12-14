@@ -61,6 +61,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Mujhe aapka Aadhaar, PAN ya koi bhi ID number nahi chahiye, aur maine use save nahi kiya hai. Kripya aage bataiye.",
         "hi": "मुझे आपका आधार, पैन या कोई भी आईडी नंबर नहीं चाहिए, और मैंने उसे सेव नहीं किया है। कृपया आगे बताइए।",
     },
+    "queued_offer": {
+        "en": "You also asked me to {what}. Shall I do that next?",
+        "hinglish": "Aapne yeh bhi kaha tha: {what}. Kya main woh ab karoon?",
+        "hi": "आपने यह भी कहा था: {what}। क्या मैं वह अब करूँ?",
+    },
     "locked": {
         "en": "For your security I can't continue verification on this call. Let me connect you to our team.",
         "hinglish": "Aapki suraksha ke liye main is call par verification aage nahi badha sakti. Main aapko hamari team se jod rahi hoon.",
@@ -404,6 +409,16 @@ T: dict[str, dict[str, str]] = {
 }
 
 WORDS = {
+    "queued_balance": {"en": 'check your balance', "hinglish": 'balance batana', "hi": 'बैलेंस बताना'},
+    "queued_transactions": {"en": 'show your recent transactions', "hinglish": 'recent transactions dikhana', "hi": 'हाल के लेनदेन दिखाना'},
+    "queued_fd_info": {"en": 'tell you about your fixed deposit', "hinglish": 'aapki FD ki jaankari dena', "hi": 'आपकी एफडी की जानकारी देना'},
+    "queued_loan_info": {"en": 'tell you about your loan', "hinglish": 'aapke loan ki jaankari dena', "hi": 'आपके लोन की जानकारी देना'},
+    "queued_credit_card_info": {"en": 'tell you about your credit card', "hinglish": 'aapke credit card ki jaankari dena', "hi": 'आपके क्रेडिट कार्ड की जानकारी देना'},
+    "queued_debit_card_status": {"en": 'check your debit card status', "hinglish": 'aapke debit card ka status batana', "hi": 'आपके डेबिट कार्ड की स्थिति बताना'},
+    "queued_relationship_summary": {"en": 'tell you which products you have', "hinglish": 'aapke products batana', "hi": 'आपके प्रोडक्ट बताना'},
+    "queued_block_card": {"en": 'block your card', "hinglish": 'aapka card block karna', "hi": 'आपका कार्ड ब्लॉक करना'},
+    "queued_unblock_card": {"en": 'unblock your card', "hinglish": 'aapka card unblock karna', "hi": 'आपका कार्ड अनब्लॉक करना'},
+    "queued_card_channel": {"en": 'change your card settings', "hinglish": 'aapke card ki settings badalna', "hi": 'आपके कार्ड की सेटिंग बदलना'},
     "today_w": {"en": " today", "hinglish": " aaj", "hi": " आज"},
     "above_amt": {"en": " above {amount}", "hinglish": " ({amount} se zyada)", "hi": " ({amount} से ज़्यादा)"},
     "of_amt": {"en": " of {amount}", "hinglish": " ({amount})", "hi": " ({amount})"},

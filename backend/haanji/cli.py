@@ -218,6 +218,25 @@ def _bench_hybrid() -> None:
         lat = f", model p50 {statistics.median(times):.0f} ms / max {max(times):.0f} ms" if times else ""
         print(f"{name}: rules {rules}/{n} ({rules / n:.0%}) -> hybrid {hybrid}/{n} ({hybrid / n:.0%}), "
               f"wrong intents {wrong}{lat}")
+    # set D, with context, corrections and two-request sentences, through a whole call with the model enabled
+    from haanji.bench import run_heldout_d
+
+    class Paced:
+        """The same model object, paced to stay under free-tier rate limits."""
+        model = llm.model
+
+        def understand(self, text, ctx=None):
+            time.sleep(0.4)
+            return llm.understand(text, ctx)
+
+    cases = yaml.safe_load((bench / "heldout_d.yaml").read_text())
+    d = run_heldout_d(cases, fallback=Paced())
+    h = d["hybrid"]
+    print(f"heldout_d understanding: rules {d['correct']}/{d['n']} ({d['correct'] / d['n']:.0%}), wrong actions {d['wrong_actions']}"
+          f" -> hybrid {h['correct']}/{h['n']} ({h['correct'] / h['n']:.0%}), wrong actions {h['wrong_actions']}, "
+          f"model calls {h['model_calls']}, control violations {len(h['violations'])}")
+    for m in h["misses"]:
+        print(f"   miss {m['id']} {m['text']!r}: expected {'|'.join(m['expected'])}, got {m['got']}")
 
 
 if __name__ == "__main__":

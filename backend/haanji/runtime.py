@@ -24,11 +24,10 @@ class Runtime:
                kb: KnowledgeBase | None = None) -> "Runtime":
         return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
 
-    def new_call(self, caller_mobile: str | None) -> CallEngine:
+    def new_call(self, caller_mobile: str | None, fallback=None) -> CallEngine:
         gate = PolicyGate(self.bank, audit=self.ledger,
                           otp_delivery=lambda s, code: self.sms_outbox.__setitem__(s.call_id, code))
-        fallback = None
-        if os.environ.get("HAANJI_NLU", "rules") == "hybrid":
+        if fallback is None and os.environ.get("HAANJI_NLU", "rules") == "hybrid":
             from haanji.dialogue.llm_nlu import LlmUnderstanding
             fallback = LlmUnderstanding()
         return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger, fallback=fallback)
