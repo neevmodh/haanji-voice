@@ -109,3 +109,10 @@ Sarvam is in India, so a US function crossed the ocean twice per turn. The same 
 - Speech-model settings per channel (`VAD_WEB`, `VAD_PHONE` in `voice/stream.py`): browser silence 500 ms / minimum speech 80 ms / threshold 0.5; phone 500 ms / 200 ms / 0.7. Sarvam's guide suggests 300 ms silence for the browser; we use 500 ms until semantic end-of-turn (#63) stops pauses from ending a turn. Not done: the shorter "short answer" settings during consent and one-time codes, which need a live update of the open socket.
 - The browser captures audio in an AudioWorklet (`frontend/pcm-worklet.js`), off the main thread.
 
+## How HaanJi says its own words
+- `data/lang/pronunciations.json` is a Sarvam pronunciation dictionary: 25 words (AU Bank, HaanJi, EMI, FD, UPI, NEFT, KYC, RuPay, ...) for hi-IN, en-IN, mr-IN and gu-IN, 100 entries in all, which is Sarvam's limit per dictionary. Sarvam has no phoneme notation, so each entry is a plain respelling: letters spaced out in English ("E M I"), the same sounds in Devanagari or Gujarati script for the others.
+- `uv run haanji voice-dict` uploads it and prints the dictionary ID. Set `SARVAM_TTS_DICT_ID` in `.env` and on the host. Only `bulbul:v3` and `bulbul:v4-flash` support dictionaries; the ID is ignored on other models. Sarvam keeps at most 10 dictionaries per account, so edit the file and upload again only when a word changes.
+- Without an ID the server works unchanged: `voice/normalize.py` spells the same words out in the text sent to the voice ("AU Bank" becomes "A U Bank"). What is shown on screen and written to the ledger is never changed.
+- A test fails if a template or approved card starts saying an acronym the dictionary doesn't know. Add the word to all four blocks, and drop one nothing says if the file is at 100.
+- The streaming voice (#57) must send the same `dict_id` in its WebSocket config.
+- **Not yet checked by ear:** the Hindi, Marathi and Gujarati respellings are drafts. Play each one on the voice audition page (#55) and fix what sounds wrong. The Marathi and Gujarati ones also want a native speaker's review.
