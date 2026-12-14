@@ -11,7 +11,7 @@ HaanJi is a prototype on synthetic data. This page says what a production deploy
 | Keypad digits (OTP, verification) | Policy Gate only | never transcribed or logged; the ledger records only how many digits were typed |
 | OTP | Policy Gate memory | kept as an HMAC with a 5-minute expiry; never stored in clear |
 | Customer data shown to the caller | rendered from minimal per-tool views | last 4 digits only; full account or card numbers never leave the gate |
-| Text sent to an optional language model | only on turns the rules couldn't place | the caller's sentence after redaction; never customer data |
+| Text sent to an optional language model | only on the turns that need it, and only when the model switches are on | see "What the model sees" below |
 | Gate decisions, actions, reference IDs, handoff packets, latency | ledger | hash-chained, tamper-evident |
 
 ## Proposed retention
@@ -36,3 +36,18 @@ The ledger is a hash chain, so deleting a row in the middle would break verifica
 - **Secrets never travel by voice.** OTPs go through the keypad channel, and a spoken secret is refused and redacted.
 - **Say what the caller is talking to.** HaanJi introduces itself as an AI assistant and offers a person at any time.
 - **Generic voice.** The speech voice doesn't imitate any real person.
+
+
+## What the model sees (when `HAANJI_NLU=hybrid`, `HAANJI_KB_SELECT=llm` or `HAANJI_PHRASING=llm`)
+
+| Task | Sent to the model | Never sent |
+|---|---|---|
+| Understanding | the caller's sentence after redaction (PAN, Aadhaar, voter ID, passport, UPI, email, long numbers), wrapped in `<caller>` tags; a small context (the pending step, the previous intent) with every digit masked | balances, account or card numbers, names, any customer data |
+| Card selection | the redacted question and the public card index (id, category, a line of the card's text) | any customer data |
+| Phrasing | the reply template with placeholders such as `{amount}`, the last two caller sentences with digits replaced by `#`, the reply language | the facts that fill the placeholders: code fills them after the model has answered |
+
+Caller sentences that contain a government ID are not answered from it: HaanJi says it does not need it, and logs an `id_shared` security event without the value.
+
+The ledger keeps one `llm_turn` event per model call: the task, the model name, the time, the outcome or the guard's reason, the token count when the provider reports one, and for phrasing the rewritten template with secrets and long numbers removed. It does not keep the caller's raw sentence in that event.
+
+Provider retention: in this prototype only synthetic or benchmark text has gone to Groq (understanding, card selection) and Sarvam (speech and phrasing). Before AU's data or audio goes to either, the provider's retention terms must be checked and agreed; this document does not claim what they are.

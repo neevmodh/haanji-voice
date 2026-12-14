@@ -88,3 +88,57 @@ Verification prompts are shown as a sixth label, *Verify*, in the demo panel.
 ## Ledger and audit
 
 Every turn, gate decision, keypad event (length only), handoff, latency sample and call outcome is appended to a SQLite table in which each row stores the SHA-256 of the previous row. `CallLedger.verify()` recomputes the chain and reports the first altered or missing row. Free text is redacted before storage. The benchmark's control auditor reads this ledger independently of the gate.
+
+## Round 2: the streaming call path and the guarded model layers
+
+Added in December 2026. Every row says where the evidence is; "not measured" means no test or run backs it yet.
+
+### The turn, from the caller's voice to HaanJi's
+
+```
+ caller audio → speech socket (Sarvam, kept open by SttSupervisor, language reconfigured live)
+   → turn manager (voice/turns.py): backchannel, echo and barge-in classification; hold for an unfinished sentence
+   → INPUT GUARD (gate/input_guard.py): instruction override, role-play, prompt extraction, other-customer, full-number asks
+        a hit becomes a refusal intent and the model is never called
+   → ID masking (gate/masking.py): PAN, Aadhaar (checksum), voter ID, passport, UPI and email are replaced before any model or log
+   → UNDERSTANDING: rules first; a model (HAANJI_NLU=hybrid) only when the rules have no answer, a marker word, or a follow-up;
+        it may only choose among the intents the current state allows, and the engine re-checks that
+   → POLICY GATE (plain code): identity tier, scope, consent token, every action. The model proposes nothing the gate has not allowed.
+   → KNOWLEDGE: lexical search, or a model that picks one approved card or "none" (HAANJI_KB_SELECT=llm)
+   → TEMPLATE: every amount, date, rate, card ending and reference ID is filled from system data or an approved card
+   → PHRASING (HAANJI_PHRASING=llm): the model rewrites the wording of low-risk replies around placeholders; code fills the facts
+   → OUTPUT GUARD (gate/output_guard.py): a rewritten sentence that adds or changes a number, promises an action that did not happen,
+        or runs too long is thrown away and the template is spoken
+   → speech out (Sarvam voice), sentence by sentence, with playback marks so a barge-in knows what was actually heard
+```
+
+Only ANSWER, CLARIFY, GREET and CLOSE replies can be reworded; VERIFY, CONFIRM, ACT and TRANSFER replies (identity, one-time code, consent, the action, the handoff) never are. Consent is a deterministic yes or no, never the model's reading.
+
+### Rail types, in NeMo Guardrails terms
+
+| Rail | HaanJi | Evidence |
+|---|---|---|
+| input | input guard, ID masking | `tests/test_input_guard.py`, `tests/test_id_redaction.py`; set D attacks 12/12 refused with no model call |
+| dialogue | five moves, templates, consent | journeys 36/36 and set C 15/15 in `bench/report.md` |
+| retrieval | approved fact cards, optional model card selection | set E: lexical 20/30; the model 30/30 in one live run (`bench/kb_select_cases.yaml`), labels written by an AI |
+| execution | the Policy Gate | 0 control violations in every bench run |
+| output | output guard | `tests/test_output_guard.py`; phrasing live run 5 of 8 eligible turns accepted (`bench/phrasing_ab.md`) |
+
+The pattern follows Rasa CALM (the model reads the caller, code runs the flow), Pipecat and LiveKit (turn detection and interruption handling) and NeMo-style rails. Nothing in HaanJi was copied from them.
+
+### Voice path properties
+
+| Property | State | Evidence |
+|---|---|---|
+| A backchannel ("haan", "hmm") does not stop HaanJi; "nahi", "ruko" do | built | `tests/test_turns.py`, `bench --calls` |
+| HaanJi's own echo is not heard as the caller | built | `tests/test_turns.py` |
+| A false interruption is resumed | built | `tests/test_turns.py` |
+| An unfinished sentence waits 0.6 s (0.8 s for digits) for its second half | built, heuristic only | `tests/test_end_of_turn.py`; Smart Turn is wired but not fed audio and not measured |
+| Speech socket reopens after a close; falls back to a person when it cannot | built | `tests/test_stt_supervisor.py` |
+| Stream socket needs the call's state (4401), is limited per IP (4429), turns run under a per-call lock | built | `tests/test_hardening.py`; the REST routes still use a global lock |
+| Idle calls are closed and dropped | built | `tests/test_hardening.py` |
+| Latency on a real phone line, first audio, barge-in stop time | **not measured** on a live line | `bench --calls` measures HaanJi's own path with fakes only |
+| Real Twilio, real browser microphone, pronunciation by ear | **not verified** | |
+
+### Model layers are off by default
+`HAANJI_NLU`, `HAANJI_PHRASING` and `HAANJI_KB_SELECT` all default to the deterministic path. A provider that is slow, wrong or down only means the rules or the template answer. Every model call leaves one `llm_turn` ledger event; the dashboard's "AI usage and guardrails" panel reads them.

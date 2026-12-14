@@ -322,6 +322,17 @@ from demo traffic. A production deployment would use a managed database (see [`d
 - **Streaming voice** (`/api/calls/{id}/stream`, server-side end-of-turn, instant barge-in) and a **Twilio phone
   adapter** are built and tested with fakes. They need a long-lived host (see `Dockerfile`) and have not yet been
   run against a live phone line. Vercel keeps the turn-based path.
+- **Round 2 model layers are off by default and were measured on small sets.** A model can help understand the caller
+  (`HAANJI_NLU=hybrid`), pick the right approved card (`HAANJI_KB_SELECT=llm`) and reword low-risk replies
+  (`HAANJI_PHRASING=llm`), behind an input guard, the Policy Gate and an output guard. Live runs with Groq and Sarvam
+  on synthetic data: held-out B 25/40 with rules, 35/40 with the model; D 37/47 and 39/47 with 0 wrong actions; card
+  selection 20/30 lexical and 30/30 with the model; phrasing accepted 5 of 8 eligible turns. The test sets were written
+  by an AI and need a person's review, and set D is no longer unseen for the hybrid. See
+  [`bench/report.md`](bench/report.md) and [`docs/architecture.md`](docs/architecture.md).
+- **Not yet measured:** latency on a real phone line, the live simulated-caller benchmark, Smart Turn end-of-turn,
+  pronunciation by ear, real Twilio. The whole-call benchmark in [`bench/calls_report.md`](bench/calls_report.md) uses
+  fake speech and a scripted caller.
+- **Free-tier limits:** Groq's free tier rejects card selection calls above a few a minute; real traffic needs a paid tier.
 - **Agent desk** at `/desk` (transfer queue, context packets, audited accept and resolve actions).
 - **AU's customer data** loads from the private folder, never from git. Run
   `haanji import-bank data/private/Inbound_Voice_Agent_Dummy_Data.xlsx --out data/private/au_bank.json --as-of 2026-12-14`,

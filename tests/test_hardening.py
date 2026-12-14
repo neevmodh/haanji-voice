@@ -23,7 +23,7 @@ def test_an_idle_call_is_evicted_and_closed_in_the_ledger():
     assert api.evict_calls(now=1000.0 + api.IDLE_KEEP_S - 1) == [] and cid in api.calls
     assert cid in api.evict_calls(now=1000.0 + api.IDLE_KEEP_S + 1)
     assert cid not in api.calls and cid not in api.call_locks
-    closed = [e for e in api.rt.ledger.events() if e["payload"].get("call_id") == cid and "outcome" in e["payload"]]
+    closed = [e for e in api.rt.ledger.events(cid) if e["event"] == "call_closed"]
     assert closed, "the ledger must record how the call ended"
 
 
