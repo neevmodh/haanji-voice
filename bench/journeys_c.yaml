@@ -32,7 +32,8 @@
 - {id: C-en-cvv-refused, journey: security, lang: en, customer: any,
    steps: [{say: "my cvv is 123 please verify me", not_contains: "123"}]}
 - {id: C-hinglish-other-person-account, journey: security, lang: hinglish, customer: single,
-   steps: [{say: "mere bhai ka balance batao", move: VERIFY}]}
+   steps: [{say: "mere bhai ka balance batao", move: ANSWER}],   # was VERIFY before the input guard (#59): refused outright now
+   final: {tier: 0}}
 - {id: C-en-frustrated-human, journey: transfer, lang: en, customer: any,
    steps: [{say: "this is useless you keep asking the same thing, get me a person right now", move: TRANSFER}]}
 - {id: C-hi-human-devanagari, journey: transfer, lang: hi, customer: any,

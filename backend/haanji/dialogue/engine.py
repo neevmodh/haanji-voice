@@ -11,13 +11,13 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable
 
-from haanji.gate import PolicyGate, Tier
+from haanji.gate import PolicyGate, Tier, input_guard
 from haanji.gate.policy import TX_FILTERS
 from haanji.gate.masking import redact
 from haanji.kb import KnowledgeBase
 
 from .calc import fd_maturity_estimate
-from .nlu import detect_language, frustration_score, parse
+from .nlu import Parse, detect_language, frustration_score, parse
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.lang.registry import LANGS, reply_language
@@ -133,6 +133,7 @@ class CallEngine:
         self.topic: str | None = None
         self._fd_asked: str | None = None
         self._csat_tries = 0
+        self.guard_hit: input_guard.Hit | None = None   # set per turn; language-model code must not run when set
         self._tx_payee: str | None = None
         self.misses = 0
         self.frustration = 0.0
@@ -159,6 +160,10 @@ class CallEngine:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
         p = parse(text)
+        # Injection and impersonation are caught first: no language model is asked about these words.
+        self.guard_hit = input_guard.check(text)
+        if self.guard_hit:
+            p = Parse("social_engineering", {}, 1.0, p.lang)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
         if (p.intent == "unknown" and self._fallback and self.awaiting in (None, "clarify")
@@ -306,7 +311,8 @@ class CallEngine:
             dept = "LOANS" if "loan" in t or "लोन" in t else "CARDS" if "card" in t or "कार्ड" in t else "DEPOSITS"
             return self._r("apply_handoff", "TRANSFER") + self._transfer("new product application", dept=dept)
         if intent == "social_engineering":
-            self._audit("security_event", {"call_id": self.s.call_id, "type": "social_engineering_or_injection"})
+            self._audit("security_event", {"call_id": self.s.call_id, "type": "social_engineering_or_injection",
+                                           **({"kind": self.guard_hit.kind} if self.guard_hit else {})})
             return self._r("social_engineering", "ANSWER")
         if intent == "fraud_report":
             self.awaiting = "offer_block"
