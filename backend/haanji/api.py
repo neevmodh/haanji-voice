@@ -111,7 +111,8 @@ def demo_customers(limit: int = 12):
     for i, c in enumerate(list(rt.bank._customers.values())[:limit]):
         out.append({"index": i, "first_name": c["name"].split()[0], "mobile_masked": c["mobile"][:2] + "XXXXXX" + c["mobile"][-2:],
                     "accounts": len(c["savings_accounts"]), "has_fd": bool(c["fd"]), "has_loan": bool(c["loan"]),
-                    "has_credit_card": bool(c["credit_card"]), "debit_card_last4_hint": c["debit_card"]["last4"]})
+                    "has_credit_card": bool(c["credit_card"]), "debit_card_last4_hint": (c["debit_card"] or {}).get("last4")
+                    or c["savings_accounts"][0]["account_number"][-4:]})
     return out
 
 

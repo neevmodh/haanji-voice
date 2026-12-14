@@ -69,7 +69,7 @@ def _num(v) -> float | None:
     if v in (None, ""):
         return None
     try:
-        return float(str(v).replace(",", "").replace("₹", "").strip())
+        return float(str(v).replace(",", "").replace("₹", "").replace("%", "").strip())
     except ValueError:
         return None
 
@@ -101,8 +101,11 @@ def _sheet(wb, *names: str):
     return None
 
 
-def convert(path: str | Path) -> tuple[dict, dict]:
-    """Returns (bank_json, report). Raises ValueError if the sheets or required columns are missing."""
+def convert(path: str | Path, as_of: str | None = None) -> tuple[dict, dict]:
+    """Returns (bank_json, report). Raises ValueError if the sheets or required columns are missing.
+
+    `as_of` (YYYY-MM-DD) is the date the data is treated as current. AU's sheet has due dates
+    and maturities on both sides of any real date, so the simulator needs one fixed "today"."""
     from openpyxl import load_workbook
     wb = load_workbook(path, read_only=True, data_only=True)
     cm, tx = _sheet(wb, "customer"), _sheet(wb, "transaction", "txn")
@@ -149,16 +152,20 @@ def convert(path: str | Path) -> tuple[dict, dict]:
                     "emis_left": int(_num(g(r, "emis_left")) or 0), "emi_due_date": _date(g(r, "emi_due"))}
         cc = None
         if _digits(g(r, "credit_last4")):
-            cc = {"last4": _digits(g(r, "credit_last4"))[-4:], "card_type": str(g(r, "credit_type") or ""),
+            # 25 cards in AU's sheet have no type: keep it empty, never guess one
+            cc = {"last4": _digits(g(r, "credit_last4"))[-4:], "card_type": str(g(r, "credit_type") or "").strip(),
                   "outstanding": _num(g(r, "outstanding")) or 0.0, "credit_limit": _num(g(r, "credit_limit")) or 0.0,
                   "bill_date": _date(g(r, "cc_bill")), "due_date": _date(g(r, "cc_due")), "status": "ACTIVE"}
+        dc = None
+        if _digits(g(r, "debit_last4")):
+            # one debit card per customer; its type follows the first account (AU's mapping sheet)
+            dc = {"last4": _digits(g(r, "debit_last4"))[-4:], "card_type": ACCOUNT_TO_DEBIT_CARD.get(atype, "RuPay Classic"),
+                  "linked_account": accounts[0]["account_number"] if accounts else None,
+                  "ecom": _on(g(r, "ecom")), "pos": _on(g(r, "pos")), "atm": _on(g(r, "atm")), "status": "ACTIVE"}
         customers.append({
             "cif_id": str(g(r, "cif_id")).strip(), "name": str(g(r, "name")).strip(),
             "mobile": _digits(g(r, "mobile"))[-10:], "savings_accounts": accounts, "fd": fd, "loan": loan,
-            "debit_card": {"last4": _digits(g(r, "debit_last4"))[-4:], "card_type": ACCOUNT_TO_DEBIT_CARD.get(atype, "RuPay Classic"),
-                           "linked_account": accounts[0]["account_number"] if accounts else None,
-                           "ecom": _on(g(r, "ecom")), "pos": _on(g(r, "pos")), "atm": _on(g(r, "atm")), "status": "ACTIVE"},
-            "credit_card": cc})
+            "debit_card": dc, "credit_card": cc})
     txns = []
     if tx is not None:
         trows = list(tx.iter_rows(values_only=True))
@@ -175,7 +182,22 @@ def convert(path: str | Path) -> tuple[dict, dict]:
                          "amount": _num(r[tc["amount"]]) or 0.0 if tc["amount"] is not None else 0.0})
     else:
         report["missing"].append("transactions sheet")
-    report.update(customers=len(customers), transactions=len(txns))
-    bank = {"_meta": {"source": "SIMULATED", "note": "Imported from AU's dummy data package; synthetic by AU's own statement."},
+    _mark_salary_accounts(customers, txns)
+    future = sum(1 for t in txns if as_of and t["date"] and t["date"] > as_of)
+    report.update(customers=len(customers), transactions=len(txns), future_dated_transactions=future,
+                  no_debit_card=sum(1 for c in customers if c["debit_card"] is None),
+                  untyped_credit_cards=sum(1 for c in customers if c["credit_card"] and not c["credit_card"]["card_type"]))
+    bank = {"_meta": {"source": "SIMULATED", "origin": Path(path).name, "as_of": as_of,
+                      "note": "Imported from AU's dummy data package; synthetic by AU's own statement."},
             "customers": customers, "transactions": txns}
     return bank, report
+
+
+def _mark_salary_accounts(customers: list[dict], txns: list[dict]) -> None:
+    """AU's sheet has no salary-account flag. An account is marked as the salary account only
+    when salary credits arrive in exactly one of the customer's accounts (never a guess)."""
+    salaried = {t["account_number"] for t in txns if "salary" in t["description"].lower()}
+    for c in customers:
+        hits = [a for a in c["savings_accounts"] if a["account_number"] in salaried]
+        for a in c["savings_accounts"]:
+            a["salary_account"] = len(hits) == 1 and a is hits[0]

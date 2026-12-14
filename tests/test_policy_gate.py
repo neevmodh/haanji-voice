@@ -153,7 +153,7 @@ def test_views_never_contain_full_numbers_or_other_fields(env):
         assert c["mobile"] not in repr(d.data), name
         assert "cif" not in repr(d.data).lower(), name
     bal = gate.request(s, "get_balance").data
-    assert set(bal) == {"account_last4", "account_type", "balance"}
+    assert set(bal) == {"account_last4", "account_type", "balance", "salary_account"}
 
 
 def test_multiple_accounts_ask_which_one(env):
