@@ -16,6 +16,7 @@ from haanji.gate import PolicyGate, Tier, input_guard
 from haanji.gate.policy import TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
+from haanji.kb.store import Hit
 
 from .calc import fd_maturity_estimate
 from .phrasing import Part, Phraser
@@ -120,12 +121,14 @@ class Reply:
     citations: list[str] = field(default_factory=list)
     gate: list[dict] = field(default_factory=list)
     parts: list = field(default_factory=list)   # the templates this reply was made of (see dialogue/phrasing.py)
+    card: str | None = None                     # the knowledge card this reply speaks, if any
 
     def __add__(self, other: "Reply") -> "Reply":
         move = max(self.move, other.move, key=lambda m: _MOVE_RANK.get(m, 0))
         return Reply(f"{self.text} {other.text}", f"{self.speak} {other.speak}", move, other.lang,
                      other.intent or self.intent, self.end_call or other.end_call, other.handoff or self.handoff,
-                     self.citations + other.citations, self.gate + other.gate, self.parts + other.parts)
+                     self.citations + other.citations, self.gate + other.gate, self.parts + other.parts,
+                     other.card or self.card)
 
 
 # The order options are spoken in the clarifying question, for "pehla wala" / "the second one".
@@ -133,9 +136,14 @@ _SPOKEN_ORDER = {"mode": ["temporary", "permanent"], "channel": ["ecom", "pos", 
 
 
 class CallEngine:
+    _phraser = None                       # class defaults, so a call saved by an older version still loads
+    _selector = None
+
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
-                 audit: Callable[[str, dict], None] | None = None, fallback=None, phraser: Phraser | None = None):
+                 audit: Callable[[str, dict], None] | None = None, fallback=None, phraser: Phraser | None = None,
+                 selector=None):
         self.gate, self.kb = gate, kb
+        self._selector = selector         # optional: a model picks which approved card answers (never writes the answer)
         self._phraser = phraser           # optional: a model rewrites the wording of low-risk replies (never the facts)
         self._audit = audit or (lambda e, p: None)
         self._fallback = fallback  # optional language-model understanding for 'unknown' turns
@@ -729,8 +737,40 @@ class CallEngine:
         r.citations.append("SIMULATED_CBS")
         return r + self._r("anything_else", "ANSWER")
 
+    def _kb_hits(self, text: str) -> list:
+        """The knowledge cards that may answer. Lexical search first; if a selector is on, it picks the card, or says none.
+        No answer from it (timeout, error, a made-up id, low confidence): the lexical hit stands only if it scored 0.8+."""
+        lex = self.kb.search(text)
+        sel = self._selector
+        if not sel or not sel.enabled or self.guard_hit:
+            return lex
+        cards = self.kb.index_for(text, self.kb.cards)
+        s = sel.select(redact(text), cards, self.lang)
+        strong = lex if lex and lex[0].score >= 0.8 else []
+        event = {"call_id": self.s.call_id, "kind": "kb_select", "model": getattr(s, "model", "") or getattr(sel, "model", ""),
+                 "ms": getattr(s, "ms", 0.0), "candidates": [c["id"] for c in cards][:40], "n_candidates": len(cards),
+                 "lexical": [(h.card["id"], h.score) for h in lex[:2]], "chosen": None, "confidence": None,
+                 "reason": getattr(s, "reason", "")}
+        if s is None:
+            event["outcome"], event["reason"], hits = "timeout", getattr(sel, "last_error", ""), strong
+        elif s.outcome == "invalid" or (s.card_id and not any(c["id"] == s.card_id for c in self.kb.cards)):
+            event.update(outcome="invalid", confidence=s.confidence)
+            hits = strong
+        elif s.confidence < MIN_CONFIDENCE:
+            event.update(outcome="low_confidence", confidence=s.confidence)
+            hits = strong
+        elif s.card_id is None:
+            event.update(outcome="none", confidence=s.confidence)
+            hits = []
+        else:
+            event.update(outcome="selected", chosen=s.card_id, confidence=s.confidence)
+            card = self.kb.by_id(s.card_id)
+            hits = [Hit(card, next((h.score for h in lex if h.card["id"] == s.card_id), 1.0))]
+        self._audit("llm_turn", event)
+        return hits
+
     def _knowledge(self, text: str, asked: bool = False) -> Reply:
-        hits = self.kb.search(text)
+        hits = self._kb_hits(text)
         if not hits:
             self.misses += 1
             # an unmet need: what the caller wanted that HaanJi couldn't answer (redacted)
@@ -748,7 +788,7 @@ class CallEngine:
         self.misses = 0
         card, L = hits[0].card, self.lang
         text_ = self.kb.render(card, L)
-        r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)])
+        r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
         if card.get("profile_dependent"):
             r = r + self._r("profile_note", "ANSWER")
         own = card.get("card_types_with_benefit")

@@ -178,3 +178,14 @@ Off by default. `HAANJI_PHRASING=llm` plus `SARVAM_API_KEY` turn it on; the stan
 - **Cache:** the rewritten template (never the filled sentence) for 10 minutes per (reply parts, language, caller's last sentence). It holds no customer data.
 - **Ledger:** every attempt is an `llm_turn` event with `kind: phrase`, model, ms, verdict, reason and the rewritten template. `bench.guard_stats` counts the rejections by reason.
 - **Try it:** `uv run haanji phrase-ab` plays five calls twice (templates, model) against the synthetic bank and writes `bench/phrasing_ab.md` with the transcripts, every guard verdict and the timings.
+
+## Knowledge-card selection (`kb/select.py`, `CallEngine._kb_hits`)
+Off by default. `HAANJI_KB_SELECT=llm` plus the `LLM_*` settings turn it on. The standard benchmark and the tests pin it off.
+
+- **What it does:** the lexical search finds cards by shared words, so "a crypto savings account" matched the savings card and a paraphrase with no shared word matched nothing. A model is shown the card index (id, category, one line of what the card says) and the question, and returns `{card_id | "none", confidence, reason}`. It selects; the answer is always the chosen card's own approved text, so every number is the card's number.
+- **Index:** the whole card list while the knowledge base has 80 cards or fewer (the sample has 33, AU's about 46), so a bad keyword match cannot hide the right card; above that, the lexical shortlist of 12.
+- **Policy:** a chosen card at confidence 0.6 or more is used even if lexical search preferred another. `none` at 0.6 or more means the honest "I don't have verified information" and an offer of a person, even if lexical search found something. A timeout, an error, a card id that does not exist or a low confidence means the lexical hit stands only if it scored 0.8 or more; otherwise the same honest answer.
+- **Never asked** for personal questions (balance, loan), after an injection hit, or while a deterministic step waits.
+- **Ledger:** an `llm_turn` with `kind: kb_select`: the candidates sent, the lexical top two, the chosen card, the confidence, the model's one-line reason and the outcome (`selected`, `none`, `low_confidence`, `invalid`, `timeout`; for a timeout the reason says why, e.g. `http 429`).
+- **Cost:** the whole index is about 1,300 tokens per call and a call took about 0.8 s in a live test. On a free provider tier with a tokens-per-minute limit, only a few calls a minute fit; the engine then falls back to lexical, and `bench --hybrid` paces its calls (`KB_SELECT_PACE_S`, default 13 s).
+- **Measure:** `bench/kb_select_cases.yaml` is set E, 30 questions with the labelled card or `none`. The standard bench reports the lexical score; `uv run haanji bench --hybrid` adds the model's.

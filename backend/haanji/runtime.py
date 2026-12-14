@@ -31,6 +31,7 @@ class Runtime:
             from haanji.dialogue.llm_nlu import LlmUnderstanding
             fallback = LlmUnderstanding()
         from haanji.dialogue.phrasing import Phraser
-        phraser = Phraser()
+        from haanji.kb.select import CardSelector
+        phraser, selector = Phraser(), CardSelector()
         return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger, fallback=fallback,
-                          phraser=phraser if phraser.enabled else None)
+                          phraser=phraser if phraser.enabled else None, selector=selector if selector.enabled else None)

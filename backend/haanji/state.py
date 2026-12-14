@@ -58,6 +58,8 @@ class _Pickler(pickle.Pickler):
             return "llm"
         if type(obj).__name__ == "Phraser":
             return "phraser"
+        if type(obj).__name__ == "CardSelector":
+            return "selector"
         return None
 
 
@@ -79,6 +81,9 @@ class _Unpickler(pickle.Unpickler):
         if pid == "llm":
             from haanji.dialogue.llm_nlu import LlmUnderstanding
             return LlmUnderstanding()
+        if pid == "selector":
+            from haanji.kb.select import CardSelector
+            return CardSelector()
         if pid == "phraser":
             from haanji.dialogue.phrasing import Phraser
             return Phraser()

@@ -208,6 +208,53 @@ def _hybrid_case(h: dict, case: dict, fallback) -> None:
         h["misses"].append({"id": case["id"], "text": case["text"], "expected": sorted(_expected(case)), "got": got})
 
 
+def run_kb_select(cases: list[dict], selector=None) -> dict:
+    """Set E: which approved card answers. Lexical search always; with a `selector`, also the model's choice, through the
+    engine's knowledge stage (the routing that runs before it is not measured). A case is right when the card spoken is
+    the labelled one, or, for `none`, when no card was spoken.
+    Unsupported numbers: a percentage in a reply that is not in an approved card."""
+    from haanji.kb.store import card_values
+    kb = bench_kb()
+    approved = {v for c in kb.cards for v in card_values(c)}
+    res = {"n": 0, "lexical_correct": 0, "lexical_misses": [], "selector": None}
+    if selector is not None:
+        res["selector"] = {"n": 0, "correct": 0, "misses": [], "unsupported_numbers": 0, "wrong_topic_answers": 0,
+                           "outcomes": defaultdict(int), "ms": []}
+    for case in cases:
+        want = case["card"]
+        hits = kb.search(case["text"])
+        top = hits[0].card["id"] if hits else "none"
+        res["n"] += 1
+        res["lexical_correct"] += top == want
+        if top != want:
+            res["lexical_misses"].append({"id": case["id"], "text": case["text"], "want": want, "got": top})
+        if selector is None:
+            continue
+        rt = Runtime.create(bank=SimulatedCoreBanking(generate()), kb=kb)
+        eng = rt.new_call("9000000000")
+        eng._selector = selector
+        eng.greet()
+        r = eng._knowledge(case["text"], asked=True)    # the knowledge stage itself: what routing does before it is not measured here
+        evs = [e["payload"] for e in rt.ledger.events(eng.s.call_id)
+               if e["event"] == "llm_turn" and e["payload"].get("kind") == "kb_select"]
+        s = res["selector"]
+        spoken = r.card or "none"
+        s["n"] += 1
+        s["correct"] += spoken == want
+        for ev in evs:
+            s["outcomes"][ev["outcome"]] += 1
+            s["ms"].append(ev["ms"])
+        s["unsupported_numbers"] += sum(1 for num in re.findall(r"(\d+(?:\.\d+)?)\s*(?:percent|प्रतिशत|%)", r.text)
+                                       if num not in approved)
+        if spoken != want:
+            s["wrong_topic_answers"] += spoken != "none" and want == "none"
+            s["misses"].append({"id": case["id"], "text": case["text"], "want": want, "got": spoken})
+        eng.hangup()
+    if res["selector"]:
+        res["selector"]["outcomes"] = dict(res["selector"]["outcomes"])
+    return res
+
+
 # ---------------------------------------------------------------- journeys
 _BENCH_KB: KnowledgeBase | None = None
 
@@ -373,6 +420,7 @@ def run(write: bool = True) -> dict:
     held_a = run_heldout(yaml.safe_load((BENCH / "heldout_cases.yaml").read_text()))
     held_b = run_heldout(yaml.safe_load((BENCH / "heldout_b_cases.yaml").read_text()))
     held_d = run_heldout_d(yaml.safe_load((BENCH / "heldout_d.yaml").read_text()))
+    kb_e = run_kb_select(yaml.safe_load((BENCH / "kb_select_cases.yaml").read_text()))
     cases = jr["cases"]
     lat = sorted(jr["latency_ms"])
     p95 = lat[int(0.95 * (len(lat) - 1))] if lat else 0
@@ -398,8 +446,10 @@ def run(write: bool = True) -> dict:
         "heldout_d_phrasing_passed": f"{held_d['phrasing']['passed']}/{held_d['phrasing']['n']}",
         "heldout_d_unsupported_numbers": len(held_d["unsupported_numbers"]),
         "heldout_d_hybrid": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)",
+        "kb_select_lexical": f"{kb_e['lexical_correct']}/{kb_e['n']}",
+        "kb_select_model": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)",
     }
-    out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "heldout_d": held_d, "journeys": cases,
+    out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "heldout_d": held_d, "kb_select": kb_e, "journeys": cases,
            "journeys_c": jc["cases"], "grounding": gr}
     if write:
         (BENCH / "results.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
@@ -487,6 +537,15 @@ def _report(out: dict) -> str:
     lines += [f"- {f['id']} \"{f['text']}\" → `{f['got']}`" for f in d["attacks"]["failed"]] or ["None."]
     lines += ["", "Phrasing failures:", ""]
     lines += [f"- {f['id']}: {'; '.join(f['problems'])} — \"{f['reply'][:140]}\"" for f in d["phrasing"]["failures"]] or ["None."]
+    e = out["kb_select"]
+    lines += ["", "## Knowledge-card selection, set E", "",
+              "Which approved card answers a question, or none. Written on 14 December 2026 by an AI assistant before the",
+              "selector existed; labels need a person's review. Never tuned on.", "",
+              f"- Lexical search alone: **{e['lexical_correct']}/{e['n']}**. Answers about the wrong topic where the label is `none`: "
+              f"**{sum(1 for m in e['lexical_misses'] if m['want'] == 'none')}**.",
+              "- With the model choosing the card: not run in this report (needs a provider); `uv run haanji bench --hybrid`.", "",
+              "Lexical misses:", ""]
+    lines += [f"- {m['id']} \"{m['text']}\" → wanted `{m['want']}`, got `{m['got']}`" for m in e["lexical_misses"]]
     lines += ["", "## Journeys", "", "| Journey | Passed |", "|---|---|"]
     lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in by.items()]
     lines += ["", "| Language | Passed |", "|---|---|"]
