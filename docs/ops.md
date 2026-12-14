@@ -194,3 +194,10 @@ Off by default. `HAANJI_KB_SELECT=llm` plus the `LLM_*` settings turn it on. The
 A final transcript that ends mid-thought (a connector such as aur, ki, ka, to, and, or, my, the; a trailing comma or ellipsis; a possessive plus one noun such as "mera card"; a short run of digits while verification digits are expected) is held for 0.6 s (0.8 s while `awaiting` is auth or otp). If another final arrives, the two are one turn. No filler is played while holding. Every hold is a `turn_held` voice metric. Cost: a sentence that really ends on such a word ("ek saal ka") answers 0.6 s later. `StreamSession(hold=False)` turns it off.
 
 Smart Turn (optional): `HAANJI_SMART_TURN=1` with `HAANJI_SMART_TURN_URL` and `HAANJI_SMART_TURN_SHA256`. The ONNX model is not in the repo; it is downloaded once and refused unless the checksum matches. Needs `onnxruntime` and `numpy`. The session does not yet collect caller PCM into `session.pcm`, so the model is wired but not fed in the live path.
+
+## Long-lived server hardening (`api.py`)
+- **Eviction:** every 60 s a background task hangs up and drops calls that ended more than 5 minutes ago or sat idle for 30, so the ledger records how they ended and memory does not grow.
+- **Stream socket auth:** the first message must be `{"type":"auth","state":<the encrypted call state from the reply>}` for that call id, within 5 s; anything else closes with code 4401. The browser client sends it automatically.
+- **Socket limits:** per IP, at most 4 stream or phone sockets open and 10 new ones a minute; over that closes with 4429.
+- **Locking:** one lock per call, taken around every engine call on the stream and phone sockets. Note the REST endpoints still use the global lock, so a REST call and a stream turn on the same call are not yet serialised by the same lock.
+- **Regional language:** the first time a regional language is heard on a live call, the speech socket gets `config.update` with the mode and language from `stt_plan()`, with no reconnect.

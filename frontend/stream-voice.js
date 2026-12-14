@@ -11,6 +11,7 @@ window.StreamVoice = (() => {
     ws = new WebSocket(`${proto}://${location.host}/api/calls/${callId}/stream`);
     ws.binaryType = "arraybuffer";
     await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error("stream unavailable")); });
+    ws.send(JSON.stringify({ type: "auth", state: h.state }));   // the encrypted call state: proves this client owns the call
     ws.onclose = (ev) => h.onClose && h.onClose(ev.code);
     ws.onmessage = (m) => {
       const ev = JSON.parse(m.data);

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
 import os
 import time
@@ -83,6 +84,14 @@ class SarvamRealtimeStt:
         if self._ws:
             await self._ws.close()
 
+    async def update_language(self, language: str) -> None:
+        mode, code = stt_plan(language)
+        self.language = language
+        msg = {"event": "config.update", "language_code": "auto" if code == "unknown" else code}
+        if mode:
+            msg["mode"] = mode
+        await self._ws.send(json.dumps(msg))
+
     async def send_audio(self, pcm: bytes) -> None:
         """Raises if the socket is closed; the supervisor catches that and keeps the audio."""
         await self._ws.send(json.dumps({"event": "audio_input", "audio": base64.b64encode(pcm).decode()}))
@@ -118,7 +127,8 @@ class StreamSession:
 
     def __init__(self, engine, tts, send: Send, ledger=None, *, clock: Callable[[], float] = time.perf_counter,
                  filler_after: float = FILLER_AFTER_S, tts_format: dict | None = None, min_words: int = 1,
-                 resume_after: float = RESUME_AFTER_S, hold: bool = True, turn_model=None):
+                 resume_after: float = RESUME_AFTER_S, hold: bool = True, turn_model=None, lock=None,
+                 on_language: Callable[[str], Any] | None = None):
         self.e, self.tts, self.send, self.ledger = engine, tts, send, ledger
         self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
         self.clock, self.filler_after = clock, filler_after
@@ -140,6 +150,9 @@ class StreamSession:
         self.activity = 0                      # counts caller sounds, so the away timer can tell they spoke
         self._turn: asyncio.Task | None = None
         self.caller_lang: str | None = None
+        self.lock = lock                       # the call's lock, shared with the REST endpoints
+        self.on_language = on_language         # called once, the first time a regional language is heard
+        self._lang_sent: str | None = None
         self.hold = hold                       # wait briefly after a final that ends mid-thought (voice/turns.is_unfinished)
         self.turn_model = turn_model           # optional Smart Turn model; None by default
         self.pcm = b""                         # the last seconds of caller audio, for the turn model
@@ -265,6 +278,9 @@ class StreamSession:
         lang = self.caller_lang or from_sarvam(language_code)
         if lang and lang not in ("en", "hi"):
             self.caller_lang = lang
+            if self.on_language and lang != "hinglish" and lang != self._lang_sent:
+                self._lang_sent = lang
+                self.on_language(lang)
         hint = lang if lang and lang not in NATIVE_UNDERSTANDING else None
         self._start(lambda: self.e.handle(text, lang_hint=hint), heard=text)
 
@@ -295,7 +311,12 @@ class StreamSession:
         t0 = self.clock()
         if heard is not None:
             await self.send({"type": "heard", "text": heard})
-        job = asyncio.create_task(asyncio.to_thread(work))
+        def guarded():
+            if self.lock is None:
+                return work()
+            with self.lock:                    # one engine call at a time, whoever is asking (stream or REST)
+                return work()
+        job = asyncio.create_task(asyncio.to_thread(guarded))
         done, _ = await asyncio.wait({job}, timeout=self.filler_after)
         if not done:
             await self._filler()
@@ -423,6 +444,13 @@ class SttSupervisor:
         self._buf.append(pcm)
         while len(self._buf) > 1 and sum(map(len, self._buf)) > self._cap:
             self._buf.pop(0)
+
+    async def reconfigure(self, language: str) -> None:
+        """The caller's language is now known: change the live socket's mode and language without reconnecting
+        (Sarvam `config.update`; it applies from the next utterance). Quietly does nothing if there is no socket."""
+        if self._stt is not None:
+            with contextlib.suppress(Exception):
+                await self._stt.update_language(language)
 
     async def _flush(self) -> None:
         pending, self._buf = self._buf, []

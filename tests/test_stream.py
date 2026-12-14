@@ -124,9 +124,11 @@ def test_stream_route_refuses_without_server_voice():
 
     from haanji.api import app
     c = TestClient(app)
-    call = c.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
+    started = c.post("/api/calls", json={"customer_index": 0}).json()
+    call = started["call_id"]
     with pytest.raises(WebSocketDisconnect) as exc:
         with c.websocket_connect(f"/api/calls/{call}/stream") as ws:
+            ws.send_json({"type": "auth", "state": started["state"]})
             ws.receive_json()
     assert exc.value.code == 4503
     assert c.get("/api/voice/status").json()["streaming"] is False

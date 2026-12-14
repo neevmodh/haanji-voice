@@ -39,6 +39,64 @@ calls: dict[str, CallEngine] = {}
 voice = SarvamVoice()
 call_langs: dict[str, str] = {}  # call_id -> caller language once the speech model has heard it
 _lock = threading.Lock()
+call_seen: dict[str, float] = {}                # call_id -> last time anything touched it
+call_locks: dict[str, threading.Lock] = {}      # one lock per call: a long turn on one call never blocks another
+ENDED_KEEP_S, IDLE_KEEP_S = 300.0, 1800.0
+WS_MAX_PER_IP, WS_PER_MINUTE = 4, 10
+_ws_open: dict[str, int] = {}
+_ws_hits: dict[str, list[float]] = {}
+
+
+def call_lock(call_id: str) -> threading.Lock:
+    with _lock:
+        return call_locks.setdefault(call_id, threading.Lock())
+
+
+def evict_calls(now: float | None = None) -> list[str]:
+    """Drop calls that ended more than 5 minutes ago or sat idle for 30; each is hung up first so the ledger closes it."""
+    now = time.time() if now is None else now
+    dropped = []
+    with _lock:
+        for cid, e in list(calls.items()):
+            seen = call_seen.setdefault(cid, now)
+            if (e.ended and now - seen > ENDED_KEEP_S) or now - seen > IDLE_KEEP_S:
+                e.hangup()
+                for table in (calls, call_seen, call_locks, call_langs):
+                    table.pop(cid, None)
+                dropped.append(cid)
+    return dropped
+
+
+def ws_admit(ip: str, now: float | None = None) -> bool:
+    """Per-IP limit on stream sockets: at most 4 open at once and 10 new ones a minute."""
+    now = time.time() if now is None else now
+    with _lock:
+        recent = [t for t in _ws_hits.get(ip, []) if now - t < 60]
+        if _ws_open.get(ip, 0) >= WS_MAX_PER_IP or len(recent) >= WS_PER_MINUTE:
+            return False
+        _ws_hits[ip] = recent + [now]
+        _ws_open[ip] = _ws_open.get(ip, 0) + 1
+    return True
+
+
+def ws_release(ip: str) -> None:
+    with _lock:
+        _ws_open[ip] = max(0, _ws_open.get(ip, 1) - 1)
+
+
+def _ws_ip(ws) -> str:
+    return (ws.headers.get("x-forwarded-for") or (ws.client.host if ws.client else "?")).split(",")[0].strip()
+
+
+@app.on_event("startup")
+async def _start_eviction():
+    import asyncio
+
+    async def loop():
+        while True:
+            await asyncio.sleep(60)
+            evict_calls()
+    asyncio.create_task(loop())
 
 
 class StartCall(BaseModel):
@@ -79,6 +137,7 @@ def _call(call_id: str, state: str | None = None) -> CallEngine:
                 call_langs[call_id] = extra["lang"]
     if not e:
         raise HTTPException(404, "unknown call")
+    call_seen[call_id] = time.time()
     if len(e.history) > MAX_TURNS:
         raise HTTPException(429, "this demo call is too long; please start a new one")
     return e
@@ -213,14 +272,42 @@ async def stream_call(ws: WebSocket, call_id: str):
 
     from haanji.voice.stream import VAD_WEB, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     await ws.accept()
+    ip = _ws_ip(ws)
+    if not ws_admit(ip):
+        await ws.close(code=4429)
+        return
+    try:
+        await _stream(ws, call_id)
+    finally:
+        ws_release(ip)
+
+
+async def _stream(ws: WebSocket, call_id: str):
+    import asyncio
+
+    from haanji.voice.stream import VAD_WEB, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     e = calls.get(call_id)
     if not e or not voice.enabled:
         await ws.close(code=4404 if not e else 4503)
         return
-    session = StreamSession(e, voice, ws.send_json, rt.ledger)
+    # the first message must be {"type":"auth","state": <the encrypted call state from the reply>} for THIS call
+    try:
+        first = json.loads(await asyncio.wait_for(ws.receive_text(), timeout=5))
+        if first.get("type") != "auth":
+            raise StateError("no auth")
+        load_state(rt, first.get("state", ""), call_id)
+    except (StateError, ValueError, asyncio.TimeoutError, WebSocketDisconnect, KeyError, RuntimeError):
+        with contextlib.suppress(Exception):
+            await ws.close(code=4401)
+        return
+    call_seen[call_id] = time.time()
+    holder: dict = {}
+    session = StreamSession(e, voice, ws.send_json, rt.ledger, lock=call_lock(call_id),
+                            on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)))
     # reopened if Sarvam closes it; the caller's language so far is used each time
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
                                                   **VAD_WEB), session)
+    holder["ear"] = ear
     try:
         await session.greet()
         listener = asyncio.create_task(ear.run())
@@ -281,6 +368,21 @@ async def twilio_stream(ws: WebSocket):
     from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
     await ws.accept()
+    ip = _ws_ip(ws)
+    if not ws_admit(ip):
+        await ws.close(code=4429)
+        return
+    try:
+        await _twilio(ws)
+    finally:
+        ws_release(ip)
+
+
+async def _twilio(ws: WebSocket):
+    import asyncio
+
+    from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
+    from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
     if not voice.enabled:
         await ws.close(code=4503)
         return
@@ -300,7 +402,8 @@ async def twilio_stream(ws: WebSocket):
         with _lock:
             e = rt.new_call(mobile_from_e164(caller))
             calls[e.s.call_id] = e
-        session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2)   # noisy line
+        session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
+                                lock=call_lock(e.s.call_id))
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=8000)
         await session.greet()
         listener = asyncio.create_task(ear.run())
