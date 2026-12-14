@@ -18,13 +18,14 @@ from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
 
 from .calc import fd_maturity_estimate
+from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
 from .nlu import Parse, detect_language, frustration_score, parse
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.lang.registry import LANGS, reply_language
 
-from .templates import DEPARTMENTS, PACKS, say, word
+from .templates import DEPARTMENTS, PACKS, T, say, word
 
 INTENT_TOOL = {
     "balance": "get_balance",
@@ -118,12 +119,13 @@ class Reply:
     handoff: dict | None = None
     citations: list[str] = field(default_factory=list)
     gate: list[dict] = field(default_factory=list)
+    parts: list = field(default_factory=list)   # the templates this reply was made of (see dialogue/phrasing.py)
 
     def __add__(self, other: "Reply") -> "Reply":
         move = max(self.move, other.move, key=lambda m: _MOVE_RANK.get(m, 0))
         return Reply(f"{self.text} {other.text}", f"{self.speak} {other.speak}", move, other.lang,
                      other.intent or self.intent, self.end_call or other.end_call, other.handoff or self.handoff,
-                     self.citations + other.citations, self.gate + other.gate)
+                     self.citations + other.citations, self.gate + other.gate, self.parts + other.parts)
 
 
 # The order options are spoken in the clarifying question, for "pehla wala" / "the second one".
@@ -132,8 +134,9 @@ _SPOKEN_ORDER = {"mode": ["temporary", "permanent"], "channel": ["ecom", "pos", 
 
 class CallEngine:
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
-                 audit: Callable[[str, dict], None] | None = None, fallback=None):
+                 audit: Callable[[str, dict], None] | None = None, fallback=None, phraser: Phraser | None = None):
         self.gate, self.kb = gate, kb
+        self._phraser = phraser           # optional: a model rewrites the wording of low-risk replies (never the facts)
         self._audit = audit or (lambda e, p: None)
         self._fallback = fallback  # optional language-model understanding for 'unknown' turns
         self.s = gate.start_session(caller_mobile)
@@ -844,9 +847,24 @@ class CallEngine:
     def _r(self, key: str, move: str, end: bool = False, intent: str | None = None, **kw) -> Reply:
         disp = {k: (v("display") if callable(v) else v) for k, v in kw.items()}
         spk = {k: (v("speak") if callable(v) else v) for k, v in kw.items()}
-        return Reply(say(key, self.lang, **disp), say(key, self.lang, **spk), move, self.lang, intent, end)
+        part = Part(key, move, T[key][self.lang], disp, spk)
+        return Reply(say(key, self.lang, **disp), say(key, self.lang, **spk), move, self.lang, intent, end, parts=[part])
+
+    def _phrase(self, r: Reply) -> Reply:
+        """Natural wording for low-risk replies. The reply must be exactly the parts we know (no KB text mixed in), and the
+        rewrite must pass the output guard; otherwise the template is spoken."""
+        ph = self._phraser
+        if not ph or not ph.enabled or self.guard_hit or r.end_call or r.handoff or not ph.eligible(r.parts, r.lang):
+            return r
+        if (" ".join(p.render(False) for p in r.parts), " ".join(p.render(True) for p in r.parts)) != (r.text, r.speak):
+            return r                                       # part of this reply did not come from a template
+        out = ph.rephrase(r.parts, r.lang, [t for role, t in self.history if role == "caller"], self._audit, self.s.call_id)
+        if out is not None:
+            r.text, r.speak = out.text, out.speak
+        return r
 
     def _finish(self, r: Reply) -> Reply:
+        r = self._phrase(r)
         r.gate = self._turn_gate
         self._log_reply(r)
         return r
