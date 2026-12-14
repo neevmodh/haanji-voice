@@ -77,3 +77,74 @@ def classify(partial: str, spoken: str = "", min_words: int = 1) -> str:
 
 def is_interruption(partial: str, spoken: str = "", min_words: int = 1) -> bool:
     return classify(partial, spoken, min_words) == "interrupt"
+
+
+# ---------------------------------------------------------------- is the caller done?
+# A final transcript that ends on a connector or a half-finished phrase is probably not the end of the turn: the caller
+# paused to think. Words are data-like and short; a missed word only means no hold, never a wrong answer.
+HOLD_S = 0.6            # wait this long for another final
+HOLD_DIGITS_S = 0.8     # longer while the caller reads out digits
+_CONNECTORS = frozenset(_fold(w) for w in (
+    "aur", "ki", "ka", "ke", "ko", "to", "toh", "matlab", "ya", "mera", "meri", "mere", "jo", "se", "me", "mein", "par",
+    "and", "or", "my", "the", "a", "an", "of", "to", "for", "with", "that", "which", "but", "so", "i", "want", "wanted",
+    "और", "कि", "का", "की", "के", "को", "तो", "मतलब", "या", "मेरा", "मेरी", "मेरे", "जो", "से", "में", "पर",
+    "અને", "કે", "નો", "ની", "ના", "તો", "અથવા", "મારું", "મારો", "मी", "आणि", "किंवा", "माझा", "माझी"))
+_OPENERS = frozenset(_fold(w) for w in ("mera", "meri", "mere", "my", "the", "मेरा", "मेरी", "मेरे", "મારું", "મારો", "माझा", "माझी"))
+_DANGLING = re.compile(r"(,|…|\.\.\.|-)\s*$")
+
+
+def is_unfinished(text: str, awaiting_digits: bool = False) -> bool:
+    """True if the transcript ends mid-thought: a trailing comma or ellipsis, a connector word, or (while digits are
+    being read out) a short run of digits."""
+    t = text.strip()
+    if not t:
+        return False
+    if _DANGLING.search(t):
+        return True
+    words = _words(t)
+    if not words:
+        return False
+    if awaiting_digits and re.fullmatch(r"[\d\s-]+", t) and sum(c.isdigit() for c in t) < 10:
+        return True
+    if len(words) <= 2 and words[0] in _OPENERS:      # "mera card", "my card": a possessive and one noun, no verb yet
+        return True
+    return words[-1] in _CONNECTORS
+
+
+class TurnModel:
+    """Optional audio model that says how likely the caller is to continue (Smart Turn). The default is none."""
+
+    def incomplete_prob(self, pcm16: bytes, sample_rate: int) -> float:
+        raise NotImplementedError
+
+
+def load_smart_turn() -> "TurnModel | None":
+    """HAANJI_SMART_TURN=1 turns it on. The ONNX model is not in the repo: HAANJI_SMART_TURN_URL and
+    HAANJI_SMART_TURN_SHA256 name it, it is downloaded once and refused unless the checksum matches. Needs onnxruntime."""
+    import hashlib
+    import os
+    if os.environ.get("HAANJI_SMART_TURN") != "1":
+        return None
+    url, want = os.environ.get("HAANJI_SMART_TURN_URL", ""), os.environ.get("HAANJI_SMART_TURN_SHA256", "")
+    if not url or not want:
+        raise RuntimeError("HAANJI_SMART_TURN=1 needs HAANJI_SMART_TURN_URL and HAANJI_SMART_TURN_SHA256")
+    path = Path(os.environ.get("HAANJI_CACHE", "/tmp")) / "smart_turn.onnx"
+    if not path.exists():
+        import httpx
+        path.write_bytes(httpx.get(url, timeout=30, follow_redirects=True).content)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != want.lower():
+        path.unlink(missing_ok=True)
+        raise RuntimeError("Smart Turn model failed its checksum; refusing to load it")
+    try:
+        import numpy as np
+        import onnxruntime as ort
+    except ImportError as err:
+        raise RuntimeError("Smart Turn needs the optional onnxruntime and numpy packages") from err
+    sess = ort.InferenceSession(str(path))
+
+    class _Onnx(TurnModel):
+        def incomplete_prob(self, pcm16: bytes, sample_rate: int) -> float:
+            audio = np.frombuffer(pcm16, dtype=np.int16).astype(np.float32) / 32768.0
+            out = sess.run(None, {sess.get_inputs()[0].name: audio[None, -8 * sample_rate:]})[0]
+            return 1.0 - float(np.ravel(out)[0])      # the model reports P(turn complete)
+    return _Onnx()
