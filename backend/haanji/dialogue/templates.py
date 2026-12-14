@@ -190,6 +190,61 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Mujhe {asked} par khatam hone wali koi FD nahi dikh rahi; aapke record wali FD yeh hai.",
         "hi": "मुझे {asked} पर ख़त्म होने वाली कोई एफडी नहीं दिख रही; आपके रिकॉर्ड वाली एफडी यह है।",
     },
+    "tx_found": {
+        "en": "On the account ending {digits}{when}, {what}: {items}.",
+        "hinglish": "Account ending {digits} mein{when} {what}: {items}.",
+        "hi": "खाते (आख़िरी अंक {digits}) में{when} {what}: {items}।",
+    },
+    "tx_none": {
+        "en": "I don't see any {what} on the account ending {digits}{when}.",
+        "hinglish": "Account ending {digits} mein{when} mujhe koi {what} nahi dikh raha.",
+        "hi": "खाते (आख़िरी अंक {digits}) में{when} मुझे कोई {what} नहीं दिख रहा।",
+    },
+    "tx_last_was": {
+        "en": "The last one before that: {item}.",
+        "hinglish": "Usse pehle wala aakhri: {item}.",
+        "hi": "उससे पहले का आख़िरी: {item}।",
+    },
+    "tx_total": {
+        "en": "That's {n} in all, {total} together.",
+        "hinglish": "Kul {n}, milakar {total}.",
+        "hi": "कुल {n}, मिलाकर {total}।",
+    },
+    "tx_no_payee": {
+        "en": "Our records show what each transaction was, not who sent it, so I can't check by a name.",
+        "hinglish": "Hamare records mein har transaction ka type hota hai, bhejne wale ka naam nahi, isliye naam se check nahi kar sakti.",
+        "hi": "हमारे रिकॉर्ड में हर लेनदेन का प्रकार होता है, भेजने वाले का नाम नहीं, इसलिए मैं नाम से जाँच नहीं कर सकती।",
+    },
+    "summary_money": {
+        "en": "Savings and fixed deposit together come to {deposits}.",
+        "hinglish": "Savings aur FD milakar {deposits} hain.",
+        "hi": "सेविंग्स और एफडी मिलाकर {deposits} हैं।",
+    },
+    "summary_loan": {
+        "en": "Loan outstanding is {amount}.",
+        "hinglish": "Loan ka bakaya {amount} hai.",
+        "hi": "लोन का बकाया {amount} है।",
+    },
+    "summary_card": {
+        "en": "Credit card outstanding is {amount}.",
+        "hinglish": "Credit card ka bakaya {amount} hai.",
+        "hi": "क्रेडिट कार्ड का बकाया {amount} है।",
+    },
+    "summary_due": {
+        "en": "Coming up in the next {days} days: {items}.",
+        "hinglish": "Agle {days} din mein: {items}.",
+        "hi": "अगले {days} दिनों में: {items}।",
+    },
+    "summary_nothing_due": {
+        "en": "Nothing is due in the next {days} days.",
+        "hinglish": "Agle {days} din mein kuch due nahi hai.",
+        "hi": "अगले {days} दिनों में कुछ देय नहीं है।",
+    },
+    "summary_savings": {
+        "en": "Your savings come to {deposits}.",
+        "hinglish": "Aapki savings {deposits} hai.",
+        "hi": "आपकी सेविंग्स {deposits} है।",
+    },
     "no_such_card": {
         "en": "I don't see a card ending {asked}.",
         "hinglish": "Mujhe {asked} par khatam hone wala koi card nahi dikh raha.",
@@ -314,6 +369,23 @@ T: dict[str, dict[str, str]] = {
 }
 
 WORDS = {
+    "today_w": {"en": " today", "hinglish": " aaj", "hi": " आज"},
+    "above_amt": {"en": " above {amount}", "hinglish": " ({amount} se zyada)", "hi": " ({amount} से ज़्यादा)"},
+    "of_amt": {"en": " of {amount}", "hinglish": " ({amount})", "hi": " ({amount})"},
+    "about_amt": {"en": " of about {amount}", "hinglish": " (lagbhag {amount})", "hi": " (लगभग {amount})"},
+    "since_date": {"en": " since {date}", "hinglish": " {date} se", "hi": " {date} से"},
+    "tx_salary": {"en": "salary credits", "hinglish": "salary credit", "hi": "सैलरी क्रेडिट"},
+    "tx_refund": {"en": "refunds", "hinglish": "refund", "hi": "रिफ़ंड"},
+    "tx_upi": {"en": "UPI payments", "hinglish": "UPI payment", "hi": "यूपीआई भुगतान"},
+    "tx_atm": {"en": "ATM withdrawals", "hinglish": "ATM withdrawal", "hi": "एटीएम निकासी"},
+    "tx_emi": {"en": "EMI debits", "hinglish": "EMI debit", "hi": "ईएमआई कटौती"},
+    "tx_pos": {"en": "card purchases", "hinglish": "card purchase", "hi": "कार्ड ख़रीद"},
+    "tx_C": {"en": "credits", "hinglish": "credit", "hi": "जमा"},
+    "tx_D": {"en": "debits", "hinglish": "debit", "hi": "निकासी"},
+    "tx_any": {"en": "transactions", "hinglish": "transaction", "hi": "लेनदेन"},
+    "due_emi": {"en": "loan EMI of {amount} on {date}", "hinglish": "loan EMI {amount}, {date} ko", "hi": "लोन ईएमआई {amount}, {date} को"},
+    "due_card": {"en": "credit card payment of {amount} on {date}", "hinglish": "credit card payment {amount}, {date} ko", "hi": "क्रेडिट कार्ड भुगतान {amount}, {date} को"},
+    "due_fd": {"en": "fixed deposit of {amount} maturing on {date}", "hinglish": "FD {amount}, {date} ko mature", "hi": "एफडी {amount}, {date} को परिपक्व"},
     "temporary": {"en": "temporary", "hinglish": "temporary", "hi": "अस्थायी"},
     "permanent": {"en": "permanent", "hinglish": "permanent", "hi": "स्थायी"},
     "TEMP_BLOCKED": {"en": "temporarily blocked", "hinglish": "temporary block", "hi": "अस्थायी रूप से ब्लॉक"},

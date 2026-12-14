@@ -89,12 +89,12 @@ class SimulatedCoreBanking:
     def debit_card(self, cif: str) -> dict | None:
         return copy.deepcopy(self.customer(cif)["debit_card"])
 
-    def transactions(self, cif: str, account_number: str, n: int = 5) -> list[dict]:
+    def transactions(self, cif: str, account_number: str, n: int | None = 5) -> list[dict]:
         owned = {a["account_number"] for a in self.customer(cif)["savings_accounts"]}
         if account_number not in owned:
             raise BankError("account does not belong to customer")
         rows = sorted(self._txns.get(account_number, []), key=lambda t: t["date"], reverse=True)
-        return copy.deepcopy(rows[:n])
+        return copy.deepcopy(rows if n is None else rows[:n])
 
     # ---- actions -------------------------------------------------------
     def _card(self, cif: str, kind: str, last4: str) -> dict:

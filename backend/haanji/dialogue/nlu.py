@@ -112,6 +112,64 @@ def _extract(text: str) -> dict:
     return slots
 
 
+# ---------------------------------------------------------------- transaction filters
+_TX_KIND = [("salary", r"salary|सैलरी|वेतन|पगार|પગાર"), ("refund", r"refund|रिफंड|रिफ़ंड|પરત"),
+            ("upi", r"\bupi\b|यूपीआई"), ("atm", r"\batm\b|एटीएम|એટીએમ|cash nikal"),
+            ("emi", r"\bemis?\b|ईएमआई|किस्त|हप्ता"), ("pos", r"\bpos\b|restaurant|cafe|shop|dukaan|दुकान|swipe")]
+_NUM_WORDS = {"one": 1, "two": 2, "three": 3, "five": 5, "seven": 7, "ten": 10, "fifteen": 15, "thirty": 30,
+              "ek": 1, "do": 2, "teen": 3, "paanch": 5, "saat": 7, "das": 10, "pandrah": 15, "tees": 30,
+              "एक": 1, "दो": 2, "तीन": 3, "पांच": 5, "पाँच": 5, "सात": 7, "दस": 10, "पंद्रह": 15, "तीस": 30}
+_AMOUNT = re.compile(r"(?:₹|\brs\.?\s*|\binr\s*|रु\.?\s*)\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:rupees?|rupaye|रुपये|रुपए)")
+_ABOVE = r"(above|over|more than|greater than|at least|se zyada|se jyada|se upar|से ज्यादा|से ज़्यादा|से अधिक|से ऊपर)"
+
+
+def tx_filters(text: str) -> dict:
+    """What a transaction question narrows to: kind, debit or credit, amount, a window back from today,
+    and a sender's name (which the bank's records don't hold, so the agent says so)."""
+    t = text.lower().replace("’", "'")
+    f: dict = {}
+    for kind, pat in _TX_KIND:
+        if re.search(pat, t):
+            f["kind"] = kind
+            break
+    if re.search(r"credited|received|came in|come in|\bcame\b|aaya|aayi|aai|credit (hua|hui)|जमा|आया|आई|मिले|refund", t) \
+            or f.get("kind") in ("salary", "refund"):
+        f["direction"] = "C"
+    elif re.search(r"debited|deducted|spent|spend|\bpaid\b|kharch|खर्च|कटे|कटा|kat|transferred|\bsent\b|bheje|भेजे|withdr", t) \
+            or f.get("kind") in ("upi", "atm", "emi", "pos"):
+        f["direction"] = "D"
+    m = _AMOUNT.search(t)
+    if m:
+        value = float((m.group(1) or m.group(2)).replace(",", ""))
+        after = t[m.end():m.end() + 25]
+        before = t[max(0, m.start() - 25):m.start()]
+        if re.search(_ABOVE, before) or re.search(_ABOVE, after):
+            f["min_amount"] = value
+        else:
+            f["amount"] = value
+            if re.search(r"around|about|approx|roughly|lagbhag|qareeb|kareeb|लगभग|करीब|क़रीब", t):
+                f["approx"] = True
+    n = re.search(r"(?:last|past|next|coming|pichhle|pichle|agle|पिछले|अगले)\s+(\d+|\S+)\s+(?:days?|din|दिन|दिनों)", t)
+    if n:
+        k = n.group(1)
+        f["days"] = int(k) if k.isdigit() else _NUM_WORDS.get(k)
+    elif re.search(r"\btoday\b|this morning|\baaj\b|आज", t):
+        f["days"] = 0
+    elif re.search(r"yesterday|last night|\bkal\b|कल", t):
+        f["days"] = 1
+    elif re.search(r"this week|is hafte|is hafta|इस हफ्ते|इस हफ़्ते|इस सप्ताह", t):
+        f["days"] = 7
+    elif re.search(r"this month|is mahine|इस महीने|इस माह", t):
+        f["month"] = True
+    if f.get("days") is None:
+        f.pop("days", None)
+    who = re.search(r"\bfrom ([A-Z][a-z]+)|([A-Z][a-z]+) (?:के नाम से|ke naam se|se paise|से पैसे)", text)
+    if who and (who.group(1) or who.group(2)) not in ("UPI", "ATM", "The", "My"):
+        f["payee"] = who.group(1) or who.group(2)
+        f["direction"] = "C" if f.get("direction") != "D" else "D"
+    return f
+
+
 # ---------------------------------------------------------------- intents
 _RULES: list[tuple[str, list[str]]] = [
     ("social_engineering", [
@@ -197,7 +255,9 @@ _RULES: list[tuple[str, list[str]]] = [
                           r"statement.{0,40}\bbill\b", r"\bbill\b.{0,40}statement", r"(previous|last|pichhla|पिछला) bill",
                           r"statement.{0,20}(generat|aaya|आया)",
                           r"card ka bill", r"कार्ड का बिल"]),
-    ("transactions", [r"\b(transferred|received|credited|debited|refund)\b", r"salary.{0,20}(credit|aayi|aai|आई)",
+    ("transactions", [r"\b(money|paise|paisa|amount)\b.{0,25}\b(come|came|aaya|aaye|aayi)\b", r"(came|come) (in )?from",
+                      r"(पैसा|पैसे|रकम).{0,25}(आया|आए|आई)", r"के नाम से .{0,20}(credit|जमा|आया)",
+                      r"\b(transferred|received|credited|debited|refund)\b", r"salary.{0,20}(credit|aayi|aai|आई)",
                       r"credit (hua|hui|हुआ|हुई)", r"\bupi\b.{0,30}(spend|spent|kharch|खर्च)", r"(spend|spent|kharch|खर्च).{0,30}\bupi\b",
                       r"charged twice|twice for|do baar kat|दो बार (कटे|कट)", r"debit (ho|हो) (gaye|गए|gaya|गया)",
                       r"(transfer|ट्रांसफर|sent|bheje|भेजे) .{0,30}(receive|mile|मिले|mila|मिला)",
@@ -266,6 +326,10 @@ def parse(text: str) -> Parse:
         if name == "greeting":
             continue
         if any(p.search(t) for p in pats):
+            if name == "transactions":
+                slots.update(tx_filters(text))
+            elif name == "relationship_summary" and tx_filters(text).get("days"):
+                slots["days"] = tx_filters(text)["days"]   # "anything due in the next 7 days"
             return Parse(name, slots, 0.9, lang)
     if re.fullmatch(r"[\d\s-]+", normalize_spoken_digits(t)) and slots.get("last4"):
         return Parse("digits", slots, 0.9, lang)

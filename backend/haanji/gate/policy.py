@@ -18,6 +18,7 @@ import hmac
 import secrets
 import time
 import uuid
+from datetime import date, timedelta
 from dataclasses import asdict, dataclass, field
 from enum import IntEnum
 from typing import Callable
@@ -86,14 +87,17 @@ def _tool(name, tier, action, *args):
     return Tool(name, tier, action, frozenset(args))
 
 
+# what a transaction question may narrow to (see nlu.tx_filters); none of it widens what is shown
+TX_FILTERS = ("kind", "direction", "min_amount", "amount", "approx", "days", "month")
+
 TOOLS: dict[str, Tool] = {t.name: t for t in [
     _tool("get_balance", Tier.VERIFIED, False, "account_last4"),
     _tool("get_fixed_deposit", Tier.VERIFIED, False),
     _tool("get_loan", Tier.VERIFIED, False),
     _tool("get_credit_card", Tier.VERIFIED, False),
     _tool("get_debit_card", Tier.VERIFIED, False),
-    _tool("get_transactions", Tier.VERIFIED, False, "account_last4"),
-    _tool("get_relationship_summary", Tier.VERIFIED, False),
+    _tool("get_transactions", Tier.VERIFIED, False, "account_last4", *TX_FILTERS),
+    _tool("get_relationship_summary", Tier.VERIFIED, False, "days"),
     _tool("block_card", Tier.STRONG, True, "card", "last4", "mode"),
     _tool("unblock_card", Tier.STRONG, True, "card", "last4"),
     _tool("set_card_channel", Tier.STRONG, True, "channel", "enabled"),
@@ -263,11 +267,48 @@ class PolicyGate:
             return {"has_debit_card": False}
         return {"has_debit_card": True, **{k: d[k] for k in ("last4", "card_type", "status", "ecom", "pos", "atm")}}
 
+    def _today(self) -> date:
+        """The data's 'today' (AU's sheet declares one), else the real date."""
+        return date.fromisoformat(self._bank.as_of) if self._bank.as_of else date.today()
+
     def _view_get_transactions(self, cif, args):
+        filt = {k: args[k] for k in TX_FILTERS if args.get(k) is not None and args.get(k) is not False}   # days=0 is "today"
+        if filt.get("kind") == "salary" and not args.get("account_last4"):
+            # "was my salary credited": the account salary lands in, when there is exactly one
+            sal = [a for a in self._bank.accounts(cif) if a.get("salary_account")]
+            if len(sal) == 1:
+                args = {**args, "account_last4": last4(sal[0]["account_number"])}
         a = self._pick_account(cif, args)
-        rows = self._bank.transactions(cif, a["account_number"])
-        return {"account_last4": last4(a["account_number"]),
-                "transactions": [{k: t[k] for k in ("date", "description", "type", "amount")} for t in rows]}
+        view = lambda t: {k: t[k] for k in ("date", "description", "type", "amount")}
+        if not filt:
+            rows = self._bank.transactions(cif, a["account_number"])
+            return {"account_last4": last4(a["account_number"]), "transactions": [view(t) for t in rows]}
+        rows = self._bank.transactions(cif, a["account_number"], n=None)   # newest first
+        today = self._today()
+        since = (today - timedelta(days=int(filt["days"]))) if "days" in filt else \
+            (today.replace(day=1) if filt.get("month") else None)
+
+        def match(t, window=True):
+            if filt.get("kind") and filt["kind"] not in t["description"].lower():
+                return False
+            if filt.get("direction") and t["type"] != filt["direction"]:
+                return False
+            if "min_amount" in filt and t["amount"] < float(filt["min_amount"]):
+                return False
+            if "amount" in filt:
+                tol = 0.1 * float(filt["amount"]) if filt.get("approx") else 0.5
+                if abs(t["amount"] - float(filt["amount"])) > tol:
+                    return False
+            return not (window and since and t["date"] < since.isoformat())
+        hits = [t for t in rows if match(t)]
+        out = {"account_last4": last4(a["account_number"]), "filtered": True, "filters": filt,
+               "since": since.isoformat() if since else None, "count": len(hits),
+               "total": round(sum(t["amount"] for t in hits), 2), "transactions": [view(t) for t in hits[:5]]}
+        if not hits and since:
+            earlier = [t for t in rows if match(t, window=False)]
+            if earlier:
+                out["last_match"] = view(earlier[0])
+        return out
 
     def _view_get_relationship_summary(self, cif, args):
         c = self._bank.customer(cif)
@@ -278,7 +319,25 @@ class PolicyGate:
             "has_fd": c["fd"] is not None, "has_loan": c["loan"] is not None,
             "has_credit_card": c["credit_card"] is not None,
             "debit_card_type": c["debit_card"]["card_type"] if c["debit_card"] else None,
+            "has_savings_only": c["fd"] is None,
+            "deposits_total": round(sum(a["balance"] for a in c["savings_accounts"])
+                                    + (c["fd"]["fd_balance"] if c["fd"] else 0), 2),
+            "loan_outstanding": c["loan"]["loan_balance"] if c["loan"] else None,
+            "card_outstanding": c["credit_card"].get("outstanding") if c["credit_card"] else None,
+            **({"days": int(args["days"]), "upcoming": self._upcoming(c, int(args["days"]))} if args.get("days") else {}),
         }
+
+    def _upcoming(self, c: dict, days: int) -> list[dict]:
+        """EMI, card payment and FD maturity falling between the data's today and `days` later."""
+        start, end = self._today().isoformat(), (self._today() + timedelta(days=days)).isoformat()
+        due = []
+        if c["loan"] and c["loan"].get("emi_due_date"):
+            due.append({"what": "emi", "date": c["loan"]["emi_due_date"], "amount": c["loan"]["emi_amount"]})
+        if c["credit_card"] and c["credit_card"].get("due_date"):
+            due.append({"what": "card", "date": c["credit_card"]["due_date"], "amount": c["credit_card"]["outstanding"]})
+        if c["fd"] and c["fd"].get("maturity_date"):
+            due.append({"what": "fd", "date": c["fd"]["maturity_date"], "amount": c["fd"]["fd_balance"]})
+        return sorted((d for d in due if start <= d["date"] <= end), key=lambda d: d["date"])
 
     # ------------------------------------------------------------------ actions
     def _prepare_action(self, s: Session, tool: Tool, args: dict) -> Decision:
