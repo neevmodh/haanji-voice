@@ -73,19 +73,33 @@ class SarvamRealtimeStt:
             await self._ws.close()
 
     async def send_audio(self, pcm: bytes) -> None:
+        """Raises if the socket is closed; the supervisor catches that and keeps the audio."""
         await self._ws.send(json.dumps({"event": "audio_input", "audio": base64.b64encode(pcm).decode()}))
 
     async def events(self) -> AsyncIterator[tuple]:
-        async for raw in self._ws:
-            ev = json.loads(raw)
-            kind = ev.get("event") or ev.get("type")
-            data = ev.get("data", ev)
-            if kind == "transcript.partial":
-                yield ("partial", data.get("transcript", ""))
-            elif kind == "transcript.final":
-                yield ("final", data.get("transcript", ""), data.get("language_code"))
-            elif kind == "error":
-                raise SarvamError(f"realtime speech-to-text: {data.get('message', 'error')}")
+        """("partial", text), ("final", text, language), ("error", message), and last ("closed", close code)."""
+        try:
+            async for raw in self._ws:
+                ev = self._parse(raw)
+                if ev:
+                    yield ev
+        except Exception as err:  # noqa: BLE001 - a dropped connection is a close, not a crash
+            yield ("closed", getattr(getattr(err, "rcvd", None), "code", None))
+            return
+        yield ("closed", getattr(self._ws, "close_code", None))
+
+    @staticmethod
+    def _parse(raw) -> tuple | None:
+        ev = json.loads(raw)
+        kind = ev.get("event") or ev.get("type")
+        data = ev.get("data", ev)
+        if kind == "transcript.partial":
+            return ("partial", data.get("transcript", ""))
+        if kind == "transcript.final":
+            return ("final", data.get("transcript", ""), data.get("language_code"))
+        if kind == "error":
+            return ("error", data.get("message", "error"))   # logged by the supervisor; the call goes on
+        return None
 
 
 class StreamSession:
@@ -101,6 +115,8 @@ class StreamSession:
         self._mark_n = 0
         self._play_end = 0.0                   # when everything sent so far should have finished playing
         self._unsent = 0
+        self._delivering = 0                   # replies being sent right now (a closing reply must finish)
+        self.activity = 0                      # counts caller sounds, so the away timer can tell they spoke
         self._turn: asyncio.Task | None = None
         self.caller_lang: str | None = None
 
@@ -137,6 +153,8 @@ class StreamSession:
     # ------------------------------------------------------------------ events from the speech model
     async def on_partial(self, text: str) -> None:
         """Caller is talking. If HaanJi is mid-sentence, stop at once."""
+        if text.strip():
+            self.activity += 1
         if self.speaking and len(text.strip()) >= MIN_BARGE_CHARS:
             await self.barge_in()
 
@@ -157,6 +175,7 @@ class StreamSession:
     def on_final(self, text: str, language_code: str | None = None) -> None:
         if not text.strip():
             return
+        self.activity += 1
         from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam
         lang = self.caller_lang or from_sarvam(language_code)
         if lang and lang not in ("en", "hi"):
@@ -166,6 +185,7 @@ class StreamSession:
 
     def on_keypad(self, digits: str) -> None:
         """DTMF digits go to the gate only. They are never shown, spoken or logged."""
+        self.activity += 1
         self._start(lambda: self.e.keypad(digits), heard=None)
 
     async def greet(self) -> None:
@@ -201,7 +221,30 @@ class StreamSession:
         await self._say(text, self.e.lang, tag="filler")
         self._log("voice_metric", {"name": "filler_played", "value": 1})
 
-    async def _deliver(self, r, t0: float) -> None:
+    async def drain(self, timeout: float = 5.0) -> None:
+        """Wait for a reply that is mid-send (for example the transfer line, which closes the call first)."""
+        t0 = self.clock()
+        while self._delivering and self.clock() - t0 < timeout:
+            await asyncio.sleep(0.01)
+
+    @property
+    def busy(self) -> bool:
+        return bool(self._turn and not self._turn.done())
+
+    async def stt_failed(self, code) -> None:
+        """Speech-to-text is gone for good: tell the caller and hand over to a person."""
+        self._log("voice_error", {"component": "stt", "code": code})
+        if not self.e.ended:
+            await self._deliver(self.e.stt_unavailable(), self.clock(), measure=False)
+
+    async def _deliver(self, r, t0: float, measure: bool = True) -> None:
+        self._delivering += 1
+        try:
+            await self._deliver_inner(r, t0, measure)
+        finally:
+            self._delivering -= 1
+
+    async def _deliver_inner(self, r, t0: float, measure: bool) -> None:
         await self.send({"type": "reply", **asdict(r), "tier": int(self.e.s.tier), "awaiting": self.e.awaiting,
                          "ended": self.e.ended, "outcome": self.e.outcome, "source": "SIMULATED_CBS"})
         self._sending = True
@@ -212,7 +255,7 @@ class StreamSession:
             for i, part in enumerate(parts):
                 await self._say(part, r.lang, seq=i, track=True)
                 self._unsent -= 1
-                if first_ms is None:
+                if first_ms is None and measure:
                     first_ms = (self.clock() - t0) * 1000
                     self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True})
         finally:
@@ -242,3 +285,108 @@ async def pump(stt: SarvamRealtimeStt, session: StreamSession) -> None:
             await session.on_partial(ev[1])
         else:
             session.on_final(ev[1], ev[2])
+
+
+# ---------------------------------------------------------------------- keeping the ear open
+FATAL_CLOSE = {1003, 4000}          # auth, quota, rate limit / bad parameters: retrying cannot help
+BACKOFF_S = (0.5, 1.0, 2.0)         # waits before each reconnect; at most this many tries a minute
+RETRY_WINDOW_S = 60.0
+AUDIO_KEEP_S = 2.0                  # caller audio kept while reconnecting
+
+
+class SttSupervisor:
+    """Owns the speech-to-text socket for a call: reopens it when Sarvam closes it (60 s without
+    speech, a 30-minute limit, a transient server error), keeps the last 2 s of caller audio while it
+    does, and when the service is truly unavailable tells the caller and hands over to a person."""
+
+    def __init__(self, make_stt: Callable[[], Any], session: StreamSession, *, sleep=asyncio.sleep,
+                 clock: Callable[[], float] = time.monotonic, bytes_per_s: int = 32000):
+        self.make, self.session, self.sleep, self.clock = make_stt, session, sleep, clock
+        self._stt: Any = None
+        self._buf: list[bytes] = []
+        self._cap = int(bytes_per_s * AUDIO_KEEP_S)
+
+    async def send_audio(self, pcm: bytes) -> None:
+        """Never raises: audio that can't be sent now is kept (2 s) for after the reconnect."""
+        if self._stt is not None:
+            try:
+                await self._stt.send_audio(pcm)
+                return
+            except Exception:  # noqa: BLE001 - closed socket
+                pass
+        self._buf.append(pcm)
+        while len(self._buf) > 1 and sum(map(len, self._buf)) > self._cap:
+            self._buf.pop(0)
+
+    async def _flush(self) -> None:
+        pending, self._buf = self._buf, []
+        for chunk in pending:
+            await self._stt.send_audio(chunk)
+
+    async def _once(self) -> int | None:
+        """One connection's life. Returns the close code (None: unknown or never connected)."""
+        try:
+            async with self.make() as stt:
+                self._stt = stt
+                await self._flush()
+                async for ev in stt.events():
+                    if ev[0] == "partial":
+                        await self.session.on_partial(ev[1])
+                    elif ev[0] == "final":
+                        self.session.on_final(ev[1], ev[2])
+                    elif ev[0] == "error":
+                        self.session._log("voice_metric", {"name": "stt_error", "value": 1})
+                    elif ev[0] == "closed":
+                        return ev[1]
+                return None
+        except SarvamError:
+            return None
+        except Exception:  # noqa: BLE001 - a socket that dies mid-call is a close
+            return None
+        finally:
+            self._stt = None
+
+    async def run(self) -> str:
+        """Listen until cancelled. Returns "unavailable" once the caller has been handed over."""
+        tries: list[float] = []
+        while True:
+            code = await self._once()
+            now = self.clock()
+            tries = [t for t in tries if now - t < RETRY_WINDOW_S]
+            if code in FATAL_CLOSE or len(tries) >= len(BACKOFF_S):
+                await self.session.stt_failed(code)
+                return "unavailable"
+            await self.sleep(BACKOFF_S[len(tries)])
+            tries.append(self.clock())
+            self.session._log("voice_metric", {"name": "stt_reconnect", "value": code if code is not None else 0})
+
+
+AWAY_ASKS = 2                       # "are you there?" this many times, then a polite close
+AWAY_POLL_S = 0.5
+
+
+async def watch_caller(session: StreamSession, after: float, *, sleep=asyncio.sleep) -> None:
+    """Ask a silent caller if they are there, twice, then close with outcome caller_away.
+    The clock only runs while nobody is speaking: not while HaanJi talks (or its audio plays), a turn is
+    being worked on, or the caller is entering a code on the keypad."""
+    quiet_since: float | None = None
+    seen, asks = session.activity, 0
+    while not session.e.ended:
+        await sleep(AWAY_POLL_S)
+        now = session.clock()
+        if session.activity != seen:                       # the caller made a sound: start over
+            seen, asks, quiet_since = session.activity, 0, None
+        if session.speaking or session.busy or session.e.awaiting == "otp":
+            quiet_since = None
+            continue
+        if quiet_since is None:
+            quiet_since = now
+        if now - quiet_since < after:
+            continue
+        quiet_since = None
+        if asks < AWAY_ASKS:
+            asks += 1
+            await session._deliver(session.e.are_you_there(), now, measure=False)
+        else:
+            await session._deliver(session.e.caller_away(), now, measure=False)
+            session._log("voice_metric", {"name": "caller_away", "value": 1})

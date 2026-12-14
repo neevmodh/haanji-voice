@@ -260,6 +260,21 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Aapke feedback ke liye dhanyavaad.",
         "hi": "आपके फ़ीडबैक के लिए धन्यवाद।",
     },
+    "stt_unavailable": {
+        "en": "Sorry, I can't hear you clearly right now. Let me connect you to our team.",
+        "hinglish": "Maaf kijiye, abhi aapki awaaz mujh tak saaf nahi pahunch rahi. Main aapko hamari team se jod rahi hoon.",
+        "hi": "माफ़ कीजिए, अभी आपकी आवाज़ मुझ तक साफ़ नहीं पहुँच रही। मैं आपको हमारी टीम से जोड़ रही हूँ।",
+    },
+    "still_there": {
+        "en": "Are you still there?",
+        "hinglish": "Kya aap line par hain?",
+        "hi": "क्या आप लाइन पर हैं?",
+    },
+    "away_close": {
+        "en": "I can't hear you, so I'll end the call now. Please call us again any time. Thank you for calling AU Bank.",
+        "hinglish": "Aapki awaaz nahi aa rahi, isliye main call band kar rahi hoon. Aap kabhi bhi dobara call kar sakte hain. AU Bank ko call karne ke liye dhanyavaad.",
+        "hi": "आपकी आवाज़ नहीं आ रही, इसलिए मैं कॉल बंद कर रही हूँ। आप कभी भी दोबारा कॉल कर सकते हैं। AU बैंक को कॉल करने के लिए धन्यवाद।",
+    },
     "no_such_card": {
         "en": "I don't see a card ending {asked}.",
         "hinglish": "Mujhe {asked} par khatam hone wala koi card nahi dikh raha.",
