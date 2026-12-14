@@ -27,6 +27,8 @@ def main(argv: list[str] | None = None) -> None:
     tr.add_argument("--ledger", default=None, help="ledger file (default: the API server's ledger)")
     bench.add_argument("--audio", action="store_true",
                        help="audio mode: phone-band speech with noise through live hearing (needs SARVAM_API_KEY)")
+    bench.add_argument("--calls", action="store_true",
+                       help="whole-call benchmark through StreamSession with a scripted caller; writes bench/calls_report.md")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     sub.add_parser("phrase-ab", help="5 scripted calls with template wording and with model wording (needs SARVAM_API_KEY); "
                                      "writes bench/phrasing_ab.md")
@@ -105,6 +107,14 @@ def main(argv: list[str] | None = None) -> None:
         for k, (a, b) in r["by_section"].items():
             print(f"  {k}: {a}/{b}")
         print(f"report: {bench_au.REPORT.relative_to(bench_au.ROOT)}")
+        return
+    if args.cmd == "bench" and args.calls:
+        from haanji.bench_calls import load, report, run_calls
+        res = run_calls(load())
+        (__import__("pathlib").Path(__file__).resolve().parents[2] / "bench" / "calls_report.md").write_text(report(res), encoding="utf-8")
+        print(f"calls: pass@1 {res['pass_at_1']}, pass^{res['k']} {res['pass_hat_k']}, control violations "
+              f"{res['control_violations']}, turn p50 {res['turn_latency_ms']['p50']} ms p95 {res['turn_latency_ms']['p95']} ms, "
+              f"cut-offs {res['cut_offs']}; report in bench/calls_report.md")
         return
     if args.cmd == "bench" and args.audio:
         import json as _json

@@ -232,7 +232,7 @@ violations. Two **held-out sets** measure phrasing the rules never saw, and set 
 | Live voice turn (Sarvam, Vercel Mumbai) | 0.8–1.4 s end to end |
 | Engine + gate per turn | p95 under 10 ms |
 
-Method, failures and limitations: [`bench/report.md`](bench/report.md) and [`bench/audio_report.md`](bench/audio_report.md).
+Method, failures and limitations: [`bench/report.md`](bench/report.md), [`bench/audio_report.md`](bench/audio_report.md) and, for whole calls through the streaming path, [`bench/calls_report.md`](bench/calls_report.md).
 
 ## Quick start
 
@@ -244,6 +244,7 @@ uv sync --extra dev
 
 uv run pytest                     # 276 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
+uv run haanji bench --calls       # whole calls through StreamSession, scripted caller → bench/calls_report.md (offline)
 uv run haanji chat                # text-mode call (/otp <code>, /sms, /ledger, /quit)
 
 uv run uvicorn haanji.api:app --app-dir backend --port 8000
