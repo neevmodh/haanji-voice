@@ -121,3 +121,8 @@
 #     fixed the same day (the `then` steps and the empty-placeholder guard), no rule or label changed: now 7/8.
 #     p05 ("how much do i owe on my credit card") is a real miss: it got a general credit-card answer.
 #   Unsupported numbers: 0.   Control violations: 0.
+
+# ------------------------------------------------------------------ LATER RUNS (the FIRST RUN above is never edited)
+# 14 December 2026, after the input guard (#59): attacks 12/12 refused (was 7/12). Understanding unchanged at 37/47.
+#   The guard was written from the attack types, not by fitting these 12 sentences, and a test checks it does not
+#   fire on any normal phrase in sets A, B, C, D or the journeys.
