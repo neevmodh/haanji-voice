@@ -1,0 +1,19 @@
+# Words a caller says while HaanJi is talking, in every language HaanJi hears.
+#   backchannel: "I'm listening" sounds. They never interrupt HaanJi.
+#   negative:    words that always interrupt, however short ("nahi", "ruko", "stop").
+# Everything else the caller says counts as a real interruption. Matching is on whole words after
+# lower-casing, so lists need no inflections. Hindi chandrabindu and anusvara are treated as the same.
+# Every word is quoted: bare yes/no are booleans in YAML.
+# This is not a reply pack (it has no `meta`), so the pack loader skips it.
+backchannel:
+  en: ["yes", "yeah", "yep", "ok", "okay", "right", "sure", "hmm", "hm", "mm", "mhm", "uh-huh", "fine", "alright", "i", "see", "got", "it"]
+  hinglish: ["haan", "haanji", "han", "hanji", "ha", "haa", "hmm", "hm", "ji", "achha", "accha", "acha", "theek", "thik", "sahi", "ok", "okay", "samajh", "gaya", "gayi"]
+  hi: ["हाँ", "हां", "हाँजी", "हांजी", "हम्म", "हूँ", "जी", "अच्छा", "ठीक", "सही", "ओके", "समझ", "गया", "गई"]
+  mr: ["हो", "होय", "हं", "हम्म", "जी", "बरं", "बर", "ठीक", "अच्छा", "ओके", "समजलं", "कळलं"]
+  gu: ["હા", "હાજી", "હં", "હમ્મ", "જી", "સારું", "બરાબર", "ઠીક", "અચ્છા", "ઓકે", "સમજ્યો", "સમજી"]
+negative:
+  en: ["no", "nope", "stop", "wait", "hold", "pause", "cancel", "hang", "enough"]
+  hinglish: ["nahi", "nahin", "nai", "nahee", "ruko", "rukiye", "rukna", "ruk", "thehro", "bas", "mat", "band", "galat"]
+  hi: ["नहीं", "नही", "ना", "रुको", "रुकिए", "रुकना", "रुक", "ठहरो", "बस", "मत", "बंद", "गलत", "स्टॉप"]
+  mr: ["नाही", "नको", "थांबा", "थांब", "बस", "बंद", "चुकीचं", "चूक", "नका"]
+  gu: ["ના", "નહીં", "નથી", "રોકો", "થોભો", "ઊભા", "બસ", "બંધ", "ખોટું", "નકો"]
