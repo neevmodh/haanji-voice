@@ -178,7 +178,7 @@ function render(r) {
   document.querySelectorAll("#moves li").forEach((li) => li.classList.toggle("on", li.dataset.move === r.move));
   document.querySelectorAll("#tiers li").forEach((li) => li.classList.toggle("on", Number(li.dataset.tier) <= r.tier));
   r.gate.forEach(addGate);
-  $("keypad").classList.toggle("hidden", r.awaiting !== "otp");
+  $("keypad").classList.toggle("hidden", r.awaiting !== "otp" && r.awaiting !== "csat");   // code, or the 1-5 rating
   if (r.awaiting === "otp") pollSms();
   if (r.handoff) showHandoff(r.handoff);
   const done = () => { if (r.ended) finish(); else if (!state.ended) setMic("listening", "Listening… just talk"); };
