@@ -54,10 +54,18 @@ class TwilioBridge:
         kind = ev.get("type")
         if kind == "audio" and ev.get("audio_b64") and self.stream_sid:
             await self._ws_send({"event": "media", "streamSid": self.stream_sid, "media": {"payload": ev["audio_b64"]}})
+            if ev.get("mark") is not None:   # Twilio echoes this once the audio before it has played
+                await self._ws_send({"event": "mark", "streamSid": self.stream_sid, "mark": {"name": f"seq-{ev['mark']}"}})
         elif kind == "stop" and self.stream_sid:
             await self._ws_send({"event": "clear", "streamSid": self.stream_sid})   # drop audio already queued at the carrier
         elif kind == "ended":
             self._pending_close = asyncio.create_task(self._close_later())
+
+    @staticmethod
+    def played(mark: dict) -> int | None:
+        """The sentence mark in a `mark` event Twilio sent back, or None if it isn't one of ours."""
+        name = str((mark or {}).get("name", ""))
+        return int(name[4:]) if name.startswith("seq-") and name[4:].isdigit() else None
 
     async def _close_later(self) -> None:
         await asyncio.sleep(2.5)   # let the last sentence finish before the line drops

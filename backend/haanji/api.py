@@ -232,6 +232,8 @@ async def stream_call(ws: WebSocket, call_id: str):
                         ctl = json.loads(msg["text"])
                         if ctl.get("type") == "keypad" and str(ctl.get("digits", "")).isdigit():
                             session.on_keypad(str(ctl["digits"]))
+                        elif ctl.get("type") == "played":      # the browser finished playing a sentence
+                            session.on_played(ctl.get("seq"))
                         elif ctl.get("type") == "hangup":
                             break
                     if listener.done():
@@ -306,6 +308,10 @@ async def twilio_stream(ws: WebSocket):
                         code = bridge.digit(m["dtmf"]["digit"])
                         if code:
                             session.on_keypad(code)
+                    elif ev == "mark":                         # Twilio: that audio has played
+                        done = bridge.played(m.get("mark"))
+                        if done is not None:
+                            session.on_played(done)
                     elif ev == "stop":
                         break
             finally:

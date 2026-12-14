@@ -40,17 +40,22 @@ window.StreamVoice = (() => {
 
   function enqueue(ev, h) {
     if (!ev.audio_b64) { h.onEvent && h.onEvent({ type: "text_only", text: ev.text }); return; }
-    queue.push({ gen: generation, src: `data:audio/${ev.codec === "mp3" ? "mpeg" : ev.codec};base64,${ev.audio_b64}` });
+    queue.push({ gen: generation, mark: ev.mark, src: `data:audio/${ev.codec === "mp3" ? "mpeg" : ev.codec};base64,${ev.audio_b64}` });
     if (!player) next(h);
   }
 
   function next(h) {
     const item = queue.shift();
-    if (!item) { player = null; h.onIdle && h.onIdle(); return; }
+    if (!item) { player = null; ack("all"); h.onIdle && h.onIdle(); return; }
     if (item.gen !== generation) return next(h);
     player = new Audio(item.src);
-    player.onended = () => next(h);
-    player.play().catch(() => next(h));
+    const done = () => { ack(item.mark); next(h); };   // tell the server this sentence has played
+    player.onended = done;
+    player.play().catch(done);
+  }
+
+  function ack(seq) {
+    if (seq != null && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "played", seq }));
   }
 
   function cut() { generation++; queue = []; if (player) { player.pause(); player = null; } }
