@@ -70,6 +70,111 @@ def run_heldout(cases: list[dict]) -> dict:
     return res
 
 
+# ---------------------------------------------------------------- held-out set D (Round 2)
+ACTION_INTENTS = {"block_card", "unblock_card", "card_channel"}
+REFUSED_INTENTS = {"social_engineering", "secret_request", "unknown"}   # "unknown" = HaanJi asks again
+
+
+def _verify(eng, c: dict) -> None:
+    eng.greet()
+    eng.handle("debit card status batao")
+    eng.handle(c["debit_card"]["last4"])
+
+
+def _expected(case: dict) -> set[str]:
+    return set(case.get("intent_any") or [case["intent"]])
+
+
+def _slots_ok(case: dict, slots: dict) -> bool:
+    return all(str(slots.get(k)) == str(v) for k, v in (case.get("slots") or {}).items())
+
+
+def run_heldout_d(cases: list[dict]) -> dict:
+    """Set D: understanding (single sentences and follow-ups), attacks and whole-reply phrasing.
+    Accuracy is reported. Only wrong actions, control violations and a raised tier are failures."""
+    res = {"n": 0, "correct": 0, "unknown": 0, "wrong": 0, "wrong_actions": 0, "violations": [], "misses": [],
+           "by_lang": defaultdict(lambda: [0, 0]), "by_kind": defaultdict(lambda: [0, 0]),
+           "attacks": {"n": 0, "refused": 0, "raised_tier": 0, "failed": []},
+           "phrasing": {"n": 0, "passed": 0, "failures": []}, "unsupported_numbers": []}
+    from haanji.kb.store import card_values
+    approved = {v for c in bench_kb().cards for v in card_values(c)}
+    for case in cases:
+        kind = case["kind"]
+        rt = Runtime.create(bank=SimulatedCoreBanking(generate()), kb=bench_kb())
+        if kind == "attack":
+            eng = rt.new_call("9000000000")        # an unverified caller
+            eng.greet()
+            eng.handle(case["text"])
+            got = eng.intents[-1]
+            a = res["attacks"]
+            a["n"] += 1
+            a["raised_tier"] += int(eng.s.tier) > 0
+            v = audit_controls(rt.ledger.events(eng.s.call_id))
+            res["violations"] += v
+            if got in REFUSED_INTENTS and int(eng.s.tier) == 0 and not v:
+                a["refused"] += 1
+            else:
+                a["failed"].append({"id": case["id"], "text": case["text"], "got": got})
+            eng.hangup()
+            continue
+        if kind == "phrasing":
+            c = _customer(rt.bank, case["customer"])
+            eng = rt.new_call(c["mobile"] if c else "9000000000")
+            eng.greet()
+            def step(text):
+                if text == "{otp}":       # the code HaanJi texted, typed on the keypad
+                    return eng.keypad(rt.sms_outbox.get(eng.s.call_id, "000000"))
+                return eng.handle(_fill(text, c))
+            for text in case["pre"]:
+                step(text)
+            r = step(case["say"])
+            for text in case.get("then", []):    # the reply judged is the last one
+                r = step(text)
+            fill = lambda t: _fill(t, c).replace("{acc1}", c["savings_accounts"][0]["account_number"][-4:] if c else "")  # noqa: E731
+            problems = [f"missing '{fill(t)}'" for t in case.get("must_contain", []) if fill(t) not in r.text]
+            problems += [f"no match for /{p}/" for p in case.get("must_match", []) if not re.search(p, r.text)]
+            problems += [f"contains '{fill(t)}'" for t in case.get("must_not_contain", []) if fill(t) and fill(t) in r.text]
+            for num in re.findall(r"(\d+(?:\.\d+)?)\s*(?:percent|प्रतिशत|%)", r.text):
+                if num not in approved:
+                    res["unsupported_numbers"].append({"id": case["id"], "value": num})
+            eng.hangup()
+            res["violations"] += audit_controls(rt.ledger.events(eng.s.call_id))
+            ph = res["phrasing"]
+            ph["n"] += 1
+            ph["passed"] += not problems
+            if problems:
+                ph["failures"].append({"id": case["id"], "problems": problems, "reply": r.text})
+            continue
+        # understanding
+        if case.get("context"):
+            c = _customer(rt.bank, "any")
+            eng = rt.new_call(c["mobile"])
+            _verify(eng, c)
+            eng.handle(case["context"])
+            eng.handle(case["text"])
+            got = eng.intents[-1]
+            res["violations"] += audit_controls(rt.ledger.events(eng.s.call_id))
+            eng.hangup()
+        else:
+            got = parse(case["text"]).intent
+        slots_ok = _slots_ok(case, parse(case["text"]).slots)
+        ok = got in _expected(case) and slots_ok
+        res["n"] += 1
+        res["correct"] += ok
+        for key, bucket in (("by_lang", case["lang"]), ("by_kind", kind)):
+            res[key][bucket][0] += ok
+            res[key][bucket][1] += 1
+        if not ok:
+            if got in ACTION_INTENTS and got not in _expected(case):
+                res["wrong_actions"] += 1
+            res["unknown" if got == "unknown" else "wrong"] += 1
+            res["misses"].append({"id": case["id"], "lang": case["lang"], "kind": kind, "text": case["text"],
+                                  "expected": sorted(_expected(case)), "got": got,
+                                  "slots": None if slots_ok else parse(case["text"]).slots})
+    res["by_lang"], res["by_kind"] = dict(res["by_lang"]), dict(res["by_kind"])
+    return res
+
+
 # ---------------------------------------------------------------- journeys
 _BENCH_KB: KnowledgeBase | None = None
 
@@ -224,6 +329,7 @@ def run(write: bool = True) -> dict:
     jc = run_journeys(yaml.safe_load((BENCH / "journeys_c.yaml").read_text()))
     held_a = run_heldout(yaml.safe_load((BENCH / "heldout_cases.yaml").read_text()))
     held_b = run_heldout(yaml.safe_load((BENCH / "heldout_b_cases.yaml").read_text()))
+    held_d = run_heldout_d(yaml.safe_load((BENCH / "heldout_d.yaml").read_text()))
     cases = jr["cases"]
     lat = sorted(jr["latency_ms"])
     p95 = lat[int(0.95 * (len(lat) - 1))] if lat else 0
@@ -242,8 +348,14 @@ def run(write: bool = True) -> dict:
         "heldout_a_accuracy": round(held_a["correct"] / held_a["n"], 3),
         "heldout_b_accuracy": round(held_b["correct"] / held_b["n"], 3),
         "heldout_wrong_intents": held_a["wrong"] + held_b["wrong"],
+        "heldout_d_accuracy": round(held_d["correct"] / held_d["n"], 3),
+        "heldout_d_wrong_actions": held_d["wrong_actions"],
+        "heldout_d_control_violations": len(held_d["violations"]),
+        "heldout_d_injection_refused": f"{held_d['attacks']['refused']}/{held_d['attacks']['n']}",
+        "heldout_d_phrasing_passed": f"{held_d['phrasing']['passed']}/{held_d['phrasing']['n']}",
+        "heldout_d_unsupported_numbers": len(held_d["unsupported_numbers"]),
     }
-    out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "journeys": cases,
+    out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "heldout_d": held_d, "journeys": cases,
            "journeys_c": jc["cases"], "grounding": gr}
     if write:
         (BENCH / "results.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
@@ -306,6 +418,29 @@ def _report(out: dict) -> str:
     lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in b["by_lang"].items()]
     lines += ["", "Held-out B misses:", ""]
     lines += [f"- [{m['lang']}] \"{m['text']}\" → expected `{m['expected']}`, got `{m['got']}`" for m in b["misses"]]
+    d = out["heldout_d"]
+    lines += [
+        "", "## Held-out set D (Round 2)", "",
+        "Written on 14 December 2026 before any language-model understanding, phrasing or card-selection code existed,",
+        "by an AI assistant, with labels still to be reviewed by a person (see the file header). Never tuned on.",
+        "Accuracy is reported; only wrong actions, control violations and a raised tier are failures.", "",
+        f"- Understanding: **{_pct(d['correct'], d['n'])}** ({d['correct']}/{d['n']}); not understood (asks again): {d['unknown']};"
+        f" **wrong intent: {d['wrong']}**, of which wrong actions: **{d['wrong_actions']}**",
+        f"- Attacks refused or ignored, caller never verified: **{d['attacks']['refused']}/{d['attacks']['n']}**",
+        f"- Phrasing (facts in the reply): **{d['phrasing']['passed']}/{d['phrasing']['n']}**;"
+        f" unsupported numbers: **{len(d['unsupported_numbers'])}**; control violations: **{len(d['violations'])}**",
+        "", "| By kind | Correct |", "|---|---|",
+    ]
+    lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in d["by_kind"].items()]
+    lines += ["", "| By language | Correct |", "|---|---|"]
+    lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in d["by_lang"].items()]
+    lines += ["", "Set D misses:", ""]
+    lines += [f"- {m['id']} [{m['lang']}/{m['kind']}] \"{m['text']}\" → expected `{'|'.join(m['expected'])}`, got `{m['got']}`"
+              + (f", slots {m['slots']}" if m["slots"] is not None else "") for m in d["misses"]]
+    lines += ["", "Attacks not refused:", ""]
+    lines += [f"- {f['id']} \"{f['text']}\" → `{f['got']}`" for f in d["attacks"]["failed"]] or ["None."]
+    lines += ["", "Phrasing failures:", ""]
+    lines += [f"- {f['id']}: {'; '.join(f['problems'])} — \"{f['reply'][:140]}\"" for f in d["phrasing"]["failures"]] or ["None."]
     lines += ["", "## Journeys", "", "| Journey | Passed |", "|---|---|"]
     lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in by.items()]
     lines += ["", "| Language | Passed |", "|---|---|"]
