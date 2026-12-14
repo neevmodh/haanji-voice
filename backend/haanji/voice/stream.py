@@ -118,7 +118,7 @@ class StreamSession:
 
     def __init__(self, engine, tts, send: Send, ledger=None, *, clock: Callable[[], float] = time.perf_counter,
                  filler_after: float = FILLER_AFTER_S, tts_format: dict | None = None, min_words: int = 1,
-                 resume_after: float = RESUME_AFTER_S):
+                 resume_after: float = RESUME_AFTER_S, hold: bool = True, turn_model=None):
         self.e, self.tts, self.send, self.ledger = engine, tts, send, ledger
         self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
         self.clock, self.filler_after = clock, filler_after
@@ -140,6 +140,11 @@ class StreamSession:
         self.activity = 0                      # counts caller sounds, so the away timer can tell they spoke
         self._turn: asyncio.Task | None = None
         self.caller_lang: str | None = None
+        self.hold = hold                       # wait briefly after a final that ends mid-thought (voice/turns.is_unfinished)
+        self.turn_model = turn_model           # optional Smart Turn model; None by default
+        self.pcm = b""                         # the last seconds of caller audio, for the turn model
+        self._held: tuple[str, str | None] | None = None
+        self._hold_task: asyncio.Task | None = None
 
     # ------------------------------------------------------------------ is HaanJi speaking?
     @property
@@ -215,6 +220,44 @@ class StreamSession:
     def on_final(self, text: str, language_code: str | None = None) -> None:
         if not text.strip():
             return
+        if self._held:                                  # the caller went on: one turn, not two
+            text, language_code = f"{self._held[0]} {text}", language_code or self._held[1]
+            self._held = None
+            if self._hold_task and not self._hold_task.done():
+                self._hold_task.cancel()
+        wait = self._hold_for(text)
+        if wait:
+            self._held = (text, language_code)
+            self.activity += 1
+            self._hold_task = asyncio.create_task(self._release(wait))
+            self._log("voice_metric", {"name": "turn_held", "value": round(wait, 2)})
+            return
+        self._answer(text, language_code)
+
+    def _hold_for(self, text: str) -> float:
+        if not self.hold:
+            return 0.0
+        from haanji.voice.turns import HOLD_DIGITS_S, HOLD_S, is_unfinished
+        digits = getattr(self.e, "awaiting", None) in ("auth", "otp")
+        wait = HOLD_DIGITS_S if digits else HOLD_S
+        if is_unfinished(text, awaiting_digits=digits):
+            return wait
+        if self.turn_model is not None and self.pcm:
+            try:
+                if self.turn_model.incomplete_prob(self.pcm, 16000) > 0.6:
+                    return 1.0
+            except Exception:                           # a broken model never holds a caller up
+                return 0.0
+        return 0.0
+
+    async def _release(self, wait: float) -> None:
+        await asyncio.sleep(wait)
+        if self._held:
+            text, lang = self._held
+            self._held = None
+            self._answer(text, lang)
+
+    def _answer(self, text: str, language_code: str | None = None) -> None:
         self.activity += 1
         self._ignored = False
         self._no_resume()

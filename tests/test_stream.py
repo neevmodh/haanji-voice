@@ -42,7 +42,7 @@ def test_turn_streams_reply_then_audio_per_sentence():
         rt, e, out, s = make()
         await s.greet()
         out.clear()
-        s.on_final("senior citizen FD rate kya hai ek saal ka", "hi-IN")
+        s.on_final("senior citizen ke liye ek saal ka FD rate kya hai", "hi-IN")
         await s.wait()
         return rt, out
     rt, out = asyncio.run(go())
