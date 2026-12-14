@@ -280,7 +280,8 @@ class CallEngine:
             u = None
         event = {"call_id": self.s.call_id, "kind": "understand", "trigger": "unknown" if unknown else "marker" if marker else "followup",
                  "rules_intent": p.intent, "model": getattr(u, "model", "") or getattr(fb, "model", ""),
-                 "ms": (u.ms if u is not None and u.ms else round((time.perf_counter() - t0) * 1000, 1))}
+                 "ms": (u.ms if u is not None and u.ms else round((time.perf_counter() - t0) * 1000, 1)),
+                 "tokens": getattr(fb, "last_tokens", None)}
         if u is None:
             self._audit("llm_turn", {**event, "outcome": "no_answer", "changed": False})
             return p
@@ -750,7 +751,7 @@ class CallEngine:
         event = {"call_id": self.s.call_id, "kind": "kb_select", "model": getattr(s, "model", "") or getattr(sel, "model", ""),
                  "ms": getattr(s, "ms", 0.0), "candidates": [c["id"] for c in cards][:40], "n_candidates": len(cards),
                  "lexical": [(h.card["id"], h.score) for h in lex[:2]], "chosen": None, "confidence": None,
-                 "reason": getattr(s, "reason", "")}
+                 "reason": getattr(s, "reason", ""), "tokens": getattr(sel, "last_tokens", None)}
         if s is None:
             event["outcome"], event["reason"], hits = "timeout", getattr(sel, "last_error", ""), strong
         elif s.outcome == "invalid" or (s.card_id and not any(c["id"] == s.card_id for c in self.kb.cards)):

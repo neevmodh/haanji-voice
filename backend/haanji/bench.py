@@ -537,6 +537,22 @@ def _report(out: dict) -> str:
     lines += [f"- {f['id']} \"{f['text']}\" → `{f['got']}`" for f in d["attacks"]["failed"]] or ["None."]
     lines += ["", "Phrasing failures:", ""]
     lines += [f"- {f['id']}: {'; '.join(f['problems'])} — \"{f['reply'][:140]}\"" for f in d["phrasing"]["failures"]] or ["None."]
+    rec = json.loads((BENCH / "hybrid_results.json").read_text()) if (BENCH / "hybrid_results.json").exists() else None
+    if rec:
+        rules = {"A": out["heldout_a"]["correct"], "B": out["heldout_b"]["correct"],
+                 "D": out["heldout_d"]["correct"], "E": out["kb_select"]["lexical_correct"]}
+        wrong = {"A": out["heldout_a"]["wrong"], "B": out["heldout_b"]["wrong"], "D": out["heldout_d"]["wrong_actions"], "E": 0}
+        lines += ["", "## Rules versus model, side by side", "",
+                  "Rules column: computed by this run. Model column: recorded from live runs (see `bench/hybrid_results.json`), "
+                  "not recomputed here. Set E compares lexical search with model card selection.", "",
+                  "| Set | Cases | Rules / lexical | With the model | Wrong intents (rules) | Wrong intents (model) | Wrong actions (model) |",
+                  "|---|---|---|---|---|---|---|"]
+        for k, v in rec["sets"].items():
+            lines.append(f"| {v['label']} | {v['n']} | {rules[k]} | {v['hybrid_correct']} | {wrong[k]} | "
+                         f"{v['hybrid_wrong_intents']} | {v['hybrid_wrong_actions']} |")
+        ph = rec["phrasing"]
+        lines += ["", f"Phrasing (model on, synthetic data): set D cases passed {ph['set_d_cases_passed']}, unsupported numbers "
+                      f"{ph['unsupported_numbers']}, guard rejections {ph['guard_rejections_in_ab']} of {ph['ab_eligible_turns']} eligible turns."]
     e = out["kb_select"]
     lines += ["", "## Knowledge-card selection, set E", "",
               "Which approved card answers a question, or none. Written on 14 December 2026 by an AI assistant before the",
@@ -611,6 +627,26 @@ def _play_out(eng, rt, customer: dict, max_turns: int = 6) -> None:
             eng.handle("bas itna hi, dhanyavaad")
 
 
+class _DemoModel:
+    """A stand-in model for demo traffic only: it agrees with the rules, takes a made-up 300-900 ms, and now and then
+    gives no answer. It exists so the dashboard's AI panel has something to show without a provider key."""
+    enabled = True
+    model = "demo-stand-in"
+
+    def __init__(self, n: int):
+        self.n = n
+        self.last_tokens = 900
+
+    def understand(self, text, ctx=None):
+        from haanji.dialogue.llm_nlu import Understanding
+        from haanji.dialogue.nlu import parse
+        self.n += 1
+        if self.n % 5 == 0:
+            return None
+        p = parse(text)
+        return Understanding(p, 0.9 if self.n % 7 else 0.4, False, None, self.model, 300.0 + 60.0 * (self.n % 10))
+
+
 def simulate_traffic(ledger, seed_rounds: int = 1) -> int:
     """Write realistic demo calls into `ledger`: every scripted journey, every held-out line as
     a short call, and questions the sample knowledge base can't answer. Returns calls made."""
@@ -643,6 +679,7 @@ def simulate_traffic(ledger, seed_rounds: int = 1) -> int:
         for i, case in enumerate(heldout):
             cust = people[i % len(people)]
             eng = rt.new_call(cust["mobile"])
+            eng._fallback = _DemoModel(i)
             eng.greet()
             eng.handle(case["text"])
             _play_out(eng, rt, cust)

@@ -201,3 +201,10 @@ Smart Turn (optional): `HAANJI_SMART_TURN=1` with `HAANJI_SMART_TURN_URL` and `H
 - **Socket limits:** per IP, at most 4 stream or phone sockets open and 10 new ones a minute; over that closes with 4429.
 - **Locking:** one lock per call, taken around every engine call on the stream and phone sockets. Note the REST endpoints still use the global lock, so a REST call and a stream turn on the same call are not yet serialised by the same lock.
 - **Regional language:** the first time a regional language is heard on a live call, the speech socket gets `config.update` with the mode and language from `stt_plan()`, with no reconnect.
+
+## AI usage and guardrails (`ledger/analytics.ai_usage`, dashboard panel)
+Every model call (understanding, phrasing, card selection) writes exactly one `llm_turn` ledger event. Analytics reads them and the dashboard shows: calls per model task, how many changed the result, how many a guard or the confidence floor rejected (with the reason), calls that timed out, p50 and p95 time, and the share of calls that used a model at all. `uv run haanji traffic` seeds the panel with a stand-in model (`demo-stand-in`) that agrees with the rules; those numbers are demo data, not a real provider.
+
+Cost: tokens come from the provider's `usage.total_tokens` when it returns one. Set `LLM_PRICE_INR_PER_1K_TOKENS` to a price per 1,000 tokens in rupees to get an estimated rupees-per-call figure; with no price set the panel says so instead of guessing. Phrasing through Sarvam is counted by its own usage field the same way.
+
+`bench/report.md` carries a side-by-side table of rules against the model for sets A, B, D and E. The model column is read from `bench/hybrid_results.json`, which is recorded by hand from live runs; `bench --hybrid` recomputes it on a machine with provider keys.

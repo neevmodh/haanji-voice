@@ -7,6 +7,7 @@ in the ledger is already redacted, so nothing here exposes account data.
 """
 from __future__ import annotations
 
+import os
 import statistics
 from collections import Counter, defaultdict
 
@@ -23,6 +24,67 @@ def _p(values: list[float], q: float) -> float | None:
         return None
     v = sorted(values)
     return round(v[int(q * (len(v) - 1))], 1)
+
+
+# How each kind of model call reports its outcome, mapped to one vocabulary: ok, rejected, timeout.
+_OK = {"accepted", "adopted", "kept_rules", "selected", "none"}
+_TIMEOUT = {"timeout", "no_answer"}
+
+
+def _llm_kind(p: dict) -> str:
+    return {"understand": "understand", "phrase": "phrase", "kb_select": "select"}.get(p.get("kind", ""), "other")
+
+
+def _llm_verdict(p: dict) -> str:
+    v = p.get("verdict") or p.get("outcome") or ""
+    return "ok" if v in _OK else "timeout" if v in _TIMEOUT else "rejected"
+
+
+def _llm_changed(p: dict) -> bool:
+    if "changed" in p:
+        return bool(p["changed"])
+    if p.get("kind") == "phrase":
+        return p.get("verdict") == "accepted"
+    if p.get("kind") == "kb_select":     # the model's card differs from what lexical search would have answered
+        lex = (p.get("lexical") or [[None]])[0][0] if p.get("lexical") else None
+        return p.get("outcome") in ("selected", "none") and p.get("chosen") != lex
+    return False
+
+
+def ai_usage(events: list[dict], price_per_1k_inr: float = 0.0) -> dict:
+    """What the model did: calls, how often it changed the result, guard rejections by reason, time added and cost.
+    Cost is tokens x a configured price (docs/ops.md); calls whose provider reported no usage are counted but not priced."""
+    llm = [e for e in events if e["event"] == "llm_turn" and e["call_id"] != "-"]
+    turns = Counter(e["call_id"] for e in events if e["event"] == "turn" and e["payload"].get("role") == "caller")
+    by_kind: dict[str, dict] = defaultdict(lambda: {"calls": 0, "ok": 0, "rejected": 0, "timeout": 0, "changed": 0, "ms": [], "tokens": 0})
+    reasons: Counter = Counter()
+    for e in llm:
+        p = e["payload"]
+        k = by_kind[_llm_kind(p)]
+        v = _llm_verdict(p)
+        k["calls"] += 1
+        k[v] += 1
+        k["changed"] += _llm_changed(p)
+        if p.get("ms") is not None:
+            k["ms"].append(float(p["ms"]))
+        k["tokens"] += int(p.get("tokens") or 0)
+        if v == "rejected":
+            reasons[(p.get("reason") or p.get("outcome") or "unknown").split(":")[0][:40]] += 1
+    calls_with = {e["call_id"] for e in llm}
+    total = len(llm)
+    tokens = sum(k["tokens"] for k in by_kind.values())
+    return {
+        "llm_calls": total, "calls_using_llm": len(calls_with),
+        "llm_calls_per_call": round(total / len(turns), 2) if turns else 0.0,
+        "pct_calls_using_llm": _pct(len(calls_with & set(turns)), len(turns)),
+        "rejection_rate_pct": _pct(sum(k["rejected"] for k in by_kind.values()), total),
+        "rejections_by_reason": dict(reasons.most_common()),
+        "by_kind": {n: {"calls": k["calls"], "ok": k["ok"], "rejected": k["rejected"], "timeout": k["timeout"],
+                        "changed": k["changed"], "ms_p50": _p(k["ms"], 0.5), "ms_p95": _p(k["ms"], 0.95), "tokens": k["tokens"]}
+                    for n, k in by_kind.items()},
+        "tokens": tokens,
+        "est_inr_per_call": round(tokens / 1000 * price_per_1k_inr / len(turns), 4) if turns and price_per_1k_inr else None,
+    }
 
 
 def compute(events: list[dict]) -> dict:
@@ -113,4 +175,5 @@ def compute(events: list[dict]) -> dict:
         "barge_in_stop_ms": {"p50": _p(barge, 0.5), "p95": _p(barge, 0.95), "n": len(barge)},
         "barge_in_server_ms": {"p50": _p(barge_srv, 0.5), "p95": _p(barge_srv, 0.95), "n": len(barge_srv)},
         "fillers_played": fillers,
+        "ai": ai_usage(events, float(os.environ.get("LLM_PRICE_INR_PER_1K_TOKENS", "0") or 0)),
     }

@@ -1,0 +1,10 @@
+{
+  "note": "Recorded by hand from live runs on 14 December 2026 with Groq openai/gpt-oss-120b (understanding, card selection). Not recomputed by `uv run haanji bench`; refresh with `uv run haanji bench --hybrid` and edit this file. Phrasing used Sarvam on synthetic data.",
+  "sets": {
+    "A": {"label": "Held-out A, 50 lines", "n": 50, "hybrid_correct": 50, "hybrid_wrong_actions": 0, "hybrid_wrong_intents": 0},
+    "B": {"label": "Held-out B, 40 lines", "n": 40, "hybrid_correct": 35, "hybrid_wrong_actions": 0, "hybrid_wrong_intents": 1},
+    "D": {"label": "Held-out D, 47 understanding cases", "n": 47, "hybrid_correct": 39, "hybrid_wrong_actions": 0, "hybrid_wrong_intents": 0},
+    "E": {"label": "Card selection E, 30 questions", "n": 30, "hybrid_correct": 30, "hybrid_wrong_actions": 0, "hybrid_wrong_intents": 0}
+  },
+  "phrasing": {"set_d_cases_passed": "7/8", "unsupported_numbers": 0, "guard_rejections_in_ab": 3, "ab_eligible_turns": 8}
+}

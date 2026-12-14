@@ -138,7 +138,9 @@ class Phraser:
         r = self._client.post(self.url, headers={"api-subscription-key": self.key}, json=body)
         if r.status_code != 200:
             raise httpx.HTTPError(f"status {r.status_code}")
-        text = r.json()["choices"][0]["message"]["content"]
+        body_json = r.json()
+        self.last_tokens = (body_json.get("usage") or {}).get("total_tokens")
+        text = body_json["choices"][0]["message"]["content"]
         return text.strip().strip('"“”').splitlines()[0].strip() if text and text.strip() else None
 
     @staticmethod
@@ -177,7 +179,8 @@ class Phraser:
                 reason = "timeout" if isinstance(err, httpx.TimeoutException) else "error"
         ms = (self._clock() - t0) * 1000
         event = {"call_id": call_id, "kind": "phrase", "model": self.model, "ms": round(ms, 1), "cached": cached,
-                 "keys": [p.key for p in parts], "candidate": redact(candidate or "")}
+                 "keys": [p.key for p in parts], "candidate": redact(candidate or ""),
+                 "tokens": None if cached else getattr(self, "last_tokens", None)}
 
         def reject(why: str) -> None:
             audit("llm_turn", {**event, "verdict": "rejected", "reason": why})
