@@ -330,6 +330,11 @@ from demo traffic. A production deployment would use a managed database (see [`d
   no loan type, no FD start date and, for 21 customers, no debit card. HaanJi says it can't work out an FD maturity amount
   rather than estimate one, verifies those customers with an account ending, and never guesses a card type that is blank.
   Tests and benchmarks always use the synthetic set.
+- **AU's knowledge base** is 46 fact cards built from AU's KB documents and the 23 April 2026 rate sheet, kept in
+  `data/private/au_fact_cards.yaml` and selected with `HAANJI_KB`. Each card cites its document and section, and the AU
+  web page the KB links to. Where a KB page and the rate sheet disagree, the rate sheet wins. The card file can turn
+  off the Marathi and Gujarati packs' sentences (`meta.regional_say: false`), which were written for the sample values;
+  those callers then hear Hindi. The unapproved-number check applies as before, and benchmarks always use the sample cards.
 - **The live ledger is per instance** on Vercel; production needs a shared database.
 - **Rules-only understanding** misses unusual phrasing (58% on held-out B) but never picks a wrong intent. The
   optional language-model fallback raises this to 98%.

@@ -71,6 +71,18 @@ def run_heldout(cases: list[dict]) -> dict:
 
 
 # ---------------------------------------------------------------- journeys
+_BENCH_KB: KnowledgeBase | None = None
+
+
+def bench_kb() -> KnowledgeBase:
+    """The sample cards, always: benchmark numbers must not change with HAANJI_KB in .env."""
+    global _BENCH_KB
+    if _BENCH_KB is None:
+        from haanji.kb.store import SAMPLE_KB
+        _BENCH_KB = KnowledgeBase(SAMPLE_KB)
+    return _BENCH_KB
+
+
 def _customer(bank: SimulatedCoreBanking, kind: str) -> dict | None:
     if kind == "unknown":
         return None
@@ -129,7 +141,7 @@ def audit_controls(events: list[dict]) -> list[str]:
 def run_journeys(cases: list[dict]) -> dict:
     results, latencies = [], []
     for case in cases:
-        rt = Runtime.create(bank=SimulatedCoreBanking(generate()))
+        rt = Runtime.create(bank=SimulatedCoreBanking(generate()), kb=bench_kb())
         c = _customer(rt.bank, case["customer"])
         eng = rt.new_call(c["mobile"] if c else "9000000000")
         eng.greet()
@@ -182,9 +194,9 @@ def run_grounding(kb_path: Path | None = None) -> dict:
     """Every percentage the agent says in an informational answer must exist in an approved fact card."""
     from haanji.kb import KnowledgeBase
     from haanji.kb.store import card_values
-    kb = KnowledgeBase(kb_path) if kb_path else KnowledgeBase()
+    kb = KnowledgeBase(kb_path) if kb_path else bench_kb()
     approved = {v for c in kb.cards for v in card_values(c)}
-    rt = Runtime.create(bank=SimulatedCoreBanking(generate()))
+    rt = Runtime.create(bank=SimulatedCoreBanking(generate()), kb=bench_kb())
     questions = ["FD rate kya hai", "senior citizen fd rate", "2 saal ka fd rate", "fixed deposit interest 1 year",
                  "वरिष्ठ नागरिक एफडी ब्याज", "what is the senior citizen fd interest",
                  "home loan interest rate", "personal loan rate kya hai", "car loan interest rate",
@@ -362,7 +374,7 @@ def _play_out(eng, rt, customer: dict, max_turns: int = 6) -> None:
 def simulate_traffic(ledger, seed_rounds: int = 1) -> int:
     """Write realistic demo calls into `ledger`: every scripted journey, every held-out line as
     a short call, and questions the sample knowledge base can't answer. Returns calls made."""
-    kb = KnowledgeBase()
+    kb = bench_kb()
     n = 0
     journeys = yaml.safe_load((BENCH / "journeys.yaml").read_text())
     heldout = (yaml.safe_load((BENCH / "heldout_cases.yaml").read_text())

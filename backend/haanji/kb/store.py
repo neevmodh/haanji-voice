@@ -7,6 +7,7 @@ it doesn't know and offers a transfer instead of guessing.
 """
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -14,7 +15,8 @@ from pathlib import Path
 
 import yaml
 
-DEFAULT_KB = Path(__file__).resolve().parents[3] / "data" / "kb" / "sample_fact_cards.yaml"
+SAMPLE_KB = Path(__file__).resolve().parents[3] / "data" / "kb" / "sample_fact_cards.yaml"
+DEFAULT_KB = SAMPLE_KB  # kept for older imports
 MIN_SCORE = 0.55
 _STOP = {"a", "an", "the", "is", "what", "of", "for", "to", "in", "on", "ka", "ki", "ke", "kya", "hai", "me", "mein", "my", "i"}
 
@@ -40,6 +42,7 @@ def _norm(text: str) -> str:
 def _tenure_months(query: str) -> int | None:
     q = _norm(query)
     for w, n in _WORD_NUM.items():
+        w = w.translate(_VOWEL_FOLD)  # the query is folded (तीन -> तिन), so the word must be too
         q = re.sub(rf"(?<![\w\u0900-\u0DFF]){w}(?=\s+({_YEAR}))", str(n), q)
     m = _TENURE.search(q)
     if not m:
@@ -107,16 +110,23 @@ def validate(cards: list[dict], effective_date: str | None = None) -> None:
 
 
 class KnowledgeBase:
-    def __init__(self, path: Path = DEFAULT_KB):
-        doc = yaml.safe_load(path.read_text())
+    def __init__(self, path: Path | str | None = None):
+        """path, else HAANJI_KB (e.g. AU's cards in data/private/), else the sample cards."""
+        self.path = Path(path or os.environ.get("HAANJI_KB") or SAMPLE_KB)
+        doc = yaml.safe_load(self.path.read_text())
         self.meta = doc.get("meta", {})
         self.cards: list[dict] = doc["cards"]
         self._merge_regional()
         validate(self.cards, self.meta.get("effective_date"))
 
     def _merge_regional(self) -> None:
-        """Add each regional pack's aliases and spoken text to the matching cards."""
+        """Add each regional pack's aliases and spoken text to the matching cards.
+
+        A pack's sentences were written against the sample cards' values, so a knowledge base
+        with other values sets meta.regional_say: false and keeps only the pack's aliases (or
+        carries its own mr/gu sentences)."""
         from haanji.lang.packs import load_packs
+        take_say = self.meta.get("regional_say", True)
         by_id = {c["id"]: c for c in self.cards}
         for code, pack in load_packs().items():
             for card_id, extra in (pack.get("kb") or {}).items():
@@ -124,7 +134,8 @@ class KnowledgeBase:
                 if card is None:
                     continue
                 card["aliases"] = list(card["aliases"]) + list(extra.get("aliases", []))
-                card["say"] = {**card["say"], code: extra["say"]}
+                if take_say and code not in card["say"]:
+                    card["say"] = {**card["say"], code: extra["say"]}
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
         q = _norm(query)
@@ -149,6 +160,8 @@ class KnowledgeBase:
                 best = max(best, s)
             if "tenure_months" in card and tenure is not None:
                 best += 0.3 if card["tenure_months"] == tenure else -0.3
+            elif tenure is not None and card["category"] == "deposits":
+                best -= 0.1  # "FD options for three years": the 3-year rate, not the general FD card
             if card.get("audience") == "senior_citizen":
                 best += 0.3 if senior else -0.2
             elif card.get("audience") == "general" and senior:
@@ -167,7 +180,9 @@ class KnowledgeBase:
     def render(card: dict, lang: str) -> str:
         say, v = card["say"], card["value"]
         fields = {**v, "value": v} if isinstance(v, dict) else {"value": v}
-        return (say.get(lang) or say["en"]).format(**fields)
+        # Marathi and Gujarati callers get Hindi before English when a card has no sentence of their own
+        text = say.get(lang) or (say.get("hi") if lang in ("mr", "gu") else None) or say["en"]
+        return text.format(**fields)
 
     @staticmethod
     def citation(card: dict) -> str:
