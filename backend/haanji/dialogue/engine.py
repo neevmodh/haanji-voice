@@ -216,6 +216,18 @@ class CallEngine:
             return self._finish(self._r("otp_sent", "VERIFY"))
         return self._finish(self._r("otp_fail", "VERIFY", left=d.data.get("attempts_left", 0)))
 
+    def stt_unavailable(self) -> Reply:
+        """The speech-to-text service is gone for good: say so and hand the caller to a person."""
+        return self._finish(self._r("stt_unavailable", "TRANSFER") + self._transfer("stt_unavailable"))
+
+    def are_you_there(self) -> Reply:
+        return self._finish(self._r("still_there", "ANSWER"))
+
+    def caller_away(self) -> Reply:
+        r = self._r("away_close", "CLOSE", end=True)
+        self._close("caller_away")
+        return self._finish(r)
+
     def hangup(self) -> None:
         if self.awaiting == "csat" and not self.ended:
             self._close("resolved")   # the caller had said goodbye: leaving before rating is not abandoning

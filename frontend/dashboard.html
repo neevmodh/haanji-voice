@@ -113,7 +113,7 @@
       const o = a.outcomes;
       $("kpis").innerHTML = [
         kpi(a.calls, "calls"),
-        kpi(`${a.containment_pct}%`, "resolved by HaanJi", `${o.resolved || 0} resolved · ${o.transferred || 0} to a person`),
+        kpi(`${a.containment_pct}%`, "resolved by HaanJi", `${o.resolved || 0} resolved · ${o.transferred || 0} to a person${o.caller_away ? ` · ${o.caller_away} caller away` : ""}`),
         kpi(a.actions_completed, "card actions completed", "each with a system reference ID"),
         kpi(a.unresolved_count, "unanswered questions", "knowledge gaps to fill"),
         kpi(a.security.events, "security attempts refused", `${a.security.gate_denials} gate denials`),

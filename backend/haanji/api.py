@@ -63,6 +63,7 @@ def _reply(e: CallEngine, r: Reply) -> dict:
 
 
 MAX_TURNS = 60
+AWAY_WEB_S, AWAY_PHONE_S = 15.0, 20.0     # quiet this long: "are you there?" (see watch_caller)
 
 
 def _call(call_id: str, state: str | None = None) -> CallEngine:
@@ -210,38 +211,43 @@ async def stream_call(ws: WebSocket, call_id: str):
     (heard, reply, audio, stop, ended). Needs a long-lived server, not a serverless function."""
     import asyncio
 
-    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, pump
+    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     await ws.accept()
     e = calls.get(call_id)
     if not e or not voice.enabled:
         await ws.close(code=4404 if not e else 4503)
         return
     session = StreamSession(e, voice, ws.send_json, rt.ledger)
+    # reopened if Sarvam closes it; the caller's language so far is used each time
+    ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id)),
+                        session)
     try:
-        async with SarvamRealtimeStt(voice.key, language=call_langs.get(call_id)) as stt:
-            await session.greet()
-            listener = asyncio.create_task(pump(stt, session))
-            try:
-                while True:
-                    msg = await ws.receive()
-                    if msg.get("type") == "websocket.disconnect":
+        await session.greet()
+        listener = asyncio.create_task(ear.run())
+        watcher = asyncio.create_task(watch_caller(session, AWAY_WEB_S))
+        try:
+            while True:
+                msg = await ws.receive()
+                if msg.get("type") == "websocket.disconnect":
+                    break
+                if msg.get("bytes"):
+                    await ear.send_audio(msg["bytes"])
+                elif msg.get("text"):
+                    ctl = json.loads(msg["text"])
+                    if ctl.get("type") == "keypad" and str(ctl.get("digits", "")).isdigit():
+                        session.on_keypad(str(ctl["digits"]))
+                    elif ctl.get("type") == "played":      # the browser finished playing a sentence
+                        session.on_played(ctl.get("seq"))
+                    elif ctl.get("type") == "hangup":
                         break
-                    if msg.get("bytes"):
-                        await stt.send_audio(msg["bytes"])
-                    elif msg.get("text"):
-                        ctl = json.loads(msg["text"])
-                        if ctl.get("type") == "keypad" and str(ctl.get("digits", "")).isdigit():
-                            session.on_keypad(str(ctl["digits"]))
-                        elif ctl.get("type") == "played":      # the browser finished playing a sentence
-                            session.on_played(ctl.get("seq"))
-                        elif ctl.get("type") == "hangup":
-                            break
-                    if listener.done():
-                        listener.result()
-            finally:
-                listener.cancel()
-                with contextlib.suppress(asyncio.CancelledError, Exception):
-                    await session.wait()
+                if listener.done() or watcher.done():      # handed over or released: the call is over
+                    break
+        finally:
+            await session.drain()      # let a closing or transfer line finish before the tasks are stopped
+            listener.cancel()
+            watcher.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await session.wait()
     except SarvamError as err:
         await ws.send_json({"type": "error", "message": str(err)})
     except WebSocketDisconnect:
@@ -272,7 +278,7 @@ async def twilio_voice(request: Request):
 async def twilio_stream(ws: WebSocket):
     import asyncio
 
-    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, pump
+    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
     await ws.accept()
     if not voice.enabled:
@@ -295,29 +301,32 @@ async def twilio_stream(ws: WebSocket):
             e = rt.new_call(mobile_from_e164(caller))
             calls[e.s.call_id] = e
         session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT)
-        async with SarvamRealtimeStt(voice.key, **STT_FORMAT) as stt:
-            await session.greet()
-            listener = asyncio.create_task(pump(stt, session))
-            try:
-                while not listener.done():
-                    m = json.loads(await ws.receive_text())
-                    ev = m.get("event")
-                    if ev == "media":
-                        await stt.send_audio(base64.b64decode(m["media"]["payload"]))
-                    elif ev == "dtmf":
-                        code = bridge.digit(m["dtmf"]["digit"])
-                        if code:
-                            session.on_keypad(code)
-                    elif ev == "mark":                         # Twilio: that audio has played
-                        done = bridge.played(m.get("mark"))
-                        if done is not None:
-                            session.on_played(done)
-                    elif ev == "stop":
-                        break
-            finally:
-                listener.cancel()
-                with contextlib.suppress(asyncio.CancelledError, Exception):
-                    await session.wait()
+        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT), session, bytes_per_s=8000)
+        await session.greet()
+        listener = asyncio.create_task(ear.run())
+        watcher = asyncio.create_task(watch_caller(session, AWAY_PHONE_S))
+        try:
+            while not listener.done() and not watcher.done():
+                m = json.loads(await ws.receive_text())
+                ev = m.get("event")
+                if ev == "media":
+                    await ear.send_audio(base64.b64decode(m["media"]["payload"]))
+                elif ev == "dtmf":
+                    code = bridge.digit(m["dtmf"]["digit"])
+                    if code:
+                        session.on_keypad(code)
+                elif ev == "mark":                         # Twilio: that audio has played
+                    done = bridge.played(m.get("mark"))
+                    if done is not None:
+                        session.on_played(done)
+                elif ev == "stop":
+                    break
+        finally:
+            await session.drain()      # let a closing or transfer line finish before the tasks are stopped
+            listener.cancel()
+            watcher.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await session.wait()
     except (WebSocketDisconnect, SarvamError, RuntimeError):
         pass
     finally:

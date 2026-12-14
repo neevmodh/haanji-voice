@@ -96,3 +96,8 @@ A spoken call against https://haanji-psi.vercel.app (Sarvam voice reading the ca
 | Voice turn, request to reply audio | 2.7–2.9 s | **0.8–1.4 s** (1.4 s includes a cold start) |
 
 Sarvam is in India, so a US function crossed the ocean twice per turn. The same run found that a digits-only turn ("paanch paanch chhe aath") switched replies to English. It now keeps the caller's language, and a regression test covers it.
+
+## Speech-to-text socket and quiet callers
+- `SttSupervisor` owns the realtime speech-to-text socket for each streaming call (browser and phone). Sarvam closes it after 60 s without speech, at the 30-minute limit and on transient errors (`1008`, `1011`, `1013`); those, and a dropped network, are reopened with the caller's language so far. Waits are 0.5 s, 1 s, 2 s, at most 3 tries a minute (ledger: `voice_metric stt_reconnect`). The last 2 s of caller audio is kept during a reconnect and sent first. Recoverable `error` events are logged as `stt_error`; they no longer end the call.
+- `1003` (auth, quota, rate limit), `4000` (bad parameters) and running out of retries: HaanJi says one line (`stt_unavailable`, every language), transfers with reason `stt_unavailable`, and the ledger gets `voice_error` with the close code.
+- A caller who goes quiet is asked "are you there?" after 15 s (browser) or 20 s (phone), and again after the same time; a third quiet stretch closes the call politely with outcome `caller_away`. The clock stops while HaanJi speaks (until its audio has played, see the marks above), while a turn is being worked on and during keypad code entry. Any sound from the caller starts it over.
