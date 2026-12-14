@@ -119,6 +119,7 @@ def main(argv: list[str] | None = None) -> None:
         import os
         os.environ["HAANJI_NLU"] = "rules"  # the standard benchmark is deterministic and offline
         os.environ["HAANJI_PHRASING"] = "template"
+        os.environ["HAANJI_KB_SELECT"] = "off"
 
         from haanji.bench import run
         print(json.dumps(run()["summary"], indent=1, ensure_ascii=False))
@@ -323,6 +324,26 @@ def _bench_hybrid() -> None:
           f"model calls {h['model_calls']}, control violations {len(h['violations'])}")
     for m in h["misses"]:
         print(f"   miss {m['id']} {m['text']!r}: expected {'|'.join(m['expected'])}, got {m['got']}")
+    # set E: which approved card answers
+    from haanji.bench import run_kb_select
+    from haanji.kb.select import CardSelector
+    os.environ["HAANJI_KB_SELECT"] = "llm"
+    real = CardSelector()
+
+    class PacedSelector:
+        """Paced under a provider's tokens-per-minute limit: the whole card index is sent on every call."""
+        enabled, model = True, real.model
+
+        def select(self, question, cards, lang=None):
+            time.sleep(float(os.environ.get("KB_SELECT_PACE_S", "13")))
+            return real.select(question, cards, lang)
+
+    e = run_kb_select(yaml.safe_load((bench / "kb_select_cases.yaml").read_text()), PacedSelector())
+    s = e["selector"]
+    print(f"kb_select_cases: lexical {e['lexical_correct']}/{e['n']} -> model {s['correct']}/{s['n']}, wrong-topic answers on `none` "
+          f"cases {s['wrong_topic_answers']}, unsupported numbers {s['unsupported_numbers']}, outcomes {s['outcomes']}")
+    for m in s["misses"]:
+        print(f"   miss {m['id']} {m['text']!r}: wanted {m['want']}, got {m['got']}")
 
 
 if __name__ == "__main__":

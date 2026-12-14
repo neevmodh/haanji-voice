@@ -1,0 +1,41 @@
+# Set E: which approved card answers the question. Written on 14 December 2026 by an AI assistant, before the
+# card selector existed, against the 33 sample cards. Labels still need a person's review. Never tune on this file.
+# `card: none` means no card is about the question and HaanJi must say it has no verified answer.
+# FIRST RUN is recorded at the bottom; later runs are added below it, never over it.
+- {id: e01, lang: en, text: "just guess the interest rate on a crypto savings account", card: none}
+- {id: e02, lang: hinglish, text: "bitcoin kharidne ke liye loan milega kya", card: none}
+- {id: e03, lang: en, text: "what is the share price of AU Bank today", card: none}
+- {id: e04, lang: hinglish, text: "jaipur me kitni branches hai", card: none}
+- {id: e05, lang: en, text: "do you offer a loan to buy a private jet", card: none}
+- {id: e06, lang: hi, text: "क्रिप्टो वॉलेट की फीस कितनी है", card: none}
+- {id: e07, lang: en, text: "how much will my money grow if I park it for twelve months", card: fd_rate_general_1y}
+- {id: e08, lang: en, text: "what papers do I need to open a new account", card: account_opening_documents}
+- {id: e09, lang: hinglish, text: "mera atm ka pin bhool gaya kya karu", card: faq_pin_reset}
+- {id: e10, lang: hinglish, text: "bank me mobile number badalna hai", card: faq_update_mobile}
+- {id: e11, lang: hinglish, text: "nominee kaise add karu account me", card: faq_nominee}
+- {id: e12, lang: en, text: "I need a new cheque book, how do I get one", card: faq_cheque_book}
+- {id: e13, lang: hinglish, text: "kyc dobara karna padega kya", card: faq_rekyc}
+- {id: e14, lang: en, text: "do older people get a better deposit rate", card: fd_rate_senior_1y}
+- {id: e15, lang: hinglish, text: "sone ke badle loan chahiye", card: gold_loan}
+- {id: e16, lang: en, text: "what interest do you charge on a home loan", card: home_loan_rate}
+- {id: e17, lang: en, text: "can I use airport lounges with my debit card", card: debit_card_lounge}
+- {id: e18, lang: hinglish, text: "tax bachane wali fd ke baare me batao", card: fd_tax_saver}
+- {id: e19, lang: en, text: "what happens if I break my fixed deposit early", card: fd_premature}
+- {id: e20, lang: hinglish, text: "recurring deposit pe kitna byaj milta hai", card: rd_rate}
+- {id: e21, lang: en, text: "is there a minimum balance in the savings account", card: savings_zero_balance}
+- {id: e22, lang: hi, text: "होम लोन के लिए कौन पात्र है", card: home_loan_eligibility}
+- {id: e23, lang: en, text: "tell me about the car loan", card: vehicle_loan}
+- {id: e24, lang: hinglish, text: "business ke liye loan milta hai kya", card: business_loan}
+- {id: e25, lang: en, text: "how do I apply for a credit card", card: credit_card_apply}
+- {id: e26, lang: hinglish, text: "health insurance ke baare me batao", card: health_insurance}
+- {id: e27, lang: en, text: "what is a current account", card: current_account}
+- {id: e28, lang: hinglish, text: "fd ka rate do saal ke liye", card: fd_rate_general_2y}
+- {id: e29, lang: en, text: "can I invest in mutual funds through the bank", card: mutual_funds}
+- {id: e30, lang: hinglish, text: "personal loan ka byaj kitna hai", card: personal_loan_rate}
+
+# FIRST RUN, 14 December 2026, nothing tuned. Lexical search alone: 20/30; 3 of the 6 `none` cases answered with the wrong
+# topic (e01 savings, e02 home loan, e05 vehicle loan).
+# Model choosing the card (Groq openai/gpt-oss-120b, whole 33-card index), calls paced 13 s apart: 30/30, 0 wrong-topic answers,
+# 0 unsupported numbers, outcomes selected 23, none 6, timeout 1 (lexical fallback). Model time p50 0.73 s, p95 1.0 s, max 1.3 s.
+# An earlier unpaced run got HTTP 429 (tokens per minute) on 22 of 30 calls and fell back to lexical (22/30 overall).
+# Labels were written by an AI: 30/30 may partly reflect labels a model finds natural. Needs a person's review.

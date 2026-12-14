@@ -170,6 +170,14 @@ class KnowledgeBase:
         hits.sort(key=lambda h: h.score, reverse=True)
         return [h for h in hits[:k] if h.score >= MIN_SCORE]
 
+    def index_for(self, question: str, cards: list[dict] | None = None, limit: int = 80) -> list[dict]:
+        """The cards a selector is shown. A small knowledge base is shown whole, so a bad keyword match cannot hide the
+        right card; a large one is cut to the lexical shortlist."""
+        cards = self.cards if cards is None else cards
+        if len(cards) <= limit:
+            return cards
+        return [h.card for h in self.search(question, k=12)]
+
     def by_id(self, card_id: str) -> dict:
         return next(c for c in self.cards if c["id"] == card_id)
 
