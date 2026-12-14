@@ -129,7 +129,9 @@ class PolicyGate:
         if not s.candidate_cif:
             return self._decide(s, Decision("DENIED", reason="caller number not registered"))
         c = self._bank.customer(s.candidate_cif)
-        known = {c["debit_card"]["last4"]} | {last4(a["account_number"]) for a in c["savings_accounts"]}
+        known = {last4(a["account_number"]) for a in c["savings_accounts"]}
+        if c["debit_card"]:
+            known.add(c["debit_card"]["last4"])
         if spoken_last4 in known:
             s.cif, s.tier = s.candidate_cif, max(s.tier, Tier.VERIFIED)
             return self._decide(s, Decision("ALLOW", reason="verified", data={"tier": int(s.tier)}))
@@ -219,23 +221,31 @@ class PolicyGate:
         if want:
             match = [a for a in accounts if last4(a["account_number"]) == str(want)]
             if not match:
-                raise _Clarify({"field": "account", "reason": "no such account", "options": _acc_opts(accounts)})
+                raise _Clarify({"field": "account", "reason": "no such account", "asked": str(want),
+                               "options": _acc_opts(accounts)})
             return match[0]
         if len(accounts) > 1:
             raise _Clarify({"field": "account", "options": _acc_opts(accounts)})
         return accounts[0]
 
+    def _past(self, iso: str | None) -> bool:
+        """True when a date is before the data's 'today' (only for data that declares one)."""
+        as_of = self._bank.as_of
+        return bool(as_of and iso and iso < as_of)
+
     def _view_get_balance(self, cif, args):
         a = self._pick_account(cif, args)
-        return {"account_last4": last4(a["account_number"]), "account_type": a["account_type"], "balance": a["balance"]}
+        return {"account_last4": last4(a["account_number"]), "account_type": a["account_type"], "balance": a["balance"],
+                "salary_account": bool(a.get("salary_account"))}
 
     def _view_get_fixed_deposit(self, cif, args):
         fd = self._bank.fixed_deposit(cif)
-        return {"has_fd": False} if not fd else {"has_fd": True, **fd}
+        return {"has_fd": False} if not fd else {"has_fd": True, **fd, "matured": self._past(fd.get("maturity_date"))}
 
     def _view_get_loan(self, cif, args):
         loan = self._bank.loan(cif)
-        return {"has_loan": False} if not loan else {"has_loan": True, **loan}
+        return {"has_loan": False} if not loan else {"has_loan": True, **loan,
+                                                       "due_passed": self._past(loan.get("emi_due_date"))}
 
     def _view_get_credit_card(self, cif, args):
         cc = self._bank.credit_card(cif)
@@ -244,11 +254,14 @@ class PolicyGate:
         return {"has_credit_card": True, "last4": cc["last4"], "card_type": cc["card_type"],
                 "outstanding": cc["outstanding"], "credit_limit": cc["credit_limit"],
                 "available": round(cc["credit_limit"] - cc["outstanding"], 2),
-                "bill_date": cc["bill_date"], "due_date": cc["due_date"], "status": cc["status"]}
+                "bill_date": cc["bill_date"], "due_date": cc["due_date"], "status": cc["status"],
+                "due_passed": self._past(cc["due_date"])}
 
     def _view_get_debit_card(self, cif, args):
         d = self._bank.debit_card(cif)
-        return {k: d[k] for k in ("last4", "card_type", "status", "ecom", "pos", "atm")}
+        if not d:
+            return {"has_debit_card": False}
+        return {"has_debit_card": True, **{k: d[k] for k in ("last4", "card_type", "status", "ecom", "pos", "atm")}}
 
     def _view_get_transactions(self, cif, args):
         a = self._pick_account(cif, args)
@@ -264,20 +277,28 @@ class PolicyGate:
                                  for a in c["savings_accounts"]],
             "has_fd": c["fd"] is not None, "has_loan": c["loan"] is not None,
             "has_credit_card": c["credit_card"] is not None,
-            "debit_card_type": c["debit_card"]["card_type"],
+            "debit_card_type": c["debit_card"]["card_type"] if c["debit_card"] else None,
         }
 
     # ------------------------------------------------------------------ actions
     def _prepare_action(self, s: Session, tool: Tool, args: dict) -> Decision:
         c = self._bank.customer(s.cif)
         if tool.name in ("block_card", "unblock_card"):
-            cards = [{"card": "debit", "last4": c["debit_card"]["last4"], "type": c["debit_card"]["card_type"]}]
+            cards = []
+            if c["debit_card"]:
+                cards.append({"card": "debit", "last4": c["debit_card"]["last4"], "type": c["debit_card"]["card_type"]})
             if c["credit_card"]:
                 cards.append({"card": "credit", "last4": c["credit_card"]["last4"], "type": c["credit_card"]["card_type"]})
             chosen = [x for x in cards
                       if (not args.get("card") or x["card"] == args["card"])
                       and (not args.get("last4") or x["last4"] == str(args["last4"]))]
+            if not cards:
+                raise BankError("no card on this customer's profile")
             if len(chosen) != 1:
+                if (args.get("last4") or args.get("card")) and not chosen:
+                    # "block 6712" when no card ends 6712: say so, don't pick another card
+                    raise _Clarify({"field": "card", "reason": "no such card", "asked": str(args.get("last4") or ""),
+                                   "options": cards})
                 raise _Clarify({"field": "card", "options": cards})
             params = {"card": chosen[0]["card"], "last4": chosen[0]["last4"], "card_type": chosen[0]["type"]}
             if tool.name == "block_card":
@@ -285,6 +306,8 @@ class PolicyGate:
                     raise _Clarify({"field": "mode", "options": list(BLOCK_MODES), **params})
                 params["mode"] = args["mode"]
         else:  # set_card_channel
+            if not c["debit_card"]:
+                raise BankError("no debit card on this customer's profile")
             if args.get("channel") not in CHANNELS:
                 raise _Clarify({"field": "channel", "options": list(CHANNELS)})
             if not isinstance(args.get("enabled"), bool):

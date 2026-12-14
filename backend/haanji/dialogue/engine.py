@@ -43,6 +43,13 @@ _OWN = re.compile(r"\b(my|mera|meri|mere|apna|apni|apne)\s+(\w+\s+){0,2}(loan|fd
                   r"kist|policy)\b|(मेरा|मेरी|मेरे|माझे|माझी|माझा|મારી|મારું|મારા)\s+(\S+\s+){0,2}"
                   r"(लोन|कर्ज|एफडी|ईएमआई|कार्ड|खाता|લોન|એફડી|કાર્ડ|ખાતું)")
 
+# words that only make sense about the caller's own product ("credit card ka outstanding",
+# "debit card status"), as long as the sentence isn't about fees, rates or benefits
+_PERSONAL = re.compile(r"\b(outstanding|baaki|bakaya|due|limit|status|bill|statement|kab mature|maturity)\b|"
+                       r"बकाया|स्टेटस|लिमिट|ड्यू")
+_GENERIC = re.compile(r"\b(fee|fees|charge|charges|rate|rates|interest|benefit|benefits|apply|eligib\w*|documents?)\b|"
+                      r"फीस|शुल्क|ब्याज|दर")
+
 INTENT_DEPT = {
     "block_card": "CARDS", "unblock_card": "CARDS", "card_channel": "CARDS", "debit_card_status": "CARDS",
     "credit_card_info": "CARDS", "loan_info": "LOANS", "fd_info": "DEPOSITS", "fd_maturity_amount": "DEPOSITS",
@@ -70,7 +77,10 @@ _MOVE_RANK = {"GREET": 1, "VERIFY": 2, "ANSWER": 3, "CLARIFY": 4, "CONFIRM": 5, 
 
 
 def card_label(card_type: str, kind: str = "debit") -> str:
-    """'RuPay Classic' -> 'RuPay Classic card'; 'Royale Debit Card' stays; 'LIT' -> 'LIT credit card'."""
+    """'RuPay Classic' -> 'RuPay Classic card'; 'Royale Debit Card' stays; 'LIT' -> 'LIT credit card'.
+    An untyped card (25 in AU's sheet) is just 'credit card' / 'card'."""
+    if not card_type:
+        return "credit card" if kind == "credit" else "card"
     if "card" in card_type.lower():
         return card_type
     return f"{card_type} {'credit card' if kind == 'credit' else 'card'}"
@@ -213,6 +223,10 @@ class CallEngine:
         if a == "otp":
             if p.intent in ("human", "goodbye"):
                 self.awaiting = None
+            elif self.gate_consent(text) == "no":
+                # "nahi, rehne do" while the code is pending: drop the action, nothing is done
+                self.awaiting, self.pending = None, None
+                return self._r("cancelled", "ANSWER") + self._r("anything_else", "ANSWER")
             else:
                 return self._r("otp_sent", "VERIFY")
         if a == "clarify":
@@ -272,7 +286,9 @@ class CallEngine:
             return self._r("fraud_first", "CLARIFY")
         if intent == "fd_maturity_amount" or (intent == "unknown" and self.topic == "fd" and _refers_back(text)):
             return self._run("fd_maturity_amount", {})
-        if intent in INTENT_TOOL and intent in _PRODUCT_TOPICS and not _OWN.search(text.lower()):
+        low = text.lower()
+        personal = _OWN.search(low) or (_PERSONAL.search(low) and not _GENERIC.search(low))
+        if intent in INTENT_TOOL and intent in _PRODUCT_TOPICS and not personal:
             # "gold loan milta hai?" names a product, not the caller's own loan: answer from the KB
             hits = self.kb.search(text)
             if hits and hits[0].score >= 1.0:
@@ -363,13 +379,20 @@ class CallEngine:
     def _ask_clarify(self) -> Reply:
         c, L = self.clarify, self.lang
         f = c["field"]
+        # "4512 wala" when no account or card ends 4512: say so first, never pick another one
+        missing = None
+        if c.get("reason") in ("no such account", "no such card") and c.get("asked"):
+            missing = self._r("no_such_account" if f == "account" else "no_such_card", "CLARIFY",
+                              asked=_dig(c["asked"], L))
         if f == "account":
             opts = c["options"]
-            return self._r("which_account", "CLARIFY", n=len(opts), options=self._options(
+            r = self._r("which_account", "CLARIFY", n=len(opts), options=self._options(
                 [(o["last4"], o["type"]) for o in opts]))
+            return missing + r if missing else r
         if f == "card":
-            return self._r("which_card", "CLARIFY", options=self._options(
+            r = self._r("which_card", "CLARIFY", options=self._options(
                 [(o["last4"], f'{o["type"]}, {word(o["card"], L)}') for o in c["options"]]))
+            return missing + r if missing else r
         if f == "mode":
             return self._r("which_mode", "CLARIFY", card=word(c["card"], L), digits=_dig(c["last4"], L))
         if f == "channel":
@@ -443,12 +466,21 @@ class CallEngine:
             self.topic = "balance"
             r = self._r("balance", "ANSWER", acc_type=d["account_type"], digits=_dig(d["account_last4"], L),
                         amount=_amt(d["balance"], L))
+            if d.get("salary_account"):
+                r = r + self._r("salary_note", "ANSWER")
         elif intent in ("fd_info", "fd_maturity_amount"):
             if not d["has_fd"]:
                 return self._r("no_fd", "ANSWER")
             self.topic = "fd"
-            if intent == "fd_info":
+            if d.get("matured"):
+                r = self._r("fd_matured", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
+                            date=_date(d["maturity_date"], L))
+            elif intent == "fd_info":
                 r = self._r("fd", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
+                            date=_date(d["maturity_date"], L))
+            elif not d.get("start_date") or d.get("interest_rate") is None:
+                # no start date on record (AU's sheet): an estimate would be invented, so don't make one
+                r = self._r("fd_no_estimate", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
                             date=_date(d["maturity_date"], L))
             else:
                 est = fd_maturity_estimate(d["fd_balance"], d["interest_rate"], d["start_date"], d["maturity_date"])
@@ -460,6 +492,8 @@ class CallEngine:
             r = self._r("loan", "ANSWER", loan_type=d["loan_type"], emi=_amt(d["emi_amount"], L),
                         date=_date(d["emi_due_date"], L), paid=d["emis_paid"], left=d["emis_left"],
                         balance=_amt(d["loan_balance"], L))
+            if d.get("due_passed"):
+                r = r + self._r("due_passed", "ANSWER")
         elif intent == "credit_card_info":
             if not d["has_credit_card"]:
                 return self._r("no_credit_card", "ANSWER")
@@ -467,7 +501,11 @@ class CallEngine:
             r = self._r("credit_card", "ANSWER", card_type=card_label(d["card_type"], "credit"), digits=_dig(d["last4"], L),
                         outstanding=_amt(d["outstanding"], L), date=_date(d["due_date"], L),
                         available=_amt(d["available"], L))
+            if d.get("due_passed"):
+                r = r + self._r("due_passed", "ANSWER")
         elif intent == "debit_card_status":
+            if not d.get("has_debit_card", True):
+                return self._r("no_debit_card", "ANSWER") + self._r("anything_else", "ANSWER")
             onoff = lambda b: word("on" if b else "off", L)  # noqa: E731
             r = self._r("debit_card", "ANSWER", card_type=card_label(d["card_type"]), digits=_dig(d["last4"], L),
                         status=word(d["status"], L), ecom=onoff(d["ecom"]), pos=onoff(d["pos"]), atm=onoff(d["atm"]))

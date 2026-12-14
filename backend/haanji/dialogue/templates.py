@@ -175,6 +175,41 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Aapke {card_type} ending {digits} par {outstanding} outstanding hai, {date} ko due hai. Available limit {available} hai.",
         "hi": "आपके {card_type} (आख़िरी अंक {digits}) पर {outstanding} बकाया है, {date} को देय है। उपलब्ध सीमा {available} है।",
     },
+    "no_debit_card": {
+        "en": "I don't see a debit card on your profile.",
+        "hinglish": "Aapke profile par koi debit card nahi dikh raha.",
+        "hi": "आपकी प्रोफ़ाइल पर कोई डेबिट कार्ड नहीं दिख रहा।",
+    },
+    "no_such_account": {
+        "en": "I don't see an account ending {asked}.",
+        "hinglish": "Mujhe {asked} par khatam hone wala koi account nahi dikh raha.",
+        "hi": "मुझे {asked} पर ख़त्म होने वाला कोई खाता नहीं दिख रहा।",
+    },
+    "no_such_card": {
+        "en": "I don't see a card ending {asked}.",
+        "hinglish": "Mujhe {asked} par khatam hone wala koi card nahi dikh raha.",
+        "hi": "मुझे {asked} पर ख़त्म होने वाला कोई कार्ड नहीं दिख रहा।",
+    },
+    "fd_matured": {
+        "en": "Your fixed deposit of {amount} at {rate} percent matured on {date}.",
+        "hinglish": "Aapka {amount} ka FD {rate} percent par tha, aur {date} ko mature ho chuka hai.",
+        "hi": "आपकी {amount} की एफडी {rate} प्रतिशत पर थी, और {date} को परिपक्व हो चुकी है।",
+    },
+    "fd_no_estimate": {
+        "en": "Your fixed deposit is {amount} at {rate} percent, maturing on {date}. I can't work out the exact maturity amount on this call; the AU 0101 app or your branch will show it.",
+        "hinglish": "Aapka FD {amount} ka hai, {rate} percent par, {date} ko mature hoga. Exact maturity amount main is call par nahi nikal sakti; AU 0101 app ya branch mein dikh jayega.",
+        "hi": "आपकी एफडी {amount} की है, {rate} प्रतिशत पर, {date} को परिपक्व होगी। सही परिपक्वता राशि मैं इस कॉल पर नहीं निकाल सकती; AU 0101 ऐप या शाखा में दिख जाएगी।",
+    },
+    "due_passed": {
+        "en": "That due date has already passed. If you've paid, it can take a little time to show; the AU 0101 app or net banking has the latest status.",
+        "hinglish": "Yeh due date nikal chuki hai. Agar aapne payment kar diya hai to dikhne mein thoda samay lag sakta hai; AU 0101 app ya net banking mein latest status milega.",
+        "hi": "यह देय तारीख़ निकल चुकी है। अगर आपने भुगतान कर दिया है तो दिखने में थोड़ा समय लग सकता है; AU 0101 ऐप या नेट बैंकिंग में ताज़ा स्थिति मिलेगी।",
+    },
+    "salary_note": {
+        "en": "This is the account your salary is credited to.",
+        "hinglish": "Isi account mein aapki salary aati hai.",
+        "hi": "इसी खाते में आपकी सैलरी आती है।",
+    },
     "no_credit_card": {
         "en": "I don't see a credit card in your name.",
         "hinglish": "Aapke naam par koi credit card nahi dikh raha.",

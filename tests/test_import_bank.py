@@ -62,3 +62,84 @@ def test_missing_required_column_is_rejected_loudly(tmp_path):
 def test_optional_gaps_are_reported(tmp_path):
     _, rep = convert(workbook(tmp_path, drop=("EMIs Left",)))
     assert "emis_left" in rep["missing"]
+
+
+def au_layout(tmp_path):
+    """The column names exactly as AU's package spells them (values are made up)."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Customer_Master"
+    ws.append(["Customer Name", "Mobile No", "CIF ID", "Savings Acct 1", "Savings Acct 1 Type", "Balance 1",
+               "Savings Acct 2", "Savings Acct 2 Type", "Balance 2", "Savings Acct 3", "Savings Acct 3 Type", "Balance 3",
+               "FD Balance", "FD Interest Rate", "FD Maturity Date", "Loan Balance", "EMI Amount", "EMIs Paid",
+               "EMIs Left", "Emi Due Date", "Debit Card Last4", "ECOM", "POS", "ATM", "Credit Card Last4",
+               "Credit Card Type", "CC Outstanding", "CC Limit", "CC Due Date", "CC Bill Date"])
+    ws.append(["Test One", 7000000001, "CIF9001", "90000000001", "Digital", 1000, "90000000002", "Value", 2000,
+               None, None, None, 50000, "6.62%", "01-Mar-2026", 100000, 5000, 3, 9, date(2026, 6, 1),
+               None, None, None, None, "0106", None, 1200, 50000, date(2027, 1, 5), "05-Dec-2026"])
+    t = wb.create_sheet("Last_5_Transactions")
+    t.append(["Account No", "Txn Date", "Txn Description", "Txn Type", "Amount"])
+    t.append(["90000000002", "10-Nov-2026", "Salary Credit", "Credit", 40000])
+    t.append(["90000000001", "12-Nov-2026", "UPI Transfer", "Debit", 300])
+    t.append(["90000000001", "28-Dec-2026", "POS Purchase", "Debit", 999])
+    p = tmp_path / "au_layout.xlsx"
+    wb.save(p)
+    return p
+
+
+def test_au_layout_imports_every_field(tmp_path):
+    bank, rep = convert(au_layout(tmp_path), as_of="2026-12-14")
+    c = bank["customers"][0]
+    assert rep["missing"] == ["loan_type"]  # AU's sheet has no loan type
+    assert c["fd"]["interest_rate"] == 6.62  # "6.62%" must not be lost
+    assert c["loan"]["emi_due_date"] == "2026-06-01" and c["credit_card"]["bill_date"] == "2026-12-05"
+    assert c["debit_card"] is None  # no debit card: no empty card that could be "blocked"
+    assert c["credit_card"]["card_type"] == ""  # untyped: never guessed
+    assert [a["salary_account"] for a in c["savings_accounts"]] == [False, True]
+    assert rep["future_dated_transactions"] == 1 and bank["_meta"]["as_of"] == "2026-12-14"
+
+
+def test_as_of_hides_future_rows_and_flags_past_dates(tmp_path):
+    from haanji.gate import PolicyGate
+    from haanji.gate.policy import Tier
+    bank, _ = convert(au_layout(tmp_path), as_of="2026-12-14")
+    sim = SimulatedCoreBanking(bank)
+    assert [t["amount"] for t in sim.transactions("CIF9001", "90000000001")] == [300.0]
+    gate = PolicyGate(sim)
+    s = gate.start_session("7000000001")
+    assert gate.verify_knowledge(s, "0001").kind == "ALLOW"  # account ending works without a debit card
+    s.tier = Tier.STRONG
+    assert gate.request(s, "get_fixed_deposit").data["matured"] is True
+    assert gate.request(s, "get_loan").data["due_passed"] is True
+    assert gate.request(s, "get_credit_card").data["due_passed"] is False
+    assert gate.request(s, "get_debit_card").data == {"has_debit_card": False}
+    assert gate.request(s, "set_card_channel", {"channel": "ecom", "enabled": True}).kind == "DENIED"
+    d = gate.request(s, "block_card", {"last4": "6712"})
+    assert d.kind == "NEED_CLARIFICATION" and d.data["reason"] == "no such card" and d.data["asked"] == "6712"
+    assert [o["last4"] for o in d.data["options"]] == ["0106"]
+
+
+def test_call_on_au_layout_never_invents(tmp_path):
+    from haanji.runtime import Runtime
+    bank, _ = convert(au_layout(tmp_path), as_of="2026-12-14")
+    rt = Runtime.create(bank=SimulatedCoreBanking(bank))
+    eng = rt.new_call("7000000001")
+    eng.greet()
+    assert eng.handle("what is my FD status").move == "VERIFY"
+    r = eng.handle("0001")
+    assert "matured on 1 March 2026" in r.text  # past maturity said as past, not "matures"
+    r = eng.handle("my account ending 0002 balance")
+    assert "salary is credited" in r.text
+    r = eng.handle("what is my account 4512 balance")
+    assert "don't see an account ending 4512" in r.text and r.move == "CLARIFY"
+
+
+def test_maturity_amount_without_start_date_is_not_estimated(tmp_path):
+    from haanji.runtime import Runtime
+    bank, _ = convert(au_layout(tmp_path), as_of="2026-01-01")  # FD not yet matured
+    rt = Runtime.create(bank=SimulatedCoreBanking(bank))
+    eng = rt.new_call("7000000001")
+    eng.greet()
+    eng.handle("how much will I get at FD maturity")
+    r = eng.handle("0001")
+    assert "can't work out the exact maturity amount" in r.text

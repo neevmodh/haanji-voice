@@ -33,6 +33,8 @@ def main(argv: list[str] | None = None) -> None:
     ib = sub.add_parser("import-bank", help="convert AU's dummy-data Excel into the simulator's JSON and report gaps")
     ib.add_argument("xlsx")
     ib.add_argument("--out", default="data/synthetic/bank.json")
+    ib.add_argument("--as-of", default=None,
+                    help="date the data is treated as current, YYYY-MM-DD (default: today); later rows are hidden")
     args = ap.parse_args(argv)
     if args.cmd == "import-bank":
         import json
@@ -40,12 +42,15 @@ def main(argv: list[str] | None = None) -> None:
 
         from haanji.bank_sim.importer import convert
         try:
-            bank, rep = convert(args.xlsx)
+            from datetime import date
+            bank, rep = convert(args.xlsx, as_of=args.as_of or date.today().isoformat())
         except ValueError as err:
             raise SystemExit(f"REJECTED: {err}") from err
         Path(args.out).write_text(json.dumps(bank, ensure_ascii=False, indent=1))
         print(f"wrote {args.out}: {rep['customers']} customers, {rep['transactions']} transactions")
         print("fields not found: " + (", ".join(rep["missing"]) or "none"))
+        print(f"as of {bank['_meta']['as_of']}: {rep['future_dated_transactions']} later transactions hidden, "
+              f"{rep['no_debit_card']} customers without a debit card, {rep['untyped_credit_cards']} untyped credit cards")
         return
     if args.cmd == "kb-check":
         _kb_check(args.path)
@@ -84,7 +89,9 @@ def main(argv: list[str] | None = None) -> None:
     c = customers[args.customer % len(customers)]
     mobile = "9000000000" if args.unknown_caller else c["mobile"]
     print(f"[SIMULATED] Incoming call from {mobile[:2]}XXXXXX{mobile[-2:]}"
-          + ("" if args.unknown_caller else f"  (demo hint: debit card ends {c['debit_card']['last4']})"))
+          + ("" if args.unknown_caller else
+             f"  (demo hint: debit card ends {c['debit_card']['last4']})" if c["debit_card"] else
+             f"  (demo hint: account ends {c['savings_accounts'][0]['account_number'][-4:]})"))
     eng = rt.new_call(mobile)
     print(f"HaanJi: {eng.greet().text}")
     for line in sys.stdin if not sys.stdin.isatty() else iter(lambda: input("You: "), None):

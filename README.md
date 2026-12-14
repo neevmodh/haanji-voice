@@ -322,7 +322,14 @@ from demo traffic. A production deployment would use a managed database (see [`d
   adapter** are built and tested with fakes. They need a long-lived host (see `Dockerfile`) and have not yet been
   run against a live phone line. Vercel keeps the turn-based path.
 - **Agent desk** at `/desk` (transfer queue, context packets, audited accept and resolve actions).
-- **Importer** for AU's Excel package: `haanji import-bank file.xlsx` reports any column it cannot find.
+- **AU's customer data** loads from the private folder, never from git. Run
+  `haanji import-bank data/private/Inbound_Voice_Agent_Dummy_Data.xlsx --out data/private/au_bank.json --as-of 2026-12-14`,
+  then set `HAANJI_BANK_DATA=data/private/au_bank.json`. The importer reports any column it cannot find. `--as-of` fixes the
+  date the data counts as current: AU's sheet has due dates and maturities on both sides of any real date, so past dates
+  are said as past ("matured on…", "that due date has passed") and the 84 rows dated after it are hidden. AU's sheet has
+  no loan type, no FD start date and, for 21 customers, no debit card. HaanJi says it can't work out an FD maturity amount
+  rather than estimate one, verifies those customers with an account ending, and never guesses a card type that is blank.
+  Tests and benchmarks always use the synthetic set.
 - **The live ledger is per instance** on Vercel; production needs a shared database.
 - **Rules-only understanding** misses unusual phrasing (58% on held-out B) but never picks a wrong intent. The
   optional language-model fallback raises this to 98%.
