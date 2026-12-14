@@ -65,3 +65,30 @@ def test_stated_tenure_picks_that_tenure_rate():
     from haanji.kb import KnowledgeBase
     assert KnowledgeBase().search("I want to invest for three years. What FD options are available?")[0].card[
         "id"] == "fd_rate_general_3y"
+
+
+def _verified_with(pred):
+    rt = Runtime.create()
+    c = next(c for c in rt.bank._customers.values() if pred(c) and c.get("debit_card"))
+    e = rt.new_call(c["mobile"])
+    e.greet()
+    e.handle("debit card status batao")
+    e.handle(c["debit_card"]["last4"])
+    return e, c
+
+
+def test_the_salary_one_picks_the_salary_account():
+    e, c = _verified_with(lambda c: len(c["savings_accounts"]) >= 2)
+    salary = c["savings_accounts"][1]
+    salary["salary_account"] = True          # the synthetic set marks none; AU's sheet marks 61 customers
+    assert e.handle("how much money is in my account").move == "CLARIFY"
+    r = e.handle("the salary one")
+    assert r.move == "ANSWER" and str(salary["account_number"])[-4:] in r.text
+
+
+@pytest.mark.parametrize("q,seen", [("what rate is the fd ending 9917 earning", "I don't see a fixed deposit ending"),
+                                    ("9917 पर खत्म होने वाली FD का ब्याज कितना है", "नहीं दिख")])
+def test_an_fd_number_we_dont_hold_is_said_before_the_fd_on_record(q, seen):
+    e, _ = _verified_with(lambda c: c.get("fd"))
+    r = e.handle(q)
+    assert r.move == "ANSWER" and seen in r.text and r.text.index(seen) < r.text.index("₹")   # before the FD we hold

@@ -189,7 +189,7 @@ cards:
 
   - id: fd_premature
     category: deposits
-    aliases: [before maturity, money before maturity, flexible fd, fd flexibility, more flexibility, maturity se pehle, maturity से पहले, premature withdrawal, fd todna, fd tod sakte, break fd, fd break, fd todne par, close fd early, समय से पहले एफडी, एफडी तोड़ना]
+    aliases: [fd तोड़, एफडी तोड़, fd tod du, तोड़ दूँ, before maturity, money before maturity, flexible fd, fd flexibility, more flexibility, maturity se pehle, maturity से पहले, premature withdrawal, fd todna, fd tod sakte, break fd, fd break, fd todne par, close fd early, समय से पहले एफडी, एफडी तोड़ना]
     value: {penalty: 1}
     unit: percent
     source: {doc: "CASA + TD KB", section: "Premature withdrawal"}

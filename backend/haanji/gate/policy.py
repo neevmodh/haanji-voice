@@ -353,4 +353,5 @@ class _Clarify(Exception):
 
 
 def _acc_opts(accounts: list[dict]) -> list[dict]:
-    return [{"last4": last4(a["account_number"]), "type": a["account_type"]} for a in accounts]
+    return [{"last4": last4(a["account_number"]), "type": a["account_type"], "salary": bool(a.get("salary_account"))}
+            for a in accounts]

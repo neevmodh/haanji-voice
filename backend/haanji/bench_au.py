@@ -28,7 +28,7 @@ from haanji.runtime import Runtime
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "data" / "private" / "au_test_cases.yaml"
 REPORT = ROOT / "data" / "private" / "au_bench_report.md"
-_NOT_SEEN = re.compile(r"don't see|nahi dikh|नहीं दिख")
+_NOT_SEEN = re.compile(r"don't see|nahi dikh|नहीं दिख|दिसत नाही|દેખા\w* નથી")
 
 
 def route(engine, reply) -> set[str]:

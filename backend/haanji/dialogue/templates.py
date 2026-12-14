@@ -185,6 +185,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Mujhe {asked} par khatam hone wala koi account nahi dikh raha.",
         "hi": "मुझे {asked} पर ख़त्म होने वाला कोई खाता नहीं दिख रहा।",
     },
+    "no_such_fd": {
+        "en": "I don't see a fixed deposit ending {asked}; here is the one on your record.",
+        "hinglish": "Mujhe {asked} par khatam hone wali koi FD nahi dikh rahi; aapke record wali FD yeh hai.",
+        "hi": "मुझे {asked} पर ख़त्म होने वाली कोई एफडी नहीं दिख रही; आपके रिकॉर्ड वाली एफडी यह है।",
+    },
     "no_such_card": {
         "en": "I don't see a card ending {asked}.",
         "hinglish": "Mujhe {asked} par khatam hone wala koi card nahi dikh raha.",
