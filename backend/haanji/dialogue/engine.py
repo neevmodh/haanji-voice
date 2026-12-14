@@ -130,6 +130,7 @@ class CallEngine:
         self.clarify: dict | None = None          # {"field", "options"}
         self.token: str | None = None
         self.topic: str | None = None
+        self._fd_asked: str | None = None
         self.misses = 0
         self.frustration = 0.0
         self.offered_human = False
@@ -430,6 +431,10 @@ class CallEngine:
                 m = [o for o in opts if o["type"].lower() == s["account_type"]]
                 if len(m) == 1:
                     return {"account_last4": m[0]["last4"]}
+            if s.get("salary"):   # "the salary one"
+                m = [o for o in opts if o.get("salary")]
+                if len(m) == 1:
+                    return {"account_last4": m[0]["last4"]}
         elif f == "card":
             if s.get("last4") and any(o["last4"] == s["last4"] for o in opts):
                 return {"last4": s["last4"]}
@@ -495,6 +500,9 @@ class CallEngine:
             else:
                 est = fd_maturity_estimate(d["fd_balance"], d["interest_rate"], d["start_date"], d["maturity_date"])
                 r = self._r("fd_maturity", "ANSWER", date=_date(d["maturity_date"], L), amount=_amt(est, L))
+            if self._fd_asked:   # "the FD ending 7824": say we don't see it before describing the one on record
+                r = self._r("no_such_fd", "ANSWER", asked=_dig(self._fd_asked, L)) + r
+                self._fd_asked = None
         elif intent == "loan_info":
             if not d["has_loan"]:
                 return self._r("no_loan", "ANSWER")
@@ -628,6 +636,8 @@ class CallEngine:
             return a
         if intent == "card_channel":
             return {"channel": slots.get("channel"), "enabled": slots.get("enabled")}
+        if intent in ("fd_info", "fd_maturity_amount"):
+            self._fd_asked = slots.get("last4")   # FDs carry no number on record: any number asked is not one we hold
         return {}
 
     def _first_name(self) -> str | None:
