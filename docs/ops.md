@@ -9,7 +9,7 @@
 | Engine + Policy Gate | < 5 ms p95 | measured by HaanJi-Bench (text mode) |
 | Text-to-speech first audio | ~300–700 ms | Sarvam Bulbul, first sentence spoken while the rest is synthesized |
 
-Streaming turns write `first_audio_ms` (caller stops → first audio queued) and `barge_in_server_ms` (interruption heard → stop sent); the dashboard shows p50/p95 for both. Turn-based turns write `{stt, engine, tts}` milliseconds to the ledger (`latency` events), so p50/p95 are computed from real calls rather than claimed.
+Streaming turns write `first_audio_ms` (caller stops → first audio queued) and `barge_in_server_ms` (interruption heard → stop sent); the dashboard shows p50/p95 for both. HaanJi counts as speaking until its audio has *played*, not until it was sent: Twilio echoes a `mark` per sentence and the browser sends `played`, and a lost acknowledgement gives up after the estimated audio length plus 1 s. So `barge_in_server_ms` now covers interruptions during playback too, not only during synthesis. `tts_cancelled` (a `voice_metric`) counts the sentences a barge-in cut off before the caller heard them. Turn-based turns write `{stt, engine, tts}` milliseconds to the ledger (`latency` events), so p50/p95 are computed from real calls rather than claimed.
 
 ## Indicative cost per call (assumptions, to verify against current price lists)
 

@@ -29,6 +29,9 @@ from haanji.voice.sarvam import KEYTERMS, SarvamError
 STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
 FILLER_AFTER_S = 0.8        # say "one second" if a turn takes longer than this to answer
 MIN_BARGE_CHARS = 3         # a partial shorter than this is noise, not a caller interrupting
+MARK_GRACE_S = 1.0          # a lost "played" acknowledgement is given up on this long after its audio should have ended
+# bytes of audio per second, to estimate how long a sentence plays (mu-law 8 kHz is exact; mp3 and others ~128 kbit/s)
+BYTES_PER_S = {"mulaw": 8000, "mp3": 16000}
 
 Send = Callable[[dict], Awaitable[None]]
 
@@ -93,9 +96,43 @@ class StreamSession:
         self.e, self.tts, self.send, self.ledger = engine, tts, send, ledger
         self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
         self.clock, self.filler_after = clock, filler_after
-        self.speaking = False
+        self._sending = False                  # still sending sentences of a reply
+        self._marks: dict[int, float] = {}     # sentence mark -> time its audio should have finished playing
+        self._mark_n = 0
+        self._play_end = 0.0                   # when everything sent so far should have finished playing
+        self._unsent = 0
         self._turn: asyncio.Task | None = None
         self.caller_lang: str | None = None
+
+    # ------------------------------------------------------------------ is HaanJi speaking?
+    @property
+    def speaking(self) -> bool:
+        """True while sentences are being sent, and until the audio has actually played.
+        Synthesis is much faster than playback, so "all sent" is not "finished speaking"."""
+        now = self.clock()
+        for m in [m for m, due in self._marks.items() if due <= now]:   # a lost acknowledgement heals itself
+            del self._marks[m]
+        return self._sending or bool(self._marks)
+
+    @speaking.setter
+    def speaking(self, value: bool) -> None:
+        self._sending = bool(value)
+
+    def _track(self, audio_b64: str, codec: str) -> int:
+        """Register one sentence of audio as playing. The client or carrier acknowledges it with `on_played`."""
+        now = self.clock()
+        seconds = (len(audio_b64) * 3 // 4) / BYTES_PER_S.get(codec, 16000)
+        self._play_end = max(now, self._play_end) + seconds      # it plays after everything already queued
+        self._mark_n += 1
+        self._marks[self._mark_n] = self._play_end + MARK_GRACE_S
+        return self._mark_n
+
+    def on_played(self, mark) -> None:
+        """The audio for `mark` has finished playing ("all": the client's queue is empty)."""
+        if mark == "all":
+            self._marks.clear()
+        elif isinstance(mark, int):
+            self._marks.pop(mark, None)
 
     # ------------------------------------------------------------------ events from the speech model
     async def on_partial(self, text: str) -> None:
@@ -107,10 +144,14 @@ class StreamSession:
         t0 = self.clock()
         if self._turn and not self._turn.done():
             self._turn.cancel()
-        self.speaking = False
+        cut = len(self._marks) + self._unsent       # sentences the caller never heard to the end
+        self._sending, self._unsent = False, 0
+        self._marks.clear()
+        self._play_end = t0
         await self.send({"type": "stop"})
         ms = (self.clock() - t0) * 1000
         self._log("voice_metric", {"name": "barge_in_server_ms", "value": round(ms, 1)})
+        self._log("voice_metric", {"name": "tts_cancelled", "value": cut})
         return ms
 
     def on_final(self, text: str, language_code: str | None = None) -> None:
@@ -163,26 +204,31 @@ class StreamSession:
     async def _deliver(self, r, t0: float) -> None:
         await self.send({"type": "reply", **asdict(r), "tier": int(self.e.s.tier), "awaiting": self.e.awaiting,
                          "ended": self.e.ended, "outcome": self.e.outcome, "source": "SIMULATED_CBS"})
-        self.speaking = True
+        self._sending = True
         first_ms = None
+        parts = sentences(r.speak)
+        self._unsent = len(parts)
         try:
-            for i, part in enumerate(sentences(r.speak)):
-                await self._say(part, r.lang, seq=i)
+            for i, part in enumerate(parts):
+                await self._say(part, r.lang, seq=i, track=True)
+                self._unsent -= 1
                 if first_ms is None:
                     first_ms = (self.clock() - t0) * 1000
                     self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True})
         finally:
-            self.speaking = False
+            self._sending, self._unsent = False, 0
         if r.end_call:
             await self.send({"type": "ended", "outcome": self.e.outcome})
 
-    async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply") -> None:
+    async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply", track: bool = False) -> None:
         try:
             audio = await asyncio.to_thread(lambda: self.tts.synthesize(text, lang, **self.tts_format))
         except SarvamError:
             await self.send({"type": "audio", "audio_b64": None, "text": text, "tag": tag, "seq": seq})
             return
-        await self.send({"type": "audio", "audio_b64": audio.audio_b64, "codec": audio.codec, "tag": tag, "seq": seq})
+        mark = self._track(audio.audio_b64, audio.codec) if track and audio.audio_b64 else None
+        await self.send({"type": "audio", "audio_b64": audio.audio_b64, "codec": audio.codec, "tag": tag, "seq": seq,
+                         "mark": mark})
 
     def _log(self, kind: str, data: dict) -> None:
         if self.ledger:
