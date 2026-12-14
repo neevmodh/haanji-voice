@@ -83,6 +83,11 @@
       <div class="panel"><h2>Voice latency (live calls)</h2><table id="latency"></table>
         <p class="note">Measured on server-voice calls; empty until a call uses Sarvam voice.</p></div>
     </section>
+    <section class="grid2">
+      <div class="panel"><h2>AI usage and guardrails</h2><table id="ai"></table>
+        <p class="note" id="ainote"></p></div>
+      <div class="panel"><h2>Why the guard rejected the model</h2><div class="bars" id="aireasons"></div></div>
+    </section>
   </main>
 
   <script>
@@ -108,6 +113,7 @@
 
     async function load() {
       const a = await (await fetch("/api/analytics" + location.search)).json();
+      renderAi(a);
       $("chain").textContent = a.ledger_chain_ok ? "Ledger chain verified ✓" : "Ledger chain BROKEN";
       $("chain").style.background = a.ledger_chain_ok ? "" : "var(--bad-soft)";
       const o = a.outcomes;
@@ -145,6 +151,18 @@
         row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") + row("Streaming: first audio after caller stops", "first_audio_ms") +
         (a.barge_in_server_ms.n ? `<tr><td>Server stop signal on interruption</td><td class="num">${a.barge_in_server_ms.p50} ms</td><td class="num">${a.barge_in_server_ms.p95} ms</td><td class="num">${a.barge_in_server_ms.n}</td></tr>` : "") +
         (b.n ? `<tr><td>Stop talking when interrupted</td><td class="num">${b.p50} ms</td><td class="num">${b.p95} ms</td><td class="num">${b.n}</td></tr>` : "");
+    }
+    function renderAi(a) {
+      const x = a.ai, kinds = Object.entries(x.by_kind);
+      $("ai").innerHTML = `<tr><th>Model task</th><th class="num">Calls</th><th class="num">Changed result</th><th class="num">Rejected</th><th class="num">Timed out</th><th class="num">p50</th><th class="num">p95</th></tr>` +
+        (kinds.length ? kinds.map(([n, k]) => `<tr><td>${esc({ understand: "Understanding", phrase: "Phrasing", select: "Card selection" }[n] || n)}</td>
+          <td class="num">${k.calls}</td><td class="num">${k.changed}</td><td class="num">${k.rejected}</td><td class="num">${k.timeout}</td>
+          <td class="num">${k.ms_p50 ?? "–"} ms</td><td class="num">${k.ms_p95 ?? "–"} ms</td></tr>`).join("")
+          : `<tr><td colspan="7" class="empty">The model is off or has not been called yet.</td></tr>`);
+      $("ainote").textContent = `${x.llm_calls} model calls over ${x.calls_using_llm} calls (${x.pct_calls_using_llm}% of calls, ${x.llm_calls_per_call} per call); ` +
+        `${x.rejection_rate_pct}% of them rejected by a guard or by the confidence floor. ` +
+        (x.est_inr_per_call != null ? `Estimated ₹${x.est_inr_per_call} per call.` : "No price set, so no cost estimate.");
+      bars($("aireasons"), x.rejections_by_reason);
     }
     load();
     setInterval(load, 5000);

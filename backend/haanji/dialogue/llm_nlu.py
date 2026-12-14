@@ -152,7 +152,9 @@ class LlmUnderstanding:
             if r.status_code != 200:
                 return None
             try:
-                content = r.json()["choices"][0]["message"]["content"]
+                body_json = r.json()
+                self.last_tokens = (body_json.get("usage") or {}).get("total_tokens")
+                content = body_json["choices"][0]["message"]["content"]
                 data = json.loads(re.search(r"\{.*\}", content, re.S).group(0))
             except (KeyError, ValueError, AttributeError, TypeError, IndexError):
                 return None

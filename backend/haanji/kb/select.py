@@ -85,7 +85,7 @@ class CardSelector:
         """The model's choice, or None on a timeout, an error or an answer that is not JSON."""
         if not self.enabled:
             return None
-        self.last_error = ""
+        self.last_error, self.last_tokens = "", None
         t0 = time.perf_counter()
         extra = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
         body = {**extra, "model": self.model, "temperature": 0, "max_tokens": 300,
@@ -98,7 +98,9 @@ class CardSelector:
             if r.status_code != 200:
                 self.last_error = f"http {r.status_code}"
                 return None
-            content = r.json()["choices"][0]["message"]["content"]
+            body_json = r.json()
+            self.last_tokens = (body_json.get("usage") or {}).get("total_tokens")
+            content = body_json["choices"][0]["message"]["content"]
             data = json.loads(re.search(r"\{.*\}", content, re.S).group(0))
         except httpx.TimeoutException:
             self.last_error = "timeout"
