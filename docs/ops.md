@@ -154,6 +154,8 @@ Run on every caller turn before the language model: six kinds of attempt (instru
 The rules answer first. The model is asked only when:
 - the rules return `unknown` and the knowledge base has no answer; or
 - the sentence is something the rules understood but sounds like a correction or two requests ("nahi nahi", "I mean", "aur ... bhi", "and also"), and has 4+ words.
+- the rules understood it but it only makes sense after the previous turn ("uska amount kitna aayega", "and the other account") and there was a previous turn.
+- A knowledge card counts as the answer only if it scores 1.0 or more. A weaker hit is a guess from common words and does not stop the model.
 
 It is never asked while a deterministic step is waiting (verification, one-time code, confirmation, the offered second request), when the input guard fired, or when the rules already read the answer to a clarification ("temporary", "the second one").
 
@@ -165,4 +167,4 @@ It is never asked while a deterministic step is waiting (verification, one-time 
   - a correction replaces the intent and slots, which then go through the Policy Gate and the caller's own yes/no like any request;
   - a second request is **offered** after the first is done ("You also asked me to block your card. Shall I do that next?"), and runs through the normal flow only if the caller says yes. Declining or moving on drops it; it also expires after 4 turns.
 - **Ledger:** every ask is an `llm_turn` event with `kind: understand`, model, ms, confidence, the rules intent, the model's intent, `changed`, and `outcome` (`adopted`, `kept_rules`, `low_confidence`, `no_answer`, `not_offered`). The caller's words are not stored in it.
-- **Measure it:** `uv run haanji bench-hybrid` prints rules against hybrid for sets A, B and D, with wrong actions for both. The normal `bench` never calls a provider.
+- **Measure it:** `uv run haanji bench --hybrid` prints rules against hybrid for sets A, B and D, with wrong actions for both. The normal `bench` never calls a provider.

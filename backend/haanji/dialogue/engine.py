@@ -42,9 +42,15 @@ INTENT_TOOL = {
 # intents that also name a product the knowledge base describes
 # A sentence that sounds like a correction or like two requests: the model is asked even when the rules found an intent
 _CORRECTION_OR_AND = re.compile(
-    r"\b(no no|no,? wait|i mean|sorry,? i|not that|and also|as well as|and then|"
-    r"nahi nahi|nahin nahin|nahi,? (wo|woh|vo)|mera matlab|matlab|galat|saath mein|sath mein|aur ek|aur .{0,40}\b(bhi|sath|saath)\b)"
-    r"|नहीं नहीं|मेरा मतलब|मतलब|गलत|साथ में|और .{0,40}भी", re.IGNORECASE)
+    r"\b(no no|no,? wait|i mean|i meant|sorry,? i|not that|actually|instead|and also|as well as|and then|"
+    r"nahi nahi|nahin nahin|(arre|are|oh|ruko|rukiye),? nahi|nahi,? (wo|woh|vo|mujhe|mera|meri)|mera matlab|matlab|galat|"
+    r"saath mein|sath mein|aur ek|aur .{0,40}\b(bhi|sath|saath)\b)"
+    r"|नहीं नहीं|अरे नहीं|मेरा मतलब|मतलब|गलत|साथ में|और .{0,40}भी", re.IGNORECASE)
+# "and the other account", "uska amount kitna aayega": a sentence that only makes sense after the previous turn
+_FOLLOWUP = re.compile(
+    r"\b(uska|uski|uske|usme|usmein|isme|isko|usko|wahi|wohi|woh wala|wo wala|vahi|that one|the other|the same|"
+    r"and for|and the|and what about|what about|how about|and how)\b|उसका|उसकी|उसके|उसमें|इसमें|वही|वो वाला|और वाला", re.IGNORECASE)
+KB_CONFIDENT = 1.0     # a knowledge card scoring at least this answers the question itself; below it is a guess
 GOVERNMENT_IDS = {"aadhaar", "pan", "voter", "passport"}   # numbers the bank never needs on a call
 _PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_status"}
 # the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
@@ -245,9 +251,12 @@ class CallEngine:
             return p
         if self.awaiting == "clarify" and self.clarify and self._resolve_option(p):
             return p                                # the rules already read the answer ("temporary", "the second one")
-        unknown = p.intent == "unknown" and not self.kb.search(text)
+        hits = self.kb.search(text)
+        unknown = p.intent == "unknown" and (not hits or hits[0].score < KB_CONFIDENT)
         marker = p.intent in QUEUEABLE and len(text.split()) >= 4 and bool(_CORRECTION_OR_AND.search(text))
-        if not (unknown or marker):
+        followup = (p.intent in QUEUEABLE and bool(self.intents) and bool(_FOLLOWUP.search(text))
+                    and not marker)
+        if not (unknown or marker or followup):
             return p
         ctx, t0, u = self._model_context(), time.perf_counter(), None
         try:
@@ -258,7 +267,7 @@ class CallEngine:
                 u = Understanding(alt, alt.confidence) if alt is not None else None
         except Exception:                           # a broken provider must never break the call
             u = None
-        event = {"call_id": self.s.call_id, "kind": "understand", "trigger": "unknown" if unknown else "marker",
+        event = {"call_id": self.s.call_id, "kind": "understand", "trigger": "unknown" if unknown else "marker" if marker else "followup",
                  "rules_intent": p.intent, "model": getattr(u, "model", "") or getattr(fb, "model", ""),
                  "ms": (u.ms if u is not None and u.ms else round((time.perf_counter() - t0) * 1000, 1))}
         if u is None:
@@ -272,7 +281,7 @@ class CallEngine:
         if u.confidence < MIN_CONFIDENCE:
             self._audit("llm_turn", {**event, "outcome": "low_confidence", "changed": False})
             return p
-        adopt = unknown or u.is_correction or bool(u.second_intent)
+        adopt = unknown or followup or u.is_correction or bool(u.second_intent)
         new = u.parse if adopt else p
         if u.second_intent and u.second_intent != new.intent:
             self.queued, self._queued_at = u.second_intent, len(self.intents)

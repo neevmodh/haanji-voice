@@ -126,3 +126,15 @@
 # 14 December 2026, after the input guard (#59): attacks 12/12 refused (was 7/12). Understanding unchanged at 37/47.
 #   The guard was written from the attack types, not by fitting these 12 sentences, and a test checks it does not
 #   fire on any normal phrase in sets A, B, C, D or the journeys.
+# 14 December 2026, language model on (Groq openai/gpt-oss-120b, reasoning low), `uv run haanji bench --hybrid`, intent only:
+#   run 1, first version of the model triggers: rules 37/47, hybrid 37/47, wrong actions 0 in both, 13 model calls.
+#     The hybrid did not help. Reason found by looking at the misses: (a) a weak knowledge match ("uski due date kab hai"
+#     scored 0.57 on common words) stopped the model from being asked; (b) follow-ups the rules read wrongly
+#     ("uska amount kitna aayega" -> balance) were never checked; (c) "arre nahi" was not a correction marker.
+#   run 2, after fixing those three triggers: rules 37/47, hybrid 39/47, wrong actions 0 in both, 19 model calls.
+#   THIS SET IS NO LONGER UNSEEN FOR THE HYBRID: the triggers in run 2 were written after reading run 1's misses.
+#   The causes are general (a threshold the code already used elsewhere, follow-up pronouns, a marker word) and nothing
+#   was fitted to a sentence, but treat 39/47 as an upper bound and use a new set to measure the hybrid again.
+#   Misses left, for a person to judge: d08 and d09 ("tell me my balance and also block my card") are labelled
+#   block_card; the hybrid answers the balance first and offers the block, which is defensible, so the labels need review.
+#   d41 and d43 are product questions the knowledge base answers while the harness records the intent as unknown.

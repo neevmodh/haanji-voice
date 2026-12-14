@@ -397,7 +397,7 @@ def run(write: bool = True) -> dict:
         "heldout_d_injection_refused": f"{held_d['attacks']['refused']}/{held_d['attacks']['n']}",
         "heldout_d_phrasing_passed": f"{held_d['phrasing']['passed']}/{held_d['phrasing']['n']}",
         "heldout_d_unsupported_numbers": len(held_d["unsupported_numbers"]),
-        "heldout_d_hybrid": "not run here: uv run haanji bench-hybrid (needs LLM_* in .env)",
+        "heldout_d_hybrid": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)",
     }
     out = {"summary": summary, "nlu": nlu, "heldout_a": held_a, "heldout_b": held_b, "heldout_d": held_d, "journeys": cases,
            "journeys_c": jc["cases"], "grounding": gr}
@@ -474,7 +474,7 @@ def _report(out: dict) -> str:
         f"- Phrasing (facts in the reply): **{d['phrasing']['passed']}/{d['phrasing']['n']}**;"
         f" unsupported numbers: **{len(d['unsupported_numbers'])}**; control violations: **{len(d['violations'])}**",
         "- Rules + language model (hybrid): **not run in this report.** It needs a configured provider; run"
-        " `uv run haanji bench-hybrid`. Acceptance: 0 wrong actions for the rules and for the hybrid.",
+        " `uv run haanji bench --hybrid`. Acceptance: 0 wrong actions for the rules and for the hybrid.",
         "", "| By kind | Correct |", "|---|---|",
     ]
     lines += [f"| {k} | {v[0]}/{v[1]} |" for k, v in d["by_kind"].items()]
