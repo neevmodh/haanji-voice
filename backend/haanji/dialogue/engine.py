@@ -7,6 +7,7 @@ on its own whether something is allowed: it only phrases what the gate decided.
 from __future__ import annotations
 
 import re
+import time
 
 from dataclasses import dataclass, field
 from typing import Callable
@@ -17,6 +18,7 @@ from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
 
 from .calc import fd_maturity_estimate
+from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
 from .nlu import Parse, detect_language, frustration_score, parse
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
@@ -38,6 +40,11 @@ INTENT_TOOL = {
     "card_channel": "set_card_channel",
 }
 # intents that also name a product the knowledge base describes
+# A sentence that sounds like a correction or like two requests: the model is asked even when the rules found an intent
+_CORRECTION_OR_AND = re.compile(
+    r"\b(no no|no,? wait|i mean|sorry,? i|not that|and also|as well as|and then|"
+    r"nahi nahi|nahin nahin|nahi,? (wo|woh|vo)|mera matlab|matlab|galat|saath mein|sath mein|aur ek|aur .{0,40}\b(bhi|sath|saath)\b)"
+    r"|नहीं नहीं|मेरा मतलब|मतलब|गलत|साथ में|और .{0,40}भी", re.IGNORECASE)
 GOVERNMENT_IDS = {"aadhaar", "pan", "voter", "passport"}   # numbers the bank never needs on a call
 _PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_status"}
 # the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
@@ -135,6 +142,10 @@ class CallEngine:
         self._fd_asked: str | None = None
         self._csat_tries = 0
         self.guard_hit: input_guard.Hit | None = None   # set per turn; language-model code must not run when set
+        self.queued: str | None = None            # a second request the caller made in the same sentence
+        self.queued_offer: str | None = None
+        self._queued_at = 0
+        self._last_move: str | None = None
         self._tx_payee: str | None = None
         self.misses = 0
         self.frustration = 0.0
@@ -167,11 +178,7 @@ class CallEngine:
             p = Parse("social_engineering", {}, 1.0, p.lang)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
-        if (p.intent == "unknown" and self._fallback and self.awaiting in (None, "clarify")
-                and not self.kb.search(text)):
-            alt = self._fallback(text)
-            if alt is not None:
-                p = alt
+        p = self._ask_the_model(text, p)
         caller = lang_hint if lang_hint in LANGS else p.lang
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
@@ -206,7 +213,7 @@ class CallEngine:
                 r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
-        r = self._route(text, p)
+        r = self._offer_queued(self._route(text, p))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
             r = self._r("language_note", "GREET", name=LANGS[self.caller_lang].name) + r
@@ -214,6 +221,79 @@ class CallEngine:
             self.offered_human, self.awaiting = True, "offer_human"
             r = r + self._r("offer_human", "CLARIFY")
         return self._finish(r)
+
+    # ================================================================= language-model understanding
+    def _model_context(self) -> Context:
+        """Plain words about the call. Never customer data: no names, balances, card endings or account numbers."""
+        asking = self.awaiting == "clarify" and bool(self.clarify)
+        fld = self.clarify.get("field") if asking else None
+        options = list(SLOTS.get(fld, ())) if asking else []     # the card TYPES, never the card endings
+        return Context(awaiting="clarify" if asking else None, field=fld, options=options,
+                       pending_intent=self.pending["intent"] if self.pending else None,
+                       # digits are masked: a caller's answer to a verification question is a secret
+                       previous_caller=[re.sub(r"\d+", "#", t) for role, t in self.history if role == "caller"][-2:],
+                       previous_intent=self.intents[-1] if self.intents else None, topic=self.topic,
+                       agent_asked=(f"asked which {fld}" if fld else f"last reply was a {self._last_move}"
+                                    if self._last_move else None))
+
+    def _ask_the_model(self, text: str, p: Parse) -> Parse:
+        """The rules answer first. The model is asked when they return unknown, or the sentence sounds like a correction
+        or two requests. It only ever proposes: low confidence, no answer or an error leaves the rules result, and
+        whatever it proposes still meets the Policy Gate and the caller's yes/no."""
+        fb = self._fallback
+        if not fb or self.guard_hit or self.awaiting not in (None, "clarify"):
+            return p
+        if self.awaiting == "clarify" and self.clarify and self._resolve_option(p):
+            return p                                # the rules already read the answer ("temporary", "the second one")
+        unknown = p.intent == "unknown" and not self.kb.search(text)
+        marker = p.intent in QUEUEABLE and len(text.split()) >= 4 and bool(_CORRECTION_OR_AND.search(text))
+        if not (unknown or marker):
+            return p
+        ctx, t0, u = self._model_context(), time.perf_counter(), None
+        try:
+            if hasattr(fb, "understand"):
+                u = fb.understand(text, ctx)
+            else:                                   # a plain callable: one sentence in, a Parse out
+                alt = fb(text)
+                u = Understanding(alt, alt.confidence) if alt is not None else None
+        except Exception:                           # a broken provider must never break the call
+            u = None
+        event = {"call_id": self.s.call_id, "kind": "understand", "trigger": "unknown" if unknown else "marker",
+                 "rules_intent": p.intent, "model": getattr(u, "model", "") or getattr(fb, "model", ""),
+                 "ms": (u.ms if u is not None and u.ms else round((time.perf_counter() - t0) * 1000, 1))}
+        if u is None:
+            self._audit("llm_turn", {**event, "outcome": "no_answer", "changed": False})
+            return p
+        event.update(confidence=u.confidence, intent=u.parse.intent, second_intent=u.second_intent,
+                     is_correction=u.is_correction)
+        if u.parse.intent not in allowed_intents(ctx):      # enforced here too, whatever object produced the answer
+            self._audit("llm_turn", {**event, "outcome": "not_offered", "changed": False})
+            return p
+        if u.confidence < MIN_CONFIDENCE:
+            self._audit("llm_turn", {**event, "outcome": "low_confidence", "changed": False})
+            return p
+        adopt = unknown or u.is_correction or bool(u.second_intent)
+        new = u.parse if adopt else p
+        if u.second_intent and u.second_intent != new.intent:
+            self.queued, self._queued_at = u.second_intent, len(self.intents)
+        self._audit("llm_turn", {**event, "outcome": "adopted" if adopt else "kept_rules",
+                                 "changed": (new.intent, new.slots) != (p.intent, p.slots)})
+        return new
+
+    def _offer_queued(self, r: Reply) -> Reply:
+        """After the first request is done, offer the second one. It is only offered, never run."""
+        if not self.queued:
+            return r
+        if len(self.intents) - self._queued_at > 4:        # the caller moved on
+            self.queued = None
+            return r
+        if self.awaiting is not None or r.end_call or r.move != "ANSWER":
+            return r
+        self.queued, self.queued_offer, self.awaiting = None, self.queued, "queued"
+        tail = say("anything_else", self.lang)      # "Anything else?" would be asked twice
+        if r.text.rstrip().endswith(tail) and r.speak.rstrip().endswith(tail):
+            r.text, r.speak = r.text.rstrip()[:-len(tail)].rstrip(), r.speak.rstrip()[:-len(tail)].rstrip()
+        return r + self._r("queued_offer", "CLARIFY", what=word("queued_" + self.queued_offer, self.lang))
 
     def keypad(self, digits: str) -> Reply:
         """DTMF channel: digits go to the gate only, never to understanding, logs or transcripts."""
@@ -255,6 +335,14 @@ class CallEngine:
     # ================================================================= routing
     def _route(self, text: str, p) -> Reply:
         a = self.awaiting
+        if a == "queued":
+            q, self.queued_offer, self.awaiting = self.queued_offer, None, None
+            ans = self.gate_consent(text)
+            if ans == "yes":
+                return self._run(q, self._args_for(q, {}))   # through the Policy Gate like any other request
+            if ans == "no":
+                return self._r("anything_else", "ANSWER")
+            a = None                                          # the caller moved on: take this sentence as it comes
         if a == "csat":
             return self._on_rating(text)
         if a == "confirm":
@@ -755,6 +843,7 @@ class CallEngine:
         return r
 
     def _log_reply(self, r: Reply) -> None:
+        self._last_move = r.move
         self.history.append(("agent", r.text))
         self._audit("turn", {"call_id": self.s.call_id, "role": "agent", "text": r.text, "move": r.move,
                              "lang": r.lang, "citations": r.citations})
