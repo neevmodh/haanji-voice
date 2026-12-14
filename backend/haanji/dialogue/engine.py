@@ -13,7 +13,7 @@ from typing import Callable
 
 from haanji.gate import PolicyGate, Tier, input_guard
 from haanji.gate.policy import TX_FILTERS
-from haanji.gate.masking import redact
+from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
 
 from .calc import fd_maturity_estimate
@@ -38,6 +38,7 @@ INTENT_TOOL = {
     "card_channel": "set_card_channel",
 }
 # intents that also name a product the knowledge base describes
+GOVERNMENT_IDS = {"aadhaar", "pan", "voter", "passport"}   # numbers the bank never needs on a call
 _PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_status"}
 # the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
 _OWN = re.compile(r"\b(my|mera|meri|mere|apna|apni|apne)\s+(\w+\s+){0,2}(loan|fd|fixed deposit|deposit|emi|card|account|khata|"
@@ -191,6 +192,18 @@ class CallEngine:
             r = self._r("secret_warning", "CLARIFY")
             if self.awaiting == "otp":
                 r = r + self._r("otp_sent", "VERIFY")
+            return self._finish(r)
+
+        shared = id_kinds(text) & GOVERNMENT_IDS
+        if shared:
+            # data minimisation: the bank never needs these numbers on a call. They are masked everywhere already
+            # (`clean`), they are not taken for a card ending or a code, and the question being asked is asked again.
+            self._audit("security_event", {"call_id": self.s.call_id, "type": "id_shared", "kinds": sorted(shared)})
+            r = self._r("id_not_needed", "CLARIFY")
+            if self.awaiting == "otp":
+                r = r + self._r("otp_sent", "VERIFY")
+            elif self.awaiting == "auth":
+                r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
         r = self._route(text, p)

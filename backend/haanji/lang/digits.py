@@ -70,6 +70,10 @@ def normalize_spoken_digits(text: str) -> str:
     out: list[str] = []
     i = 0
     while i < len(toks):
+        if _GLUE.match(toks[i]):             # spaces before a run stay: "E one two three" -> "E 123", not "E123"
+            out.append(toks[i])
+            i += 1
+            continue
         run, j, words_in_run, pending_mult = "", i, 0, 1
         last_end = i
         while j < len(toks):
