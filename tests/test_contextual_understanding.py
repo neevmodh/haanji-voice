@@ -248,6 +248,40 @@ def test_the_model_is_asked_to_check_a_sentence_that_sounds_like_a_correction_ev
     assert len(llm.calls) == 1
 
 
+def test_a_follow_up_the_rules_misread_is_checked_and_replaced_by_the_models_answer():
+    llm = FakeLlm("fd_maturity_amount", confidence=0.9)
+    rt, e, c = call(llm)
+    e.handle("my fixed deposit details")
+    from haanji.dialogue.nlu import parse
+    assert parse("uska amount kitna aayega").intent == "balance"        # the rules alone get this one wrong
+    e.handle("uska amount kitna aayega")
+    assert llm.calls and e.intents[-1] == "fd_maturity_amount"
+    assert llm_events(rt, e)[-1]["trigger"] == "followup"
+
+
+def test_a_follow_up_phrase_with_nothing_before_it_is_not_sent_to_the_model():
+    llm = FakeLlm("fd_maturity_amount", confidence=0.9)
+    rt, e, c = call(llm, verified=False)
+    e.handle("uska amount kitna aayega")
+    assert llm.calls == []
+
+
+def test_a_weak_knowledge_match_does_not_stop_the_model_but_a_confident_one_does():
+    llm = FakeLlm("credit_card_info", confidence=0.9)
+    rt, e, c = call(llm)
+    e.handle("uski due date kab hai")                      # best card scores 0.57: a guess from common words
+    assert len(llm.calls) == 1
+    e.handle("senior citizen ko FD par extra interest milta hai kya")   # a real product question: card scores 1.2
+    assert len(llm.calls) == 1
+
+
+def test_a_correction_marker_with_arre_nahi_is_recognised():
+    llm = FakeLlm("fd_info", is_correction=True, confidence=0.9)
+    rt, e, c = call(llm)
+    e.handle("mera balance batao, arre nahi, FD ka batao")
+    assert len(llm.calls) == 1 and e.intents[-1] == "fd_info"
+
+
 def test_plain_requests_the_rules_understand_never_wait_for_the_model():
     llm = FakeLlm("balance", confidence=0.9)
     rt, e, c = call(llm)
