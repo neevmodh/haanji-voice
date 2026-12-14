@@ -20,8 +20,9 @@ class Runtime:
     sms_outbox: dict = field(default_factory=dict)   # simulated SMS: call_id -> last OTP sent to the phone
 
     @classmethod
-    def create(cls, ledger_path: str | Path = ":memory:", bank: SimulatedCoreBanking | None = None) -> "Runtime":
-        return cls(bank or SimulatedCoreBanking.load(), KnowledgeBase(), CallLedger(ledger_path))
+    def create(cls, ledger_path: str | Path = ":memory:", bank: SimulatedCoreBanking | None = None,
+               kb: KnowledgeBase | None = None) -> "Runtime":
+        return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
 
     def new_call(self, caller_mobile: str | None) -> CallEngine:
         gate = PolicyGate(self.bank, audit=self.ledger,

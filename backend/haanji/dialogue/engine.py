@@ -40,7 +40,7 @@ INTENT_TOOL = {
 _PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_status"}
 # the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
 _OWN = re.compile(r"\b(my|mera|meri|mere|apna|apni|apne)\s+(\w+\s+){0,2}(loan|fd|fixed deposit|deposit|emi|card|account|khata|"
-                  r"kist|policy)\b|(मेरा|मेरी|मेरे|माझे|माझी|माझा|મારી|મારું|મારા)\s+(\S+\s+){0,2}"
+                  r"kist|policy)s?\b|(मेरा|मेरी|मेरे|माझे|माझी|माझा|મારી|મારું|મારા)\s+(\S+\s+){0,2}"
                   r"(लोन|कर्ज|एफडी|ईएमआई|कार्ड|खाता|લોન|એફડી|કાર્ડ|ખાતું)")
 
 # words that only make sense about the caller's own product ("credit card ka outstanding",
@@ -49,6 +49,12 @@ _PERSONAL = re.compile(r"\b(outstanding|baaki|bakaya|due|limit|status|bill|state
                        r"बकाया|स्टेटस|लिमिट|ड्यू")
 _GENERIC = re.compile(r"\b(fee|fees|charge|charges|rate|rates|interest|benefit|benefits|apply|eligib\w*|documents?)\b|"
                       r"फीस|शुल्क|ब्याज|दर")
+
+# shopping for a product: "which account would suit me", "which FD gives more flexibility"
+_ADVICE = re.compile(r"\b(suit|suits|suitable|recommend\w*|options?|flexib\w*|better|best for)\b|"
+                     r"सही रहेगा|सही रहेगी|बेहतर|flexible|suitable")
+# ...even with "my" in it, when the caller is opening something new ("opening my first account")
+_NEW = re.compile(r"\b(first|new|open|opening|kholna|kholni|khol)\b|पहली बार|नया|खोल")
 
 INTENT_DEPT = {
     "block_card": "CARDS", "unblock_card": "CARDS", "card_channel": "CARDS", "debit_card_status": "CARDS",
@@ -287,7 +293,11 @@ class CallEngine:
         if intent == "fd_maturity_amount" or (intent == "unknown" and self.topic == "fd" and _refers_back(text)):
             return self._run("fd_maturity_amount", {})
         low = text.lower()
-        personal = _OWN.search(low) or (_PERSONAL.search(low) and not _GENERIC.search(low))
+        advice = _ADVICE.search(low) and (not _OWN.search(low) or _NEW.search(low))
+        personal = not advice and (_OWN.search(low) or (_PERSONAL.search(low) and not _GENERIC.search(low)))
+        if advice and intent in INTENT_TOOL and (intent in _PRODUCT_TOPICS or intent == "balance"):
+            if self.kb.search(text):
+                return self._knowledge(text, asked=True)
         if intent in INTENT_TOOL and intent in _PRODUCT_TOPICS and not personal:
             # "gold loan milta hai?" names a product, not the caller's own loan: answer from the KB
             hits = self.kb.search(text)

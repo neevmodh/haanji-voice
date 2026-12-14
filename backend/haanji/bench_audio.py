@@ -104,7 +104,8 @@ def run(write: bool = True) -> dict:
     v = SarvamVoice()
     if not v.enabled:
         raise SystemExit("Set SARVAM_API_KEY in .env first.")
-    kb = KnowledgeBase()
+    from haanji.bench import bench_kb
+    kb = bench_kb()
     rows = []
     for i, (lang, speaker, text, expect) in enumerate(CASES):
         clean = _speak(v, text, lang, speaker)

@@ -49,7 +49,7 @@ cards:
 
   - id: savings_zero_balance
     category: savings
-    aliases: [zero balance account, zero balance, basic savings, bsbda, minimum balance nahi, बिना बैलेंस खाता, zero balance khata, no minimum balance]
+    aliases: [पहली बार, पहला खाता, पहला अकाउंट, balance maintain नहीं, बैलेंस नहीं रख, balance nahi rakh, minimum balance maintain nahi, zero balance account, zero balance, basic savings, bsbda, minimum balance nahi, बिना बैलेंस खाता, zero balance khata, no minimum balance]
     value: "BSBDA"
     unit: product
     source: {doc: "CASA + TD KB", section: "Basic Savings Bank Deposit Account"}
@@ -189,7 +189,7 @@ cards:
 
   - id: fd_premature
     category: deposits
-    aliases: [premature withdrawal, fd todna, fd tod sakte, break fd, fd break, fd todne par, close fd early, समय से पहले एफडी, एफडी तोड़ना]
+    aliases: [before maturity, money before maturity, flexible fd, fd flexibility, more flexibility, maturity se pehle, maturity से पहले, premature withdrawal, fd todna, fd tod sakte, break fd, fd break, fd todne par, close fd early, समय से पहले एफडी, एफडी तोड़ना]
     value: {penalty: 1}
     unit: percent
     source: {doc: "CASA + TD KB", section: "Premature withdrawal"}

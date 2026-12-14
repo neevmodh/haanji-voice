@@ -37,3 +37,15 @@ def test_answers_only_use_card_values(kb):
 
 def test_recommendations(kb):
     assert [c["id"] for c in kb.recommend("lounge")] == ["debit_card_lounge"]
+
+
+@pytest.mark.parametrize("q,months", [("तीन साल की एफडी", 36), ("दो साल के लिए", 24), ("three years", 36), ("ek saal", 12)])
+def test_spoken_number_words_give_a_tenure(q, months):
+    # search folds long vowels (तीन -> तिन); the number words must be folded the same way
+    from haanji.kb.store import _tenure_months
+    assert _tenure_months(q) == months
+
+
+def test_hindi_cannot_keep_a_balance_finds_zero_balance(kb):
+    q = "मैं पहली बार bank account खोल रहा हूँ और monthly balance maintain नहीं कर सकता। मेरे लिए कौन सा account सही रहेगा?"
+    assert kb.search(q)[0].card["id"] == "savings_zero_balance"
