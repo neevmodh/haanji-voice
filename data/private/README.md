@@ -7,3 +7,7 @@ Use AU's customer sheet:
     # then in .env:
     HAANJI_BANK_DATA=data/private/au_bank.json
     HAANJI_KB=data/private/au_fact_cards.yaml    # AU's knowledge base (see KB_NOTES.md here)
+
+AU's Test Cases as an acceptance set (cases file au_test_cases.yaml here, report au_bench_report.md here):
+
+    uv run haanji bench-au

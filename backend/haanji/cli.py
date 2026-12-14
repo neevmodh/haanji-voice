@@ -28,6 +28,8 @@ def main(argv: list[str] | None = None) -> None:
     bench.add_argument("--audio", action="store_true",
                        help="audio mode: phone-band speech with noise through live hearing (needs SARVAM_API_KEY)")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
+    sub.add_parser("bench-au", help="play AU's Test Cases (data/private/au_test_cases.yaml) against "
+                                    "HAANJI_BANK_DATA and HAANJI_KB; report in data/private/")
     kbc = sub.add_parser("kb-check", help="validate a knowledge-base file before using it (sources, dates, numbers)")
     kbc.add_argument("path", nargs="?", default=None)
     ib = sub.add_parser("import-bank", help="convert AU's dummy-data Excel into the simulator's JSON and report gaps")
@@ -66,6 +68,22 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.cmd == "keys":
         _check_keys()
+        return
+    if args.cmd == "bench-au":
+        import os
+
+        from haanji import bench_au
+        if not bench_au.CASES.exists():
+            raise SystemExit(f"{bench_au.CASES} not found: AU's cases stay in data/private/ (see its README).")
+        if not os.environ.get("HAANJI_BANK_DATA") or not os.environ.get("HAANJI_KB"):
+            raise SystemExit("Set HAANJI_BANK_DATA and HAANJI_KB to AU's files first: AU's cases refer to AU's "
+                             "customers and products (see data/private/README.md).")
+        os.environ["HAANJI_NLU"] = "rules"
+        r = bench_au.run()
+        print(f"{r['passed']}/{r['n']} turns routed correctly ({r['accuracy']:.0%}); invented: {r['invented']}")
+        for k, (a, b) in r["by_section"].items():
+            print(f"  {k}: {a}/{b}")
+        print(f"report: {bench_au.REPORT.relative_to(bench_au.ROOT)}")
         return
     if args.cmd == "bench" and args.audio:
         import json as _json
