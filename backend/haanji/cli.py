@@ -30,6 +30,8 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     sub.add_parser("bench-au", help="play AU's Test Cases (data/private/au_test_cases.yaml) against "
                                     "HAANJI_BANK_DATA and HAANJI_KB; report in data/private/")
+    vd = sub.add_parser("voice-dict", help="upload the pronunciation dictionary to Sarvam and print its ID")
+    vd.add_argument("path", nargs="?", default="data/lang/pronunciations.json")
     kbc = sub.add_parser("kb-check", help="validate a knowledge-base file before using it (sources, dates, numbers)")
     kbc.add_argument("path", nargs="?", default=None)
     ib = sub.add_parser("import-bank", help="convert AU's dummy-data Excel into the simulator's JSON and report gaps")
@@ -68,6 +70,20 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.cmd == "keys":
         _check_keys()
+        return
+    if args.cmd == "voice-dict":
+        from haanji.voice.sarvam import SarvamError, SarvamVoice
+        voice = SarvamVoice()
+        if not voice.enabled:
+            raise SystemExit("SARVAM_API_KEY is not set (put it in .env); nothing was uploaded.")
+        try:
+            dict_id = voice.create_pronunciation_dictionary(args.path)
+        except SarvamError as err:
+            raise SystemExit(f"REJECTED: {err}") from err
+        print(f"pronunciation dictionary created: {dict_id}")
+        print("Add this line to .env and to the host's environment, then restart:")
+        print(f"SARVAM_TTS_DICT_ID={dict_id}")
+        print("(Sarvam keeps at most 10 dictionaries per account; run this again only after editing the file.)")
         return
     if args.cmd == "bench-au":
         import os
