@@ -211,7 +211,7 @@ async def stream_call(ws: WebSocket, call_id: str):
     (heard, reply, audio, stop, ended). Needs a long-lived server, not a serverless function."""
     import asyncio
 
-    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
+    from haanji.voice.stream import VAD_WEB, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     await ws.accept()
     e = calls.get(call_id)
     if not e or not voice.enabled:
@@ -219,8 +219,8 @@ async def stream_call(ws: WebSocket, call_id: str):
         return
     session = StreamSession(e, voice, ws.send_json, rt.ledger)
     # reopened if Sarvam closes it; the caller's language so far is used each time
-    ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id)),
-                        session)
+    ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
+                                                  **VAD_WEB), session)
     try:
         await session.greet()
         listener = asyncio.create_task(ear.run())
@@ -278,7 +278,7 @@ async def twilio_voice(request: Request):
 async def twilio_stream(ws: WebSocket):
     import asyncio
 
-    from haanji.voice.stream import SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
+    from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
     await ws.accept()
     if not voice.enabled:
@@ -300,8 +300,8 @@ async def twilio_stream(ws: WebSocket):
         with _lock:
             e = rt.new_call(mobile_from_e164(caller))
             calls[e.s.call_id] = e
-        session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT)
-        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT), session, bytes_per_s=8000)
+        session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2)   # noisy line
+        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=8000)
         await session.greet()
         listener = asyncio.create_task(ear.run())
         watcher = asyncio.create_task(watch_caller(session, AWAY_PHONE_S))

@@ -9,7 +9,7 @@ window.ServerVoice = (() => {
   const END_SILENCE_MS = 750;    // pause that ends a turn
   const MIN_SPEECH_MS = 250;     // ignore clicks and short noises
   const BARGE_IN_MS = 220;       // sustained speech needed to interrupt playback
-  let ctx, src, proc, stream, floor = 0.01, on = false;
+  let ctx, src, proc, mute, stream, floor = 0.01, on = false;
   let frames = [], speaking = false, speechMs = 0, silenceMs = 0, player = null, busy = false, onsetAt = 0;
   let handlers = {};
 
@@ -19,17 +19,18 @@ window.ServerVoice = (() => {
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
     });
     ctx = new AudioContext();
+    await ctx.audioWorklet.addModule("/static/pcm-worklet.js");   // capture off the main thread
     src = ctx.createMediaStreamSource(stream);
-    proc = ctx.createScriptProcessor(2048, 1, 1);
-    src.connect(proc);
-    proc.connect(ctx.destination);
+    proc = new AudioWorkletNode(ctx, "pcm-capture", { processorOptions: { mode: "float" } });
+    mute = ctx.createGain(); mute.gain.value = 0;                // the node writes silence; this keeps the graph pulled
+    src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
     on = true;
-    proc.onaudioprocess = (ev) => on && onFrame(ev.inputBuffer.getChannelData(0));
+    proc.port.onmessage = (ev) => on && onFrame(new Float32Array(ev.data));
   }
 
   function stop() {
     on = false;
-    try { proc && proc.disconnect(); src && src.disconnect(); ctx && ctx.close(); } catch (_) {}
+    try { proc && (proc.port.onmessage = null); proc && proc.disconnect(); mute && mute.disconnect(); src && src.disconnect(); ctx && ctx.close(); } catch (_) {}
     stream && stream.getTracks().forEach((t) => t.stop());
     stopPlayback();
   }

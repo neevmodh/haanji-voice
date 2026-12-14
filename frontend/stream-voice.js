@@ -4,7 +4,7 @@
 
 window.StreamVoice = (() => {
   const RATE = 16000;
-  let ws, ctx, src, proc, stream, queue = [], player = null, generation = 0, stopSentAt = 0, onStopTimed = null;
+  let ws, ctx, src, proc, mute, stream, queue = [], player = null, generation = 0, stopSentAt = 0, onStopTimed = null;
 
   async function start(callId, h) {
     const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -21,21 +21,12 @@ window.StreamVoice = (() => {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     ctx = new AudioContext();
+    await ctx.audioWorklet.addModule("/static/pcm-worklet.js");   // capture and downsample off the main thread
     src = ctx.createMediaStreamSource(stream);
-    proc = ctx.createScriptProcessor(2048, 1, 1);
-    src.connect(proc); proc.connect(ctx.destination);
-    proc.onaudioprocess = (ev) => {
-      if (ws.readyState === 1) ws.send(toPcm16(ev.inputBuffer.getChannelData(0), ctx.sampleRate));
-    };
-  }
-
-  function toPcm16(buf, rate) {
-    const ratio = rate / RATE, out = new Int16Array(Math.floor(buf.length / ratio));
-    for (let i = 0; i < out.length; i++) {
-      const s = Math.max(-1, Math.min(1, buf[Math.floor(i * ratio)]));
-      out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-    }
-    return out.buffer;
+    proc = new AudioWorkletNode(ctx, "pcm-capture", { processorOptions: { mode: "pcm16", targetRate: RATE } });
+    mute = ctx.createGain(); mute.gain.value = 0;                // the node writes silence; this keeps the graph pulled
+    src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+    proc.port.onmessage = (ev) => { if (ws.readyState === 1) ws.send(ev.data); };
   }
 
   function enqueue(ev, h) {
@@ -64,7 +55,7 @@ window.StreamVoice = (() => {
 
   function stop() {
     try { ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: "hangup" })); ws && ws.close(); } catch (_) {}
-    try { proc && proc.disconnect(); src && src.disconnect(); ctx && ctx.close(); } catch (_) {}
+    try { proc && (proc.port.onmessage = null); proc && proc.disconnect(); mute && mute.disconnect(); src && src.disconnect(); ctx && ctx.close(); } catch (_) {}
     stream && stream.getTracks().forEach((t) => t.stop());
     cut();
   }

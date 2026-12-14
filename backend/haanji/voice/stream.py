@@ -25,10 +25,15 @@ from haanji.dialogue.templates import say as template
 from haanji.lang.registry import stt_plan
 from haanji.voice.chunking import sentences
 from haanji.voice.sarvam import KEYTERMS, SarvamError
+from haanji.voice.turns import classify
 
 STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
 FILLER_AFTER_S = 0.8        # say "one second" if a turn takes longer than this to answer
-MIN_BARGE_CHARS = 3         # a partial shorter than this is noise, not a caller interrupting
+RESUME_AFTER_S = 1.4        # HaanJi was cut off but no words followed for this long: it was not a real interruption
+# What the speech model is asked to treat as speech, per channel (Sarvam's production guide, noisy phone line stricter).
+# The browser waits 500 ms before ending a turn, not the guide's 300 ms, until semantic end-of-turn (#63) lands.
+VAD_WEB = {"silence_ms": 500, "min_speech_ms": 80, "threshold": 0.5}
+VAD_PHONE = {"silence_ms": 500, "min_speech_ms": 200, "threshold": 0.7}
 MARK_GRACE_S = 1.0          # a lost "played" acknowledgement is given up on this long after its audio should have ended
 # bytes of audio per second, to estimate how long a sentence plays (mu-law 8 kHz is exact; mp3 and others ~128 kbit/s)
 BYTES_PER_S = {"mulaw": 8000, "mp3": 16000}
@@ -43,9 +48,11 @@ class SarvamRealtimeStt:
     """
 
     def __init__(self, api_key: str, *, encoding: str = "linear16", sample_rate: int = 16000,
-                 language: str | None = None, silence_ms: int = 700):
+                 language: str | None = None, silence_ms: int = 700, min_speech_ms: int | None = None,
+                 threshold: float | None = None):
         self.key, self.encoding, self.rate = api_key, encoding, sample_rate
         self.language, self.silence_ms = language, silence_ms
+        self.min_speech_ms, self.threshold = min_speech_ms, threshold
         self._ws: Any = None
 
     def _url(self) -> str:
@@ -57,6 +64,10 @@ class SarvamRealtimeStt:
              "stream_type": "fast", "endpointing": "vad", "encoding": self.encoding,
              "sample_rate": self.rate, "silence_duration_ms": self.silence_ms,
              "keyterms": json.dumps(KEYTERMS)}
+        if self.min_speech_ms is not None:
+            q["min_speech_duration_ms"] = self.min_speech_ms
+        if self.threshold is not None:
+            q["threshold"] = self.threshold
         return f"{STT_URL}?{urlencode(q)}"
 
     async def __aenter__(self) -> "SarvamRealtimeStt":
@@ -106,7 +117,8 @@ class StreamSession:
     """One call over a streaming channel (browser or phone)."""
 
     def __init__(self, engine, tts, send: Send, ledger=None, *, clock: Callable[[], float] = time.perf_counter,
-                 filler_after: float = FILLER_AFTER_S, tts_format: dict | None = None):
+                 filler_after: float = FILLER_AFTER_S, tts_format: dict | None = None, min_words: int = 1,
+                 resume_after: float = RESUME_AFTER_S):
         self.e, self.tts, self.send, self.ledger = engine, tts, send, ledger
         self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
         self.clock, self.filler_after = clock, filler_after
@@ -114,7 +126,16 @@ class StreamSession:
         self._marks: dict[int, float] = {}     # sentence mark -> time its audio should have finished playing
         self._mark_n = 0
         self._play_end = 0.0                   # when everything sent so far should have finished playing
-        self._unsent = 0
+        self.min_words = min_words             # real words needed to interrupt: 1 in the browser, 2 on the phone
+        self.resume_after = resume_after
+        self._parts_left: list[str] = []       # sentences of the current reply not yet sent
+        self._mark_text: dict[int, str] = {}   # sentence mark -> its text (to say it again after a false alarm)
+        self._spoken: list[str] = []           # the last few sentences said, to recognise HaanJi's own echo
+        self._cut: tuple[list[str], str] | None = None
+        self._resume_task: asyncio.Task | None = None
+        self._last_partial = 0.0
+        self._ignored = False                  # a backchannel or echo was already counted for this utterance
+        self._reply_lang = "en"
         self._delivering = 0                   # replies being sent right now (a closing reply must finish)
         self.activity = 0                      # counts caller sounds, so the away timer can tell they spoke
         self._turn: asyncio.Task | None = None
@@ -128,6 +149,7 @@ class StreamSession:
         now = self.clock()
         for m in [m for m, due in self._marks.items() if due <= now]:   # a lost acknowledgement heals itself
             del self._marks[m]
+            self._mark_text.pop(m, None)
         return self._sending or bool(self._marks)
 
     @speaking.setter
@@ -147,25 +169,43 @@ class StreamSession:
         """The audio for `mark` has finished playing ("all": the client's queue is empty)."""
         if mark == "all":
             self._marks.clear()
+            self._mark_text.clear()
         elif isinstance(mark, int):
             self._marks.pop(mark, None)
+            self._mark_text.pop(mark, None)
 
     # ------------------------------------------------------------------ events from the speech model
     async def on_partial(self, text: str) -> None:
-        """Caller is talking. If HaanJi is mid-sentence, stop at once."""
+        """Caller is talking. If HaanJi is mid-sentence and it is a real interruption, stop at once.
+        "haan" and "hmm" (the caller is listening), noise and HaanJi's own voice coming back do not stop it."""
         if text.strip():
             self.activity += 1
-        if self.speaking and len(text.strip()) >= MIN_BARGE_CHARS:
+            self._last_partial = time.monotonic()
+        if not self.speaking:
+            return
+        verdict = classify(text, " ".join(self._spoken), self.min_words)
+        if verdict == "interrupt":
             await self.barge_in()
+        elif verdict in ("backchannel", "echo") and not self._ignored:
+            self._ignored = True            # once per utterance, partials repeat
+            self._log("voice_metric", {"name": "backchannel_ignored" if verdict == "backchannel" else "echo_dropped",
+                                       "value": 1})
 
     async def barge_in(self) -> float:
         t0 = self.clock()
         if self._turn and not self._turn.done():
             self._turn.cancel()
-        cut = len(self._marks) + self._unsent       # sentences the caller never heard to the end
-        self._sending, self._unsent = False, 0
+        unheard = [self._mark_text[m] for m in sorted(self._marks) if m in self._mark_text] + self._parts_left
+        cut = len(self._marks) + len(self._parts_left)       # sentences the caller never heard to the end
+        self._sending, self._parts_left, self._ignored = False, [], False
         self._marks.clear()
+        self._mark_text.clear()
         self._play_end = t0
+        if unheard:       # if no words follow, it was a false alarm and HaanJi carries on
+            self._cut = (unheard, self._reply_lang)
+            if self._resume_task and not self._resume_task.done():
+                self._resume_task.cancel()
+            self._resume_task = asyncio.create_task(self._resume_if_quiet())
         await self.send({"type": "stop"})
         ms = (self.clock() - t0) * 1000
         self._log("voice_metric", {"name": "barge_in_server_ms", "value": round(ms, 1)})
@@ -176,6 +216,8 @@ class StreamSession:
         if not text.strip():
             return
         self.activity += 1
+        self._ignored = False
+        self._no_resume()
         from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam
         lang = self.caller_lang or from_sarvam(language_code)
         if lang and lang not in ("en", "hi"):
@@ -186,6 +228,7 @@ class StreamSession:
     def on_keypad(self, digits: str) -> None:
         """DTMF digits go to the gate only. They are never shown, spoken or logged."""
         self.activity += 1
+        self._no_resume()
         self._start(lambda: self.e.keypad(digits), heard=None)
 
     async def greet(self) -> None:
@@ -248,18 +291,19 @@ class StreamSession:
         await self.send({"type": "reply", **asdict(r), "tier": int(self.e.s.tier), "awaiting": self.e.awaiting,
                          "ended": self.e.ended, "outcome": self.e.outcome, "source": "SIMULATED_CBS"})
         self._sending = True
+        self._reply_lang = r.lang
         first_ms = None
         parts = sentences(r.speak)
-        self._unsent = len(parts)
+        self._parts_left = list(parts)
         try:
             for i, part in enumerate(parts):
                 await self._say(part, r.lang, seq=i, track=True)
-                self._unsent -= 1
+                self._parts_left = parts[i + 1:]
                 if first_ms is None and measure:
                     first_ms = (self.clock() - t0) * 1000
                     self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True})
         finally:
-            self._sending, self._unsent = False, 0
+            self._sending, self._parts_left = False, []
         if r.end_call:
             await self.send({"type": "ended", "outcome": self.e.outcome})
 
@@ -270,21 +314,40 @@ class StreamSession:
             await self.send({"type": "audio", "audio_b64": None, "text": text, "tag": tag, "seq": seq})
             return
         mark = self._track(audio.audio_b64, audio.codec) if track and audio.audio_b64 else None
+        if mark is not None:
+            self._mark_text[mark] = text
+        if track:
+            self._spoken = (self._spoken + [text])[-4:]
         await self.send({"type": "audio", "audio_b64": audio.audio_b64, "codec": audio.codec, "tag": tag, "seq": seq,
                          "mark": mark})
+
+    # ------------------------------------------------------------------ a false alarm: carry on
+    def _no_resume(self) -> None:
+        """The caller really said something (or pressed a key): what was cut stays cut."""
+        self._cut = None
+        if self._resume_task and not self._resume_task.done():
+            self._resume_task.cancel()
+
+    async def _resume_if_quiet(self) -> None:
+        """HaanJi stopped for a sound that was not followed by words. Once the caller has been quiet for
+        `resume_after` seconds, say the sentences that were cut again."""
+        while time.monotonic() - self._last_partial < self.resume_after:
+            await asyncio.sleep(min(0.05, self.resume_after / 4))
+        if self._cut is None or self.e.ended:
+            return
+        texts, lang = self._cut
+        self._cut = None
+        self._log("voice_metric", {"name": "false_interruption", "value": 1})
+        self._sending = True
+        try:
+            for part in texts:
+                await self._say(part, lang, track=True)
+        finally:
+            self._sending = False
 
     def _log(self, kind: str, data: dict) -> None:
         if self.ledger:
             self.ledger.append(kind, {"call_id": self.e.s.call_id, **data})
-
-
-async def pump(stt: SarvamRealtimeStt, session: StreamSession) -> None:
-    """Feed the speech model's events into the session until the socket closes."""
-    async for ev in stt.events():
-        if ev[0] == "partial":
-            await session.on_partial(ev[1])
-        else:
-            session.on_final(ev[1], ev[2])
 
 
 # ---------------------------------------------------------------------- keeping the ear open
