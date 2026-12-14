@@ -56,6 +56,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Kripya apna OTP, PIN ya CVV kabhi bolkar mat bataiye, mujhe bhi nahi. Maine use save nahi kiya hai.",
         "hi": "कृपया अपना ओटीपी, पिन या सीवीवी कभी बोलकर मत बताइए, मुझे भी नहीं। मैंने उसे सेव नहीं किया है।",
     },
+    "id_not_needed": {
+        "en": "I don't need your Aadhaar, PAN or any ID number, and I haven't stored it. Please carry on.",
+        "hinglish": "Mujhe aapka Aadhaar, PAN ya koi bhi ID number nahi chahiye, aur maine use save nahi kiya hai. Kripya aage bataiye.",
+        "hi": "मुझे आपका आधार, पैन या कोई भी आईडी नंबर नहीं चाहिए, और मैंने उसे सेव नहीं किया है। कृपया आगे बताइए।",
+    },
     "locked": {
         "en": "For your security I can't continue verification on this call. Let me connect you to our team.",
         "hinglish": "Aapki suraksha ke liye main is call par verification aage nahi badha sakti. Main aapko hamari team se jod rahi hoon.",

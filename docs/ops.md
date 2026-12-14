@@ -131,3 +131,21 @@ Run on every caller turn before the language model: six kinds of attempt (instru
 - The patterns describe *requests*. "Money was taken without asking me" and "bina bataye paise kat gaye" are fraud complaints and are not hits. A test sweeps every phrase in sets A, B, C, D and the normal journeys to keep false positives at zero.
 - It is a first screen. Sentences it misses still meet the rules, the output guard and the Policy Gate, which decide every disclosure and action.
 - Known limit: patterns, not understanding. A new phrasing of an attack can slip past the guard and be handled as an ordinary request; the Gate still refuses what the caller is not entitled to.
+
+## Indian identifier redaction (`gate/masking.py`)
+`redact()` replaces identifiers with typed placeholders before text reaches the ledger, the agent handoff (`caller_said`), the language model or analytics. The ledger redacts every payload string again on write, so redaction is idempotent.
+
+| Identifier | Rule | Placeholder |
+|---|---|---|
+| PAN | 5 letters, 4 digits, 1 letter | `[PAN]` |
+| Aadhaar | 12 digits, first digit 2-9, Verhoeff checksum, spaced 4-4-4 or not | `[AADHAAR-xx23]` (last 2 digits only) |
+| Voter ID | 3 letters, 7 digits | `[VOTER-ID]` |
+| Passport | 1 letter, 7 digits, and the word passport / पासपोर्ट within 40 characters | `[PASSPORT]` |
+| UPI ID | `name@handle` | `[UPI]` |
+| Email | `name@domain.tld` | `[EMAIL]` |
+
+- A 12-digit number that fails the checksum is not called an Aadhaar. It is masked as a long number, `[NUMBER-xxxx]`. A 16-digit card number is never read as an Aadhaar plus four loose digits.
+- Spelled-out identifiers are joined first: "A B C D E one two three four F", "ए बी सी डी ई एक दो तीन चार एफ", "ramesh dot k at the rate okaxis". Joining happens only when the joined run is the shape of an identifier.
+- Data minimisation: when a caller reads out an Aadhaar, PAN, voter ID or passport number, `id_not_needed` is spoken (all five languages), a `security_event` of type `id_shared` records the kinds only, the number is not used as a card ending or a code, and the pending question (verification, OTP) is asked again.
+- The patterns are ported from Microsoft Presidio's India recognizers (MIT licence) as plain regular expressions. Presidio itself pulls spaCy and its models, which is too heavy for the serverless deploy.
+- Known limits: a passport number said without the word passport is not caught (a letter and 7 digits is too common to mask on its own). Letters spelled as English words ("ay bee see") and Marathi or Gujarati letter names are not joined; Marathi and Gujarati digits are handled. The PAN rule does not check the holder-type letter, so the example ABCDE1234F is caught. There is no server logger that records caller text; if one is added it must go through `redact()`.
