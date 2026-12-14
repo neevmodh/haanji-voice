@@ -88,6 +88,7 @@ _CONNECTORS = frozenset(_fold(w) for w in (
     "aur", "ki", "ka", "ke", "ko", "to", "toh", "matlab", "ya", "mera", "meri", "mere", "jo", "se", "me", "mein", "par",
     "and", "or", "my", "the", "a", "an", "of", "to", "for", "with", "that", "which", "but", "so", "i", "want", "wanted",
     "और", "कि", "का", "की", "के", "को", "तो", "मतलब", "या", "मेरा", "मेरी", "मेरे", "जो", "से", "में", "पर",
+    "liye", "lie", "baare", "bare", "for", "लिए", "बारे", "માટે", "साठी", "विषयी",
     "અને", "કે", "નો", "ની", "ના", "તો", "અથવા", "મારું", "મારો", "मी", "आणि", "किंवा", "माझा", "माझी"))
 _OPENERS = frozenset(_fold(w) for w in ("mera", "meri", "mere", "my", "the", "मेरा", "मेरी", "मेरे", "મારું", "મારો", "माझा", "माझी"))
 _DANGLING = re.compile(r"(,|…|\.\.\.|-)\s*$")

@@ -208,3 +208,8 @@ Every model call (understanding, phrasing, card selection) writes exactly one `l
 Cost: tokens come from the provider's `usage.total_tokens` when it returns one. Set `LLM_PRICE_INR_PER_1K_TOKENS` to a price per 1,000 tokens in rupees to get an estimated rupees-per-call figure; with no price set the panel says so instead of guessing. Phrasing through Sarvam is counted by its own usage field the same way.
 
 `bench/report.md` carries a side-by-side table of rules against the model for sets A, B, D and E. The model column is read from `bench/hybrid_results.json`, which is recorded by hand from live runs; `bench --hybrid` recomputes it on a machine with provider keys.
+
+## Whole-call benchmark (`bench_calls.py`, `bench/calls.yaml`)
+`uv run haanji bench --calls` plays 14 scripted scenarios in 5 languages through a real `StreamSession`, three tries each, with a fake speech model and a fake voice. It costs nothing and needs no keys. It checks each step's move and text, the final bank state, the department, the control audit (must be 0 violations), whether a barge-in stops HaanJi and a backchannel does not, cut-offs (a reply to half a sentence) and the time from the caller's last word to HaanJi's reply (p50, p95, against Sarvam's targets). Because the caller is a script, pass^3 equals pass@1.
+
+The live mode in issue #70 (a model-driven caller speaking through a stock Sarvam voice at 8 kHz into the real speech socket) is not built. Its cost per run is therefore not yet known and is not claimed here.
