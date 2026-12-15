@@ -8,15 +8,15 @@ First run, before a fix it prompted: 56/60 understood (93%); 4 wrong intents, al
 
 | Audio | Understood | Speech-to-text p50 |
 |---|---|---|
-| clean | 15/15 (100%) | 394 ms |
-| 20 dB | 15/15 (100%) | 407 ms |
-| 10 dB | 15/15 (100%) | 334 ms |
-| 5 dB | 15/15 (100%) | 323 ms |
+| clean | 14/15 (93%) | 261 ms |
+| 20 dB | 14/15 (93%) | 261 ms |
+| 10 dB | 14/15 (93%) | 366 ms |
+| 5 dB | 14/15 (93%) | 335 ms |
 
 | Language | Understood (all noise levels) |
 |---|---|
 | hinglish | 12/12 |
-| en | 12/12 |
+| en | 8/12 |
 | hi | 8/8 |
 | gu | 8/8 |
 | mr | 8/8 |
@@ -26,7 +26,10 @@ First run, before a fix it prompted: 56/60 understood (93%); 4 wrong intents, al
 
 ## Misses
 
-None.
+- [en, clean] said "What documents do I need to open a savings account?" → heard "What documents do I need to open a savings account?" → `savings_variants` (expected `kb:account_opening_documents`)
+- [en, 20 dB] said "What documents do I need to open a savings account?" → heard "What documents do I need to open a savings account?" → `savings_variants` (expected `kb:account_opening_documents`)
+- [en, 10 dB] said "What documents do I need to open a savings account?" → heard "What documents do I need to open a savings account?" → `savings_variants` (expected `kb:account_opening_documents`)
+- [en, 5 dB] said "What documents do I need to open a savings account?" → heard "What documents do I need to open a savings account?" → `savings_variants` (expected `kb:account_opening_documents`)
 
 ## Limitations
 
@@ -35,3 +38,6 @@ None.
 - White noise is one kind of noise; street, babble and handset noise behave differently.
 - Tamil, Telugu and Bengali are heard via translation to English; Marathi and Gujarati in their own script.
 - 15 lines × 4 noise levels is a small sample; treat differences of one or two cases as noise.
+
+## Note, 15 December 2026
+The benchmark was rerun after the knowledge base grew. Every clip was heard correctly (the transcripts equal what was said, in every language and at every noise level). The 4 misses are one English question, "What documents do I need to open a savings account?", which matched the savings-variants card instead of the documents card. An alias was added to the documents card and a test (`tests/test_kb.py`) checks it, but the audio run could not be repeated afterwards: Sarvam answered 402 Payment Required (credits used up). A bench harness bug that counted every product question as a miss (it did not accept the `kb_question` intent) was also fixed before this run; until then the same run scored 48/60.

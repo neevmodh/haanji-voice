@@ -62,7 +62,7 @@ cards:
 
   - id: account_opening_documents
     category: savings
-    aliases: [documents, kyc documents, account opening documents, kaunse documents, kya documents chahiye, दस्तावेज़, kagaz, papers]
+    aliases: [documents, what documents do i need, documents needed to open, documents to open an account, kyc documents, account opening documents, kaunse documents, kya documents chahiye, दस्तावेज़, kagaz, papers]
     value: "Aadhaar, PAN, photograph"
     unit: list
     source: {doc: "CASA + TD KB", section: "Account opening - KYC"}
