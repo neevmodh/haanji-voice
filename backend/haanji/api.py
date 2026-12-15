@@ -190,14 +190,14 @@ def start_call(body: StartCall):
 @app.post("/api/calls/{call_id}/say")
 def say(call_id: str, body: Say, x_haanji_state: str | None = Header(None)):
     e = _call(call_id, x_haanji_state)
-    with _lock:
+    with call_lock(call_id):
         return _reply(e, e.handle(body.text))
 
 
 @app.post("/api/calls/{call_id}/keypad")
 def keypad(call_id: str, body: Keypad, x_haanji_state: str | None = Header(None)):
     e = _call(call_id, x_haanji_state)
-    with _lock:
+    with call_lock(call_id):
         return _reply(e, e.keypad(body.digits))
 
 
@@ -212,7 +212,7 @@ def sms(call_id: str, x_haanji_state: str | None = Header(None)):
 @app.post("/api/calls/{call_id}/hangup")
 def hangup(call_id: str, x_haanji_state: str | None = Header(None)):
     e = _call(call_id, x_haanji_state)
-    with _lock:
+    with call_lock(call_id):
         e.hangup()
     return {"ended": True, "outcome": e.outcome}
 
@@ -244,7 +244,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
     t0 = time.perf_counter()
-    with _lock:
+    with call_lock(call_id):
         r = e.handle(stt.transcript, lang_hint=lang_hint)
     engine_ms = (time.perf_counter() - t0) * 1000
     out = _reply(e, r)
@@ -340,7 +340,7 @@ async def _stream(ws: WebSocket, call_id: str):
     except WebSocketDisconnect:
         pass
     finally:
-        with _lock:
+        with call_lock(call_id):
             e.hangup()
 
 
@@ -382,7 +382,7 @@ async def _twilio(ws: WebSocket):
     import asyncio
 
     from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
-    from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
+    from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164, mulaw8k_to_pcm16k
     if not voice.enabled:
         await ws.close(code=4503)
         return
@@ -404,7 +404,7 @@ async def _twilio(ws: WebSocket):
             calls[e.s.call_id] = e
         session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
                                 lock=call_lock(e.s.call_id))
-        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=8000)
+        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=32000)
         await session.greet()
         listener = asyncio.create_task(ear.run())
         watcher = asyncio.create_task(watch_caller(session, AWAY_PHONE_S))
@@ -413,7 +413,7 @@ async def _twilio(ws: WebSocket):
                 m = json.loads(await ws.receive_text())
                 ev = m.get("event")
                 if ev == "media":
-                    await ear.send_audio(base64.b64decode(m["media"]["payload"]))
+                    await ear.send_audio(mulaw8k_to_pcm16k(base64.b64decode(m["media"]["payload"])))
                 elif ev == "dtmf":
                     code = bridge.digit(m["dtmf"]["digit"])
                     if code:
@@ -434,7 +434,7 @@ async def _twilio(ws: WebSocket):
         pass
     finally:
         if e:
-            with _lock:
+            with call_lock(e.s.call_id):
                 e.hangup()
 
 
