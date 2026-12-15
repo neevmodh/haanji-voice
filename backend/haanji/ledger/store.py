@@ -40,7 +40,10 @@ def _redact_payload(obj):
     if isinstance(obj, str):
         return redact(obj)
     if isinstance(obj, dict):
-        return {k: _redact_payload(v) for k, v in obj.items()}
+        # call_id is made by the server (CALL- plus random hex), never typed by a caller; a run of 8 or more digits in it
+        # is chance, and masking it would break the link from a handoff or desk event back to its call.
+        return {k: (v if k == "call_id" and isinstance(v, str) and v.startswith("CALL-") else _redact_payload(v))
+                for k, v in obj.items()}
     if isinstance(obj, list):
         return [_redact_payload(v) for v in obj]
     return obj
