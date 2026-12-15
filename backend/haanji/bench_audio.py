@@ -93,7 +93,7 @@ def _understood(heard: str, expect: str, kb: KnowledgeBase) -> tuple[bool, str]:
         got = parse(heard).intent
         return got == want, got
     p = parse(heard)
-    if p.intent not in ("unknown",):
+    if p.intent not in ("unknown", "kb_question"):     # a product question: the knowledge base answers it
         return False, p.intent
     hits = kb.search(heard)
     got = hits[0].card["id"] if hits else "none"

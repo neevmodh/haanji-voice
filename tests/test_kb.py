@@ -49,3 +49,10 @@ def test_spoken_number_words_give_a_tenure(q, months):
 def test_hindi_cannot_keep_a_balance_finds_zero_balance(kb):
     q = "मैं पहली बार bank account खोल रहा हूँ और monthly balance maintain नहीं कर सकता। मेरे लिए कौन सा account सही रहेगा?"
     assert kb.search(q)[0].card["id"] == "savings_zero_balance"
+
+
+def test_what_documents_to_open_a_savings_account_finds_the_documents_card_not_the_variants_card():
+    """Found by the audio benchmark: this English question was answered with the savings account variants."""
+    from haanji.bench import bench_kb
+    hits = bench_kb().search("What documents do I need to open a savings account?")
+    assert hits[0].card["id"] == "account_opening_documents"
