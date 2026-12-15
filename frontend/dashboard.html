@@ -84,6 +84,12 @@
         <p class="note">Measured on server-voice calls; empty until a call uses Sarvam voice.</p></div>
     </section>
     <section class="grid2">
+      <div class="panel"><h2>Turn-taking (live streaming calls)</h2><table id="turns"></table>
+        <p class="note">Counts from the streaming call path. Empty until a streaming call runs.</p></div>
+      <div class="panel"><h2>Speech connection</h2><table id="speechconn"></table></div>
+    </section>
+
+    <section class="grid2">
       <div class="panel"><h2>AI usage and guardrails</h2><table id="ai"></table>
         <p class="note" id="ainote"></p></div>
       <div class="panel"><h2>Why the guard rejected the model</h2><div class="bars" id="aireasons"></div></div>
@@ -114,6 +120,7 @@
     async function load() {
       const a = await (await fetch("/api/analytics" + location.search)).json();
       renderAi(a);
+      renderTurns(a);
       $("chain").textContent = a.ledger_chain_ok ? "Ledger chain verified ✓" : "Ledger chain BROKEN";
       $("chain").style.background = a.ledger_chain_ok ? "" : "var(--bad-soft)";
       const o = a.outcomes;
@@ -153,6 +160,19 @@
         row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") + row("Streaming: first audio after caller stops", "first_audio_ms") +
         (a.barge_in_server_ms.n ? `<tr><td>Server stop signal on interruption</td><td class="num">${a.barge_in_server_ms.p50} ms</td><td class="num">${a.barge_in_server_ms.p95} ms</td><td class="num">${a.barge_in_server_ms.n}</td></tr>` : "") +
         (b.n ? `<tr><td>Stop talking when interrupted</td><td class="num">${b.p50} ms</td><td class="num">${b.p95} ms</td><td class="num">${b.n}</td></tr>` : "");
+    }
+    function renderTurns(a) {
+      const t = a.turn_taking, st = t.false_interruption_status;
+      const pill = st ? ` <span class="pill ${st === "good" ? "lo" : st === "acceptable" ? "mid" : "hi"}" title="Sarvam target: under 2% good, under 5% acceptable">${st}</span>` : "";
+      $("turns").innerHTML = `<tr><td>Real interruptions handled (HaanJi stopped)</td><td class="num">${t.interruptions_handled}</td></tr>
+        <tr><td>"haan" / "hmm" ignored</td><td class="num">${t.backchannels_ignored}</td></tr>
+        <tr><td>HaanJi's own echo dropped</td><td class="num">${t.echo_dropped}</td></tr>
+        <tr><td>False interruptions (stopped, then resumed)</td><td class="num">${t.false_interruptions}</td></tr>
+        <tr><td>False-interruption rate${pill}</td><td class="num">${t.false_interruption_pct == null ? "–" : t.false_interruption_pct + "%"}</td></tr>
+        <tr><td>Unfinished sentences held for the rest</td><td class="num">${t.unfinished_sentences_held}</td></tr>`;
+      $("speechconn").innerHTML = `<tr><td>Speech socket reconnects</td><td class="num">${t.speech_reconnects}</td></tr>
+        <tr><td>Speech errors</td><td class="num">${t.speech_errors}</td></tr>
+        <tr><td>Callers who went quiet ("are you there?")</td><td class="num">${t.callers_away}</td></tr>`;
     }
     function renderAi(a) {
       const x = a.ai, kinds = Object.entries(x.by_kind);
