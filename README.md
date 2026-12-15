@@ -328,7 +328,7 @@ from demo traffic. A production deployment would use a managed database (see [`d
   on synthetic data: held-out B 25/40 with rules, 35/40 with the model; D 37/47 and 39/47 with 0 wrong actions; card
   selection 20/30 lexical and 30/30 with the model; phrasing accepted 5 of 8 eligible turns. The test sets were written
   by an AI and need a person's review, and set D is no longer unseen for the hybrid. See
-  [`bench/report.md`](bench/report.md) and [`docs/architecture.md`](docs/architecture.md).
+  [`bench/report.md`](bench/report.md) and [`docs/architecture.md`](docs/architecture.md). Research behind the choices: [`docs/research-round2.md`](docs/research-round2.md).
 - **Not yet measured:** latency on a real phone line, the live simulated-caller benchmark, Smart Turn end-of-turn,
   pronunciation by ear, real Twilio. The whole-call benchmark in [`bench/calls_report.md`](bench/calls_report.md) uses
   fake speech and a scripted caller.
