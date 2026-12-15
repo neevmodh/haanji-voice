@@ -29,11 +29,29 @@ def priority(packet: dict) -> int:
     return score
 
 
+def timeline_step(e: dict) -> str | None:
+    """One short line for a ledger event, built only from fields the ledger already holds (no model, no free text)."""
+    p, ev = e["payload"], e["event"]
+    if ev == "turn" and p.get("role") == "caller":
+        return f"caller asked: {p.get('intent') or 'unclear'}"
+    if ev == "turn":
+        return f"HaanJi: {p.get('move', '?')}"
+    if ev == "gate_decision":
+        return f"gate: {p.get('kind')} {p.get('tool') or ''}".strip() + (f" ({p['reason']})" if p.get("reason") else "")
+    if ev == "security_event":
+        return f"security: {p.get('kind') or p.get('type') or 'event'}"
+    return None
+
+
 def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
     now = now or datetime.now(timezone.utc)
     items: dict[str, dict] = {}
+    steps: dict[str, list[str]] = {}
     for e in events:
         cid = e["call_id"]
+        line = timeline_step(e)
+        if line:
+            steps.setdefault(cid, []).append(line)
         if e["event"] == "handoff":
             p = e["payload"]
             items[cid] = {**p, "queued_at": e["ts"], "status": "queued", "history": [],
@@ -44,6 +62,8 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
             it["history"].append({"ts": e["ts"], "agent": e["payload"].get("agent"),
                                   "action": e["payload"].get("action"), "note": e["payload"].get("note", "")})
     out = []
+    for cid, it in items.items():
+        it["timeline"] = steps.get(cid, [])[-30:]
     for it in items.values():
         it["waiting_s"] = _age_s(it["queued_at"], now) if it["status"] == "queued" else 0
         out.append(it)

@@ -57,6 +57,7 @@
         <div class="sum">${esc(i.summary)}</div>
         <div class="row"><small>Reason: ${esc(i.reason)}</small><small>· Actions done: ${esc((i.actions_done || []).map((a) => typeof a === "string" ? a : `${a.action}${a.ref_id ? " (" + a.ref_id + ")" : ""}`).join(", ") || "none")}</small></div>
         <ul class="said">${said}</ul>
+        ${(i.timeline || []).length ? `<details><summary><small>Call timeline (${i.timeline.length} steps)</small></summary><ol class="said">${i.timeline.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>` : ""}
         ${(i.history || []).map((h) => `<small>${esc(h.action)} by ${esc(h.agent)}${h.note ? ": " + esc(h.note) : ""}</small>`).join("")}
       </article>`;
     }

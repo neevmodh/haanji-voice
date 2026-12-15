@@ -51,3 +51,14 @@ def test_desk_api_is_staff_only_when_token_set(monkeypatch):
     assert c.get("/api/desk/queue").status_code == 401
     assert c.get("/api/desk/queue", headers={"x-admin-token": "s3cret"}).status_code == 200
     assert c.post("/api/desk/zzz/accept", json={}, headers={"x-admin-token": "s3cret"}).status_code == 404
+
+
+def test_the_queue_item_carries_a_timeline_built_from_the_ledger():
+    rt = Runtime.create()
+    cid = transferred_call(rt)
+    item = desk.queue(rt.ledger.events())[0]
+    assert item["call_id"] == cid and item["timeline"]
+    assert item["timeline"][0].startswith("HaanJi: GREET")
+    assert any(s.startswith("caller asked:") for s in item["timeline"])
+    assert any(s.startswith("gate:") for s in item["timeline"]) or any(s.startswith("HaanJi: TRANSFER") for s in item["timeline"])
+    assert all(len(s) < 120 for s in item["timeline"])           # no free text from the caller
