@@ -1,0 +1,60 @@
+# End-of-turn cases for the text hold (#63). Written 14 to 15 December 2026 by an AI assistant before the hold was measured on
+# them; the lines need a person's review. `split` = the caller pauses after the first part, so a good system waits for the second.
+# `whole` = a complete sentence that must be answered at once (a hold here only adds delay).
+split:
+  - {lang: en, first: "my credit card", second: "I want to block it"}
+  - {lang: en, first: "I want to know the interest rate for", second: "a one year fixed deposit"}
+  - {lang: en, first: "can you tell me", second: "my last five transactions"}
+  - {lang: en, first: "what is the", second: "balance in my savings account"}
+  - {lang: en, first: "I lost my card and", second: "I want it blocked permanently"}
+  - {lang: en, first: "my debit card,", second: "the one ending in four five two one"}
+  - {lang: en, first: "I want to talk to", second: "a human agent please"}
+  - {lang: en, first: "please check my", second: "loan EMI due date"}
+  - {lang: en, first: "the thing is that", second: "money was deducted twice"}
+  - {lang: en, first: "I need to turn off", second: "online transactions on my card"}
+  - {lang: hinglish, first: "mera card", second: "credit wala block karna hai"}
+  - {lang: hinglish, first: "mujhe FD ka rate", second: "jaanna hai ek saal ka"}
+  - {lang: hinglish, first: "mere account mein", second: "kitna balance hai"}
+  - {lang: hinglish, first: "senior citizen ke liye", second: "FD rate kya hai"}
+  - {lang: hinglish, first: "mera loan aur", second: "EMI kab due hai"}
+  - {lang: hinglish, first: "matlab", second: "main apna card block karna chahta hoon"}
+  - {lang: hinglish, first: "mera debit card kho gaya hai aur", second: "usko permanent block karo"}
+  - {lang: hinglish, first: "kal ke transactions ka", second: "statement chahiye"}
+  - {lang: hinglish, first: "meri", second: "credit card ki bill kitni hai"}
+  - {lang: hinglish, first: "online payment band karna hai, to", second: "mera debit card ka"}
+  - {lang: hi, first: "मेरा कार्ड", second: "ब्लॉक कर दीजिए"}
+  - {lang: hi, first: "मुझे एफडी की ब्याज दर", second: "बतानी है एक साल की"}
+  - {lang: hi, first: "मेरे खाते में", second: "कितना बैलेंस है"}
+  - {lang: hi, first: "मुझे किसी इंसान से", second: "बात करनी है"}
+  - {lang: hi, first: "मेरा कर्ज और", second: "ईएमआई की तारीख क्या है"}
+  - {lang: hi, first: "मेरी", second: "क्रेडिट कार्ड की बकाया राशि बताइए"}
+  - {lang: hi, first: "वरिष्ठ नागरिक के लिए", second: "एफडी दर क्या है"}
+  - {lang: hi, first: "मतलब", second: "मेरे कार्ड से पैसे कट गए"}
+  - {lang: hi, first: "पिछले पांच लेन-देन,", second: "जो मैंने किए"}
+  - {lang: hi, first: "जो कार्ड खो गया था", second: "उसे ब्लॉक करना है"}
+whole:
+  - {lang: en, text: "what is my account balance"}
+  - {lang: en, text: "block my debit card permanently"}
+  - {lang: en, text: "I want to talk to a human agent"}
+  - {lang: en, text: "what is the interest rate on a one year fixed deposit"}
+  - {lang: en, text: "show me my last five transactions"}
+  - {lang: en, text: "yes please go ahead"}
+  - {lang: en, text: "no do not do it"}
+  - {lang: en, text: "thank you that is all"}
+  - {lang: hinglish, text: "mera balance kitna hai"}
+  - {lang: hinglish, text: "mera credit card block karo"}
+  - {lang: hinglish, text: "senior citizen FD rate kya hai ek saal ka"}
+  - {lang: hinglish, text: "haan kar do"}
+  - {lang: hinglish, text: "nahi rehne do"}
+  - {lang: hinglish, text: "mujhe kisi insaan se baat karni hai"}
+  - {lang: hinglish, text: "meri EMI kab due hai"}
+  - {lang: hi, text: "मेरा बैलेंस कितना है"}
+  - {lang: hi, text: "मेरा कार्ड ब्लॉक कर दो"}
+  - {lang: hi, text: "मुझे इंसान से बात करनी है"}
+  - {lang: hi, text: "हाँ कर दीजिए"}
+  - {lang: hi, text: "धन्यवाद बस इतना ही"}
+
+# FIRST RUN, 15 December 2026, nothing tuned. Text hold alone: false cuts 5/30 (16.7%; en 2, hinglish 1, hi 2) against 100% with
+# no hold; one of 20 complete sentences wrongly held ("... ek saal ka", 5%), which costs 0.6 s. The misses end on a content
+# word ("my credit card", "mujhe FD ka rate"): text alone cannot tell a finished phrase from a pause there, which is what
+# the audio model (Smart Turn) is for. Not measured: the audio layer. Do not edit the cases after reading this.

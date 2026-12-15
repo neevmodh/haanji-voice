@@ -218,3 +218,49 @@ def report(res: dict) -> str:
 
 def load() -> list[dict]:
     return yaml.safe_load((BENCH / "calls.yaml").read_text())
+
+
+def measure_pauses(path: Path | None = None) -> dict:
+    """The end-of-turn hold on text alone (issue #63). For each `split` case the caller pauses after the first part:
+    a false cut is a first part judged finished, so HaanJi would answer half a sentence. For each `whole` case a hold
+    is wasted time: the sentence was complete. Compared with no hold at all, where every split is a false cut.
+    The added delay is the hold itself (HOLD_S) on every held first part and on every wrongly held whole sentence.
+    This is the text layer only; the Smart Turn audio layer is not measured."""
+    doc = yaml.safe_load((path or BENCH / "pauses.yaml").read_text())
+    split, whole = doc["split"], doc["whole"]
+    cuts = [c for c in split if not turns.is_unfinished(c["first"])]
+    wasted = [c for c in whole if turns.is_unfinished(c["text"])]
+    langs = sorted({c["lang"] for c in split})
+    return {
+        "split_cases": len(split), "whole_cases": len(whole),
+        "false_cut_no_hold_pct": 100.0,
+        "false_cut_with_hold_pct": round(100 * len(cuts) / len(split), 1),
+        "false_cut_by_lang": {l: f"{sum(c['lang'] == l for c in cuts)}/{sum(c['lang'] == l for c in split)}" for l in langs},
+        "missed": [{"lang": c["lang"], "first": c["first"]} for c in cuts],
+        "wasted_hold_pct": round(100 * len(wasted) / len(whole), 1),
+        "wasted": [{"lang": c["lang"], "text": c["text"]} for c in wasted],
+        "added_delay_ms": {"split_held": round(turns.HOLD_S * 1000), "whole_wrongly_held": round(turns.HOLD_S * 1000),
+                           "whole_correct": 0},
+    }
+
+
+def pauses_report(res: dict) -> str:
+    lines = ["# End-of-turn hold, text layer (issue #63)", "",
+             "30 callers pause mid-sentence and 20 say a complete sentence, in English, Hinglish and Hindi. Cases are in",
+             "`bench/pauses.yaml`, written by an AI assistant before this was measured, and need a person's review.", "",
+             "## Scope and limits", "",
+             "- Text layer only: whether the first part of the sentence looks unfinished. The audio model (Smart Turn) is not measured.",
+             "- No real speech and no timing of real callers: a pause is assumed to be longer than the speech model's silence limit.",
+             f"- The hold is {turns.HOLD_S} s; that is the delay added to every held turn.", "",
+             "## Results", "",
+             f"- False cuts, no hold: **100%** of {res['split_cases']} paused sentences answered in halves.",
+             f"- False cuts, with the hold: **{res['false_cut_with_hold_pct']}%** (by language: "
+             + ", ".join(f"{k} {v}" for k, v in res["false_cut_by_lang"].items()) + ").",
+             f"- Complete sentences wrongly held: **{res['wasted_hold_pct']}%** of {res['whole_cases']}, each costing "
+             f"{res['added_delay_ms']['whole_wrongly_held']} ms.",
+             f"- Added delay: {res['added_delay_ms']['split_held']} ms on a held first part (the caller was pausing anyway), 0 ms on everything else.", "",
+             "Missed pauses (answered in halves):", ""]
+    lines += [f"- [{m['lang']}] {m['first']}" for m in res["missed"]] or ["None."]
+    lines += ["", "Complete sentences wrongly held:", ""]
+    lines += [f"- [{m['lang']}] {m['text']}" for m in res["wasted"]] or ["None."]
+    return "\n".join(lines) + "\n"

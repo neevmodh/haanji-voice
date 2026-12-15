@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> None:
                        help="audio mode: phone-band speech with noise through live hearing (needs SARVAM_API_KEY)")
     bench.add_argument("--calls", action="store_true",
                        help="whole-call benchmark through StreamSession with a scripted caller; writes bench/calls_report.md")
+    bench.add_argument("--pauses", action="store_true",
+                       help="false-cut rate and added delay of the end-of-turn hold on bench/pauses.yaml; writes bench/pauses_report.md")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     sub.add_parser("phrase-ab", help="5 scripted calls with template wording and with model wording (needs SARVAM_API_KEY); "
                                      "writes bench/phrasing_ab.md")
@@ -107,6 +109,13 @@ def main(argv: list[str] | None = None) -> None:
         for k, (a, b) in r["by_section"].items():
             print(f"  {k}: {a}/{b}")
         print(f"report: {bench_au.REPORT.relative_to(bench_au.ROOT)}")
+        return
+    if args.cmd == "bench" and args.pauses:
+        from haanji.bench_calls import measure_pauses, pauses_report
+        res = measure_pauses()
+        (__import__("pathlib").Path(__file__).resolve().parents[2] / "bench" / "pauses_report.md").write_text(pauses_report(res), encoding="utf-8")
+        print(f"pauses: false cuts {res['false_cut_with_hold_pct']}% with the hold (100% without), wrongly held "
+              f"{res['wasted_hold_pct']}%; report in bench/pauses_report.md")
         return
     if args.cmd == "bench" and args.calls:
         from haanji.bench_calls import load, report, run_calls
