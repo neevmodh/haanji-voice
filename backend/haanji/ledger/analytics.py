@@ -41,6 +41,23 @@ def latency_status(lat: dict) -> dict:
     return out
 
 
+TURN_METRICS = ("backchannel_ignored", "echo_dropped", "barge_in_server_ms", "false_interruption", "turn_held",
+                "stt_reconnect", "stt_error", "caller_away")
+
+
+def turn_taking(counts: Counter) -> dict:
+    """Counts of what the turn manager did, and the false-interruption rate: a stop that was not a real interruption,
+    out of all stops (Sarvam's targets: under 2% good, under 5% acceptable)."""
+    stops = counts["barge_in_server_ms"] + counts["false_interruption"]
+    rate = _pct(counts["false_interruption"], stops) if stops else None
+    return {"interruptions_handled": counts["barge_in_server_ms"], "backchannels_ignored": counts["backchannel_ignored"],
+            "echo_dropped": counts["echo_dropped"], "false_interruptions": counts["false_interruption"],
+            "false_interruption_pct": rate,
+            "false_interruption_status": None if rate is None else "good" if rate < 2 else "acceptable" if rate < 5 else "over",
+            "unfinished_sentences_held": counts["turn_held"], "speech_reconnects": counts["stt_reconnect"],
+            "speech_errors": counts["stt_error"], "callers_away": counts["caller_away"]}
+
+
 def _pct(a: int, b: int) -> float:
     return round(100 * a / b, 1) if b else 0.0
 
@@ -119,6 +136,7 @@ def compute(events: list[dict]) -> dict:
         "handoff": None, "actions": 0, "denied": 0, "security": 0, "verify_fail": 0})
     unresolved, lat, barge, barge_srv, fillers = [], defaultdict(list), [], [], 0
     security = Counter()
+    turn_metrics: Counter = Counter()
     for e in events:
         p, cid, ev = e["payload"], e["call_id"], e["event"]
         if cid == "-":
@@ -155,6 +173,8 @@ def compute(events: list[dict]) -> dict:
             barge_srv.append(float(p["value"]))
         elif ev == "voice_metric" and p.get("name") == "filler_played":
             fillers += 1
+        if ev == "voice_metric" and p.get("name") in TURN_METRICS:
+            turn_metrics[p["name"]] += 1
 
     calls = {k: v for k, v in calls.items() if v["caller_turns"]}
     n = len(calls)
@@ -202,5 +222,6 @@ def compute(events: list[dict]) -> dict:
         "barge_in_stop_ms": {"p50": _p(barge, 0.5), "p95": _p(barge, 0.95), "n": len(barge)},
         "barge_in_server_ms": {"p50": _p(barge_srv, 0.5), "p95": _p(barge_srv, 0.95), "n": len(barge_srv)},
         "fillers_played": fillers,
+        "turn_taking": turn_taking(turn_metrics),
         "ai": ai_usage(events, float(os.environ.get("LLM_PRICE_INR_PER_1K_TOKENS", "0") or 0)),
     }

@@ -55,3 +55,20 @@ def test_compute_reports_latency_vs_targets():
     events = [{"event": "latency", "call_id": "C1", "ts": "t", "payload": {"stt": 300.0, "first_audio_ms": 800}}]
     out = compute(events)
     assert out["latency_vs_targets"]["stt"]["status"] == "good"
+
+
+def test_turn_taking_counts_and_false_interruption_rate():
+    def vm(name, call="C1"):
+        return {"event": "voice_metric", "call_id": call, "ts": "t", "payload": {"name": name, "value": 1}}
+    events = ([vm("barge_in_server_ms")] * 49 + [vm("false_interruption")] + [vm("backchannel_ignored")] * 7
+              + [vm("echo_dropped")] * 2 + [vm("turn_held")] * 3 + [vm("stt_reconnect")])
+    t = compute(events)["turn_taking"]
+    assert t["interruptions_handled"] == 49 and t["false_interruptions"] == 1
+    assert t["false_interruption_pct"] == 2.0 and t["false_interruption_status"] == "acceptable"   # 1 of 50 stops, not under 2
+    assert t["backchannels_ignored"] == 7 and t["echo_dropped"] == 2 and t["unfinished_sentences_held"] == 3
+    assert t["speech_reconnects"] == 1
+
+
+def test_turn_taking_is_empty_not_a_crash_without_voice_events():
+    t = compute([])["turn_taking"]
+    assert t["false_interruption_pct"] is None and t["false_interruption_status"] is None
