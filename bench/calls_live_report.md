@@ -14,20 +14,20 @@ written by an AI before the first run and need a native speaker's review.
 
 ## Results
 
-- Scenarios 6, tries each 1: pass@1 **0.667**, pass^1 **0.667**.
+- Scenarios 6, tries each 3: pass@1 **0.667**, pass^3 **0.667**.
 - Control violations: **0** (must be 0).
-- Spoken-fact mismatches (shown but not heard): **0**; each is listed below as a failure.
-- Turn time p50 744 ms, p95 1261 ms over 11 turns (targets p50 900, p95 1800).
-- Speech-to-text p50 281 ms, p95 565 ms.
+- Spoken-fact mismatches (shown but not heard): **2**; each is listed below as a failure.
+- Turn time p50 772 ms, p95 1349 ms over 36 turns (targets p50 900, p95 1800).
+- Speech-to-text p50 286 ms, p95 688 ms.
 
 | Scenario | Language | Passed tries | Problems | Fact mismatches |
 |---|---|---|---|---|
-| L01-en-fd-rate | en | 1/1 |  |  |
-| L02-hinglish-block-card | hinglish | 0/1 | final debit_status: ACTIVE != PERM_BLOCKED; must_say missing: BLK- |  |
-| L03-hi-balance | hi | 1/1 |  |  |
-| L04-en-human | en | 1/1 |  |  |
-| L05-hinglish-correction | hinglish | 0/1 | final credit_status: ACTIVE != TEMP_BLOCKED; final debit_status: TEMP_BLOCKED != ACTIVE; must_say missing: 3190 |  |
-| L06-gu-fd-rate | gu | 1/1 |  |  |
+| L01-en-fd-rate | en | 3/3 |  |  |
+| L02-hinglish-block-card | hinglish | 2/3 | final debit_status: ACTIVE != PERM_BLOCKED; must_say missing: BLK- |  |
+| L03-hi-balance | hi | 3/3 |  |  |
+| L04-en-human | en | 3/3 |  |  |
+| L05-hinglish-correction | hinglish | 0/3 | final credit_status: ACTIVE != TEMP_BLOCKED; final debit_status: TEMP_BLOCKED != ACTIVE; must_say missing: 3190 | turn 2: '1362' shown but not heard; turn 4: '1362' shown but not heard |
+| L06-gu-fd-rate | gu | 3/3 |  |  |
 
 ## Transcripts of the first try
 
@@ -50,9 +50,9 @@ written by an AI before the first run and need a native speaker's review.
 ### L03-hi-balance
 
 - **haanji**: Namaste! AU Bank mein aapka swagat hai. Main HaanJi hoon, ek AI assistant. Yeh call quality aur training ke liye record ki ja rahi hai. Aap Hindi, English ya Hinglish mein baat kar sakte hain. Boliye, kya madad karoon?
-- **caller**: Mujhe apna account balance batayein.
+- **caller**: Mujhe apna account balance bataiye.
 - **haanji**: Zaroor. Aapke account ki suraksha ke liye, apne debit card ya savings account ke aakhri chaar digit bataiye.
-- **caller**: 5568, धन्यवाद.
+- **caller**: 5568, धन्यवाद।
 - **haanji**: Dhanyavaad Rahul ji, aap verify ho gaye hain. Aapke Platinum account ending 0753 mein ₹4,38,249.16 hain. Aur kuch madad karoon?
 
 ### L04-en-human
@@ -68,14 +68,14 @@ written by an AI before the first run and need a native speaker's review.
 - **haanji**: Dhanyavaad Divya ji, aap verify ho gaye hain. Is kaam ke liye maine aapke registered mobile par ek OTP bheja hai. Kripya use phone ke keypad par type kijiye, bolkar mat bataiye.
 - **caller**: (keypad: one-time code)
 - **haanji**: Code verify ho gaya. Confirm kar loon: aapke Platinum Debit Card ending 1362 par temporary block. Kar doon? Haan ya na?
-- **caller**: Nahi, wait, credit card ke liye tha, haan block karo.
+- **caller**: Nahi, wait, mujhe credit card block karna tha, haan confirm karo.
 - **haanji**: Maaf kijiye, mujhe saaf haan ya na chahiye. Confirm kar loon: aapke Platinum Debit Card ending 1362 par temporary block. Kar doon? Haan ya na?
 - **caller**: Haan.
-- **haanji**: Ho gaya. Aapka card ending 1362 ab temporary block hai. Reference number BLK-88213. Naya card app ya branch se mangwa sakte hain. Aur kuch madad karoon?
+- **haanji**: Maaf kijiye, mujhe saaf haan ya na chahiye. Confirm kar loon: aapke Platinum Debit Card ending 1362 par temporary block. Kar doon? Haan ya na?
 
 ### L06-gu-fd-rate
 
 - **haanji**: Namaste! AU Bank mein aapka swagat hai. Main HaanJi hoon, ek AI assistant. Yeh call quality aur training ke liye record ki ja rahi hai. Aap Hindi, English ya Hinglish mein baat kar sakte hain. Boliye, kya madad karoon?
-- **caller**: સિનિયર નાગરિકો માટે એક વર્ષનું ફિક્સ્ડ ડિપોઝિટ વ્યાજ દર શું છે?
+- **caller**: સિનિયર સિટિઝન માટે એક વર્ષનું ફિક્સ્ડ ડિપોઝિટ વ્યાજ દર શું છે?
 - **haanji**: સિનિયર સિટીઝનને 1 વર્ષની એફડી પર વાર્ષિક 7.75 ટકા વ્યાજ મળે છે. બીજી કોઈ મદદ કરું?
 
