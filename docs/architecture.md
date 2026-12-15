@@ -135,7 +135,7 @@ The pattern follows Rasa CALM (the model reads the caller, code runs the flow), 
 | A false interruption is resumed | built | `tests/test_turns.py` |
 | An unfinished sentence waits 0.6 s (0.8 s for digits) for its second half | built, heuristic only | `tests/test_end_of_turn.py`; Smart Turn is wired but not fed audio and not measured |
 | Speech socket reopens after a close; falls back to a person when it cannot | built | `tests/test_stt_supervisor.py` |
-| Stream socket needs the call's state (4401), is limited per IP (4429), turns run under a per-call lock | built | `tests/test_hardening.py`; the REST routes still use a global lock |
+| Stream socket needs the call's state (4401), is limited per IP (4429), turns run under a per-call lock shared with the REST routes | built | `tests/test_hardening.py` |
 | Idle calls are closed and dropped | built | `tests/test_hardening.py` |
 | Latency on a real phone line, first audio, barge-in stop time | **not measured** on a live line | `bench --calls` measures HaanJi's own path with fakes only |
 | Real Twilio, real browser microphone, pronunciation by ear | **not verified** | |

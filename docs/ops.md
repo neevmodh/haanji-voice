@@ -199,7 +199,8 @@ Smart Turn (optional): `HAANJI_SMART_TURN=1` with `HAANJI_SMART_TURN_URL` and `H
 - **Eviction:** every 60 s a background task hangs up and drops calls that ended more than 5 minutes ago or sat idle for 30, so the ledger records how they ended and memory does not grow.
 - **Stream socket auth:** the first message must be `{"type":"auth","state":<the encrypted call state from the reply>}` for that call id, within 5 s; anything else closes with code 4401. The browser client sends it automatically.
 - **Socket limits:** per IP, at most 4 stream or phone sockets open and 10 new ones a minute; over that closes with 4429.
-- **Locking:** one lock per call, taken around every engine call on the stream and phone sockets. Note the REST endpoints still use the global lock, so a REST call and a stream turn on the same call are not yet serialised by the same lock.
+- **Locking:** one lock per call, taken around every engine call on the stream and phone sockets and on the REST say, keypad, hangup and hear routes, so a REST request and a stream turn on one call cannot overlap. Creating a call still uses a short global lock.
+- **Phone audio:** Twilio's 8 kHz mu-law is decoded and upsampled to 16 kHz linear PCM before it goes to speech recognition (`telephony.mulaw8k_to_pcm16k`, linear interpolation). Whether this improves recognition on a real line has not been measured.
 - **Regional language:** the first time a regional language is heard on a live call, the speech socket gets `config.update` with the mode and language from `stt_plan()`, with no reconnect.
 
 ## AI usage and guardrails (`ledger/analytics.ai_usage`, dashboard panel)

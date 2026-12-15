@@ -19,7 +19,30 @@ from xml.sax.saxutils import quoteattr
 
 MAX_DTMF = 8
 TTS_FORMAT = {"codec": "mulaw", "sample_rate": 8000}
-STT_FORMAT = {"encoding": "mulaw", "sample_rate": 8000}
+STT_FORMAT = {"encoding": "linear16", "sample_rate": 16000}   # the line is 8 kHz mu-law; it is upsampled before recognition
+
+
+def _mulaw_sample(b: int) -> int:
+    b = ~b & 0xFF
+    t = (((b & 0x0F) << 3) + 0x84) << ((b & 0x70) >> 4)
+    return (0x84 - t) if b & 0x80 else (t - 0x84)
+
+
+_MULAW = [_mulaw_sample(i) for i in range(256)]
+
+
+def mulaw8k_to_pcm16k(data: bytes) -> bytes:
+    """8 kHz mu-law (a phone line) to 16 kHz 16-bit little-endian PCM, doubling the rate by linear interpolation.
+    Sarvam's guide says upsampling to 16 kHz usually recognises better than feeding 8 kHz."""
+    import struct
+    out, prev = [], None
+    for b in data:
+        cur = _MULAW[b]
+        if prev is not None:
+            out.append((prev + cur) // 2)
+        out.append(cur)
+        prev = cur
+    return struct.pack(f"<{len(out)}h", *out)
 
 
 def valid_signature(auth_token: str, url: str, params: dict[str, str], signature: str) -> bool:

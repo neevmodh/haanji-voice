@@ -110,3 +110,26 @@ def test_the_first_gujarati_final_updates_the_speech_socket():
         await asyncio.sleep(0.05)
     asyncio.run(go())
     assert sent == [{"event": "config.update", "language_code": "gu-IN", "mode": "transcribe"}]
+
+
+def test_rest_turns_take_the_same_per_call_lock_as_the_stream():
+    c = TestClient(api.app)
+    started = _start(c)
+    cid = started["call_id"]
+    seen = []
+    orig = api.calls[cid].handle
+    api.calls[cid].handle = lambda text, **kw: (seen.append(api.call_lock(cid).locked()), orig(text, **kw))[1]
+    c.post(f"/api/calls/{cid}/say", json={"text": "mera balance batao"}, headers={"X-HaanJi-State": started["state"]})
+    assert seen == [True]
+
+
+def test_mulaw_8k_becomes_pcm_16k():
+    import struct
+    from haanji.voice.telephony import STT_FORMAT, mulaw8k_to_pcm16k
+    assert STT_FORMAT == {"encoding": "linear16", "sample_rate": 16000}
+    pcm = mulaw8k_to_pcm16k(bytes([0xFF, 0x80, 0x00]))             # silence, loudest positive, loudest negative
+    samples = struct.unpack("<5h", pcm)
+    assert len(pcm) == 10                                           # n samples in, 2n-1 out, 2 bytes each
+    assert samples[0] == 0 and samples[2] == 32124 and samples[4] == -32124
+    assert samples[1] == 32124 // 2 and samples[3] == (32124 - 32124) // 2
+    assert mulaw8k_to_pcm16k(b"") == b""
