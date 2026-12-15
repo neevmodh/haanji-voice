@@ -15,7 +15,7 @@ def test_every_scenario_in_calls_yaml_passes_with_no_control_violations():
 
 def test_calls_yaml_covers_five_languages_and_the_four_journeys():
     sc = load()
-    assert len(sc) >= 12 and {s["lang"] for s in sc} >= {"en", "hinglish", "hi", "gu", "mr"}
+    assert len(sc) >= 12 and {s["lang"] for s in sc} >= {"en", "hinglish", "hi", "gu", "mr", "ta", "te", "bn"}
     assert {s["kind"] for s in sc} >= {"informational", "personalised", "action", "transfer", "attack"}
 
 

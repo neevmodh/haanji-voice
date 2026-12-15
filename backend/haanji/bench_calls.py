@@ -82,7 +82,7 @@ async def _play(sc: dict) -> dict:
                 cut_offs += 1                          # answered the half sentence
             s.on_final(second)
         else:
-            s.on_final(_fill(step["say"], c))
+            s.on_final(_fill(step["say"], c), step.get("language_code"))
         if not await _wait_for(out, n_before + 1):
             problems.append(f"step {i}: no reply")
             break
