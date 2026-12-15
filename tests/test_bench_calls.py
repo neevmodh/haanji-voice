@@ -57,3 +57,13 @@ def test_the_report_states_its_limits_and_the_targets():
     text = report(run_calls(load()[:2], k=1))
     for needle in ("Not measured here", "pass^1", "Control violations", "p95", "native speaker's review"):
         assert needle in text or needle.lower() in text.lower()
+
+
+def test_pause_measurement_runs_and_the_hold_beats_no_hold():
+    from haanji.bench_calls import measure_pauses, pauses_report
+    res = measure_pauses()
+    assert res["split_cases"] >= 30 and res["whole_cases"] >= 20
+    assert res["false_cut_with_hold_pct"] < res["false_cut_no_hold_pct"]
+    assert res["false_cut_with_hold_pct"] <= 16.7 and res["wasted_hold_pct"] <= 5.0     # the recorded first run: do not get worse
+    text = pauses_report(res)
+    assert "Text layer only" in text and "not measured" in text
