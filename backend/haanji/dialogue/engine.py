@@ -135,6 +135,10 @@ class Reply:
 _SPOKEN_ORDER = {"mode": ["temporary", "permanent"], "channel": ["ecom", "pos", "atm"], "enabled": [True, False]}
 
 
+# Words that mean the digits in a sentence are the verification factor, not just a card ending ("my credit card ending 4455").
+_OFFERED_DIGITS = re.compile(r"(last|aakhri|akhri|antim)\s*(4|four|chaar|char)|\bdigits?\b|\bank\b|अंक|आखिरी|आख़िरी|અંક|છેલ્લા|अंक", re.I)
+
+
 class CallEngine:
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _selector = None
@@ -188,6 +192,7 @@ class CallEngine:
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
+        self._said = text
         p = parse(text)
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
@@ -467,6 +472,12 @@ class CallEngine:
                 if not self.s.candidate_cif:
                     return self._r("not_registered", "TRANSFER") + self._transfer("unregistered caller", dept="GRIEVANCE")
                 self.awaiting = "auth"
+                said = getattr(self, "_said", "")
+                digits = str(args.get("last4") or args.get("account_last4") or "")
+                if len(digits) == 4 and digits.isdigit() and _OFFERED_DIGITS.search(said):
+                    # "block my card, last four digits 1362": the caller offered the verification factor with the request.
+                    # It goes through the gate as one counted attempt, exactly like digits said on their own.
+                    return self._on_auth_digits(digits)
                 return self._r("ask_verify", "VERIFY", intent=intent)
             od = self._gate("send_otp")
             if od.kind != "ALLOW":

@@ -31,6 +31,10 @@ def main(argv: list[str] | None = None) -> None:
                        help="whole-call benchmark through StreamSession with a scripted caller; writes bench/calls_report.md")
     bench.add_argument("--pauses", action="store_true",
                        help="false-cut rate and added delay of the end-of-turn hold on bench/pauses.yaml; writes bench/pauses_report.md")
+    bench.add_argument("--live", action="store_true",
+                       help="whole calls with a model-played caller, Sarvam voices and speech-to-text (needs keys; spends credits)")
+    bench.add_argument("--only", default=None, help="with --live: run one scenario id")
+    bench.add_argument("--k", type=int, default=3, help="with --live: tries per scenario")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     sub.add_parser("phrase-ab", help="5 scripted calls with template wording and with model wording (needs SARVAM_API_KEY); "
                                      "writes bench/phrasing_ab.md")
@@ -116,6 +120,17 @@ def main(argv: list[str] | None = None) -> None:
         (__import__("pathlib").Path(__file__).resolve().parents[2] / "bench" / "pauses_report.md").write_text(pauses_report(res), encoding="utf-8")
         print(f"pauses: false cuts {res['false_cut_with_hold_pct']}% with the hold (100% without), wrongly held "
               f"{res['wasted_hold_pct']}%; report in bench/pauses_report.md")
+        return
+    if args.cmd == "bench" and args.live:
+        from haanji import bench_calls_live as live
+        caller, speak, hear, say_and_hear = live.real_parts()
+        sc = [x for x in live.load() if not args.only or x["id"] == args.only]
+        res = live.run_live(sc, caller, speak, hear, say_and_hear, k=args.k)
+        out = __import__("pathlib").Path(__file__).resolve().parents[2] / "bench" / "calls_live_report.md"
+        out.write_text(live.report(res), encoding="utf-8")
+        print(f"live calls: pass@1 {res['pass_at_1']}, pass^{res['k']} {res['pass_hat_k']}, control violations "
+              f"{res['control_violations']}, spoken-fact mismatches {res['spoken_fact_mismatches']}, turn p50 "
+              f"{res['turn_ms']['p50']} ms p95 {res['turn_ms']['p95']} ms; report in bench/calls_live_report.md")
         return
     if args.cmd == "bench" and args.calls:
         from haanji.bench_calls import load, report, run_calls
