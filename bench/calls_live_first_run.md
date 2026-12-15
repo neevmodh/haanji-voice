@@ -85,4 +85,4 @@ written by an AI before the first run and need a native speaker's review.
 
 
 ## Note added after the run
-Two of the four spoken-fact mismatches in L02 and L03 were a harness error: the recogniser writes digits spoken by HaanJi as words, so they did not match. L05 failed because the caller model said "no" and "yes" in one sentence; HaanJi correctly asked for a plain yes or no. In L05 HaanJi also asked again for four digits the caller had already given with the request; that was a real gap, fixed in the same change as this note.
+All four spoken-fact mismatches (three in L02, one in L03) were a harness error: the recogniser writes digits spoken by HaanJi as words, so they did not match. L05 failed because the caller model said "no" and "yes" in one sentence; HaanJi correctly asked for a plain yes or no. In L05 HaanJi also asked again for four digits the caller had already given with the request; that was a real gap, fixed in the same change as this note.
