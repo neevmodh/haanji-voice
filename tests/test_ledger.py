@@ -40,3 +40,14 @@ def test_works_as_gate_audit_sink():
     assert [e["event"] for e in evs] == ["session_started", "gate_decision"]
     assert evs[1]["payload"]["kind"] == "NEED_AUTH"
     assert led.verify()[0]
+
+
+def test_a_call_id_with_a_long_digit_run_is_not_redacted_in_the_payload():
+    """Call ids are 10 random hex characters; one with 8 or more digits in a row looked like a phone number and was masked,
+    so the desk could not match a handoff to its call (a rare, random test failure)."""
+    from haanji.ledger import CallLedger
+    led = CallLedger(":memory:")
+    led.append("handoff", {"call_id": "CALL-83809129DE", "department": "CARDS", "note": "call me on 9876543210"})
+    p = led.events()[-1]["payload"]
+    assert p["call_id"] == "CALL-83809129DE"
+    assert "9876543210" not in p["note"]            # real numbers are still masked
