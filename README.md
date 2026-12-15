@@ -245,6 +245,7 @@ uv sync --extra dev
 uv run pytest                     # 276 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji bench --calls       # whole calls through StreamSession, scripted caller → bench/calls_report.md (offline)
+uv run haanji bench --live        # model-played caller, Sarvam voices and speech-to-text → bench/calls_live_report.md (needs keys; costs credits, see docs/ops.md)
 uv run haanji chat                # text-mode call (/otp <code>, /sms, /ledger, /quit)
 
 uv run uvicorn haanji.api:app --app-dir backend --port 8000
