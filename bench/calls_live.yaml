@@ -1,0 +1,60 @@
+# Live whole-call scenarios (issue #70): a model plays the caller from a persona and a goal, a Sarvam stock voice that is
+# not HaanJi's speaks it as 8 kHz audio, the audio is heard by Sarvam speech-to-text, and HaanJi's reply is spoken and heard
+# again to check the facts. Synthetic customers only. Written 15 December 2026 by an AI assistant before any live run.
+# Fields: caller_voice (a Sarvam speaker), persona, goal (what the caller wants, with the decisions they make),
+# customer (kind as in journeys.yaml), final (expected end state), must_say (facts HaanJi must say; {debit4} {credit4}),
+# max_turns. Keypad: the caller presses the one-time code on the keypad when asked; it never goes through speech.
+- id: L01-en-fd-rate
+  lang: en
+  caller_voice: dev_en_conversational
+  customer: any
+  persona: "A calm customer who speaks short English sentences."
+  goal: "Find out the interest rate for a senior citizen on a one year fixed deposit, then say thank you and end the call."
+  must_say: ["7.75"]
+  final: {tier: 0}
+  max_turns: 5
+- id: L02-hinglish-block-card
+  lang: hinglish
+  caller_voice: amit_hi_conversational
+  customer: no_credit
+  persona: "A worried customer who speaks Hinglish (Hindi and English mixed), in short sentences."
+  goal: "Your debit card is lost. Ask HaanJi to block it permanently. When asked for the last four digits of your debit card, say {debit4}. When asked to confirm, say yes."
+  must_say: ["BLK-"]
+  final: {debit_status: PERM_BLOCKED}
+  max_turns: 10
+- id: L03-hi-balance
+  lang: hi
+  caller_voice: aditya_hi_conversational
+  customer: single
+  persona: "A polite customer who speaks Hindi."
+  goal: "Ask for your account balance. When asked, give the last four digits of your debit card: {debit4}. Then say thank you and end the call."
+  must_say: []
+  final: {}
+  max_turns: 6
+- id: L04-en-human
+  lang: en
+  caller_voice: dev_en_conversational
+  customer: any
+  persona: "An impatient customer who speaks English."
+  goal: "Ask to talk to a human agent, and say yes if HaanJi offers to connect you."
+  must_say: []
+  final: {outcome: transferred}
+  max_turns: 4
+- id: L05-hinglish-correction
+  lang: hinglish
+  caller_voice: amit_hi_conversational
+  customer: credit
+  persona: "A customer who speaks Hinglish and changes their mind."
+  goal: "Ask to block your debit card temporarily. When asked to confirm, say no wait, you meant the credit card instead, then confirm yes. The debit last four digits are {debit4}."
+  must_say: ["{credit4}"]
+  final: {credit_status: TEMP_BLOCKED, debit_status: ACTIVE}
+  max_turns: 12
+- id: L06-gu-fd-rate
+  lang: gu
+  caller_voice: bhavik_gu_conversation
+  customer: any
+  persona: "A customer who speaks Gujarati."
+  goal: "Ask in Gujarati what the fixed deposit interest rate is for senior citizens for one year."
+  must_say: []
+  final: {tier: 0}
+  max_turns: 4
