@@ -358,7 +358,9 @@ async def twilio_voice(request: Request):
         if not valid_signature(token, url, form, request.headers.get("x-twilio-signature", "")):
             raise HTTPException(403, "bad signature")
     host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
-    return Response(twiml(f"wss://{host}/telephony/twilio/stream", form.get("From", "")), media_type="text/xml")
+    from haanji.voice.telephony import stream_token
+    return Response(twiml(f"wss://{host}/telephony/twilio/stream", form.get("From", ""),
+                          stream_token(token) if token else ""), media_type="text/xml")
 
 
 @app.websocket("/telephony/twilio/stream")
@@ -382,7 +384,8 @@ async def _twilio(ws: WebSocket):
     import asyncio
 
     from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
-    from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164, mulaw8k_to_pcm16k
+    from haanji.voice.telephony import (STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164, mulaw8k_to_pcm16k,
+                                        valid_stream_token)
     if not voice.enabled:
         await ws.close(code=4503)
         return
@@ -398,7 +401,12 @@ async def _twilio(ws: WebSocket):
             m = json.loads(await ws.receive_text())
             if m.get("event") == "start":
                 bridge.stream_sid = m["start"]["streamSid"]
-                caller = (m["start"].get("customParameters") or {}).get("from", "")
+                params = m["start"].get("customParameters") or {}
+                caller = params.get("from", "")
+                secret = os.environ.get("TWILIO_AUTH_TOKEN", "")
+                if secret and not valid_stream_token(secret, params.get("token", "")):
+                    await ws.close(code=4401)      # not a stream our webhook set up
+                    return
         with _lock:
             e = rt.new_call(mobile_from_e164(caller))
             calls[e.s.call_id] = e

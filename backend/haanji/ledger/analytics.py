@@ -15,6 +15,32 @@ FRICTION_CLARIFY = 3   # clarifications in one call that count as friction
 FRICTION_TURNS = 8     # caller turns in one call that count as friction
 
 
+# Sarvam's published production targets (docs.sarvam.ai, LiveKit best practices): (good, acceptable) in ms.
+# stt = transcription delay, tts = time to first synthesised audio (here the whole first sentence, so stricter than
+# "first byte"), first_audio_ms = turn latency on the streaming path.
+LATENCY_TARGETS = {"stt": ("p95", 400, 700), "tts": ("p95", 350, 600),
+                   "first_audio_ms": ("p50", 900, 1400)}
+TURN_P95_TARGET = (1800, 2500)
+
+
+def latency_status(lat: dict) -> dict:
+    """good / acceptable / over for each measured stage against Sarvam's targets; absent when nothing was measured.
+    Percentiles only, never averages."""
+    out = {}
+    for k, (q, good, ok) in LATENCY_TARGETS.items():
+        row = lat.get(k)
+        if row and row.get(q) is not None:
+            v = row[q]
+            out[k] = {"metric": q, "value": v, "good": good, "acceptable": ok,
+                      "status": "good" if v < good else "acceptable" if v < ok else "over"}
+    fa = lat.get("first_audio_ms")
+    if fa and fa.get("p95") is not None:
+        good, ok = TURN_P95_TARGET
+        out["first_audio_ms_p95"] = {"metric": "p95", "value": fa["p95"], "good": good, "acceptable": ok,
+                                     "status": "good" if fa["p95"] < good else "acceptable" if fa["p95"] < ok else "over"}
+    return out
+
+
 def _pct(a: int, b: int) -> float:
     return round(100 * a / b, 1) if b else 0.0
 
@@ -172,6 +198,7 @@ def compute(events: list[dict]) -> dict:
                      "gate_denials": sum(c["denied"] for c in calls.values()),
                      "calls_with_failed_verification": sum(bool(c["verify_fail"]) for c in calls.values())},
         "latency_ms": {k: {"p50": _p(v, 0.5), "p95": _p(v, 0.95), "n": len(v)} for k, v in lat.items()},
+        "latency_vs_targets": latency_status({k: {"p50": _p(v, 0.5), "p95": _p(v, 0.95)} for k, v in lat.items()}),
         "barge_in_stop_ms": {"p50": _p(barge, 0.5), "p95": _p(barge, 0.95), "n": len(barge)},
         "barge_in_server_ms": {"p50": _p(barge_srv, 0.5), "p95": _p(barge_srv, 0.95), "n": len(barge_srv)},
         "fillers_played": fillers,

@@ -52,9 +52,31 @@ def valid_signature(auth_token: str, url: str, params: dict[str, str], signature
     return hmac.compare_digest(want, signature or "")
 
 
-def twiml(stream_url: str, caller: str) -> str:
+STREAM_TOKEN_TTL_S = 120
+
+
+def stream_token(secret: str, now: float | None = None) -> str:
+    """A short-lived token the webhook puts in the TwiML, so only a stream Twilio was told about can start a call.
+    `<expiry>.<HMAC-SHA256 of the expiry under the Twilio auth token>`."""
+    import time
+    exp = str(int((time.time() if now is None else now) + STREAM_TOKEN_TTL_S))
+    return f"{exp}.{hmac.new(secret.encode(), b'stream' + exp.encode(), hashlib.sha256).hexdigest()}"
+
+
+def valid_stream_token(secret: str, token: str, now: float | None = None) -> bool:
+    import time
+    exp, _, mac = (token or "").partition(".")
+    if not exp.isdigit() or not mac:
+        return False
+    want = hmac.new(secret.encode(), b"stream" + exp.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(want, mac) and int(exp) >= (time.time() if now is None else now)
+
+
+def twiml(stream_url: str, caller: str, token: str = "") -> str:
+    # Twilio does not pass a query string on the stream URL, so the token travels as a <Parameter>.
+    tok = f"<Parameter name=\"token\" value={quoteattr(token)}/>" if token else ""
     return ('<?xml version="1.0" encoding="UTF-8"?><Response><Connect>'
-            f"<Stream url={quoteattr(stream_url)}><Parameter name=\"from\" value={quoteattr(caller)}/></Stream>"
+            f"<Stream url={quoteattr(stream_url)}><Parameter name=\"from\" value={quoteattr(caller)}/>{tok}</Stream>"
             "</Connect></Response>")
 
 

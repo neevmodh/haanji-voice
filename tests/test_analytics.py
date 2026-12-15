@@ -38,3 +38,20 @@ def test_analytics_endpoint_and_dashboard():
     a = c.get("/api/analytics").json()
     assert "containment_pct" in a and a["ledger_chain_ok"] is True
     assert c.get("/dashboard").status_code == 200
+
+
+def test_latency_is_scored_against_sarvams_targets_by_percentile():
+    from haanji.ledger.analytics import latency_status
+    s = latency_status({"stt": {"p50": 100, "p95": 350}, "tts": {"p50": 200, "p95": 500},
+                        "first_audio_ms": {"p50": 1500, "p95": 1700}})
+    assert s["stt"]["status"] == "good" and s["stt"]["metric"] == "p95"
+    assert s["tts"]["status"] == "acceptable"
+    assert s["first_audio_ms"]["status"] == "over" and s["first_audio_ms"]["metric"] == "p50"
+    assert s["first_audio_ms_p95"]["status"] == "good"
+    assert latency_status({}) == {}
+
+
+def test_compute_reports_latency_vs_targets():
+    events = [{"event": "latency", "call_id": "C1", "ts": "t", "payload": {"stt": 300.0, "first_audio_ms": 800}}]
+    out = compute(events)
+    assert out["latency_vs_targets"]["stt"]["status"] == "good"

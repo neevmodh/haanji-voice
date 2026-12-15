@@ -58,3 +58,37 @@ def test_webhook_returns_twiml_and_rejects_bad_signature(monkeypatch):
     assert r.status_code == 200 and "wss://h.example/telephony/twilio/stream" in r.text
     monkeypatch.setenv("TWILIO_AUTH_TOKEN", "tok")
     assert c.post("/telephony/twilio/voice", data={"From": "+91"}, headers={"host": "h.example"}).status_code == 403
+
+
+def test_stream_token_roundtrip_expiry_and_tampering():
+    from haanji.voice.telephony import stream_token, valid_stream_token
+    t = stream_token("secret", now=1000.0)
+    assert valid_stream_token("secret", t, now=1000.0 + 60)
+    assert not valid_stream_token("secret", t, now=1000.0 + 500)          # expired
+    assert not valid_stream_token("other", t, now=1000.0 + 60)            # wrong secret
+    exp, mac = t.split(".")
+    assert not valid_stream_token("secret", f"{int(exp) + 9999}.{mac}", now=1000.0)   # expiry changed
+    assert not valid_stream_token("secret", "", now=1000.0) and not valid_stream_token("secret", "x.y")
+
+
+def test_twiml_carries_the_token_as_a_parameter():
+    from haanji.voice.telephony import twiml
+    assert 'name="token" value="abc"' in twiml("wss://h/s", "+911", "abc")
+    assert "token" not in twiml("wss://h/s", "+911")
+
+
+def test_a_phone_stream_without_a_valid_token_is_refused_4401(monkeypatch):
+    import json
+    from fastapi.testclient import TestClient
+    from test_stt_supervisor import FakeStt, _patch
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "tok")
+    api, _ = _patch(monkeypatch, [FakeStt([], hold=True)])
+    c = TestClient(api.app)
+    with c.websocket_connect("/telephony/twilio/stream") as ws:
+        ws.send_text(json.dumps({"event": "start", "start": {"streamSid": "MZ1",
+                                                            "customParameters": {"from": "+919876543210", "token": "bad"}}}))
+        try:
+            ws.receive_json()
+            raise AssertionError("expected the socket to close")
+        except Exception as err:
+            assert "4401" in repr(err) or getattr(err, "code", None) == 4401

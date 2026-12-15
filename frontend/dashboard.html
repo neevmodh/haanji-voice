@@ -145,7 +145,9 @@
       $("security").innerHTML = `<tr><td>Social-engineering / injection attempts refused</td><td class="num">${s.events}</td></tr>
         <tr><td>Requests denied by the Policy Gate</td><td class="num">${s.gate_denials}</td></tr>
         <tr><td>Calls with a failed verification</td><td class="num">${s.calls_with_failed_verification}</td></tr>`;
-      const L = a.latency_ms, row = (n, k) => L[k] ? `<tr><td>${n}</td><td class="num">${L[k].p50} ms</td><td class="num">${L[k].p95} ms</td><td class="num">${L[k].n}</td></tr>` : "";
+      const T = a.latency_vs_targets || {};
+      const tag = (k) => T[k] ? ` <span class="pill ${T[k].status === "good" ? "lo" : T[k].status === "acceptable" ? "mid" : "hi"}" title="Sarvam target on ${T[k].metric}: good under ${T[k].good} ms, acceptable under ${T[k].acceptable} ms">${T[k].status}</span>` : "";
+      const L = a.latency_ms, row = (n, k) => L[k] ? `<tr><td>${n}${tag(k)}</td><td class="num">${L[k].p50} ms</td><td class="num">${L[k].p95} ms</td><td class="num">${L[k].n}</td></tr>` : "";
       const b = a.barge_in_stop_ms;
       $("latency").innerHTML = `<tr><th>Stage</th><th class="num">p50</th><th class="num">p95</th><th class="num">Turns</th></tr>` +
         row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") + row("Streaming: first audio after caller stops", "first_audio_ms") +
