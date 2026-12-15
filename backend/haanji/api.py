@@ -47,6 +47,21 @@ _ws_open: dict[str, int] = {}
 _ws_hits: dict[str, list[float]] = {}
 
 
+_turn_model_cache: list = []
+
+
+def _turn_model():
+    """The optional Smart Turn model (HAANJI_SMART_TURN=1), loaded once. A model that cannot load means no model, never a failed call."""
+    if not _turn_model_cache:
+        try:
+            from haanji.voice.turns import load_smart_turn
+            _turn_model_cache.append(load_smart_turn())
+        except Exception as err:  # noqa: BLE001 - missing package, bad checksum, no network
+            print(f"[smart-turn] not loaded: {err}")
+            _turn_model_cache.append(None)
+    return _turn_model_cache[0]
+
+
 def call_lock(call_id: str) -> threading.Lock:
     with _lock:
         return call_locks.setdefault(call_id, threading.Lock())
@@ -302,7 +317,7 @@ async def _stream(ws: WebSocket, call_id: str):
         return
     call_seen[call_id] = time.time()
     holder: dict = {}
-    session = StreamSession(e, voice, ws.send_json, rt.ledger, lock=call_lock(call_id),
+    session = StreamSession(e, voice, ws.send_json, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
                             on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)))
     # reopened if Sarvam closes it; the caller's language so far is used each time
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
@@ -318,6 +333,7 @@ async def _stream(ws: WebSocket, call_id: str):
                 if msg.get("type") == "websocket.disconnect":
                     break
                 if msg.get("bytes"):
+                    session.feed(msg["bytes"])
                     await ear.send_audio(msg["bytes"])
                 elif msg.get("text"):
                     ctl = json.loads(msg["text"])
@@ -411,7 +427,7 @@ async def _twilio(ws: WebSocket):
             e = rt.new_call(mobile_from_e164(caller))
             calls[e.s.call_id] = e
         session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
-                                lock=call_lock(e.s.call_id))
+                                lock=call_lock(e.s.call_id), turn_model=_turn_model())
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=32000)
         await session.greet()
         listener = asyncio.create_task(ear.run())
@@ -421,7 +437,9 @@ async def _twilio(ws: WebSocket):
                 m = json.loads(await ws.receive_text())
                 ev = m.get("event")
                 if ev == "media":
-                    await ear.send_audio(mulaw8k_to_pcm16k(base64.b64decode(m["media"]["payload"])))
+                    pcm16 = mulaw8k_to_pcm16k(base64.b64decode(m["media"]["payload"]))
+                    session.feed(pcm16)
+                    await ear.send_audio(pcm16)
                 elif ev == "dtmf":
                     code = bridge.digit(m["dtmf"]["digit"])
                     if code:

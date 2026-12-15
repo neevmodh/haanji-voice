@@ -247,6 +247,13 @@ class StreamSession:
             return
         self._answer(text, language_code)
 
+    PCM_KEEP_BYTES = 8 * 16000 * 2             # the last 8 s of 16 kHz 16-bit caller audio
+
+    def feed(self, pcm: bytes) -> None:
+        """Keep the caller's recent audio for the optional turn model. Only kept when a model is set."""
+        if self.turn_model is not None:
+            self.pcm = (self.pcm + pcm)[-self.PCM_KEEP_BYTES:]
+
     def _hold_for(self, text: str) -> float:
         if not self.hold:
             return 0.0

@@ -107,3 +107,22 @@ def test_smart_turn_is_off_by_default_and_refuses_an_unchecked_model(monkeypatch
     with pytest.raises(RuntimeError, match="checksum"):
         load_smart_turn()
     assert not (tmp_path / "smart_turn.onnx").exists()
+
+
+def test_caller_audio_is_kept_only_with_a_model_and_capped_at_eight_seconds():
+    rt, out, s = make()
+    s.feed(b"\1" * 1000)
+    assert s.pcm == b""                                   # no turn model: nothing kept
+    rt, out, s = make(turn_model=type("M", (TurnModel,), {"incomplete_prob": lambda self, p, r: 0.0})())
+    s.feed(b"\1" * 300000)
+    s.feed(b"\2" * 100000)
+    assert len(s.pcm) == s.PCM_KEEP_BYTES and s.pcm.endswith(b"\2" * 100000)
+
+
+def test_a_failing_smart_turn_load_means_no_model_not_a_failed_call(monkeypatch):
+    import haanji.api as api
+    api._turn_model_cache.clear()
+    monkeypatch.setenv("HAANJI_SMART_TURN", "1")
+    monkeypatch.delenv("HAANJI_SMART_TURN_URL", raising=False)
+    assert api._turn_model() is None
+    api._turn_model_cache.clear()
