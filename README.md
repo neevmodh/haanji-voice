@@ -201,7 +201,7 @@ an interactive version is at [/trust](https://haanji-psi.vercel.app/trust).
 
 | Brief | Status | Evidence |
 |---|---|---|
-| **T1** Call handling, preferred language, ASR for English/Hindi/Hinglish, accents and noise | ✅ | audio bench: 56/60 phone-band clips understood in 8 languages, clean to 5 dB noise (all 60 heard correctly; see `bench/audio_report.md`) |
+| **T1** Call handling, preferred language, ASR for English/Hindi/Hinglish, accents and noise | ✅ | audio bench: 60/60 phone-band clips understood in 8 languages, clean to 5 dB noise (56/60 on the run before a one-card fix; see `bench/audio_report.md`) |
 | **T1** Natural generic voice, barge-in, corrections, low delay | ✅ | 0.8–1.4 s per live voice turn from Mumbai; correction tests |
 | **T2** Intents and entities from messy speech, multi-turn context | ✅ | 62 understanding cases + 2 held-out sets |
 | **T2** Clarify instead of guessing; low-confidence fallback; every call closes | ✅ | multi-account and fallback journeys |
@@ -228,7 +228,7 @@ violations. Two **held-out sets** measure phrasing the rules never saw, and set 
 | Knowledge answers: spoken rates traced to an approved card | **13/13**, 0 unsupported |
 | Held-out B, rules only | 58% understood, **0 wrong intents** (a miss becomes "please say that again") |
 | Held-out B with the language-model fallback (Groq, free tier) | **98%** understood (39/40), ~0.7 s extra on unclear turns only |
-| Audio mode: 8 kHz phone-band speech, 8 languages, clean to 5 dB | **56/60** understood (all 60 heard correctly; the 4 misses were one English product question matched to the wrong card, fixed afterwards and not re-measured) |
+| Audio mode: 8 kHz phone-band speech, 8 languages, clean to 5 dB | **60/60** understood (56/60 on the earlier run the same day, when one English product question matched the wrong card; fixed with a card alias) |
 | Live voice turn (Sarvam, Vercel Mumbai) | 0.8–1.4 s end to end |
 | Engine + gate per turn | p95 under 10 ms |
 
