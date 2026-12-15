@@ -51,3 +51,13 @@
 - {id: C14-hi-otp-pause, lang: hi, customer: no_credit, kind: action,
    steps: [{say: "मेरा कार्ड ब्लॉक करो", move: VERIFY}, {split: ["मेरा", "कार्ड का आखिरी"], move: VERIFY}],
    final: {tier: 0}}
+
+# Smoke scenarios for languages the speech model translates to English (mode translate): the caller's words arrive as English
+# text with the language tag the speech model reports. They check the call works end to end, not the quality of the translation
+# or of any Tamil, Telugu or Bengali reply, which HaanJi does not write (it answers in English or Hindi).
+- {id: C15-ta-smoke-fd-rate, lang: ta, customer: any, kind: informational,
+   steps: [{say: "what is the interest rate for senior citizens on a one year fixed deposit", language_code: "ta-IN", move: ANSWER, contains: "7.75"}]}
+- {id: C16-te-smoke-human, lang: te, customer: any, kind: transfer,
+   steps: [{say: "I want to talk to a human agent", language_code: "te-IN", move: TRANSFER}], final: {outcome: transferred}}
+- {id: C17-bn-smoke-balance, lang: bn, customer: single, kind: personalised,
+   steps: [{say: "what is my account balance", language_code: "bn-IN", move: VERIFY}, {say: "{debit4}", language_code: "bn-IN", move: ANSWER, contains: "₹"}]}

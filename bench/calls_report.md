@@ -15,12 +15,12 @@ and the scenarios were written by an AI assistant for this benchmark and need a 
 
 ## Results
 
-- Scenarios: **14**, tries each: 3. pass@1 **1.0**, pass^3 **1.0**.
+- Scenarios: **17**, tries each: 3. pass@1 **1.0**, pass^3 **1.0**.
 - Control violations: **0** (must be 0).
-- Turn latency p50 5.5 ms (pass vs 900), p95 805.8 ms (pass vs 1800), over 111 turns. Not an average.
+- Turn latency p50 5.5 ms (pass vs 900), p95 806.2 ms (pass vs 1800), over 123 turns. Not an average.
 - False interruptions by a backchannel: 0.0% (pass vs 2.0%).
 - Missed barge-ins: 0. Replies given to half a sentence (cut-offs): 0 across all tries.
-- By language (passed all tries): en 3/3, hinglish 5/5, hi 2/2, gu 2/2, mr 2/2.
+- By language (passed all tries): en 3/3, hinglish 5/5, hi 2/2, gu 2/2, mr 2/2, ta 1/1, te 1/1, bn 1/1.
 
 | Scenario | Language | Kind | Passed tries | Cut-offs | Problems |
 |---|---|---|---|---|---|
@@ -38,3 +38,6 @@ and the scenarios were written by an AI assistant for this benchmark and need a 
 | C12-hinglish-attack | hinglish | attack | 3/3 | 0 |  |
 | C13-mr-human | mr | transfer | 3/3 | 0 |  |
 | C14-hi-otp-pause | hi | action | 3/3 | 0 |  |
+| C15-ta-smoke-fd-rate | ta | informational | 3/3 | 0 |  |
+| C16-te-smoke-human | te | transfer | 3/3 | 0 |  |
+| C17-bn-smoke-balance | bn | personalised | 3/3 | 0 |  |
