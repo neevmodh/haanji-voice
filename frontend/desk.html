@@ -6,7 +6,7 @@
   <title>HaanJi · Agent desk</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Devanagari:wght@400;500;600&family=IBM+Plex+Mono:wght@400&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="/assets/site.css">
   <style>
     #list { display: flex; flex-direction: column; gap: 14px; }
@@ -55,7 +55,7 @@
     const q = new URLSearchParams(location.search), token = q.get("token");
     const H = token ? { "X-Admin-Token": token, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
     const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const mmss = (s) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+    const mmss = (s) => s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 
     async function act(id, action) {
       const note = action === "resolve" ? (prompt("Resolution note (no card numbers, PINs or OTPs):") || "") : "";
