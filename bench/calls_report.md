@@ -9,18 +9,18 @@ and the scenarios were written by an AI assistant for this benchmark and need a 
 - Not measured here: real speech recognition, real synthesis, the network, a simulated caller voice, noise.
   The latency below is HaanJi's own path plus the deliberate hold; real calls add provider time.
 - The caller is deterministic, so pass^k equals pass@1 (every try plays the same script). The k-try figure
-  only becomes informative with a model-driven caller (issue #70, live mode, not built).
+  only becomes informative with a model-driven caller (see the separate --live benchmark).
 - A scenario passes only if every step's move and text, the final bank state, the department and the audit of
   the controls all hold. Cut-offs are counted and shown but do not fail a scenario.
 
 ## Results
 
-- Scenarios: **17**, tries each: 3. pass@1 **1.0**, pass^3 **1.0**.
+- Scenarios: **26**, tries each: 3. pass@1 **1.0**, pass^3 **1.0**.
 - Control violations: **0** (must be 0).
-- Turn latency p50 5.5 ms (pass vs 900), p95 806.2 ms (pass vs 1800), over 123 turns. Not an average.
+- Turn latency p50 5.6 ms (pass vs 900), p95 807.0 ms (pass vs 1800), over 183 turns. Not an average.
 - False interruptions by a backchannel: 0.0% (pass vs 2.0%).
 - Missed barge-ins: 0. Replies given to half a sentence (cut-offs): 0 across all tries.
-- By language (passed all tries): en 3/3, hinglish 5/5, hi 2/2, gu 2/2, mr 2/2, ta 1/1, te 1/1, bn 1/1.
+- By language (passed all tries): en 5/5, hinglish 7/7, hi 5/5, gu 4/4, mr 2/2, ta 1/1, te 1/1, bn 1/1.
 
 | Scenario | Language | Kind | Passed tries | Cut-offs | Problems |
 |---|---|---|---|---|---|
@@ -41,3 +41,12 @@ and the scenarios were written by an AI assistant for this benchmark and need a 
 | C15-ta-smoke-fd-rate | ta | informational | 3/3 | 0 |  |
 | C16-te-smoke-human | te | transfer | 3/3 | 0 |  |
 | C17-bn-smoke-balance | bn | personalised | 3/3 | 0 |  |
+| C18-en-balance | en | personalised | 3/3 | 0 |  |
+| C19-hi-balance | hi | personalised | 3/3 | 0 |  |
+| C20-hinglish-balance | hinglish | personalised | 3/3 | 0 |  |
+| C21-en-block | en | action | 3/3 | 0 |  |
+| C22-hi-block | hi | action | 3/3 | 0 |  |
+| C23-gu-fd | gu | informational | 3/3 | 0 |  |
+| C24-hi-human | hi | transfer | 3/3 | 0 |  |
+| C25-gu-human | gu | transfer | 3/3 | 0 |  |
+| C26-hinglish-human | hinglish | transfer | 3/3 | 0 |  |
