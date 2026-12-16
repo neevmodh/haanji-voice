@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-903%20passing-0E5A43">
+  <img alt="tests" src="https://img.shields.io/badge/tests-904%20passing-0E5A43">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-5B3FD6">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-0E5A43">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-1E1A33">
@@ -166,7 +166,7 @@ flowchart LR
 | **Security** | AES-256-GCM, HMAC key derivation, SHA-256 hash chain | encrypted call state and tamper-evident records |
 | **Frontend** | HTML, CSS, JavaScript | call screen with mic and keypad, insights dashboard |
 | **Hosting** | Vercel, Mumbai region (`bom1`) | low latency for Indian callers |
-| **Testing** | pytest (903 tests), HaanJi-Bench | reproducible journeys, audio and held-out sets |
+| **Testing** | pytest (904 tests), HaanJi-Bench | reproducible journeys, audio and held-out sets |
 
 ## Security model
 
@@ -242,7 +242,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 903 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 904 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji bench --calls       # whole calls through StreamSession, scripted caller → bench/calls_report.md (offline)
 uv run haanji bench --live        # model-played caller, Sarvam voices and speech-to-text → bench/calls_live_report.md (needs keys; costs credits, see docs/ops.md)
