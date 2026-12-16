@@ -33,6 +33,8 @@ def main(argv: list[str] | None = None) -> None:
                        help="false-cut rate and added delay of the end-of-turn hold on bench/pauses.yaml; writes bench/pauses_report.md")
     bench.add_argument("--live", action="store_true",
                        help="whole calls with a model-played caller, Sarvam voices and speech-to-text (needs keys; spends credits)")
+    bench.add_argument("--judge", action="store_true",
+                       help="with --live: ask the caller model to rate each transcript separately (spends credits)")
     bench.add_argument("--only", default=None, help="with --live: run one scenario id")
     bench.add_argument("--k", type=int, default=3, help="with --live: tries per scenario")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
@@ -50,6 +52,8 @@ def main(argv: list[str] | None = None) -> None:
     ib.add_argument("--as-of", default=None,
                     help="date the data is treated as current, YYYY-MM-DD (default: today); later rows are hidden")
     args = ap.parse_args(argv)
+    if args.cmd == "bench" and args.judge and (not args.live or args.pauses):
+        ap.error("--judge requires --live without --pauses")
     if args.cmd == "import-bank":
         import json
         from pathlib import Path
@@ -123,9 +127,12 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.cmd == "bench" and args.live:
         from haanji import bench_calls_live as live
-        caller, speak, hear, say_and_hear = live.real_parts()
         sc = [x for x in live.load() if not args.only or x["id"] == args.only]
-        res = live.run_live(sc, caller, speak, hear, say_and_hear, k=args.k)
+        if not sc or args.k < 1:
+            ap.error("select an existing scenario and a positive --k")
+        caller, speak, hear, say_and_hear = live.real_parts()
+        res = live.run_live(sc, caller, speak, hear, say_and_hear, k=args.k,
+                            judge=caller.judge if args.judge else None)
         out = __import__("pathlib").Path(__file__).resolve().parents[2] / "bench" / "calls_live_report.md"
         out.write_text(live.report(res), encoding="utf-8")
         print(f"live calls: pass@1 {res['pass_at_1']}, pass^{res['k']} {res['pass_hat_k']}, control violations "

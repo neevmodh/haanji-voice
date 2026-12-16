@@ -235,3 +235,42 @@ Streaming calls (browser stream and phone) keep one Sarvam text-to-speech socket
 
 ## Voice per language (`data/lang/voices.yaml`, `scripts/voice_audition.py`)
 Speaker, pace and pitch per language are data in `data/lang/voices.yaml` and are sent on both the request and the socket path. English, Hinglish, Hindi and Marathi use the same persona family (ishita), so a caller who switches language still hears one assistant; Gujarati, Bengali, Telugu and Kannada use a female-named persona of their own. Punjabi and Tamil have no persona that Sarvam lists and that we could tell is female, so they are marked `female: false` and a test names them as the known exceptions. The `female` flag comes from persona names and has not been checked by ear. `uv run python scripts/voice_audition.py` writes `voice-audition.html` (not committed; it holds audio) with the same three lines in the current voice and a few others per language, so the team can choose by listening; it spends about 3 text-to-speech requests per voice. The browser fallback voice prefers known women's voices when the browser has one.
+
+## Optional streaming traces (#65)
+
+Install the tracing extra on the streaming server with `uv sync --extra tracing`.
+Set `HAANJI_TRACING=1` and `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to the full
+OTLP/HTTP traces URL of an approved collector or Langfuse endpoint. Supply any
+required `OTEL_EXPORTER_OTLP_TRACES_HEADERS` through the host's secret settings.
+Start with `uv run --extra tracing uvicorn haanji.api:app`. Restart after changing
+settings. By default the app creates no exporter. Missing dependencies or endpoint
+configuration leave calls running without traces.
+
+Each streaming reply to speech or keypad input creates one `haanji.stream.turn`
+span from dispatch through audio delivery to the client. Playback time is excluded.
+The ledger remains the audit record. The app adds only these attributes.
+
+| Attribute | Meaning |
+|---|---|
+| `haanji.stt_last_partial_to_final_ms` | Time from the latest partial to the final transcript, when observed. This includes utterance timing and excludes earlier recognition work. |
+| `haanji.llm_ms` | Sum of the turn's recorded model attempt timings, including any cached attempts. |
+| `haanji.tts_ms` | Total elapsed synthesis time, including filler and failed attempts. |
+| `haanji.completed` | False if the turn was cancelled or raised an exception. A completed turn may still have used text fallback. |
+
+The span excludes caller and call identifiers, words, keypad digits, audio, model
+responses and exception details. Check export with synthetic calls before rollout.
+
+## Optional live benchmark judge (#70)
+
+`uv run haanji bench --live --only L01-en-fd-rate --k 1 --judge` spends live
+benchmark credits plus one extra model request per attempt. It replaces the local
+`bench/calls_live_report.md`. Use the existing live benchmark keys and synthetic
+scenarios only. Without `--judge` there are no grading requests.
+
+After deterministic scoring, the caller model receives the synthetic goal and
+dialogue for each attempt. The report lists conciseness and conversation progression
+separately, each from 1 to 5. Higher scores mean more succinct replies and better
+progress toward the goal. Missing or invalid ratings appear as unavailable.
+Ratings cannot change pass rates, control checks, spoken facts or measured latency.
+The caller and judge share a model, so ratings can be biased. Assess voice quality
+and pronunciation by ear.

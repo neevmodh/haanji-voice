@@ -148,3 +148,71 @@ def test_analytics_reports_streaming_latency_and_barge_in():
     a = compute(rt.ledger.events())
     assert a["latency_ms"]["first_audio_ms"]["n"] == 1
     assert a["barge_in_server_ms"]["n"] == 1
+
+
+def test_turn_trace_exports_timings_only(monkeypatch):
+    from haanji import turn_trace
+    spans = []
+
+    class Span:
+        def set_attributes(self, attrs):
+            self.attrs = attrs
+
+        def end(self):
+            spans.append(self.attrs)
+
+    monkeypatch.setattr(turn_trace, "_tracer", lambda: SimpleNamespace(start_span=lambda name: Span()))
+
+    async def go():
+        rt, e, out, s = make()
+        handle = e.handle
+
+        def measured(*args, **kwargs):
+            rt.ledger.append("llm_turn", {"call_id": e.s.call_id, "ms": 12, "text": "private"})
+            return handle(*args, **kwargs)
+
+        monkeypatch.setattr(e, "handle", measured)
+        await s.on_partial("my account")
+        s.on_final("what is my balance")
+        await s.wait()
+        s.on_keypad("123456")
+        await s.wait()
+        assert rt.ledger.verify()[0]
+
+    asyncio.run(go())
+    assert len(spans) == 2
+    assert spans[0]["haanji.stt_last_partial_to_final_ms"] >= 0
+    assert spans[0]["haanji.llm_ms"] == 12 and spans[0]["haanji.tts_ms"] > 0
+    assert "haanji.stt_last_partial_to_final_ms" not in spans[1]
+    assert all(type(v) in (float, bool) for span in spans for v in span.values())
+
+
+def test_broken_tracing_does_not_swallow_application_errors(monkeypatch):
+    from haanji import turn_trace
+    monkeypatch.setattr(turn_trace, "_tracer", lambda: object())
+    with pytest.raises(ValueError, match="application"):
+        with turn_trace.turn(None):
+            raise ValueError("application")
+
+
+def test_real_tracing_sdk_exports_only_numeric_metrics(monkeypatch):
+    pytest.importorskip("opentelemetry.sdk.trace")
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+    from haanji import turn_trace
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(turn_trace, "_tracer", lambda: provider.get_tracer("test"))
+    with pytest.raises(RuntimeError):
+        with turn_trace.turn(13.0):
+            turn_trace.record_ms("tts", 14)
+            turn_trace.record_ms("tts", 7)
+            raise RuntimeError("sensitive detail")
+    span, = exporter.get_finished_spans()
+    assert span.name == "haanji.stream.turn" and not span.events
+    assert dict(span.attributes) == {"haanji.stt_last_partial_to_final_ms": 13.0, "haanji.tts_ms": 21.0,
+                                     "haanji.llm_ms": 0.0, "haanji.completed": False}
+    provider.shutdown()
