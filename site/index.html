@@ -11,7 +11,10 @@
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<div class="strip"><div class="wrap"><span><b>Demo environment.</b> Core banking is simulated and every customer is dummy data.</span><span>AUreka 2026 · Track 3 · Multilingual inbound voice agent</span></div></div>
+<div class="strip"><div class="wrap">
+  <nav class="aud" aria-label="Sections"><a href="/" aria-current="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Customers</a><a href="/insights"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></svg>Contact centre</a><a href="/trust"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Risk &amp; compliance</a></nav>
+  <div class="util"><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><b>SIMULATED</b> core banking · dummy data</span><a href="/call"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call HaanJi</a><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>12 languages</span></div>
+</div></div>
 <header class="site-head">
   <div class="wrap">
     <a class="brand" href="/"><img src="/assets/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small lang="hi">हाँ जी · Voice banking agent</small></span></a>
@@ -101,11 +104,30 @@
   <div class="section-head">
     <h2>Not a voice FAQ. A voice that gets things done.</h2>
   </div>
-  <div class="cols-4">
+  <div class="utabs" role="group" aria-label="Filter journeys">
+    <button type="button" data-j="all" aria-pressed="true">All</button>
+    <button type="button" data-j="Information" aria-pressed="false">Information</button>
+    <button type="button" data-j="Personal" aria-pressed="false">Personal</button>
+    <button type="button" data-j="Action" aria-pressed="false">Action</button>
+    <button type="button" data-j="Transfer" aria-pressed="false">Transfer</button>
+  </div>
+  <div class="cols-4" id="journeyList">
     <div class="panel journey"><span class="chip brand">Information</span><p class="said">“Senior citizen ke liye FD rate kya hai?”</p><p class="does">Answers from approved knowledge cards only. Rates are never generated.</p></div>
     <div class="panel journey"><span class="chip brand">Personal</span><p class="said" lang="hi">“मेरा लोन का EMI कितना है?”</p><p class="does">Verifies the caller first, then fetches only the fields the question needs.</p></div>
     <div class="panel journey"><span class="chip brand">Action</span><p class="said">“Mera debit card kho gaya, block karo.”</p><p class="does">Verify, clarify, read back, wait for “haan”, then block. The reference ID is read back.</p></div>
     <div class="panel journey"><span class="chip brand">Transfer</span><p class="said">“Someone took money from my account.”</p><p class="does">Goes to the fraud team with a summary, so the caller never repeats themselves.</p></div>
+  </div>
+</section>
+
+<section class="wrap section" id="safe">
+  <div class="section-head">
+    <h2>Stay informed, stay safe</h2>
+    <p>What HaanJi will never do on a call, and what it does instead.</p>
+  </div>
+  <div class="cols-3">
+    <div class="safe-card plum"><span class="tag">Never asked</span><h3>No PIN, CVV or password. Ever.</h3><p>HaanJi never asks for them or says them. If a caller starts to read one out, HaanJi warns them and does not store it.</p></div>
+    <div class="safe-card lav"><span class="tag">Keypad only</span><h3>One-time codes stay off the voice line.</h3><p>Codes are typed on the keypad and go straight to the Policy Gate, never to speech, the model or the logs.</p></div>
+    <div class="safe-card peach"><span class="tag">Refused and logged</span><h3>“I’m calling from RBI” doesn’t work.</h3><p>Impersonation, instruction tricks and requests for someone else’s account are refused and recorded.</p></div>
   </div>
 </section>
 
@@ -123,16 +145,32 @@
 </section>
 </main>
 
+<a class="fab" href="/call" aria-label="Call HaanJi"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>
+
 <footer class="site-foot">
   <div class="wrap cols">
-    <div>
-      <a class="brand" href="/"><img src="/assets/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small>Voice banking agent</small></span></a>
-      <p class="muted small" style="margin-top:8px;max-width:420px">Built for the AUreka hackathon. A prototype; not affiliated with or endorsed by AU Small Finance Bank.</p>
+    <div class="foot-brand">
+      <p class="foot-name">HaanJi</p>
+      <p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p>
     </div>
-    <div><h2>Product</h2><ul><li><a href="/call">Live call</a></li><li><a href="/insights">Insights</a></li><li><a href="/desk">Agent desk</a></li><li><a href="/trust">Trust &amp; benchmark</a></li></ul></div>
-    <div><h2>Project</h2><ul><li><a href="https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view">Demo video</a></li><li><a href="https://github.com/neevmodh/haanji-voice">Source on GitHub</a></li><li><a href="/dashboard">Live dashboard</a></li></ul></div>
+    <div><h2>Product</h2><ul><li><a href="/call">Live call</a></li><li><a href="/insights">Insights</a></li><li><a href="/dashboard">Live dashboard</a></li><li><a href="/desk">Agent desk</a></li></ul></div>
+    <div><h2>Trust</h2><ul><li><a href="/trust">Six controls</a></li><li><a href="/trust#checklist">Requirement checklist</a></li><li><a href="/trust#bench">Benchmark</a></li><li><a href="https://github.com/neevmodh/haanji-voice/blob/main/docs/privacy.md">Privacy notes</a></li></ul></div>
+    <div><h2>Project</h2><ul><li><a href="https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view">Demo video</a></li><li><a href="https://github.com/neevmodh/haanji-voice">Source on GitHub</a></li><li><a href="https://github.com/neevmodh/haanji-voice/blob/main/docs/architecture.md">Architecture</a></li><li><a href="https://github.com/neevmodh/haanji-voice/blob/main/docs/requirements.md">Requirements map</a></li></ul></div>
   </div>
-  <div class="wrap legal"><span>All customer data is dummy data. Core banking is simulated.</span><span>AUreka 2026 · Track 3</span></div>
+  <div class="wrap badges">
+    <div><p>Every action</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Policy Gate checked</span></div>
+    <div><p>Every call record</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>AES-256-GCM at rest</span></div>
+    <div><p>Every event</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>SHA-256 hash chain</span></div>
+  </div>
+  <div class="wrap legal"><span>© 2026 Team Beyond Logic · HaanJi prototype</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
 </footer>
+<script>
+  document.querySelectorAll("[data-j]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-j]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelectorAll("#journeyList > .journey").forEach((c) => {
+      c.hidden = b.dataset.j !== "all" && c.querySelector(".chip").textContent !== b.dataset.j;
+    });
+  }));
+</script>
 </body>
 </html>
