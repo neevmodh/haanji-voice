@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-276%20passing-0E5A43">
+  <img alt="tests" src="https://img.shields.io/badge/tests-890%20passing-0E5A43">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-5B3FD6">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-0E5A43">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-1E1A33">
@@ -166,7 +166,7 @@ flowchart LR
 | **Security** | AES-256-GCM, HMAC key derivation, SHA-256 hash chain | encrypted call state and tamper-evident records |
 | **Frontend** | HTML, CSS, JavaScript | call screen with mic and keypad, insights dashboard |
 | **Hosting** | Vercel, Mumbai region (`bom1`) | low latency for Indian callers |
-| **Testing** | pytest (276 tests), HaanJi-Bench | reproducible journeys, audio and held-out sets |
+| **Testing** | pytest (890 passed, 1 skipped on synthetic data), HaanJi-Bench | reproducible journeys, audio and held-out sets |
 
 ## Security model
 
@@ -226,8 +226,8 @@ violations. Two **held-out sets** measure phrasing the rules never saw, and set 
 | Journeys passed | **36/36** |
 | Control violations (independent ledger audit) | **0** |
 | Knowledge answers: spoken rates traced to an approved card | **13/13**, 0 unsupported |
-| Held-out B, rules only | 58% understood, **0 wrong intents** (a miss becomes "please say that again") |
-| Held-out B with the language-model fallback (Groq, free tier) | **98%** understood (39/40), ~0.7 s extra on unclear turns only |
+| Held-out B, rules only | 62.5% understood (25/40), **0 wrong intents** (a miss becomes "please say that again") |
+| Held-out B with the language-model fallback (Groq, free tier) | **87.5%** understood (35/40), 1 wrong intent, 0 wrong actions ([recorded run](bench/hybrid_results.json)) |
 | Audio mode: 8 kHz phone-band speech, 8 languages, clean to 5 dB | **60/60** understood (56/60 on the earlier run the same day, when one English product question matched the wrong card; fixed with a card alias) |
 | Live voice turn (Sarvam, Vercel Mumbai) | 0.8–1.4 s end to end |
 | Engine + gate per turn | p95 under 10 ms |
@@ -242,7 +242,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 276 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 890 passed, 1 skipped on synthetic data: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji bench --calls       # whole calls through StreamSession, scripted caller → bench/calls_report.md (offline)
 uv run haanji bench --live        # model-played caller, Sarvam voices and speech-to-text → bench/calls_live_report.md (needs keys; costs credits, see docs/ops.md)
@@ -355,8 +355,8 @@ from demo traffic. A production deployment would use a managed database (see [`d
   off the Marathi and Gujarati packs' sentences (`meta.regional_say: false`), which were written for the sample values;
   those callers then hear Hindi. The unapproved-number check applies as before, and benchmarks always use the sample cards.
 - **The live ledger is per instance** on Vercel; production needs a shared database.
-- **Rules-only understanding** misses unusual phrasing (58% on held-out B) but never picks a wrong intent. The
-  optional language-model fallback raises this to 98%.
+- **Rules-only understanding** misses unusual phrasing (62.5% on held-out B) and recorded zero wrong intents on that set. The
+  optional language-model fallback scored 87.5% on the same set.
 
 ## Roadmap (prototype phase, 10–20 December 2026)
 
