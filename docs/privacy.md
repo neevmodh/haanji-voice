@@ -50,4 +50,4 @@ Caller sentences that contain a government ID are not answered from it: HaanJi s
 
 The ledger keeps one `llm_turn` event per model call: the task, the model name, the time, the outcome or the guard's reason, the token count when the provider reports one, and for phrasing the rewritten template with secrets and long numbers removed. It does not keep the caller's raw sentence in that event.
 
-Provider retention: in this prototype only synthetic or benchmark text has gone to Groq (understanding, card selection) and Sarvam (speech and phrasing). Before AU's data or audio goes to either, the provider's retention terms must be checked and agreed; this document does not claim what they are.
+Provider retention: in this prototype synthetic or benchmark text has gone to Groq (understanding, card selection) and Sarvam (speech and phrasing); on 16 December 2026, with the team's approval, AU's three sample recordings also went to Sarvam for speech-to-text. AU's customer data is dummy data supplied for the hackathon. Before real customer data or audio goes to either, the provider's retention terms must be checked and agreed; this document does not claim what they are.

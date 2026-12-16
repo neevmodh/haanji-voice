@@ -41,7 +41,7 @@ Prices change often; `docs/ops.md` is updated when the prototype runs on the org
 
 ## Security and data handling
 
-- Synthetic data only; the AU data package stays in `data/private/` (gitignored) and a pre-commit hook blocks it and `.env`.
+- The repository, tests and benchmarks use synthetic data. AU's package stays in `data/private/` (gitignored; a pre-commit hook blocks it and `.env`). The live demo runs on two derived files from it: to deploy them, temporarily allow `data/private/au_bank.json` and `data/private/au_fact_cards.yaml` in `.vercelignore` (do not commit that change), set `HAANJI_BANK_DATA` and `HAANJI_KB` to those paths in Vercel, deploy, then restore `.vercelignore`. Without that, a deploy serves the synthetic data.
 - Secrets come from environment variables; nothing is logged in clear.
 - The ledger stores redacted text and last-4 digits only; OTPs are compared as HMACs and never stored.
 

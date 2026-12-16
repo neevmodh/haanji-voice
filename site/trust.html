@@ -81,7 +81,7 @@
           <tr data-s="Built"><td class="area">T6</td><td>Unique record of every interaction</td><td>SHA-256 hash-chained ledger with a verify command</td><td><span class="status built">Built</span></td></tr>
           <tr data-s="Built"><td class="area">T6</td><td>Reporting: unresolved needs, friction</td><td>Insights dashboard</td><td><span class="status built">Built</span></td></tr>
           <tr data-s="Built"><td class="area">Bench</td><td>Reproducible benchmark with failures and limits</td><td>Text, hybrid, audio and whole-call modes, 852 tests</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Planned"><td class="area">Data</td><td>Run on AU’s data package and recordings</td><td>Same schema as the synthetic data; swap in on arrival</td><td><span class="status planned">Planned</span></td></tr>
+          <tr data-s="Planned"><td class="area">Data</td><td>Run on AU’s data package and recordings</td><td>Live demo uses AU’s dummy customers and a knowledge base built from AU’s documents; the three sample recordings were transcribed and read, not yet scored</td><td><span class="status built">Built</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -97,7 +97,7 @@
     <div class="card bench"><b>60/60</b><p>8 kHz phone audio in 8 languages, clean to 5 dB noise (56/60 on the run before a one-card fix)</p><code>haanji bench --audio</code></div>
     <div class="card bench"><b>852</b><p>automated tests, every gate deny path included</p><code>uv run pytest</code></div>
   </div>
-  <p class="note" style="margin-top:24px;max-width:820px;line-height:1.6">Limits we state openly: synthetic voices and data until AU’s package arrives; white noise only; Marathi and Gujarati replies await native review; the first audio run scored 56/60 and stays in the report. The model layers (understanding, card selection, rewording) are off by default and were measured on small sets written by an AI; the streaming path has not been run on a live phone line.</p>
+  <p class="note" style="margin-top:24px;max-width:820px;line-height:1.6">Limits we state openly: synthetic voices; benchmark runs in the repository use synthetic data (AU’s own cases were run privately); white noise only; Marathi and Gujarati replies await native review; the first audio run scored 56/60 and stays in the report. The model layers (understanding, card selection, rewording) are off by default and were measured on small sets written by an AI; the streaming path has not been run on a live phone line.</p>
 </section>
 </main>
 
