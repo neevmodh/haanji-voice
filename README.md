@@ -316,9 +316,11 @@ from demo traffic. A production deployment would use a managed database (see [`d
 
 ## Honest status and limits
 
-- **AU's data package has not been received yet.** Customer data is synthetic with the brief's fields, and knowledge
-  values are samples. Both drop in without code changes, and `haanji kb-check` validates the real knowledge base on
-  arrival.
+- **AU's data package is loaded on the live demo but not in this repository.** The demo runs on AU's dummy customer
+  sheet (100 customers) and a 52-card knowledge base built from AU's documents and rate sheet; the raw files stay out of git
+  (`data/private/`). The tests and benchmarks in this repository still run on the synthetic sample data, so anyone can
+  reproduce them. `haanji kb-check` validates the knowledge base, and `haanji bench-au` plays AU's own test cases
+  (182 of 182 turns routed correctly in the team's private run).
 - **Marathi and Gujarati** replies are drafts awaiting native-speaker review.
 - **Streaming voice** (`/api/calls/{id}/stream`, server-side end-of-turn, instant barge-in) and a **Twilio phone
   adapter** are built and tested with fakes. They need a long-lived host (see `Dockerfile`) and have not yet been
