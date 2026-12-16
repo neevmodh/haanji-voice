@@ -142,15 +142,20 @@ AWAY_WEB_S, AWAY_PHONE_S = 15.0, 20.0     # quiet this long: "are you there?" (s
 
 def _call(call_id: str, state: str | None = None) -> CallEngine:
     e = calls.get(call_id)
-    if not e and state:
+    if state:
+        # On serverless hosting this instance may hold an older copy of the call than the snapshot
+        # the browser sends back. The snapshot wins when it has more turns; an equal or newer copy in
+        # memory (for example a streaming call running on this instance) is kept.
         try:
-            e, extra = load_state(rt, state, call_id)
+            sent, extra = load_state(rt, state, call_id)
         except StateError as err:
             raise HTTPException(409, str(err)) from err
-        with _lock:
-            calls[call_id] = e
-            if extra.get("lang"):
-                call_langs[call_id] = extra["lang"]
+        if e is None or len(sent.history) > len(e.history):
+            e = sent
+            with _lock:
+                calls[call_id] = e
+                if extra.get("lang"):
+                    call_langs[call_id] = extra["lang"]
     if not e:
         raise HTTPException(404, "unknown call")
     call_seen[call_id] = time.time()
