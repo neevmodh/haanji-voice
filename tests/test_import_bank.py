@@ -143,3 +143,33 @@ def test_maturity_amount_without_start_date_is_not_estimated(tmp_path):
     eng.handle("how much will I get at FD maturity")
     r = eng.handle("0001")
     assert "can't work out the exact maturity amount" in r.text
+
+
+def test_compare_reports_unused_positions_and_never_writes(tmp_path, capsys, monkeypatch):
+    import json
+    from openpyxl import load_workbook
+    from haanji.cli import main
+
+    monkeypatch.chdir(tmp_path)
+    path = workbook(tmp_path)
+    wb = load_workbook(path)
+    wb.active["AC1"] = "private column"
+    wb.create_sheet("private sheet")
+    wb.save(path)
+    bank, report = convert(path, as_of="2026-12-14")
+    assert report["unused_sheets"] == [3]
+    assert report["unused_columns"] == {1: [29], 2: []}
+    assert report["accounts"] == 2
+    assert all(report[k] == 1 for k in ("debit_card", "credit_card", "loan", "fd"))
+    dest = tmp_path / "bank.json"
+    dest.write_text(json.dumps(bank))
+    args = ["import-bank", str(path), "--compare", str(dest), "--as-of", "2026-12-14"]
+    main(args)
+    assert "private" not in capsys.readouterr().out
+    bank["customers"][0]["loan"]["emi_amount"] += 1
+    changed = json.dumps(bank)
+    dest.write_text(changed)
+    with pytest.raises(SystemExit) as error:
+        main(args)
+    assert error.value.code == 1 and dest.read_text() == changed
+    assert not (tmp_path / "data").exists()
