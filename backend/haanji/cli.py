@@ -38,15 +38,18 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
     sub.add_parser("phrase-ab", help="5 scripted calls with template wording and with model wording (needs SARVAM_API_KEY); "
                                      "writes bench/phrasing_ab.md")
-    sub.add_parser("bench-au", help="play AU's Test Cases (data/private/au_test_cases.yaml) against "
+    au = sub.add_parser("bench-au", help="play AU's Test Cases (data/private/au_test_cases.yaml) against "
                                     "HAANJI_BANK_DATA and HAANJI_KB; report in data/private/")
+    au.add_argument("--review", action="store_true", help="include every reply in the private report")
     vd = sub.add_parser("voice-dict", help="upload the pronunciation dictionary to Sarvam and print its ID")
     vd.add_argument("path", nargs="?", default="data/lang/pronunciations.json")
     kbc = sub.add_parser("kb-check", help="validate a knowledge-base file before using it (sources, dates, numbers)")
     kbc.add_argument("path", nargs="?", default=None)
     ib = sub.add_parser("import-bank", help="convert AU's dummy-data Excel into the simulator's JSON and report gaps")
     ib.add_argument("xlsx")
-    ib.add_argument("--out", default="data/synthetic/bank.json")
+    target = ib.add_mutually_exclusive_group()
+    target.add_argument("--out", default="data/synthetic/bank.json")
+    target.add_argument("--compare", help="compare against existing bank JSON without writing files")
     ib.add_argument("--as-of", default=None,
                     help="date the data is treated as current, YYYY-MM-DD (default: today); later rows are hidden")
     args = ap.parse_args(argv)
@@ -60,11 +63,21 @@ def main(argv: list[str] | None = None) -> None:
             bank, rep = convert(args.xlsx, as_of=args.as_of or date.today().isoformat())
         except ValueError as err:
             raise SystemExit(f"REJECTED: {err}") from err
-        Path(args.out).write_text(json.dumps(bank, ensure_ascii=False, indent=1))
-        print(f"wrote {args.out}: {rep['customers']} customers, {rep['transactions']} transactions")
+        if args.compare:
+            matches = bank == json.loads(Path(args.compare).read_text())
+            print("Stored bank matches fresh import:", matches)
+        else:
+            Path(args.out).write_text(json.dumps(bank, ensure_ascii=False, indent=1))
+            print(f"wrote {args.out}")
+        print(", ".join(f"{key}: {rep[key]}" for key in
+                        ("customers", "accounts", "debit_card", "fd", "loan", "credit_card", "transactions")))
+        print("unused sheets (1-based):", rep["unused_sheets"])
+        print("unused named columns by sheet (1-based):", rep["unused_columns"])
         print("fields not found: " + (", ".join(rep["missing"]) or "none"))
         print(f"as of {bank['_meta']['as_of']}: {rep['future_dated_transactions']} later transactions hidden, "
               f"{rep['no_debit_card']} customers without a debit card, {rep['untyped_credit_cards']} untyped credit cards")
+        if args.compare and not matches:
+            raise SystemExit(1)
         return
     if args.cmd == "kb-check":
         _kb_check(args.path)
@@ -108,7 +121,10 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit("Set HAANJI_BANK_DATA and HAANJI_KB to AU's files first: AU's cases refer to AU's "
                              "customers and products (see data/private/README.md).")
         os.environ["HAANJI_NLU"] = "rules"
-        r = bench_au.run()
+        os.environ["HAANJI_PHRASING"] = "template"
+        os.environ["HAANJI_KB_SELECT"] = "off"
+        r = bench_au.run(review=args.review)
+        print(f"{r['cases']} cases, {r['planned'] - r['n']} unplayed turns")
         print(f"{r['passed']}/{r['n']} turns routed correctly ({r['accuracy']:.0%}); invented: {r['invented']}")
         for k, (a, b) in r["by_section"].items():
             print(f"  {k}: {a}/{b}")

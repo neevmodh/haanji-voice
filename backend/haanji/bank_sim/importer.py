@@ -166,12 +166,16 @@ def convert(path: str | Path, as_of: str | None = None) -> tuple[dict, dict]:
             "cif_id": str(g(r, "cif_id")).strip(), "name": str(g(r, "name")).strip(),
             "mobile": _digits(g(r, "mobile"))[-10:], "savings_accounts": accounts, "fd": fd, "loan": loan,
             "debit_card": dc, "credit_card": cc})
+    # Report one-based positions only. Even sheet and header text can be private.
+    used = {cm.title: taken}
     txns = []
     if tx is not None:
         trows = list(tx.iter_rows(values_only=True))
         th = {_n(h): i for i, h in enumerate(trows[0]) if h is not None}
         tt: set[int] = set()
         tc = {k: _find(th, p, tt) for k, p in TXN.items()}
+        used[tx.title] = tt
+        report["missing"] += [f"transaction.{k}" for k, v in tc.items() if v is None]
         for r in trows[1:]:
             if not any(r) or tc["account_number"] is None:
                 continue
@@ -182,6 +186,16 @@ def convert(path: str | Path, as_of: str | None = None) -> tuple[dict, dict]:
                          "amount": _num(r[tc["amount"]]) or 0.0 if tc["amount"] is not None else 0.0})
     else:
         report["missing"].append("transactions sheet")
+    report["unused_sheets"] = [i for i, name in enumerate(wb.sheetnames, 1) if name not in used]
+    report["unused_columns"] = {
+        i: [j for j, header in enumerate(next(ws.values, ()), 1)
+            if header is not None and j - 1 not in used[ws.title]]
+        for i, ws in enumerate(wb.worksheets, 1) if ws.title in used
+    }
+    wb.close()
+    report["accounts"] = sum(len(c["savings_accounts"]) for c in customers)
+    for field in ("debit_card", "fd", "loan", "credit_card"):
+        report[field] = sum(c[field] is not None for c in customers)
     _mark_salary_accounts(customers, txns)
     future = sum(1 for t in txns if as_of and t["date"] and t["date"] > as_of)
     report.update(customers=len(customers), transactions=len(txns), future_dated_transactions=future,

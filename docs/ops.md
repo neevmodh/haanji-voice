@@ -211,9 +211,11 @@ Cost: tokens come from the provider's `usage.total_tokens` when it returns one. 
 `bench/report.md` carries a side-by-side table of rules against the model for sets A, B, D and E. The model column is read from `bench/hybrid_results.json`, which is recorded by hand from live runs; `bench --hybrid` recomputes it on a machine with provider keys.
 
 ## Whole-call benchmark (`bench_calls.py`, `bench/calls.yaml`)
-`uv run haanji bench --calls` plays 17 scripted scenarios (14 in en, hinglish, hi, mr, gu and 3 smoke tests with a Tamil, Telugu and Bengali language tag, whose words arrive already translated to English) through a real `StreamSession`, three tries each, with a fake speech model and a fake voice. It costs nothing and needs no keys. It checks each step's move and text, the final bank state, the department, the control audit (must be 0 violations), whether a barge-in stops HaanJi and a backchannel does not, cut-offs (a reply to half a sentence) and the time from the caller's last word to HaanJi's reply (p50, p95, against Sarvam's targets). Because the caller is a script, pass^3 equals pass@1.
 
-The live mode in issue #70 (a model-driven caller speaking through a stock Sarvam voice at 8 kHz into the real speech socket) is not built. Its cost per run is therefore not yet known and is not claimed here.
+For microphone testing, follow the [live streaming checks](streaming-checks.md).
+
+`uv run haanji bench --calls` plays 26 scripted scenarios (23 in en, hinglish, hi, mr, gu and 3 smoke tests with a Tamil, Telugu and Bengali language tag, whose words arrive already translated to English) through a real `StreamSession`, three tries each, with a fake speech model and a fake voice. It costs nothing and needs no keys. It checks each step's move and text, the final bank state, the department, the control audit (must be 0 violations), whether a barge-in stops HaanJi and a backchannel does not, cut-offs (a reply to half a sentence) and the time from the caller's last word to HaanJi's reply (p50, p95, against Sarvam's targets). Because the caller is a script, pass^3 equals pass@1.
+
 
 ## Phone stream token and latency targets
 - **Twilio stream token:** when `TWILIO_AUTH_TOKEN` is set, the voice webhook adds a short-lived token (2 minutes, HMAC-SHA256 under the auth token) to the TwiML as a `<Parameter>`, and the stream socket closes with 4401 unless the `start` message carries a valid one. Twilio does not pass a query string on the stream URL, which is why it travels as a parameter. Without `TWILIO_AUTH_TOKEN` there is no check (local development). Not yet tried against real Twilio.
@@ -234,4 +236,60 @@ Run with k=3 (15 December 2026, credits restored): 6 scenarios, 3 tries each. pa
 Streaming calls (browser stream and phone) keep one Sarvam text-to-speech socket open for the call; `HAANJI_TTS=rest` goes back to one request per sentence. A socket problem of any kind is answered by the ordinary request for that sentence. Measured on 15 December 2026 over 20 sentences (en, hinglish, hi), same voice, real Sarvam: time for a whole sentence, p50 541 ms with the socket against 699 ms with requests (p90 725 against 811 ms); the first audio piece arrived at p50 161 ms. The mu-law 8 kHz phone format, Marathi and Gujarati were checked on the real socket once each. Limits: the session still joins the pieces of a sentence before sending it, so the caller gains the faster whole sentence, not the 161 ms first piece; sending pieces on as they arrive needs the playback marks to follow chunks and was not built. Vercel has no streaming path, so this does not apply there.
 
 ## Voice per language (`data/lang/voices.yaml`, `scripts/voice_audition.py`)
-Speaker, pace and pitch per language are data in `data/lang/voices.yaml` and are sent on both the request and the socket path. English, Hinglish, Hindi and Marathi use the same persona family (ishita), so a caller who switches language still hears one assistant; Gujarati, Bengali, Telugu and Kannada use a female-named persona of their own. Punjabi and Tamil have no persona that Sarvam lists and that we could tell is female, so they are marked `female: false` and a test names them as the known exceptions. The `female` flag comes from persona names and has not been checked by ear. `uv run python scripts/voice_audition.py` writes `voice-audition.html` (not committed; it holds audio) with the same three lines in the current voice and a few others per language, so the team can choose by listening; it spends about 3 text-to-speech requests per voice. The browser fallback voice prefers known women's voices when the browser has one.
+Speaker, pace and pitch per language are data in `data/lang/voices.yaml` and are sent on both the request and the socket path. English, Hinglish, Hindi and Marathi use the same persona family (ishita), so a caller who switches language still hears one assistant; Gujarati, Bengali, Telugu and Kannada use a female-named persona of their own. Punjabi and Tamil have no persona that Sarvam lists and that we could tell is female, so they are marked `female: false` and a test names them as the known exceptions. The `female` flag comes from persona names and has not been checked by ear. The browser fallback voice prefers known women's voices when the browser has one.
+
+## Audition and demo recording (#103)
+
+Run from the repository root. Each run replaces the local, ignored `voice-audition.html`.
+The page contains synthetic samples only. The localized prompts need native review.
+
+```sh
+# Offline script review, no credits or key needed
+uv run python scripts/voice_audition.py --preview
+
+# Paid, current voices only, eight clips
+uv run python scripts/voice_audition.py --language mr --language gu --per-language 1
+
+# Paid, all ten configured languages, up to four voices each
+uv run python scripts/voice_audition.py
+```
+
+The full run requests up to 160 clips plus one speaker discovery request. Discovery
+depends on the provider returning speaker names on validation errors. If unavailable,
+use `--per-language 1`. The page labels the current speaker including any environment
+override. Each candidate gets the same four prompts for its language using the call
+client's pace, pitch and dictionary settings. A missing clip counts as a failed request.
+
+1. Compare the greeting, balance, keypad prompt and banking terms. Listen across
+   language switches for a consistent female voice. Record the speaker ID, clarity,
+   warmth and any exceptions in #55. Check Punjabi and Tamil explicitly. Speaker names
+   alone cannot establish how they sound.
+2. Once the dictionary is configured, check that the page says “Dictionary configured”.
+   Verify AU Small Finance Bank, UPI, EMI, FD and the product names again on a real
+   streaming call. Record the words actually heard and flag differences from the clips.
+3. Start a local server with the sample bank, sample cards and an isolated ledger.
+   Empty environment overrides prevent the repository's .env loader from restoring
+   private data paths. Keep the API key and dictionary ID local.
+
+```sh
+HAANJI_BANK_DATA='' HAANJI_KB='' HAANJI_LEDGER="$(mktemp -d)/demo.sqlite" \
+  uv run uvicorn haanji.api:app
+```
+
+### Recording plan for an 85-second cut
+
+Capture the call window and both sides of the conversation. Hide notifications, codes,
+credentials and unrelated tabs. Select streaming on `/call` and use a synthetic caller
+with both cards. Verify the recording contains the actual agent audio before continuing.
+
+| Seconds | What to show |
+|---|---|
+| 0–15 | Greeting and a one-year FD rate question. Interrupt the answer with “nahi ruko”. |
+| 15–30 | Ask for the balance and verify with the requested last four digits. |
+| 30–60 | Request a temporary debit block. Use the keypad, correct to credit before confirming, then show the new confirmation, clear yes and reference. |
+| 60–70 | Ask for a human and show the handoff. |
+| 70–85 | Show the same call on `/desk`, then the verified ledger badge on `/dashboard`. |
+
+Keep the final video between 60 and 90 seconds. Preserve verification and consent
+when trimming. Upload a separate file to the team Drive, check viewer access, and
+add its verified link alongside the existing demo in README.md and site/trust.html.
