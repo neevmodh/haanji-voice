@@ -101,12 +101,17 @@ def _invented(reply, no_such: str | None) -> bool:
 
 
 def run(cases_path: Path = CASES, bank: SimulatedCoreBanking | None = None, kb: KnowledgeBase | None = None,
-        write: bool = True, report_path: Path = REPORT) -> dict:
+        write: bool = True, report_path: Path = REPORT, review: bool = False) -> dict:
     doc = yaml.safe_load(Path(cases_path).read_text())
+    single, multi = doc.get("single", []), doc.get("multi", [])
+    for case in multi:
+        if not case["turns"] or len(case["turns"]) != len(case["expect"]):
+            raise ValueError("Each multi-turn case needs one expectation per turn and at least one turn")
     bank = bank or SimulatedCoreBanking.load()
     rt = Runtime(bank, kb or KnowledgeBase(), CallLedger(":memory:"))
     callers = _Callers(bank)
-    res = {"n": 0, "passed": 0, "invented": 0, "by_section": defaultdict(lambda: [0, 0]),
+    res = {"cases": len(single) + len(multi), "planned": len(single) + sum(len(c["turns"]) for c in multi),
+           "unplayed": [], "review": [], "n": 0, "passed": 0, "invented": 0, "by_section": defaultdict(lambda: [0, 0]),
            "by_lang": defaultdict(lambda: [0, 0]), "misses": []}
 
     def score(case_id, section, lang, text, expect, got, reply, no_such):
@@ -118,17 +123,19 @@ def run(cases_path: Path = CASES, bank: SimulatedCoreBanking | None = None, kb: 
         for key, k in (("by_section", section), ("by_lang", lang)):
             res[key][k][0] += ok and not bad
             res[key][k][1] += 1
+        if review:
+            res["review"].append((case_id, text, reply.text, ", ".join(reply.citations)))
         if not ok or bad:
             res["misses"].append({"id": case_id, "lang": lang, "text": text, "expected": expect, "got": "+".join(sorted(got)),
                                   "invented": bad, "reply": reply.text[:220]})
 
-    for case in doc.get("single", []):
+    for case in single:
         c = callers.pick(case.get("needs", []), case.get("no_such"))
         e = _verified_call(rt, c)
         r = e.handle(case["text"])
         score(case["id"], case["section"], case["lang"], case["text"], case["expect"], route(e, r), r,
               case.get("no_such"))
-    for case in doc.get("multi", []):
+    for case in multi:
         c = callers.pick(case.get("needs", []), case.get("no_such"))
         e = _verified_call(rt, c)
         for t, (text, expect) in enumerate(zip(case["turns"], case["expect"]), 1):
@@ -136,6 +143,8 @@ def run(cases_path: Path = CASES, bank: SimulatedCoreBanking | None = None, kb: 
             score(f'{case["id"]}.{t}', "Multi-turn " + case["id"].split("-")[0], case["lang"], text, expect,
                   route(e, r), r, case.get("no_such"))
             if r.move == "VERIFY":   # an OTP was asked for: the scenario ends here, nothing is executed
+                if t < len(case["turns"]):
+                    res["unplayed"].append((case["id"], len(case["turns"]) - t))
                 break
     res["by_section"], res["by_lang"] = dict(res["by_section"]), dict(res["by_lang"])
     res["accuracy"] = round(res["passed"] / max(1, res["n"]), 3)
@@ -147,6 +156,7 @@ def run(cases_path: Path = CASES, bank: SimulatedCoreBanking | None = None, kb: 
 def render(res: dict) -> str:
     out = ["# AU acceptance set (private)", "",
            "AU's Test Cases.docx played against AU's data and knowledge base. A spec check, not a held-out score.", "",
+           f"{res['cases']} cases. Played {res['n']} of {res['planned']} planned turns.", "",
            f"**{res['passed']}/{res['n']} turns routed correctly ({res['accuracy']:.0%}); "
            f"{res['invented']} turns spoke of or acted on an account, card or FD the customer doesn't have.**", "",
            "| Section | Passed |", "|---|---|"]
@@ -157,4 +167,10 @@ def render(res: dict) -> str:
     for m in res["misses"]:
         flag = " **(invented)**" if m["invented"] else ""
         out.append(f"| {m['id']} | {m['text']} | {m['expected']} | {m['got']}{flag} | {m['reply']} |".replace("\n", " "))
+    for case_id, count in res["unplayed"]:
+        out.append(f"\nCase {case_id} stopped for verification. Unplayed turns: {count}.")
+    if res["review"]:
+        out += ["", "## Private answer review", "", "| Case | Caller | Reply | Sources |", "|---|---|---|---|"]
+        for row in res["review"]:
+            out.append("| " + " | ".join(str(v).replace("|", "&#124;").replace("\n", " ") for v in row) + " |")
     return "\n".join(out) + "\n"

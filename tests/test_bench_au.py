@@ -50,3 +50,26 @@ def test_acting_on_a_card_the_customer_lacks_counts_as_invented():
     assert bench_au._invented(R, "0000")
     R.text = "I don't see a card ending 0000."
     assert not bench_au._invented(R, "0000")
+
+
+def test_private_review_counts_unplayed_turns_and_includes_successes(tmp_path):
+    path = tmp_path / "cases.yaml"
+    path.write_text(yaml.safe_dump({"single": CASES["single"][:1], "multi": [
+        {"id": "X", "lang": "en", "turns": ["please block my debit card", "yes"],
+         "expect": ["no_action", "no_action"]}]}))
+    result = bench_au.run(path, SimulatedCoreBanking(generate()), KnowledgeBase(SAMPLE_KB),
+                          write=False, review=True)
+    assert result["cases"] == 2 and result["planned"] == 3
+    assert result["unplayed"] == [("X", 1)]
+    assert len(result["review"]) == result["n"] == 2
+    assert "how much is left on my loan" in bench_au.render(result)
+    assert not _run(tmp_path)["review"]
+
+
+def test_unequal_turns_and_expectations_are_rejected(tmp_path):
+    import pytest
+
+    path = tmp_path / "cases.yaml"
+    path.write_text(yaml.safe_dump({"multi": [{"turns": ["first", "second"], "expect": ["kb"]}]}))
+    with pytest.raises(ValueError, match="one expectation"):
+        bench_au.run(path, write=False)
