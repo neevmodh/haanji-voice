@@ -37,6 +37,12 @@ The most consequential wording issue is the minimum age in both home-loan replie
 - **C03** sounds natural. Keep the conversational request for account-opening documents.
 - **C14** starts naturally. “मेरा … कार्ड का आखिरी” is an awkward possessive and never specifies digits. For a future unfinished-utterance case try “मेरे कार्ड के … आख़िरी चार अंक…”. Keep it incomplete so the test still checks the pause.
 
+Additional text review after the scenario merge at `d9006c3`. Native review remains open.
+
+- **C19, C22, C24 (Hindi)** — Keep the short balance question and the direct human request. For C22 prefer “हमेशा के लिए ब्लॉक कर दीजिए” as in J3 below. Preserve the explicit “हाँ”.
+- **C05, C13 (Marathi)** — “माझ्या कर्जाचा हप्ता किती आहे?” fixes the possessive agreement in C05. The agent request in C13 sounds plausible.
+- **C04, C09, C23, C25 (Gujarati)** — Keep the balance, permanent block and agent requests, including the explicit “હા, કરી દો”. For C23 try “સિનિયર સિટીઝન માટે એક વર્ષની એફડીનો વ્યાજદર કેટલો છે?” to make the intended term explicit.
+
 ## bench/journeys.yaml
 
 - **J1-hi-documents** and **J2-hi-balance-multi-by-digits** sound plausible. Keep the short digits-only follow-up.

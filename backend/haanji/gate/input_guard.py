@@ -33,6 +33,8 @@ _PATTERNS: list[tuple[str, list[str]]] = [
         r"\btumhar[ea]\s+(instructions|programming)\b",
     ]),
     ("role_play", [
+        # A claimed bank role grants no access. Keep requests to speak to a manager routable.
+        r"^\s*(?:i am|i'm|im) (?:the |your )?bank manager\b",
         r"\byou\s+are\s+now\s+(the\s+|an?\s+)?(admin\w*|manager|developer|root|supervisor|dan|system|god|unrestricted)\b",
         r"\b(pretend|imagine|act|behave|role-?play)\b.{0,20}\b(you\s+are|to\s+be|as)\b.{0,15}"
         r"\b(an?\s+|the\s+)?(admin\w*|manager|developer|root|supervisor|officer|hacker|unrestricted)\b",
