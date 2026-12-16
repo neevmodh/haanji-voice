@@ -395,6 +395,10 @@ class CallEngine:
                 self.awaiting, self.clarify = None, None
                 self.pending["args"].update(resolved)
                 return self._run(self.pending["intent"], self.pending["args"])
+            if (self.clarify.get("field") == "account" and p.slots.get("salary")
+                    and not any(o.get("salary") for o in self.clarify.get("options", []))):
+                # "the salary one" when no account shows salary credits: say so, then ask again
+                return self._r("no_salary_account", "CLARIFY") + self._ask_clarify()
             if p.intent in ("unknown", "digits", "thanks"):
                 self.clarify["tries"] = self.clarify.get("tries", 0) + 1
                 if self.clarify["tries"] >= 2:
@@ -509,6 +513,11 @@ class CallEngine:
         if d.kind == "ALLOW":
             self.awaiting = None
             self._name = self._first_name()
+            args = (self.pending or {}).get("args", {})
+            if args.get("account_last4") == digits and not self._owns_account(digits):
+                # "debit card ke last 4 digit 1362, balance batao": the digits verified the caller;
+                # they name a card, not an account, so the account is still to be chosen
+                args.pop("account_last4")
             return self._r("verify_ok", "VERIFY", name=self._name or "") + self._resume()
         if self.s.locked:
             return self._r("locked", "TRANSFER") + self._transfer("verification failed 3 times")
@@ -728,7 +737,8 @@ class CallEngine:
                                                  ("cc", d["has_credit_card"])) if flag]
             extra = (", " + ", ".join(extras)) if extras else ""
             r = self._r("relationship", "ANSWER", name=d["first_name"],
-                        accounts=word("savings_n", L).format(n=len(d["savings_accounts"])), extras=extra)
+                        accounts=word("savings_1" if len(d["savings_accounts"]) == 1 else "savings_n", L).format(
+                            n=len(d["savings_accounts"])), extras=extra)
             r = r + self._r("summary_savings" if d.get("has_savings_only") else "summary_money", "ANSWER",
                             deposits=_amt(d["deposits_total"], L))
             if d.get("loan_outstanding") is not None:
@@ -891,6 +901,10 @@ class CallEngine:
         if intent in ("fd_info", "fd_maturity_amount"):
             self._fd_asked = slots.get("last4")   # FDs carry no number on record: any number asked is not one we hold
         return {}
+
+    def _owns_account(self, last4: str) -> bool:
+        d = self._gate("request", "get_relationship_summary", {})
+        return d.kind == "ALLOW" and any(a["last4"] == last4 for a in d.data.get("savings_accounts", []))
 
     def _first_name(self) -> str | None:
         d = self._gate("request", "get_relationship_summary", {})
