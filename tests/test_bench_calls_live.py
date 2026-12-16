@@ -102,3 +102,44 @@ def test_spoken_digit_words_count_as_the_digits_when_checking_facts():
     assert spoken_fact_check("Card ending 5568", "card ending paanch paanch chhah aath") == []
     assert spoken_fact_check("Card ending 5568", "card ending five five six eight") == []
     assert spoken_fact_check("Card ending 5568", "card ending paanch paanch chhah saat") == ["5568"]
+
+
+def test_judge_is_advisory_even_when_unavailable():
+    def unavailable(goal, history):
+        raise TimeoutError
+
+    for judge in (None, unavailable, lambda goal, history: {"conciseness": 1, "progression": 1}):
+        caller = ScriptedCaller(["what is the senior citizen fixed deposit rate for one year", "thank you"])
+        res = run_live([scenario("L01-en-fd-rate")], caller, *passthrough(), k=1, judge=judge)
+        assert res["pass_at_1"] == res["pass_hat_k"] == 1
+        assert ("Advisory model judge" in report(res)) == (judge is not None)
+        assert ("unavailable | unavailable" in report(res)) == (judge is unavailable)
+
+
+def test_model_judge_validates_both_integer_scores(monkeypatch):
+    import httpx
+    import pytest
+    from haanji.bench_calls_live import LlmCaller
+
+    monkeypatch.setenv("LLM_BASE_URL", "https://test")
+    responses = iter(['{"conciseness":4,"progression":5}', '{"conciseness":true,"progression":2}',
+                      '{"conciseness":1,"progression":6}', '{}', 'error'])
+
+    def respond(request):
+        return httpx.Response(200, json={"choices": [{"message": {"content": next(responses)}}]})
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        judge = LlmCaller(client).judge
+        assert judge("goal", []) == {"conciseness": 4, "progression": 5}
+        for _ in range(4):
+            with pytest.raises(ValueError):
+                judge("goal", [])
+
+
+def test_judge_requires_live_mode():
+    import pytest
+    from haanji.cli import main
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["bench", "--judge"])
+    assert exit_info.value.code == 2

@@ -73,6 +73,9 @@ class CallLedger:
             self._db.execute("INSERT INTO events(ts, call_id, event, payload, prev_hash, hash) VALUES (?,?,?,?,?,?)",
                              (ts, call_id, event, body, prev, h))
             self._db.commit()
+        if event == "llm_turn":
+            from haanji.turn_trace import record_ms
+            record_ms("llm", payload.get("ms", 0))
         return h
 
     # usable directly as the Policy Gate's audit sink
