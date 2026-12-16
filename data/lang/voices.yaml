@@ -1,0 +1,18 @@
+# HaanJi's voice per language: stock Sarvam Bulbul v4 personas only (the brief rules out copying a specific person).
+# One family where it exists (ishita for en, enhi, hi, mr), so a caller who switches language still hears the same assistant.
+# `female` records that we judged the persona to be a woman's voice from its name; it is a claim to check by ear
+# (scripts/voice_audition.py makes the audition page). `pace` 1.0 is Sarvam's default; `pitch` is -0.5 to 0.5.
+# Punjabi and Tamil: Sarvam lists no persona we could tell is female (anand, harpreet, jaspal; aravind, gokul, vijay),
+# so they are marked female: false until someone listens; the test lists them as known exceptions.
+default: {pace: 1.0, pitch: 0.0}
+languages:
+  en:       {speaker: ishita_en_customer,        female: true}
+  hinglish: {speaker: ishita_enhi_customer,      female: true}
+  hi:       {speaker: ishita_hi_banking,         female: true}
+  mr:       {speaker: ishita_mr_conversational,  female: true}
+  gu:       {speaker: pooja_gu_customer,         female: true}
+  bn:       {speaker: roopa_bn_conversational,   female: true}
+  te:       {speaker: kavitha_te_conversation,   female: true}
+  kn:       {speaker: chaitra_kn_conversation,   female: true}
+  pa:       {speaker: anand_pa_customer,         female: false}
+  ta:       {speaker: gokul_ta_narration,        female: false}

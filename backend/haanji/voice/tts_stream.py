@@ -18,7 +18,7 @@ import time
 
 from haanji.voice.normalize import speakable
 from haanji.lang.registry import sarvam_code
-from haanji.voice.sarvam import SarvamError, SarvamVoice, TtsResult
+from haanji.voice.sarvam import SarvamError, SarvamVoice, TtsResult, voice_settings
 
 TTS_WS_URL = "wss://api.sarvam.ai/text-to-speech/ws"
 IDLE_CLOSE_S = 50.0           # Sarvam closes an idle socket after 60 s; ours is closed first and reopened on demand
@@ -61,7 +61,7 @@ class StreamingTts:
         return connect(self.url + q, additional_headers={"api-subscription-key": self.voice.key},
                        open_timeout=6, max_size=2**22)
 
-    def synthesize(self, text: str, lang: str, pace: float = 1.0, codec: str = "mp3", sample_rate: int = 22050) -> TtsResult:
+    def synthesize(self, text: str, lang: str, pace: float | None = None, codec: str = "mp3", sample_rate: int = 22050) -> TtsResult:
         if not self.voice.enabled:
             raise SarvamError("SARVAM_API_KEY not set")
         try:
@@ -79,10 +79,14 @@ class StreamingTts:
                 self._drop()
             if self._ws is None:
                 self._ws = self._open()
+            vs = voice_settings(lang)
+            pace = pace if pace is not None else vs["pace"]
             conf = (sarvam_code(lang), self.voice.speaker_for(lang), pace, codec, sample_rate)
             if conf != self._conf:                  # the first message, and again whenever the language or format changes
                 data = {"language_code": conf[0], "speaker": conf[1], "pace": pace, "speech_sample_rate": sample_rate,
                         "output_audio_codec": codec, "min_buffer_size": 30, "max_chunk_length": 150}
+                if vs["pitch"]:
+                    data["pitch"] = vs["pitch"]
                 if self.voice.dict_id:
                     data["dict_id"] = self.voice.dict_id
                 self._ws.send(json.dumps({"type": "config", "data": data}))

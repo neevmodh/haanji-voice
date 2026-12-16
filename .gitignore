@@ -22,3 +22,4 @@ node_modules/
 frontend/dist/
 .DS_Store
 .vercel
+voice-audition.html

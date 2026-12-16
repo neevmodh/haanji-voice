@@ -260,10 +260,15 @@ function stopListening() {
 }
 
 // ------------------------------------------------------------------ speech: synthesis
+// Browser voices that are known women's voices; the fallback prefers them so HaanJi sounds like the server voice.
+const FEMALE_VOICES = /lekha|veena|kalpana|swara|neerja|heera|priya|zira|samantha|karen|google (हिन्दी|hindi)|female/i;
 function pickVoice(lang) {
   const want = lang === "hi" ? "hi-IN" : "en-IN";
   const voices = speechSynthesis.getVoices();
-  return voices.find((v) => v.lang === want) || voices.find((v) => v.lang.startsWith(want.slice(0, 2))) || null;
+  const same = voices.filter((v) => v.lang === want);
+  const near = voices.filter((v) => v.lang.startsWith(want.slice(0, 2)));
+  const pool = same.length ? same : near;
+  return pool.find((v) => FEMALE_VOICES.test(v.name)) || near.find((v) => FEMALE_VOICES.test(v.name)) || pool[0] || null;
 }
 
 async function speak(text, lang, done) {
