@@ -26,6 +26,7 @@ from haanji.runtime import Runtime
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
 from haanji.voice.sarvam import SarvamError, SarvamVoice, hear
+from haanji.voice.tts_stream import for_call
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 _DEFAULT_LEDGER = "/tmp/haanji_ledger.sqlite" if os.environ.get("VERCEL") else str(Path(__file__).resolve().parents[2] / "haanji_ledger.sqlite")
@@ -317,7 +318,8 @@ async def _stream(ws: WebSocket, call_id: str):
         return
     call_seen[call_id] = time.time()
     holder: dict = {}
-    session = StreamSession(e, voice, ws.send_json, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
+    speech = for_call(voice)                    # the text-to-speech socket when HAANJI_TTS=ws, else the plain requests
+    session = StreamSession(e, speech, ws.send_json, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
                             on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)))
     # reopened if Sarvam closes it; the caller's language so far is used each time
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
@@ -347,6 +349,8 @@ async def _stream(ws: WebSocket, call_id: str):
                     break
         finally:
             await session.drain()      # let a closing or transfer line finish before the tasks are stopped
+            if hasattr(speech, "close"):
+                speech.close()
             listener.cancel()
             watcher.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
@@ -426,7 +430,8 @@ async def _twilio(ws: WebSocket):
         with _lock:
             e = rt.new_call(mobile_from_e164(caller))
             calls[e.s.call_id] = e
-        session = StreamSession(e, voice, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
+        speech = for_call(voice)
+        session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
                                 lock=call_lock(e.s.call_id), turn_model=_turn_model())
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=32000)
         await session.greet()
@@ -452,6 +457,8 @@ async def _twilio(ws: WebSocket):
                     break
         finally:
             await session.drain()      # let a closing or transfer line finish before the tasks are stopped
+            if hasattr(speech, "close"):
+                speech.close()
             listener.cancel()
             watcher.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
