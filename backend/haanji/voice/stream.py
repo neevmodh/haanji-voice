@@ -22,6 +22,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict
 from typing import Any
 
+from haanji import turn_trace
 from haanji.dialogue.templates import say as template
 from haanji.lang.registry import stt_plan
 from haanji.voice.chunking import sentences
@@ -144,6 +145,7 @@ class StreamSession:
         self._cut: tuple[list[str], str] | None = None
         self._resume_task: asyncio.Task | None = None
         self._last_partial = 0.0
+        self._stt_partial = self._stt_tail_ms = None
         self._ignored = False                  # a backchannel or echo was already counted for this utterance
         self._reply_lang = "en"
         self._delivering = 0                   # replies being sent right now (a closing reply must finish)
@@ -198,7 +200,7 @@ class StreamSession:
         "haan" and "hmm" (the caller is listening), noise and HaanJi's own voice coming back do not stop it."""
         if text.strip():
             self.activity += 1
-            self._last_partial = time.monotonic()
+            self._last_partial = self._stt_partial = time.monotonic()
         if not self.speaking:
             return
         verdict = classify(text, " ".join(self._spoken), self.min_words)
@@ -233,6 +235,9 @@ class StreamSession:
     def on_final(self, text: str, language_code: str | None = None) -> None:
         if not text.strip():
             return
+        self._stt_tail_ms = ((time.monotonic() - self._stt_partial) * 1000
+                             if self._stt_partial is not None else None)
+        self._stt_partial = None
         if self._held:                                  # the caller went on: one turn, not two
             text, language_code = f"{self._held[0]} {text}", language_code or self._held[1]
             self._held = None
@@ -312,7 +317,12 @@ class StreamSession:
     def _start(self, work: Callable[[], Any], heard: str | None) -> None:
         if self._turn and not self._turn.done():
             self._turn.cancel()
-        self._turn = asyncio.create_task(self._run(work, heard))
+        tail = self._stt_tail_ms if heard is not None else None
+        self._turn = asyncio.create_task(self._traced_run(work, heard, tail))
+
+    async def _traced_run(self, work, heard, tail):
+        with turn_trace.turn(tail):
+            await self._run(work, heard)
 
     async def _run(self, work, heard: str | None) -> None:
         t0 = self.clock()
@@ -379,11 +389,14 @@ class StreamSession:
             await self.send({"type": "ended", "outcome": self.e.outcome})
 
     async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply", track: bool = False) -> None:
+        started = time.perf_counter()
         try:
             audio = await asyncio.to_thread(lambda: self.tts.synthesize(text, lang, **self.tts_format))
         except SarvamError:
             await self.send({"type": "audio", "audio_b64": None, "text": text, "tag": tag, "seq": seq})
             return
+        finally:
+            turn_trace.record_ms("tts", (time.perf_counter() - started) * 1000)
         mark = self._track(audio.audio_b64, audio.codec) if track and audio.audio_b64 else None
         if mark is not None:
             self._mark_text[mark] = text

@@ -19,6 +19,10 @@ dependencies = [
 [project.optional-dependencies]
 llm = ["openai>=1.40"]
 dev = ["pytest>=8.0", "httpx>=0.27"]
+tracing = [
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+    "opentelemetry-sdk>=1.46.1",
+]
 
 [project.scripts]
 haanji = "haanji.cli:main"
