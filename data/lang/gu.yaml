@@ -7,6 +7,7 @@ meta:
   status: draft-pending-native-review
 templates:
   no_debit_card: "તમારી પ્રોફાઇલ પર કોઈ ડેબિટ કાર્ડ દેખાતું નથી."
+  no_salary_account: "મારા રેકોર્ડમાં આમાંથી કોઈ ખાતામાં પગાર જમા થતો દેખાતો નથી."
   no_such_account: "{asked} થી પૂરું થતું કોઈ ખાતું મને દેખાતું નથી."
   no_such_fd: "{asked} થી પૂરી થતી કોઈ એફડી મને દેખાતી નથી; તમારા રેકોર્ડ પરની એફડી આ છે."
   tx_found: "ખાતા (છેલ્લા અંક {digits}) માં{when} {what}: {items}."
@@ -131,6 +132,7 @@ words:
   fd: "એક FD"
   loan: "એક લોન"
   cc: "એક ક્રેડિટ કાર્ડ"
+  savings_1: "1 સેવિંગ્સ ખાતું"
   savings_n: "{n} સેવિંગ્સ ખાતા"
   credit_txn: "જમા"
   debit_txn: "ઉધાર"

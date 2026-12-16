@@ -7,6 +7,7 @@ meta:
   status: draft-pending-native-review
 templates:
   no_debit_card: "आपल्या प्रोफाइलवर कोणतेही डेबिट कार्ड दिसत नाही."
+  no_salary_account: "माझ्या नोंदीनुसार यापैकी कोणत्याही खात्यात पगार जमा होताना दिसत नाही."
   no_such_account: "{asked} ने संपणारे कोणतेही खाते मला दिसत नाही."
   no_such_fd: "{asked} ने संपणारी कोणतीही एफडी मला दिसत नाही; आपल्या नोंदीतील एफडी ही आहे."
   tx_found: "खाते (शेवटचे अंक {digits}) मध्ये{when} {what}: {items}."
@@ -131,6 +132,7 @@ words:
   fd: "एक FD"
   loan: "एक कर्ज"
   cc: "एक क्रेडिट कार्ड"
+  savings_1: "1 सेव्हिंग्स खाते"
   savings_n: "{n} सेव्हिंग्स खाती"
   credit_txn: "जमा"
   debit_txn: "नावे"

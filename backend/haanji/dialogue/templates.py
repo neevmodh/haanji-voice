@@ -130,7 +130,7 @@ T: dict[str, dict[str, str]] = {
         "hi": "हो गया। आपका कार्ड (आख़िरी अंक {digits}) फिर से चालू है। रेफ़रेंस नंबर {ref}।",
     },
     "done_channel": {
-        "en": "Done. {channel} transactions are now {onoff} on your card ending {digits}. Reference number {ref}.",
+        "en": "Done. On your card ending {digits}, {channel} transactions are now {onoff}. Reference number {ref}.",
         "hinglish": "Ho gaya. Card ending {digits} par {channel} transactions ab {onoff} hain. Reference number {ref}.",
         "hi": "हो गया। कार्ड (आख़िरी अंक {digits}) पर {channel} लेनदेन अब {onoff} हैं। रेफ़रेंस नंबर {ref}।",
     },
@@ -189,6 +189,11 @@ T: dict[str, dict[str, str]] = {
         "en": "I don't see a debit card on your profile.",
         "hinglish": "Aapke profile par koi debit card nahi dikh raha.",
         "hi": "आपकी प्रोफ़ाइल पर कोई डेबिट कार्ड नहीं दिख रहा।",
+    },
+    "no_salary_account": {
+        "en": "None of these accounts shows salary credits in my records.",
+        "hinglish": "Mere record mein in mein se kisi account mein salary credit nahi dikh raha.",
+        "hi": "मेरे रिकॉर्ड में इनमें से किसी खाते में सैलरी क्रेडिट नहीं दिख रहा।",
     },
     "no_such_account": {
         "en": "I don't see an account ending {asked}.",
@@ -454,7 +459,8 @@ WORDS = {
     "fd": {"en": "a fixed deposit", "hinglish": "ek FD", "hi": "एक एफडी"},
     "loan": {"en": "a loan", "hinglish": "ek loan", "hi": "एक लोन"},
     "cc": {"en": "a credit card", "hinglish": "ek credit card", "hi": "एक क्रेडिट कार्ड"},
-    "savings_n": {"en": "{n} savings account(s)", "hinglish": "{n} savings account", "hi": "{n} सेविंग्स खाते"},
+    "savings_n": {"en": "{n} savings accounts", "hinglish": "{n} savings account", "hi": "{n} सेविंग्स खाते"},
+    "savings_1": {"en": "1 savings account", "hinglish": "1 savings account", "hi": "1 सेविंग्स खाता"},
     "credit_txn": {"en": "credit", "hinglish": "credit", "hi": "जमा"},
     "debit_txn": {"en": "debit", "hinglish": "debit", "hi": "निकासी"},
 }
