@@ -61,3 +61,32 @@
    steps: [{say: "I want to talk to a human agent", language_code: "te-IN", move: TRANSFER}], final: {outcome: transferred}}
 - {id: C17-bn-smoke-balance, lang: bn, customer: single, kind: personalised,
    steps: [{say: "what is my account balance", language_code: "bn-IN", move: VERIFY}, {say: "{debit4}", language_code: "bn-IN", move: ANSWER, contains: "₹"}]}
+
+# #101 scripted counterparts to the microphone checks. Reuse known journey prompts to isolate streaming behaviour.
+- {id: C18-en-balance, lang: en, customer: single, kind: personalised,
+   steps: [{say: "what is my account balance", move: VERIFY, not_contains: "₹"}, {say: "{debit4}", move: ANSWER, contains: "₹"}],
+   final: {tier: 1}}
+- {id: C19-hi-balance, lang: hi, customer: single, kind: personalised,
+   steps: [{say: "मेरा बैलेंस कितना है", move: VERIFY, not_contains: "₹"}, {say: "{debit4}", move: ANSWER, contains: "₹"}],
+   final: {tier: 1}}
+- {id: C20-hinglish-balance, lang: hinglish, customer: single, kind: personalised,
+   steps: [{say: "mera balance kitna hai", move: VERIFY, not_contains: "₹"}, {say: "{debit4}", move: ANSWER, contains: "₹"}],
+   final: {tier: 1}}
+- {id: C21-en-block, lang: en, customer: no_credit, kind: action,
+   steps: [{say: "please block my card temporarily", move: VERIFY}, {say: "{debit4}", move: VERIFY},
+           {keypad: otp, move: CONFIRM}, {say: "yes", move: ACT, contains: "BLK-"}],
+   final: {debit_status: TEMP_BLOCKED}}
+- {id: C22-hi-block, lang: hi, customer: no_credit, kind: action,
+   steps: [{say: "मेरा कार्ड चोरी हो गया, स्थायी ब्लॉक करो", move: VERIFY}, {say: "{debit4}", move: VERIFY},
+           {keypad: otp, move: CONFIRM}, {say: "हाँ", move: ACT, contains: "BLK-"}],
+   final: {debit_status: PERM_BLOCKED}}
+- {id: C23-gu-fd, lang: gu, customer: any, kind: informational,
+   steps: [{say: "સિનિયર સિટીઝન માટે એફડી દર શું છે", move: ANSWER, contains: "7.75"}], final: {tier: 0}}
+- {id: C24-hi-human, lang: hi, customer: any, kind: transfer,
+   steps: [{say: "मुझे इंसान से बात करनी है", move: TRANSFER}], final: {outcome: transferred}}
+- {id: C25-gu-human, lang: gu, customer: any, kind: transfer,
+   steps: [{say: "મારે એજન્ટ સાથે વાત કરવી છે", move: TRANSFER}], final: {outcome: transferred}}
+- {id: C26-hinglish-human, lang: hinglish, customer: any, kind: transfer,
+   steps: [{say: "senior citizen FD rate kya hai", move: ANSWER, backchannel: "haan"},
+           {say: "ek saal ka FD rate kya hai", move: ANSWER, barge_in: "nahi ruko"},
+           {say: "mujhe human agent se baat karni hai", move: TRANSFER}], final: {outcome: transferred}}

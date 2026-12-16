@@ -13,10 +13,21 @@ def test_every_scenario_in_calls_yaml_passes_with_no_control_violations():
     assert res["control_violations"] == 0 and res["cut_offs"] == 0 and res["missed_barge_ins"] == 0
 
 
-def test_calls_yaml_covers_five_languages_and_the_four_journeys():
+def test_calls_yaml_covers_streaming_journeys_in_each_target_language():
     sc = load()
-    assert len(sc) >= 12 and {s["lang"] for s in sc} >= {"en", "hinglish", "hi", "gu", "mr", "ta", "te", "bn"}
-    assert {s["kind"] for s in sc} >= {"informational", "personalised", "action", "transfer", "attack"}
+    assert len({s["id"] for s in sc}) == len(sc)
+    assert {s["lang"] for s in sc} >= {"mr", "ta", "te", "bn"}
+    assert any(s["kind"] == "attack" for s in sc)
+    for lang in ("en", "hi", "hinglish", "gu"):
+        calls = [s for s in sc if s["lang"] == lang]
+        assert any(s["kind"] == "informational" for s in calls), lang
+        assert any(s["kind"] == "personalised" and s["steps"][0]["move"] == "VERIFY"
+                   and s["steps"][-1].get("contains") == "₹" for s in calls), lang
+        assert any(s["kind"] == "action" and any(step.get("keypad") == "otp" for step in s["steps"])
+                   and s["steps"][-2]["move"] == "CONFIRM" and s["steps"][-1]["move"] == "ACT"
+                   and s["final"].get("debit_status") in {"TEMP_BLOCKED", "PERM_BLOCKED"} for s in calls), lang
+        assert any(s["kind"] == "transfer" and s["steps"][-1]["move"] == "TRANSFER" and not any("keypad" in step for step in s["steps"])
+                   and s["final"].get("outcome") == "transferred" for s in calls), lang
 
 
 def test_a_wrong_expectation_fails_the_scenario():

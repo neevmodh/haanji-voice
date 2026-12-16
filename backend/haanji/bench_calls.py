@@ -198,7 +198,7 @@ def report(res: dict) -> str:
              "- Not measured here: real speech recognition, real synthesis, the network, a simulated caller voice, noise.",
              "  The latency below is HaanJi's own path plus the deliberate hold; real calls add provider time.",
              "- The caller is deterministic, so pass^k equals pass@1 (every try plays the same script). The k-try figure",
-             "  only becomes informative with a model-driven caller (issue #70, live mode, not built).",
+             "  only becomes informative with a model-driven caller (see the separate --live benchmark).",
              "- A scenario passes only if every step's move and text, the final bank state, the department and the audit of",
              "  the controls all hold. Cut-offs are counted and shown but do not fail a scenario.", "",
              "## Results", "",
