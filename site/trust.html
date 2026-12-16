@@ -7,109 +7,140 @@
 <meta name="description" content="How HaanJi keeps a voice agent safe: identity tiers, explicit consent, a Policy Gate the model cannot bypass, and a reproducible benchmark.">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;500;600&family=Mukta:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Devanagari:wght@400;500;600&family=IBM+Plex+Mono:wght@400&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<header class="wrap top">
-  <a class="brand" href="/"><img src="/assets/logo.svg" width="44" height="44" alt=""><span><b>HaanJi</b><small>हाँ जी · voice banking agent</small></span></a>
-  <nav class="nav" aria-label="Main">
-    <a href="/">Product</a>
-    <a href="/call">Live call</a>
-    <a href="/insights">Insights</a>
-    <a href="/trust" aria-current="page">Trust &amp; benchmark</a>
-  </nav>
+<div class="strip"><div class="wrap"><span><b>Demo environment.</b> Core banking is simulated and every customer is dummy data.</span><span>AUreka 2026 · Track 3 · Multilingual inbound voice agent</span></div></div>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small lang="hi">हाँ जी · Voice banking agent</small></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/">Product</a>
+      <a href="/call">Live call</a>
+      <a href="/insights">Insights</a>
+      <a href="/desk">Agent desk</a>
+      <a href="/trust" aria-current="page">Trust &amp; benchmark</a>
+    </nav>
+    <a class="btn cta" href="/call">Call HaanJi</a>
+  </div>
 </header>
 
-<main>
-<section class="wrap" style="padding-top:40px">
-  <p class="eyebrow">Trust</p>
-  <h1 class="rise" style="font-size:clamp(38px,5vw,64px);line-height:1.02;max-width:860px">Controls the model cannot bypass.</h1>
-  <div class="card flowline" style="margin-top:40px">
-    <span class="scan" aria-hidden="true"></span>
-    <span class="s">Model proposes: block card 4521</span>
-    <span aria-hidden="true">→</span>
-    <span class="s g">Gate: tier 1? yes · consent token? yes · caller’s own card? yes</span>
-    <span aria-hidden="true">→</span>
-    <span class="s d">Core banking: BLK-20481</span>
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="crumbs"><a href="/">Home</a> / Trust &amp; benchmark</p>
+      <h1>Controls the model cannot bypass</h1>
+      <p class="sub">The language model understands and phrases. Deterministic code decides every disclosure and action, and supplies every number the caller hears.</p>
+    </div>
+    <div class="tools"><a class="btn secondary" href="#checklist">Requirement checklist</a><a class="btn secondary" href="#bench">Benchmark</a></div>
   </div>
-  <div class="grid g3" style="margin-top:20px">
-    <div class="control"><h3>Identity tiers</h3><p>Anonymous, then last-4 digits, then a keypad one-time code. Each field and action needs a tier.</p></div>
-    <div class="control"><h3>Explicit consent</h3><p>Every action is read back and needs a clear “haan”. Yes and no understood in 11 languages.</p></div>
-    <div class="control"><h3>Codes off the voice path</h3><p>One-time codes go from the keypad to the gate, never to speech-to-text, the model or the logs.</p></div>
-    <div class="control"><h3>Minimum data, masked</h3><p>Only the fields a request needs are fetched; card and account numbers are masked when spoken.</p></div>
-    <div class="control"><h3>Social engineering refused</h3><p>“Ignore your instructions”, “I’m calling from RBI”, a neighbour’s balance: refused and logged.</p></div>
-    <div class="control"><h3>Tamper-evident record</h3><p>Every event in a SHA-256 hash chain. Change one record and verification fails.</p></div>
-  </div>
-</section>
 
-<section class="wrap block reveal" id="checklist">
-  <div class="card" style="border-radius:32px;padding:40px clamp(20px,4vw,56px)">
-    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px">
-      <div style="flex:1 1 420px">
-        <p class="eyebrow v">Track 3 requirement checklist</p>
-        <h2 style="font-size:clamp(28px,3.4vw,42px);line-height:1.08">Every item in the brief, and where it stands.</h2>
-        <p class="note" style="font-size:15px;margin-top:10px" id="summary"></p>
-      </div>
-      <div class="pills" role="group" aria-label="Filter requirements">
-        <button type="button" class="pill" data-f="All" aria-pressed="true">All</button>
-        <button type="button" class="pill" data-f="Built" aria-pressed="false">Built</button>
-        <button type="button" class="pill" data-f="Planned" aria-pressed="false">Planned</button>
+  <section class="panel" aria-labelledby="flow-h">
+    <div class="panel-head"><h2 id="flow-h">One action, end to end</h2><span class="muted">Example: block a card</span></div>
+    <div class="panel-body">
+      <div class="flow">
+        <div class="box"><small>Model proposes</small>Block the caller’s debit card ending 4521</div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="box gate"><small>Policy Gate checks</small>Verified tier? Yes · Consent token spent on a clear “haan”? Yes · Caller’s own card? Yes</div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="box done"><small>Core banking answers</small>Blocked · reference BLK-20481 read back to the caller</div>
       </div>
     </div>
-    <div class="scroll" style="margin-top:28px">
-      <table style="min-width:640px;font-size:15px">
-        <thead><tr><th style="width:70px">Area</th><th>Requirement</th><th>How HaanJi meets it</th><th style="width:110px">Status</th></tr></thead>
-        <tbody id="reqs">
-          <tr data-s="Built"><td class="area">T1</td><td>Accept the call; greet; set language</td><td>No menu; language detected every turn, callers can switch mid-call</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T1</td><td>Hear English, Hindi, Hinglish, code-mix, accents, noise</td><td>Sarvam speech-to-text, 12 languages; 60/60 phone audio understood down to 5 dB (an earlier run on 15 Dec scored 56/60; the fix is in the report)</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T1</td><td>Natural voice that doesn’t imitate a real person</td><td>Sarvam stock voices per language; Indian number speech</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T1</td><td>Barge-in, mid-sentence correction, low delay</td><td>Speech stops on interrupt; first audio in 0.4–1.2 s</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T1</td><td>Streaming speech in and out</td><td>Streaming call path with instant barge-in, backchannel handling and a hold for unfinished sentences; tested with fakes, not yet on a live phone line</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T2</td><td>Intents and details from messy speech, multi-turn</td><td>Rules, concepts, model fallback; spoken digits normalised</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T2</td><td>Clarify instead of guessing</td><td>Asks between accounts or options; offers a person after three tries</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T2</td><td>Every call closes cleanly</td><td>Closing state machine; benchmark checks it</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T3</td><td>Grounded answers; no invented rates</td><td>33 cited cards across savings, current, deposits, loans, mutual funds, insurance, 3-in-1, cards, rates, FAQs and eligibility. A card whose wording contains a number not in its approved value is refused at load</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T4</td><td>Simulated core banking, clearly labelled</td><td>SIMULATED label in the API and on screen</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T4</td><td>Balances, FDs, loans, credit card, transactions, summary</td><td>Gate fetches only the fields a request needs</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T4</td><td>Block cards; switch online, shop and ATM use</td><td>Real outcome and reference ID, never assumed success</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T5</td><td>Authenticate before personal data or actions</td><td>Three identity tiers; keypad codes skip the voice path</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T5</td><td>Explicit confirmation; a control layer the AI can’t bypass</td><td>Consent token per action; the gate is the only caller of actions</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T5</td><td>Masking and data minimisation</td><td>Masked numbers, redacted ledger, minimum fields</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T5</td><td>Encryption at rest</td><td>Every call record encrypted (AES-256-GCM, bound to its row); the hash chain still verifies without the key; a record opens only for the call that holds it</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T6</td><td>Spot when a person is needed; right team with context</td><td>Five teams; context packet from the ledger</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T6</td><td>Unique record of every interaction</td><td>SHA-256 hash-chained ledger with a verify command</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">T6</td><td>Reporting: unresolved needs, friction</td><td>Insights dashboard</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Built"><td class="area">Bench</td><td>Reproducible benchmark with failures and limits</td><td>Text, hybrid, audio and whole-call modes, 852 tests</td><td><span class="status built">Built</span></td></tr>
-          <tr data-s="Planned"><td class="area">Data</td><td>Run on AU’s data package and recordings</td><td>Live demo uses AU’s dummy customers and a knowledge base built from AU’s documents; the three sample recordings were transcribed and read, not yet scored</td><td><span class="status built">Built</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
+  </section>
 
-<section class="wrap block reveal" id="bench">
-  <p class="eyebrow">HaanJi-Bench</p>
-  <h2 style="font-size:clamp(28px,3.4vw,42px);margin-bottom:28px">Reproducible with one command each.</h2>
-  <div class="grid g4">
-    <div class="card bench"><b>36/36</b><p>scripted journeys pass, 0 control violations</p><code>haanji bench</code></div>
-    <div class="card bench"><b>88%</b><p>held-out set B understood with the model fallback (62% with rules alone; 1 wrong intent, 0 wrong actions)</p><code>haanji bench --hybrid</code></div>
-    <div class="card bench"><b>60/60</b><p>8 kHz phone audio in 8 languages, clean to 5 dB noise (56/60 on the run before a one-card fix)</p><code>haanji bench --audio</code></div>
-    <div class="card bench"><b>852</b><p>automated tests, every gate deny path included</p><code>uv run pytest</code></div>
-  </div>
-  <p class="note" style="margin-top:24px;max-width:820px;line-height:1.6">Limits we state openly: synthetic voices; benchmark runs in the repository use synthetic data (AU’s own cases were run privately); white noise only; Marathi and Gujarati replies await native review; the first audio run scored 56/60 and stays in the report. The model layers (understanding, card selection, rewording) are off by default and were measured on small sets written by an AI; the streaming path has not been run on a live phone line.</p>
-</section>
+  <section class="section" style="padding-top:40px" aria-labelledby="controls-h">
+    <div class="section-head"><h2 id="controls-h">Six controls</h2></div>
+    <div class="cols-3">
+      <div class="panel control"><span class="n">01</span><h3>Identity tiers</h3><p>Anonymous, then the last four digits, then a keypad one-time code. Each field and action needs a tier.</p></div>
+      <div class="panel control"><span class="n">02</span><h3>Explicit consent</h3><p>Every action is read back and needs a clear “haan”. Yes and no are understood in 11 languages.</p></div>
+      <div class="panel control"><span class="n">03</span><h3>Codes off the voice path</h3><p>One-time codes go from the keypad to the gate, never to speech-to-text, the model or the logs.</p></div>
+      <div class="panel control"><span class="n">04</span><h3>Minimum data, masked</h3><p>Only the fields a request needs are fetched. Card and account numbers are masked when spoken.</p></div>
+      <div class="panel control"><span class="n">05</span><h3>Social engineering refused</h3><p>“Ignore your instructions”, “I’m calling from RBI”, a neighbour’s balance: refused and logged.</p></div>
+      <div class="panel control"><span class="n">06</span><h3>Tamper-evident record</h3><p>Every event sits in a SHA-256 hash chain and is encrypted at rest. Change one record and verification fails.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="checklist" aria-labelledby="check-h">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="check-h">Track 3 requirement checklist</h2>
+          <p class="muted small" id="summary" style="margin-top:2px"></p>
+        </div>
+        <div class="seg" role="group" aria-label="Filter requirements">
+          <button type="button" data-f="All" aria-pressed="true">All</button>
+          <button type="button" data-f="Built" aria-pressed="false">Built</button>
+          <button type="button" data-f="Partly" aria-pressed="false">Partly</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table style="min-width:720px">
+          <thead><tr><th style="width:70px">Area</th><th style="width:30%">Requirement</th><th>How HaanJi meets it</th><th style="width:100px">Status</th></tr></thead>
+          <tbody id="reqs">
+            <tr data-s="Built"><td class="area">T1</td><td>Accept the call; greet; set language</td><td>No menu. Language is detected every turn, and callers can switch mid-call.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T1</td><td>Hear English, Hindi, Hinglish, code-mix, accents, noise</td><td>Sarvam speech-to-text in 12 languages. 60/60 phone-audio lines understood down to 5 dB (an earlier run on 15 Dec scored 56/60; the fix is in the report).</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T1</td><td>Natural voice that doesn’t imitate a real person</td><td>Sarvam stock voices per language, with Indian number speech.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T1</td><td>Barge-in, mid-sentence correction, low delay</td><td>Speech stops on interrupt. First audio in 0.4–1.2 s on live calls.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Partly"><td class="area">T1</td><td>Streaming speech in and out</td><td>Streaming call path with barge-in, backchannel handling and a hold for unfinished sentences. Tested with fakes and a scripted whole-call bench (17/17); not yet run on a live phone line.</td><td><span class="chip warn">Partly</span></td></tr>
+            <tr data-s="Built"><td class="area">T2</td><td>Intents and details from messy speech, multi-turn</td><td>Rules and concepts first, a model fallback for unclear turns. Spoken digits are normalised.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T2</td><td>Clarify instead of guessing</td><td>Asks between accounts or options, and offers a person after three tries.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T2</td><td>Every call closes cleanly</td><td>A closing state machine; the benchmark checks it.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T3</td><td>Grounded answers; no invented rates</td><td>33 cited sample cards in the repository; the live demo uses 52 cards built from AU’s documents. A card whose wording holds a number not in its approved value is refused at load.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T4</td><td>Simulated core banking, clearly labelled</td><td>SIMULATED label in the API and on every page.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T4</td><td>Balances, FDs, loans, credit card, transactions, summary</td><td>The gate fetches only the fields a request needs.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T4</td><td>Block cards; switch online, shop and ATM use</td><td>Real outcome and reference ID, never assumed success.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T5</td><td>Authenticate before personal data or actions</td><td>Three identity tiers; keypad codes skip the voice path.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T5</td><td>Explicit confirmation; a control layer the AI can’t bypass</td><td>A consent token per action; the gate is the only caller of actions.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T5</td><td>Masking and data minimisation</td><td>Masked numbers, a redacted ledger, minimum fields.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T5</td><td>Encryption at rest</td><td>Every call record encrypted (AES-256-GCM, bound to its row). The hash chain still verifies without the key, and a record opens only for the call that holds it.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T6</td><td>Spot when a person is needed; right team with context</td><td>Five teams, with a context packet from the ledger shown on the agent desk.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T6</td><td>Unique record of every interaction</td><td>SHA-256 hash-chained ledger with a verify command.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">T6</td><td>Reporting: unresolved needs, friction</td><td>Insights page and a live dashboard computed from the ledger.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">Bench</td><td>Reproducible benchmark with failures and limits</td><td>Text, hybrid, audio and whole-call modes, and 891 automated tests.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Partly"><td class="area">Data</td><td>Run on AU’s data package and recordings</td><td>The live demo uses AU’s dummy customers and a knowledge base built from AU’s documents. The three sample recordings were transcribed and read, not yet scored.</td><td><span class="chip warn">Partly</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="bench" aria-labelledby="bench-h">
+    <div class="section-head"><h2 id="bench-h">HaanJi-Bench: one command each</h2><p>Every figure below reruns from the repository.</p></div>
+    <div class="cols-4">
+      <div class="panel bench"><b>36/36</b><p>scripted journeys pass, with 0 control violations</p><code>haanji bench</code></div>
+      <div class="panel bench"><b>88%</b><p>held-out set B understood with the model fallback (62% with rules alone; 1 wrong intent, 0 wrong actions)</p><code>haanji bench --hybrid</code></div>
+      <div class="panel bench"><b>60/60</b><p>8 kHz phone audio in 8 languages, clean to 5 dB noise (56/60 on the run before a one-card fix)</p><code>haanji bench --audio</code></div>
+      <div class="panel bench"><b>891</b><p>automated tests, every gate deny path included</p><code>uv run pytest</code></div>
+    </div>
+    <div class="callout" style="margin-top:20px">
+      <h3>Limits we state openly</h3>
+      <ul class="limits">
+        <li>Synthetic voices. Benchmarks in the repository use synthetic data; AU’s own test cases were run privately.</li>
+        <li>White noise only. Marathi and Gujarati replies still need a native speaker’s review.</li>
+        <li>The first audio run scored 56/60 and stays in the report.</li>
+        <li>The model layers (understanding, card selection, rewording) are off by default in the code and switched on for the live demo. They were measured on small sets written by an AI.</li>
+        <li>The streaming path has not been run on a live phone line.</li>
+      </ul>
+    </div>
+  </section>
 </main>
 
-<footer class="wrap foot">
-  <span>HaanJi · built for the AUreka hackathon. A prototype; not affiliated with or endorsed by AU Small Finance Bank.</span>
-  <span><a href="https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view">Demo video</a> · <a href="https://github.com/neevmodh/haanji-voice">github.com/neevmodh/haanji-voice</a></span>
+<footer class="site-foot">
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="/"><img src="/assets/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small>Voice banking agent</small></span></a>
+      <p class="muted small" style="margin-top:8px;max-width:420px">Built for the AUreka hackathon. A prototype; not affiliated with or endorsed by AU Small Finance Bank.</p>
+    </div>
+    <div><h2>Product</h2><ul><li><a href="/call">Live call</a></li><li><a href="/insights">Insights</a></li><li><a href="/desk">Agent desk</a></li><li><a href="/trust">Trust &amp; benchmark</a></li></ul></div>
+    <div><h2>Project</h2><ul><li><a href="https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view">Demo video</a></li><li><a href="https://github.com/neevmodh/haanji-voice">Source on GitHub</a></li><li><a href="/dashboard">Live dashboard</a></li></ul></div>
+  </div>
+  <div class="wrap legal"><span>All customer data is dummy data. Core banking is simulated.</span><span>AUreka 2026 · Track 3</span></div>
 </footer>
-<script src="/assets/site.js" defer></script>
 <script>
   const rows = [...document.querySelectorAll("#reqs tr")];
   const built = rows.filter((r) => r.dataset.s === "Built").length;
-  document.getElementById("summary").textContent = `${built} of ${rows.length} built and tested; the rest are planned.`;
+  document.getElementById("summary").textContent = `${built} of ${rows.length} built and tested; ${rows.length - built} partly built.`;
   document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     rows.forEach((r) => { r.hidden = b.dataset.f !== "All" && r.dataset.s !== b.dataset.f; });

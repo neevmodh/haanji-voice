@@ -5,126 +5,155 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HaanJi · Live call</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;500;600&family=Mukta:wght@400;600;700&display=swap">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Devanagari:wght@400;500;600&family=IBM+Plex+Mono:wght@400&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="/" style="display:flex;align-items:center;gap:12px"><img src="/static/logo.svg" width="44" height="44" alt=""><span><b>HaanJi</b><small>हाँ जी · voice banking agent</small></span></a>
-    <nav class="nav" aria-label="Main">
-      <a href="/">Product</a>
-      <a href="/call" aria-current="page">Live call</a>
-      <a href="/insights">Insights</a>
-      <a href="/trust">Trust &amp; benchmark</a>
-    </nav>
-    <span class="sim-badge" title="All customer data is synthetic and the bank integration is simulated">SIMULATED core banking · synthetic data</span>
+  <div class="strip"><div class="wrap"><span><b>SIMULATED core banking.</b> Every customer on this page is dummy data.</span><span>AUreka 2026 · Track 3 · Multilingual inbound voice agent</span></div></div>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/static/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small lang="hi">हाँ जी · Voice banking agent</small></span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="/">Product</a>
+        <a href="/call" aria-current="page">Live call</a>
+        <a href="/insights">Insights</a>
+        <a href="/desk">Agent desk</a>
+        <a href="/trust">Trust &amp; benchmark</a>
+      </nav>
+    </div>
   </header>
 
-  <main class="grid">
-    <!-- ================= caller phone ================= -->
-    <section class="phone" aria-label="Caller phone">
-      <div class="phone-head">
-        <label for="customer">Calling as</label>
-        <select id="customer" aria-label="Choose a synthetic customer"></select>
-        <p id="hint" class="hint"></p>
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <p class="crumbs"><a href="/">Home</a> / Live call</p>
+        <h1>Live call</h1>
+        <p class="sub">Call HaanJi as a customer. The right side shows every decision the agent takes.</p>
       </div>
-
-      <div class="call-controls">
-        <button id="callBtn" class="btn call">Call HaanJi</button>
-        <label class="lang">
-          Voice
-          <select id="engine" aria-label="Voice engine">
-            <option value="browser">Browser (free, built in)</option>
-            <option value="sarvam" disabled>Sarvam · Indian voices</option>
-            <option value="stream" disabled>Sarvam · live streaming</option>
-          </select>
-        </label>
-        <label class="lang">
-          Speech
-          <select id="recLang" aria-label="Speech recognition language">
-            <option value="en-IN">English / Hinglish</option>
-            <option value="hi-IN">हिंदी</option>
-            <option value="mr-IN">मराठी</option>
-            <option value="gu-IN">ગુજરાતી</option>
-            <option value="pa-IN">ਪੰਜਾਬੀ</option>
-            <option value="bn-IN">বাংলা</option>
-            <option value="ta-IN">தமிழ்</option>
-            <option value="te-IN">తెలుగు</option>
-            <option value="kn-IN">ಕನ್ನಡ</option>
-            <option value="ml-IN">മലയാളം</option>
-            <option value="or-IN">ଓଡ଼ିଆ</option>
-          </select>
-        </label>
-      </div>
-
       <div id="micState" class="mic idle" aria-live="polite"><span class="dot"></span><span id="micText">Not in a call</span></div>
+    </div>
 
-      <ol id="transcript" class="transcript" aria-live="polite"></ol>
+    <div class="call-grid">
+      <!-- ================= caller ================= -->
+      <section class="panel phone" aria-labelledby="caller-h">
+        <div class="panel-head"><h2 id="caller-h">Caller</h2><span class="muted">Choose a customer, then call</span></div>
 
-      <div id="sms" class="sms hidden" role="status">
-        <strong>Messages · AU Bank</strong>
-        <p id="smsText"></p>
-      </div>
+        <div class="panel-body setup">
+          <div class="field">
+            <label for="customer">Calling as</label>
+            <select id="customer"></select>
+            <p id="hint" class="hint"></p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="engine">Voice</label>
+              <select id="engine">
+                <option value="browser">Browser (free, built in)</option>
+                <option value="sarvam" disabled>Sarvam · Indian voices</option>
+                <option value="stream" disabled>Sarvam · live streaming</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="recLang">Speech language</label>
+              <select id="recLang">
+                <option value="en-IN">English / Hinglish</option>
+                <option value="hi-IN">हिंदी</option>
+                <option value="mr-IN">मराठी</option>
+                <option value="gu-IN">ગુજરાતી</option>
+                <option value="pa-IN">ਪੰਜਾਬੀ</option>
+                <option value="bn-IN">বাংলা</option>
+                <option value="ta-IN">தமிழ்</option>
+                <option value="te-IN">తెలుగు</option>
+                <option value="kn-IN">ಕನ್ನಡ</option>
+                <option value="ml-IN">മലയാളം</option>
+                <option value="or-IN">ଓଡ଼ିଆ</option>
+              </select>
+            </div>
+          </div>
+          <button id="callBtn" class="btn call" type="button">Call HaanJi</button>
+        </div>
 
-      <div id="keypad" class="keypad hidden" aria-label="Phone keypad">
-        <p class="kp-title">Type the one-time code on the keypad. Don't say it aloud.</p>
-        <input id="kpInput" inputmode="numeric" maxlength="8" readonly aria-label="Digits typed">
-        <div class="keys"></div>
-      </div>
+        <div class="convo-head"><h3>Conversation</h3><span class="muted small">Newest at the bottom</span></div>
+        <ol id="transcript" class="transcript" aria-live="polite"></ol>
 
-      <form id="typeForm" class="type-form">
-        <input id="typeInput" placeholder="…or type what the caller says" autocomplete="off" aria-label="Type caller utterance">
-        <button class="btn">Send</button>
-      </form>
-      <p class="note">Use headphones for hands-free talk and interruptions (barge-in).</p>
-    </section>
+        <div class="phone-foot">
+          <div id="sms" class="sms hidden" role="status">
+            <strong>Messages · AU Bank</strong>
+            <p id="smsText"></p>
+          </div>
 
-    <!-- ================= under the hood ================= -->
-    <section class="hood" aria-label="What the agent is doing">
-      <div class="card">
-        <h2>Five moves</h2>
-        <ul id="moves" class="moves">
-          <li data-move="ANSWER">Answer</li>
-          <li data-move="CLARIFY">Clarify</li>
-          <li data-move="VERIFY">Verify</li>
-          <li data-move="CONFIRM">Confirm</li>
-          <li data-move="ACT">Act</li>
-          <li data-move="TRANSFER">Transfer</li>
-        </ul>
-      </div>
+          <div id="keypad" class="keypad hidden" aria-label="Phone keypad">
+            <p class="kp-title">Type the one-time code on the keypad. Don’t say it aloud.</p>
+            <input id="kpInput" inputmode="numeric" maxlength="8" readonly aria-label="Digits typed">
+            <div class="keys"></div>
+          </div>
 
-      <div class="card row">
-        <div>
-          <h2>Authentication</h2>
-          <ol id="tiers" class="tiers">
-            <li data-tier="0">General info</li>
-            <li data-tier="1">Verified · personal info</li>
-            <li data-tier="2">Strong · actions</li>
+          <form id="typeForm" class="type-form">
+            <label for="typeInput" class="sr-only">Type what the caller says</label>
+            <input id="typeInput" placeholder="Or type what the caller says" autocomplete="off">
+            <button class="btn secondary" type="submit">Send</button>
+          </form>
+          <p class="note">Use headphones to talk hands-free and to interrupt the agent.</p>
+        </div>
+      </section>
+
+      <!-- ================= what the agent is doing ================= -->
+      <section class="hood" aria-label="What the agent is doing">
+        <div class="panel">
+          <div class="panel-head"><h2>Call progress</h2><span class="muted">The agent’s current move</span></div>
+          <ol id="moves" class="moves">
+            <li data-move="ANSWER">Answer</li>
+            <li data-move="CLARIFY">Clarify</li>
+            <li data-move="VERIFY">Verify</li>
+            <li data-move="CONFIRM">Confirm</li>
+            <li data-move="ACT">Act</li>
+            <li data-move="TRANSFER">Transfer</li>
           </ol>
         </div>
-        <div>
-          <h2>Call ledger</h2>
-          <p id="ledger" class="ledger">—</p>
-          <button id="ledgerBtn" class="btn ghost small" disabled>View events</button>
+
+        <div class="cols-2 tight">
+          <div class="panel">
+            <div class="panel-head"><h2>Authentication</h2></div>
+            <ol id="tiers" class="tiers">
+              <li data-tier="0"><span>Tier 0 · General information</span></li>
+              <li data-tier="1"><span>Tier 1 · Verified, personal details</span></li>
+              <li data-tier="2"><span>Tier 2 · Strong, actions</span></li>
+            </ol>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Call ledger</h2></div>
+            <div class="panel-body">
+              <p id="ledger" class="ledger">No call yet</p>
+              <p class="muted small" style="margin:6px 0 14px">Every event is redacted and hash-chained.</p>
+              <button id="ledgerBtn" class="btn secondary sm" type="button" disabled>View events</button>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>Policy Gate decisions</h2>
-        <ol id="gate" class="gate"></ol>
-      </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Policy Gate decisions</h2><span class="muted">Rules decide; the model only phrases</span></div>
+          <ol id="gate" class="gate"></ol>
+          <p class="panel-note gate-empty">Decisions appear here, newest first, once the call starts.</p>
+        </div>
 
-      <div id="handoffCard" class="card handoff hidden">
-        <h2>Agent desk · incoming transfer</h2>
-        <dl id="handoff"></dl>
-      </div>
+        <div id="handoffCard" class="panel handoff hidden">
+          <div class="panel-head"><h2>Agent desk · incoming transfer</h2><a href="/desk" class="small">Open desk</a></div>
+          <dl id="handoff" class="panel-body"></dl>
+        </div>
 
-      <div id="eventsCard" class="card hidden">
-        <h2>Ledger events (redacted, hash-chained)</h2>
-        <ol id="events" class="events"></ol>
-      </div>
-    </section>
+        <div id="eventsCard" class="panel hidden">
+          <div class="panel-head"><h2>Ledger events</h2><span class="muted">Redacted, hash-chained</span></div>
+          <ol id="events" class="events"></ol>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <footer class="site-foot">
+    <div class="wrap legal"><span>HaanJi is a hackathon prototype; not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span><span><a href="/trust">Trust &amp; benchmark</a> · <a href="https://github.com/neevmodh/haanji-voice">Source on GitHub</a></span></div>
+  </footer>
 
   <script src="/static/server-voice.js"></script>
   <script src="/static/stream-voice.js"></script>
