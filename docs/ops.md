@@ -294,8 +294,6 @@ Keep the final video between 60 and 90 seconds. Preserve verification and consen
 when trimming. Upload a separate file to the team Drive, check viewer access, and
 add its verified link alongside the existing demo in README.md and site/trust.html.
 
-Speaker, pace and pitch per language are data in `data/lang/voices.yaml` and are sent on both the request and the socket path. English, Hinglish, Hindi and Marathi use the same persona family (ishita), so a caller who switches language still hears one assistant; Gujarati, Bengali, Telugu and Kannada use a female-named persona of their own. Punjabi and Tamil have no persona that Sarvam lists and that we could tell is female, so they are marked `female: false` and a test names them as the known exceptions. The `female` flag comes from persona names and has not been checked by ear. `uv run python scripts/voice_audition.py` writes `voice-audition.html` (not committed; it holds audio) with the same three lines in the current voice and a few others per language, so the team can choose by listening; it spends about 3 text-to-speech requests per voice. The browser fallback voice prefers known women's voices when the browser has one.
-
 ## Optional streaming traces (#65)
 
 Install the tracing extra on the streaming server with `uv sync --extra tracing`.
