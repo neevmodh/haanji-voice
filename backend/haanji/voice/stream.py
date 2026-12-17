@@ -114,10 +114,12 @@ class SarvamRealtimeStt:
         ev = json.loads(raw)
         kind = ev.get("event") or ev.get("type")
         data = ev.get("data", ev)
+        # current format: "text" and "language" at the top level; older: "transcript" and "language_code" under "data"
+        words = data.get("transcript") or data.get("text") or ""
         if kind == "transcript.partial":
-            return ("partial", data.get("transcript", ""))
+            return ("partial", words)
         if kind == "transcript.final":
-            return ("final", data.get("transcript", ""), data.get("language_code"))
+            return ("final", words, data.get("language_code") or data.get("language"))
         if kind == "error":
             return ("error", data.get("message", "error"))   # logged by the supervisor; the call goes on
         return None
