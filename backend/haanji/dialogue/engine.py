@@ -386,6 +386,16 @@ class CallEngine:
                                  "changed": (new.intent, new.slots) != (p.intent, p.slots)})
         return new
 
+    def wants_speech(self, text: str) -> bool:
+        """False while HaanJi waits for the keypad code, has reminded the caller once, and this speech is not about
+        the code (resend, can't, cancel, a person, goodbye). Such speech is usually someone else in the room."""
+        if self.awaiting != "otp" or self._wait_tries < 1:
+            return True
+        p = parse(text)
+        if p.intent in ("human", "goodbye") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):
+            return True
+        return self.gate_consent(text) == "no" and len(text.split()) <= 4
+
     def _kb_confident(self, text: str) -> bool:
         hits = self.kb.search(text)
         return bool(hits) and hits[0].score >= KB_CONFIDENT
@@ -408,7 +418,7 @@ class CallEngine:
         """Waiting for digits or a code, the model only says what kind of non-answer the caller gave (no card at hand,
         asks why, code not received, just agreeing) or that it is a product question. It never sees the caller's
         digits and cannot choose an action; the reply is always fixed, reviewed wording."""
-        if p.slots.get("last4") or p.intent != "unknown" or self._waiting_kind(text, p):
+        if self.awaiting == "otp" or p.slots.get("last4") or p.intent != "unknown" or self._waiting_kind(text, p):
             return p
         ctx = self._model_context()
         ctx.awaiting = self.awaiting
