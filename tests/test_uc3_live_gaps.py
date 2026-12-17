@@ -84,3 +84,24 @@ def test_relationship_summary_uses_plain_plurals():
     e.handle("give me a summary of all my accounts")
     r = e.handle(c["debit_card"]["last4"])
     assert "account(s)" not in r.text and f'{len(c["savings_accounts"])} savings accounts' in r.text
+
+
+class _ModelSaysBalance:
+    """Stands in for the language model: reads every unclear turn as a fresh balance request."""
+    enabled = True
+
+    def understand(self, text, ctx=None):
+        from haanji.dialogue.llm_nlu import Understanding
+        from haanji.dialogue.nlu import Parse
+        return Understanding(Parse("balance", {}, 0.9), 0.9, False, None, "fake", 5.0)
+
+
+def test_salary_choice_is_explained_with_the_model_fallback_on():
+    rt = _rt()
+    c = _multi_account_caller(rt, salary=False)
+    e = rt.new_call(c["mobile"], fallback=_ModelSaysBalance())
+    e.greet()
+    e.handle("what is my balance")
+    e.handle(c["debit_card"]["last4"])
+    r = e.handle("the salary one")
+    assert r.move == "CLARIFY" and "salary" in r.text.lower()

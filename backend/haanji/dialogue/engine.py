@@ -265,8 +265,9 @@ class CallEngine:
         fb = self._fallback
         if not fb or self.guard_hit or self.awaiting not in (None, "clarify"):
             return p
-        if self.awaiting == "clarify" and self.clarify and self._resolve_option(p):
-            return p                                # the rules already read the answer ("temporary", "the second one")
+        if self.awaiting == "clarify" and self.clarify and (self._resolve_option(p) or p.slots.get("salary")):
+            # the rules already read the answer ("temporary", "the second one", "the salary one")
+            return p
         hits = self.kb.search(text)
         unknown = p.intent == "unknown" and (not hits or hits[0].score < KB_CONFIDENT)
         marker = p.intent in QUEUEABLE and len(text.split()) >= 4 and bool(_CORRECTION_OR_AND.search(text))
