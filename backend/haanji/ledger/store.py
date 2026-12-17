@@ -85,18 +85,24 @@ class _Postgres:
         sql = sql.replace("events", self.table).replace("?", "%s")
         return self._retry(lambda c: c.execute(sql, params).fetchall())
 
-    def append(self, make_row) -> str:
+    def append_many(self, items: list[tuple]) -> None:
+        """Write (ts, call_id, event, body) rows in one transaction, chained after the current last row.
+        Two round trips however many rows: the lock and last hash, then the inserts and the commit."""
         t = self.table
 
         def run(c):
             with c.transaction():
                 c.execute("SELECT pg_advisory_xact_lock(%s)", (_PG_LOCK,))
                 row = c.execute(f"SELECT hash FROM {t} ORDER BY seq DESC LIMIT 1").fetchone()
-                values = make_row(row[0] if row else GENESIS)
-                c.execute(f"INSERT INTO {t}(ts, call_id, event, payload, prev_hash, hash) VALUES (%s,%s,%s,%s,%s,%s)",
-                          values)
-                return values[-1]
-        return self._retry(run)
+                prev, rows = row[0] if row else GENESIS, []
+                for ts, call_id, event, body in items:
+                    h = _digest(prev, ts, call_id, event, body)
+                    rows.append((ts, call_id, event, body, prev, h))
+                    prev = h
+                with c.cursor() as cur:
+                    cur.executemany(f"INSERT INTO {t}(ts, call_id, event, payload, prev_hash, hash) "
+                                    "VALUES (%s,%s,%s,%s,%s,%s)", rows)
+        self._retry(run)
 
     def drop(self) -> None:
         """Remove the table (tests only)."""
@@ -126,6 +132,8 @@ class CallLedger:
         self._key = key if key is not None else derive("ledger")
         self._lock = threading.Lock()
         self._pg = _Postgres(path, table) if is_database_url(path) else None
+        self._pending: list[tuple] = []     # rows held while a request is in flight (database only)
+        self._deferring = 0
         if self._pg is None:
             self._db = sqlite3.connect(str(path), check_same_thread=False)
             self._db.executescript(_SCHEMA)
@@ -134,8 +142,35 @@ class CallLedger:
     def backend(self) -> str:
         return "postgres" if self._pg else "sqlite"
 
+    def begin_batch(self) -> None:
+        """Hold database writes until the matching end_batch, so a request costs one write, not one per event.
+        Reads write the held rows first, so they always see everything appended so far."""
+        with self._lock:
+            self._deferring += 1
+
+    def end_batch(self) -> None:
+        with self._lock:
+            self._deferring = max(0, self._deferring - 1)
+            if self._deferring:
+                return
+        self.flush()
+
+    def flush(self) -> None:
+        if not self._pg:
+            return
+        with self._lock:
+            items, self._pending = self._pending, []
+            if not items:
+                return
+            try:
+                self._pg.append_many(items)
+            except Exception:
+                self._pending = items + self._pending      # keep them for the next write; never lose a record
+                raise
+
     def _rows(self, sql: str, params: tuple = ()) -> list[tuple]:
         if self._pg:
+            self.flush()
             return self._pg.rows(sql, params)
         with self._lock:
             return self._db.execute(sql, params).fetchall()
@@ -146,18 +181,21 @@ class CallLedger:
         ts = datetime.now(timezone.utc).isoformat()
         if self._key:
             body = ENC_PREFIX + seal(self._key, body.encode(), self._aad(ts, call_id, event))
-        def make_row(prev: str) -> tuple:
-            return ts, call_id, event, body, prev, _digest(prev, ts, call_id, event, body)
-        with self._lock:
-            if self._pg:
-                h = self._pg.append(make_row)
-            else:
+        h = ""
+        if self._pg:
+            with self._lock:
+                self._pending.append((ts, call_id, event, body))
+                deferring = self._deferring
+            if not deferring:
+                self.flush()
+        else:
+            with self._lock:
                 row = self._db.execute("SELECT hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
-                values = make_row(row[0] if row else GENESIS)
+                prev = row[0] if row else GENESIS
+                h = _digest(prev, ts, call_id, event, body)
                 self._db.execute("INSERT INTO events(ts, call_id, event, payload, prev_hash, hash) "
-                                 "VALUES (?,?,?,?,?,?)", values)
+                                 "VALUES (?,?,?,?,?,?)", (ts, call_id, event, body, prev, h))
                 self._db.commit()
-                h = values[-1]
         if event == "llm_turn":
             from haanji.turn_trace import record_ms
             record_ms("llm", payload.get("ms", 0))

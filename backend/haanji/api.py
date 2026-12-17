@@ -52,6 +52,20 @@ def _runtime(database_url: str | None = DATABASE_URL, ledger_path: str = LEDGER_
 
 
 rt = _runtime()
+
+
+@app.middleware("http")
+async def _one_ledger_write_per_request(request: Request, call_next):
+    """With the shared database, a request's ledger events go out in one write when it ends, not one per event."""
+    from starlette.concurrency import run_in_threadpool
+    rt.ledger.begin_batch()
+    try:
+        return await call_next(request)
+    finally:
+        try:
+            await run_in_threadpool(rt.ledger.end_batch)
+        except Exception as err:          # held rows stay queued for the next write; the caller's reply is unaffected
+            log.warning("ledger write deferred: %s", type(err).__name__)
 load_env()
 calls: dict[str, CallEngine] = {}
 voice = SarvamVoice()

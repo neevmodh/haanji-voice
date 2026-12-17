@@ -51,3 +51,13 @@ def test_a_call_id_with_a_long_digit_run_is_not_redacted_in_the_payload():
     p = led.events()[-1]["payload"]
     assert p["call_id"] == "CALL-83809129DE"
     assert "9876543210" not in p["note"]            # real numbers are still masked
+
+
+def test_batching_is_a_no_op_on_sqlite():
+    from haanji.ledger.store import CallLedger
+    led = CallLedger(":memory:", key=b"k" * 32)
+    led.begin_batch()
+    led.append("turn", {"call_id": "CALL-x", "text": "hi"})
+    assert len(led.events()) == 1
+    led.end_batch()
+    assert led.verify() == (True, None)
