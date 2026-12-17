@@ -40,6 +40,15 @@ INTENTS = {
     "social_engineering": "asks for someone else's data or to break rules", "goodbye": "ending the call",
     "unknown": "none of these",
 }
+# Only while HaanJi waits for card digits ("auth") or a keypad code ("otp"): what kind of non-answer the caller gave.
+# None of these can start an action; the engine answers each with fixed, reviewed wording.
+WAITING_INTENTS = {
+    "cant_verify": "the caller cannot give the asked detail now (no card or passbook at hand, forgot it), or asks for another way",
+    "verify_help": "asks why this is needed, what happens next, or how to do it",
+    "resend_code": "did not receive the one-time code, or asks for it to be sent again",
+    "ack": "only agrees or acknowledges (yes, okay, fine) and gives nothing else",
+}
+ALL_INTENTS = {**INTENTS, **WAITING_INTENTS}
 SLOTS = {"card": ("debit", "credit"), "mode": ("temporary", "permanent"), "channel": ("ecom", "pos", "atm")}
 # A second request is only ever offered back to the caller ("shall I do that next?") if it is one of these. Never
 # fraud, a human, or anything the model could use to jump the queue.
@@ -51,7 +60,7 @@ MIN_CONFIDENCE = 0.6
 @dataclass
 class Context:
     """What the model may know about the call. Plain words about the conversation, never customer data."""
-    awaiting: str | None = None            # None, or "clarify" (the only waiting step where the model is asked)
+    awaiting: str | None = None            # None, "clarify", or "auth"/"otp" (then only the kind of non-answer is asked)
     field: str | None = None               # what a clarification asks about: card, mode, channel, account
     options: list = dataclasses.field(default_factory=list)
     pending_intent: str | None = None
@@ -75,6 +84,9 @@ def allowed_intents(ctx: Context | None) -> set[str]:
     """Fewer choices, fewer wrong guesses: at a clarification only the pending intent, a person, or goodbye."""
     if ctx is not None and ctx.awaiting == "clarify":
         return {i for i in (ctx.pending_intent, "human", "goodbye", "unknown") if i}
+    if ctx is not None and ctx.awaiting in ("auth", "otp"):
+        waiting = {"cant_verify", "verify_help", "ack"} | ({"resend_code"} if ctx.awaiting == "otp" else set())
+        return waiting | {"kb_question", "human", "goodbye", "unknown"}
     return set(INTENTS)
 
 
@@ -120,7 +132,7 @@ class LlmUnderstanding:
         t0 = time.perf_counter()
         clean = redact(text)
         allowed = allowed_intents(ctx)
-        intents = {k: v for k, v in INTENTS.items() if k in allowed}
+        intents = {k: v for k, v in ALL_INTENTS.items() if k in allowed}
         slot_keys = [ctx.field] if ctx is not None and ctx.awaiting == "clarify" and ctx.field in SLOTS else list(SLOTS)
         slots = ", ".join(f"{k} ({'|'.join(SLOTS[k])})" for k in slot_keys) + ("" if ctx and ctx.awaiting == "clarify"
                                                                                  else ", enabled (true|false), last4 (4 digits)")
@@ -192,7 +204,7 @@ def _confidence(value) -> float:
 
 def validate(data: dict, text: str, ctx: Context | None = None) -> Parse | None:
     intent = data.get("intent")
-    if intent not in INTENTS or intent == "unknown" or intent not in allowed_intents(ctx):
+    if intent not in ALL_INTENTS or intent == "unknown" or intent not in allowed_intents(ctx):
         return None
     slots, raw = {}, data.get("slots") or {}
     if not isinstance(raw, dict):
