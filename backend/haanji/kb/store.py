@@ -109,6 +109,25 @@ def validate(cards: list[dict], effective_date: str | None = None) -> None:
             raise KBError(f"{cid}: no sentence for {missing}")
 
 
+_LOAN_TYPES = {
+    "gold": "गोल्ड", "personal": "पर्सनल", "car": "कार", "home": "होम", "business": "बिज़नेस",
+    "education": "एजुकेशन", "consumer durable": "कंज्यूमर ड्यूरेबल",
+}
+
+
+def _product_cards(query: str, cards: list[dict]) -> list[dict]:
+    """A shared phrase like 'loan eligibility' cannot establish a different product."""
+    q = f" {_norm(query)} "
+    for name, hindi in _LOAN_TYPES.items():
+        terms = (f" {name} loan ", f" {_norm(hindi)} लोन ")
+        if any(term in q for term in terms):
+            prefix = name.replace(" ", "_") + "_loan"
+            return [c for c in cards if c["id"].startswith(prefix) or any(
+                term in f" {_norm(alias)} " for alias in c["aliases"] for term in terms
+            )]
+    return cards
+
+
 class KnowledgeBase:
     def __init__(self, path: Path | str | None = None):
         """path, else HAANJI_KB (e.g. AU's cards in data/private/), else the sample cards."""
@@ -140,14 +159,16 @@ class KnowledgeBase:
     def search(self, query: str, k: int = 3) -> list[Hit]:
         q = _norm(query)
         q_tokens = set(q.split())
+        # Keep exact aliases, but also match product and attribute across possessives.
+        compact = " ".join(t for t in q.split() if t not in {"ka", "ki", "ke", "का", "के", "कि"})
         tenure = _tenure_months(query)
         senior = any(w.translate(_VOWEL_FOLD) in q for w in _SENIOR)
         hits = []
-        for card in self.cards:
+        for card in _product_cards(query, self.cards):
             best = 0.0
             for alias in card["aliases"]:
                 a = _norm(alias)
-                if a and f" {a} " in f" {q} ":  # whole words: "rd" must not match inside "card"
+                if a and (f" {a} " in f" {q} " or f" {a} " in f" {compact} "):  # whole words: "rd" must not match inside "card"
                     s = 1.0 + len(a) / 200
                 else:
                     a_tokens = set(a.split())
@@ -173,7 +194,7 @@ class KnowledgeBase:
     def index_for(self, question: str, cards: list[dict] | None = None, limit: int = 80) -> list[dict]:
         """The cards a selector is shown. A small knowledge base is shown whole, so a bad keyword match cannot hide the
         right card; a large one is cut to the lexical shortlist."""
-        cards = self.cards if cards is None else cards
+        cards = _product_cards(question, self.cards if cards is None else cards)
         if len(cards) <= limit:
             return cards
         return [h.card for h in self.search(question, k=12)]

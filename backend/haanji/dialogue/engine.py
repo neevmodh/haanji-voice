@@ -99,6 +99,21 @@ def _date(iso, lang):
 _MOVE_RANK = {"GREET": 1, "VERIFY": 2, "ANSWER": 3, "CLARIFY": 4, "CONFIRM": 5, "ACT": 6, "TRANSFER": 7, "CLOSE": 8}
 
 
+def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
+    """State the limits of a verified summary when the bank lacks the requested detail."""
+    if intent in ("fd_info", "fd_maturity_amount") and re.search(r"renew|roll.?over|नवी|रिन्यू", text):
+        return intent, "renewal_unknown"
+    if intent == "loan_info" and re.search(
+        r"bounce|failed|missed|\blate\b|penalty|settle|foreclos|paid|increas|chang|बाउंस|बढ़|बदल|जुर्मान|भुगतान", text
+    ):
+        return intent, "loan_detail_unknown"
+    if intent == "credit_card_info" and re.search(
+        r"minimum|min due|statement|billing|settle|न्यूनतम|मिनिमम|स्टेटमेंट|बिलिंग", text
+    ):
+        return intent, "bill_detail_unknown"
+    return None
+
+
 def card_label(card_type: str, kind: str = "debit") -> str:
     """'RuPay Classic' -> 'RuPay Classic card'; 'Royale Debit Card' stays; 'LIT' -> 'LIT credit card'.
     An untyped card (25 in AU's sheet) is just 'credit card' / 'card'."""
@@ -167,6 +182,7 @@ class CallEngine:
         self.queued_offer: str | None = None
         self._queued_at = 0
         self._last_move: str | None = None
+        self._detail_note = None
         self._tx_payee: str | None = None
         self.misses = 0
         self.frustration = 0.0
@@ -463,6 +479,7 @@ class CallEngine:
             if hits and hits[0].score >= 1.0:
                 return self._knowledge(text, asked=True)
         if intent in INTENT_TOOL:
+            self._detail_note = _missing_detail(intent, low)
             return self._run(intent, self._args_for(intent, p.slots))
         return self._knowledge(text, asked=intent == "kb_question")  # both go to the grounded KB
 
@@ -757,6 +774,9 @@ class CallEngine:
                     r = r + self._r("summary_nothing_due", "ANSWER", days=d["days"])
         else:
             r = self._r("not_understood", "CLARIFY")
+        if self._detail_note and self._detail_note[0] == intent:
+            r = r + self._r(self._detail_note[1], "ANSWER")
+            self._detail_note = None
         r.citations.append("SIMULATED_CBS")
         return r + self._r("anything_else", "ANSWER")
 
@@ -768,6 +788,8 @@ class CallEngine:
         if not sel or not sel.enabled or self.guard_hit:
             return lex
         cards = self.kb.index_for(text, self.kb.cards)
+        if not cards:
+            return []
         s = sel.select(redact(text), cards, self.lang)
         strong = lex if lex and lex[0].score >= 0.8 else []
         event = {"call_id": self.s.call_id, "kind": "kb_select", "model": getattr(s, "model", "") or getattr(sel, "model", ""),
@@ -776,7 +798,7 @@ class CallEngine:
                  "reason": getattr(s, "reason", ""), "tokens": getattr(sel, "last_tokens", None)}
         if s is None:
             event["outcome"], event["reason"], hits = "timeout", getattr(sel, "last_error", ""), strong
-        elif s.outcome == "invalid" or (s.card_id and not any(c["id"] == s.card_id for c in self.kb.cards)):
+        elif s.outcome == "invalid" or (s.card_id and not any(c["id"] == s.card_id for c in cards)):
             event.update(outcome="invalid", confidence=s.confidence)
             hits = strong
         elif s.confidence < MIN_CONFIDENCE:

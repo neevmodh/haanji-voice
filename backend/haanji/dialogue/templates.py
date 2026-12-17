@@ -300,6 +300,21 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Aapka {amount} ka FD {rate} percent par tha, aur {date} ko mature ho chuka hai.",
         "hi": "आपकी {amount} की एफडी {rate} प्रतिशत पर थी, और {date} को परिपक्व हो चुकी है।",
     },
+    "renewal_unknown": {
+        "en": "I can't confirm the renewal instruction here. Please check it with your branch.",
+        "hinglish": "Renewal instruction yahan confirm nahi kar sakti. Branch se check karein.",
+        "hi": "मैं यहाँ नवीनीकरण का निर्देश नहीं देख सकती। कृपया शाखा से पुष्टि करें।",
+    },
+    "loan_detail_unknown": {
+        "en": "This schedule can't confirm payment status, changes or settlement charges. Please check with your branch.",
+        "hinglish": "Schedule se payment status, badlaav ya settlement charges confirm nahi hote. Branch se check karein.",
+        "hi": "इस सूची से भुगतान की स्थिति, बदलाव या निपटान शुल्क की पुष्टि नहीं होती। कृपया शाखा से पूछें।",
+    },
+    "bill_detail_unknown": {
+        "en": "I can't confirm the billed or minimum amount due here. Please check your card statement.",
+        "hinglish": "Bill ya minimum due yahan confirm nahi kar sakti. Card statement check karein.",
+        "hi": "मैं यहाँ बिल या न्यूनतम देय राशि की पुष्टि नहीं कर सकती। कृपया कार्ड का विवरण देखें।",
+    },
     "fd_no_estimate": {
         "en": "Your fixed deposit is {amount} at {rate} percent, maturing on {date}. I can't work out the exact maturity amount on this call; the AU 0101 app or your branch will show it.",
         "hinglish": "Aapka FD {amount} ka hai, {rate} percent par, {date} ko mature hoga. Exact maturity amount main is call par nahi nikal sakti; AU 0101 app ya branch mein dikh jayega.",

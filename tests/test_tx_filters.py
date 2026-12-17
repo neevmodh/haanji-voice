@@ -89,3 +89,23 @@ def test_summary_without_an_fd_does_not_mention_one():
     rt, e, c = _call(lambda c: not c.get("fd"))
     r = e.handle("give me a summary of everything I have")
     assert "fixed deposit together" not in r.text and "savings come to" in r.text
+
+
+def test_latest_direction_correction_returns_one_matching_transaction():
+    rt, e, c = _call()
+    rows = rt.bank.transactions(c["cif_id"], c["savings_accounts"][0]["account_number"], n=None)
+    debits = [row["amount"] for row in rows if row["type"] == "D"]
+    assert len(debits) > 1
+    for query in ("Show a credit transaction, sorry, the latest debit transaction",
+                  "सिर्फ last debit transaction दिखाओ"):
+        assert _amounts(e.handle(query).text) == debits[:1]
+
+
+@pytest.mark.parametrize("field,question,part", [
+    ("fd", "Will my fixed deposit renew automatically?", "renewal_unknown"),
+    ("loan", "Why has my loan EMI increased?", "loan_detail_unknown"),
+    ("credit_card", "What is my credit card minimum due?", "bill_detail_unknown"),
+])
+def test_summary_explains_missing_detail(field, question, part):
+    _, e, _ = _call(lambda c: c[field])
+    assert part in [p.key for p in e.handle(question).parts]

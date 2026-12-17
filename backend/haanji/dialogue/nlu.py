@@ -138,6 +138,13 @@ def tx_filters(text: str) -> dict:
     elif re.search(r"debited|deducted|spent|spend|\bpaid\b|kharch|खर्च|कटे|कटा|kat|transferred|\bsent\b|bheje|भेजे|withdr", t) \
             or f.get("kind") in ("upi", "atm", "emi", "pos"):
         f["direction"] = "D"
+    # The last explicit correction wins. Card names alone imply no direction.
+    directions = list(re.finditer(r"\b(debit|credit) transactions?\b", t))
+    if directions:
+        match = directions[-1]
+        f["direction"] = match[1][0].upper()
+        if re.search(r"\b(last|latest|most recent) $", t[:match.start()]) and match[0].endswith("transaction"):
+            f["latest"] = True
     m = _AMOUNT.search(t)
     if m:
         value = float((m.group(1) or m.group(2)).replace(",", ""))
@@ -223,6 +230,8 @@ _RULES: list[tuple[str, list[str]]] = [
     ("transactions", [r"charge.{0,25}(deducted|kata|kat gaya|कटा|कट गया)",
                       r"(deducted|kata|कटा).{0,25}charge"]),
     ("kb_question", [
+        r"(जीरो|ज़ीरो|शून्य) बैलेंस.*(खाता|अकाउंट).*खोल",
+        r"(शुल्क|फीस|फ़ीस).*क्या",
         r"^(?!.*(\b(my|mera|meri|mere|mujhe|maine|apna|apni|apne)\b|मेरा|मेरी|मेरे|अपना|अपनी|अपने)).*\b(interest rate|rate of interest|rates?|byaj|charges?|fees?|"
         r"eligib\w*|documents?|benefits?|features?)\b",
         r"\b(mutual funds?|sip|insurance|bima|3-in-1|three in one|demat|locker|nri account|term plan)\b",

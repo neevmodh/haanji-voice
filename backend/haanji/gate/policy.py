@@ -88,7 +88,7 @@ def _tool(name, tier, action, *args):
 
 
 # what a transaction question may narrow to (see nlu.tx_filters); none of it widens what is shown
-TX_FILTERS = ("kind", "direction", "min_amount", "amount", "approx", "days", "month")
+TX_FILTERS = ("kind", "direction", "min_amount", "amount", "approx", "days", "month", "latest")
 
 TOOLS: dict[str, Tool] = {t.name: t for t in [
     _tool("get_balance", Tier.VERIFIED, False, "account_last4"),
@@ -301,6 +301,8 @@ class PolicyGate:
                     return False
             return not (window and since and t["date"] < since.isoformat())
         hits = [t for t in rows if match(t)]
+        if filt.get("latest"):
+            hits = hits[:1]
         out = {"account_last4": last4(a["account_number"]), "filtered": True, "filters": filt,
                "since": since.isoformat() if since else None, "count": len(hits),
                "total": round(sum(t["amount"] for t in hits), 2), "transactions": [view(t) for t in hits[:5]]}
