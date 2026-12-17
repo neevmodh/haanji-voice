@@ -47,7 +47,9 @@ def _runtime(database_url: str | None = DATABASE_URL, ledger_path: str = LEDGER_
         try:
             return Runtime.create(database_url)
         except Exception as err:     # an unreachable database must never take the call line down
-            log.warning("shared ledger unavailable, using the local file: %s", type(err).__name__)
+            # the error text names the failing statement, never the connection string
+            log.warning("shared ledger unavailable, using the local file: %s: %s", type(err).__name__,
+                        str(err).splitlines()[0][:200] if str(err) else "")
     return Runtime.create(ledger_path)
 
 
