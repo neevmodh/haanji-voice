@@ -60,3 +60,26 @@ def test_payloads_are_encrypted_at_rest(table):
     stored = led._pg.rows("SELECT payload FROM events")[0][0]
     assert stored.startswith("enc:v1:") and "balance" not in stored
     assert led.events()[0]["payload"]["text"] == "mera balance batao"
+
+
+def test_a_batch_is_written_once_and_read_back_in_order(table):
+    led = CallLedger(URL, key=KEY, table=table)
+    led.begin_batch()
+    for i in range(6):
+        led.append("turn", {"call_id": "CALL-b", "text": str(i)})
+    other = CallLedger(URL, key=KEY, table=table)
+    assert other.events() == []                       # nothing written while the request is in flight
+    assert len(led.events()) == 6                     # a read in the same process writes the held rows first
+    led.end_batch()
+    assert [e["payload"]["text"] for e in other.events()] == [str(i) for i in range(6)]
+    assert other.verify() == (True, None)
+
+
+def test_batches_from_two_instances_chain_together(table):
+    a, b = CallLedger(URL, key=KEY, table=table), CallLedger(URL, key=KEY, table=table)
+    a.begin_batch(); b.begin_batch()
+    for i in range(3):
+        a.append("turn", {"call_id": "CALL-a", "text": str(i)})
+        b.append("turn", {"call_id": "CALL-b", "text": str(i)})
+    b.end_batch(); a.end_batch()
+    assert a.verify() == (True, None) and len(a.events()) == 6

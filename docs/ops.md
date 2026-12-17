@@ -339,8 +339,11 @@ On serverless hosting each instance has its own memory and its own `/tmp`, so a 
 record and the dashboard and desk miss calls handled elsewhere. When `HAANJI_DATABASE_URL`, `DATABASE_URL` or
 `POSTGRES_URL` holds a `postgres://` URL, the ledger writes to one table, `haanji_events`, in that database instead.
 
-- **Choice:** Neon Postgres, region AWS Mumbai (`aws-ap-south-1`), next to Vercel's `bom1`. Free plan; it connects
-  to the Vercel project from the Storage tab, which sets `DATABASE_URL` without the key passing through anyone.
+- **Choice:** Neon Postgres, free plan, region Singapore (`sin1`): the Vercel integration offers no Mumbai region,
+  and Singapore is the closest. It is connected from Vercel's Storage tab with the prefix `HAANJI`, which sets
+  `HAANJI_DATABASE_URL` as a Sensitive variable, so the URL never passes through anyone.
+- **One write per request:** a middleware holds a request's events and writes them in one transaction when the
+  request ends (two round trips to Singapore), instead of one transaction per event. Reads write held rows first.
 - **One chain from every instance:** each append takes a transaction-scoped advisory lock, reads the last hash and
   inserts the row, so concurrent instances never fork the chain. Rows are redacted and encrypted exactly as in SQLite.
 - **Failure:** if the database cannot be reached at start-up, the app logs it and uses the local SQLite file, so
