@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-910%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-912%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-182%2F182-42265E">
@@ -252,7 +252,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 910 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 912 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 
@@ -289,6 +289,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_NLU` | `rules` (default) or `hybrid` (rules first, the model only for unclear turns) |
 | `HAANJI_KB_SELECT`, `HAANJI_PHRASING` | `llm` lets the model pick among approved cards or reword low-risk replies, behind the guards (both off by default) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint, such as Groq) |
+| `HAANJI_DATABASE_URL` (or `DATABASE_URL`) | a `postgres://` URL for the shared ledger; without it the ledger is a local SQLite file |
 | `HAANJI_BANK_DATA`, `HAANJI_KB` | point at private bank data and knowledge cards instead of the synthetic and sample files |
 
 ## Deploying
@@ -357,8 +358,9 @@ Tests and public benchmarks always use the synthetic set, so anyone can reproduc
 
 - **Not yet tested on a real phone line.** Streaming voice and the Twilio adapter are built and tested with fakes;
   phone-line latency is unmeasured. Vercel uses the turn-based path.
-- **The live ledger and desk queue are per server instance** on Vercel, so `/dashboard` and `/desk` can miss calls
-  handled by another instance. Production needs a shared database; `/insights` shows a snapshot of demo traffic.
+- **Shared ledger.** With a Postgres URL set (Neon in Mumbai on the live site), every server instance writes to one
+  hash chain, so `/dashboard` and `/desk` see every call. Without one, each instance keeps its own SQLite file.
+  `/insights` shows a snapshot of demo traffic.
 - **Transfer passes context, not audio.** The desk receives the call's summary; a person does not join the call.
 - **Answers come only from approved cards.** A question outside the cards gets "I don't have verified information"
   and an offer of a person, never a guess. Coverage grows by adding cards.
