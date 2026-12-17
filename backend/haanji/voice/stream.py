@@ -125,6 +125,12 @@ class SarvamRealtimeStt:
         return None
 
 
+def _non_latin(text: str) -> bool:
+    """True when most letters are not Latin: the caller's words came back in an Indic script."""
+    letters = [ch for ch in text if ch.isalpha()]
+    return bool(letters) and sum(ch.isascii() for ch in letters) < len(letters) / 2
+
+
 class StreamSession:
     """One call over a streaming channel (browser or phone)."""
 
@@ -289,13 +295,24 @@ class StreamSession:
         self._ignored = False
         self._no_resume()
         from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam
-        lang = self.caller_lang or from_sarvam(language_code)
+        guess = from_sarvam(language_code)
+        if guess and guess not in ("en", "hi", "hinglish") and not _non_latin(text):
+            # Roman-script words ("Mera card kho gaya, block karo") with a regional guess: on a noisy phone line the
+            # recognizer guessed Punjabi for plain Hinglish. Trust the words, not the guess.
+            self._log("voice_metric", {"name": "language_guess_ignored", "value": 1})
+            guess = None
+        lang = self.caller_lang or guess
         if lang and lang not in ("en", "hi"):
             self.caller_lang = lang
             if self.on_language and lang != "hinglish" and lang != self._lang_sent:
                 self._lang_sent = lang
                 self.on_language(lang)
         hint = lang if lang and lang not in NATIVE_UNDERSTANDING else None
+        if not self.e.wants_speech(text):
+            # waiting for the keypad code, already reminded once: talk that is not about the code is most likely
+            # someone else in the room. Stay quiet; the keypad, "send it again", "agent" and "cancel" still work.
+            self._log("voice_metric", {"name": "speech_ignored_waiting_for_keypad", "value": 1})
+            return
         self._start(lambda: self.e.handle(text, lang_hint=hint), heard=text)
 
     def on_keypad(self, digits: str) -> None:
