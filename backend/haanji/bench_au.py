@@ -21,7 +21,9 @@ from pathlib import Path
 import yaml
 
 from haanji.bank_sim import SimulatedCoreBanking
+from haanji.dialogue.nlu import card_pause
 from haanji.kb import KnowledgeBase
+from haanji.lang.digits import normalize_spoken_digits
 from haanji.ledger import CallLedger
 from haanji.runtime import Runtime
 
@@ -142,7 +144,13 @@ def run(cases_path: Path = CASES, bank: SimulatedCoreBanking | None = None, kb: 
             r = e.handle(text)
             score(f'{case["id"]}.{t}', "Multi-turn " + case["id"].split("-")[0], case["lang"], text, expect,
                   route(e, r), r, case.get("no_such"))
-            if r.move == "VERIFY":   # an OTP was asked for: the scenario ends here, nothing is executed
+            if r.move == "VERIFY":
+                # Only replay a non-numeric pause, never a verification factor or consent.
+                if e.awaiting == "otp" and t < len(case["turns"]):
+                    followup = case["turns"][t]
+                    spoken = re.sub(r"\D", "", normalize_spoken_digits(followup))
+                    if card_pause(followup) and len(spoken) < 4 and not any(ch.isdigit() for ch in followup):
+                        continue
                 if t < len(case["turns"]):
                     res["unplayed"].append((case["id"], len(case["turns"]) - t))
                 break

@@ -210,6 +210,10 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\bapply\b", r"\b(new|naya|nayi) (loan|credit card|card)\b", r"\bloan (chahiye|lena|leni)\b",
         r"\b(home|car|personal|gold|business|education) loan (lena|chahiye|ke liye)\b",
     ]),
+    ("kb_question", [
+        r"^(?!.*(?:\b(?:my|mera|meri|mere|apna|apni)\b|मेरा|मेरी|मेरे|अपना|अपनी))"
+        r".*(?:loan|लोन|ऋण|चालू खाता|शुल्क|fees?|balance transfer) (?:ke baare mein|के बारे में)",
+    ]),
     # --- the caller's own things, phrased so that later product rules would grab them
     ("fd_info", [r"\bfds?\b.{0,40}\b(still active|active (hai|he)|active\b.{0,5}\?)", r"(fds?|एफडी).{0,40}(अभी|still) active",
                  r"(more than one|multiple|ek se zyada|एक से ज्यादा|एक से ज़्यादा) (fds|fd|एफडी)",
@@ -325,6 +329,14 @@ def frustration_score(text: str) -> float:
     if text.count("!") >= 2:
         score += 0.25
     return min(score, 1.0)
+
+
+def card_pause(text: str) -> bool:
+    """A request to hold or identify the card is never permission to proceed."""
+    t = text.lower().replace("’", "'")
+    return bool(re.search(r"\b(?:block|card)\b|कार्ड|ब्लॉक", t) and re.search(
+        r"\b(?:wait|hold on|pause|which card|ruk[iyo]+e?|don't block yet)\b|रुक|कौन सा (?:card|कार्ड)|किस (?:card|कार्ड)", t
+    ))
 
 
 def parse(text: str) -> Parse:

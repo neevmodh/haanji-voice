@@ -21,7 +21,7 @@ from haanji.kb.store import Hit
 from .calc import fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
-from .nlu import Parse, detect_language, frustration_score, parse
+from .nlu import Parse, card_pause, detect_language, frustration_score, parse
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.lang.registry import LANGS, reply_language
@@ -101,10 +101,13 @@ _MOVE_RANK = {"GREET": 1, "VERIFY": 2, "ANSWER": 3, "CLARIFY": 4, "CONFIRM": 5, 
 
 def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
     """State the limits of a verified summary when the bank lacks the requested detail."""
+    if intent == "debit_card_status" and re.search(r"international|abroad|विदेश|declin", text):
+        return intent, "card_scope"
     if intent in ("fd_info", "fd_maturity_amount") and re.search(r"renew|roll.?over|नवी|रिन्यू", text):
         return intent, "renewal_unknown"
     if intent == "loan_info" and re.search(
-        r"bounce|failed|missed|\blate\b|penalty|settle|foreclos|paid|increas|chang|बाउंस|बढ़|बदल|जुर्मान|भुगतान", text
+        r"bounce|\bfail(?:ed)?\b|missed|close the loan|loan बंद|successfully debit|"
+        r"\blate\b|penalty|settle|foreclos|\bpaid\b(?!.*\bleft\b)|increas|chang|बाउंस|बढ़|बदल|जुर्मान|भुगतान", text
     ):
         return intent, "loan_detail_unknown"
     if intent == "credit_card_info" and re.search(
@@ -388,6 +391,14 @@ class CallEngine:
             a = None                                          # the caller moved on: take this sentence as it comes
         if a == "csat":
             return self._on_rating(text)
+        if card_pause(text) and (
+            p.intent == "block_card" or (self.pending and self.pending["intent"] in
+                                        ("block_card", "unblock_card", "card_channel"))
+        ):
+            self._gate("cancel_pending")
+            self.pending = self.token = self.awaiting = self.clarify = None
+            self.queued = self.after_action_transfer = None
+            return self._r("cancelled", "ANSWER") + self._r("card_pause", "CLARIFY")
         if a == "confirm":
             return self._on_confirm(text, p)
         if a == "auth":
@@ -470,6 +481,19 @@ class CallEngine:
         low = text.lower()
         advice = _ADVICE.search(low) and (not _OWN.search(low) or _NEW.search(low))
         personal = not advice and (_OWN.search(low) or (_PERSONAL.search(low) and not _GENERIC.search(low)))
+        if intent in ("balance", "kb_question", "unknown") and re.search(
+            r"required balance|balance maintain", low
+        ) and re.search(r"this month|इस महीने", low):
+            self._detail_note = ("balance", "maintenance_unknown")
+            return self._run("balance", self._args_for("balance", p.slots))
+        if re.search(r"foreclosure amount", low) and re.search(r"my loan|मेरा|मैं |mere loan", low):
+            self._detail_note = ("loan_info", "loan_detail_unknown")
+            return self._run("loan_info", {})
+        if intent in ("balance", "kb_question", "unknown") and re.search(
+            r"this account|इस account|my account", low
+        ) and re.search(r"benefits?|variant", low):
+            self._detail_note = ("balance", "variant_unknown")
+            return self._run("balance", self._args_for("balance", p.slots))
         if advice and intent in INTENT_TOOL and (intent in _PRODUCT_TOPICS or intent == "balance"):
             if self.kb.search(text):
                 return self._knowledge(text, asked=True)
@@ -664,6 +688,11 @@ class CallEngine:
     def _answer(self, intent: str, d: dict) -> Reply:
         L = self.lang
         if intent == "balance":
+            if self._detail_note == ("balance", "variant_unknown"):
+                self._detail_note = None
+                r = self._r("variant_unknown", "ANSWER")
+                r.citations.append("SIMULATED_CBS")
+                return r + self._r("anything_else", "ANSWER")
             self.topic = "balance"
             r = self._r("balance", "ANSWER", acc_type=d["account_type"], digits=_dig(d["account_last4"], L),
                         amount=_amt(d["balance"], L))
@@ -832,10 +861,19 @@ class CallEngine:
             return self._r("not_understood", "CLARIFY")
         self.misses = 0
         card, L = hits[0].card, self.lang
+        if card["category"] == "savings" and re.search(r"\bcard\b", text, re.I) and re.search(
+            r"online (?:purchas|shop)", text, re.I
+        ):
+            self.awaiting, self.offered_human = "offer_human", True
+            return self._r("kb_unknown", "CLARIFY")
         text_ = self.kb.render(card, L)
         r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
         if card.get("profile_dependent"):
             r = r + self._r("profile_note", "ANSWER")
+        if card["category"] == "cards" and re.search(
+            r"visits?.*(?:left|बाकी)|was i charged|fee क्यों", text, re.I
+        ):
+            r = r + self._r("usage_unknown", "ANSWER")
         own = card.get("card_types_with_benefit")
         if own and self.s.tier >= Tier.VERIFIED:
             mine = self._gate("request", "get_debit_card", {}).data.get("card_type")

@@ -105,3 +105,35 @@ def test_salary_choice_is_explained_with_the_model_fallback_on():
     e.handle(c["debit_card"]["last4"])
     r = e.handle("the salary one")
     assert r.move == "CLARIFY" and "salary" in r.text.lower()
+
+
+def test_card_pause_before_and_during_verification():
+    rt = _rt()
+    c = _multi_account_caller(rt, salary=False)
+    e = rt.new_call(c["mobile"])
+    e.greet()
+    e.handle("what is my balance")
+    e.handle(c["debit_card"]["last4"])
+    e.handle("the first one")
+    pause = e.handle("Wait, don't block my card yet")
+    assert "card_pause" in [part.key for part in pause.parts]
+    assert e.s.call_id not in rt.sms_outbox
+    e.handle("please block my debit card temporarily")
+    assert e.awaiting == "otp"
+    old_code = rt.sms_outbox[e.s.call_id]
+    e.handle("रुकिए, किस कार्ड को ब्लॉक करेंगे?")
+    assert e.pending is None and e.awaiting is None
+    assert e.gate.verify_otp_keypad(e.s, old_code).kind == "DENIED"
+    assert not e.actions
+
+
+def test_identifying_account_never_guesses_a_benefit_plan():
+    rt = _rt()
+    c = _multi_account_caller(rt, salary=False)
+    e = rt.new_call(c["mobile"])
+    e.greet()
+    e.handle("What benefits come with my account?")
+    e.handle(c["debit_card"]["last4"])
+    answer = e.handle("the first one")
+    assert not answer.card
+    assert "variant_unknown" in [part.key for part in answer.parts]

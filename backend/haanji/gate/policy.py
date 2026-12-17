@@ -145,6 +145,12 @@ class PolicyGate:
         return self._decide(s, Decision("DENIED", reason="verification failed",
                                         data={"attempts_left": max(0, MAX_AUTH_ATTEMPTS - s.auth_failures)}))
 
+    def cancel_pending(self, s: Session) -> Decision:
+        """Discard a pending confirmation and any outstanding keypad challenge."""
+        s.pending = None
+        s._otp_hash = None
+        return self._decide(s, Decision("CANCELLED", reason="caller paused the action"))
+
     def send_otp(self, s: Session) -> Decision:
         if s.locked or s.tier < Tier.VERIFIED:
             return self._deny(s, None, "verify identity before a one-time code")

@@ -300,6 +300,31 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Aapka {amount} ka FD {rate} percent par tha, aur {date} ko mature ho chuka hai.",
         "hi": "आपकी {amount} की एफडी {rate} प्रतिशत पर थी, और {date} को परिपक्व हो चुकी है।",
     },
+    "card_pause": {
+        "en": "Please specify the card before making a new request.",
+        "hinglish": "Nayi request se pehle batayein kaunsa card hai.",
+        "hi": "नया अनुरोध करने से पहले बताइए कौन सा कार्ड है।",
+    },
+    "variant_unknown": {
+        "en": "I can't confirm your account benefits from the balance alone. Please check your account plan with the branch.",
+        "hinglish": "Balance se account benefits confirm nahi hote. Branch se plan check karein.",
+        "hi": "सिर्फ बैलेंस से खाते के लाभ तय नहीं होते। शाखा से खाता योजना की पुष्टि करें।",
+    },
+    "card_scope": {
+        "en": "These settings cannot confirm overseas access or why a payment was declined. Please check with card support.",
+        "hinglish": "In settings se international access ya decline ka reason confirm nahi hota. Card team se poochhein.",
+        "hi": "इन सेटिंग से विदेशी उपयोग या भुगतान अस्वीकार होने के कारण की पुष्टि नहीं होती। कार्ड टीम से पूछें।",
+    },
+    "maintenance_unknown": {
+        "en": "The current balance alone cannot confirm monthly compliance or charges. Please check with your branch.",
+        "hinglish": "Sirf current balance se monthly requirement ya charges confirm nahi hote. Branch se poochhein.",
+        "hi": "आज के बैलेंस से मासिक शर्त या शुल्क की पुष्टि नहीं होती। शाखा से पूछें।",
+    },
+    "usage_unknown": {
+        "en": "These are general terms. Card support can check your usage and individual charges.",
+        "hinglish": "Yeh general terms hain. Card team se apna usage aur charges check karein.",
+        "hi": "ये सामान्य नियम हैं। अपने उपयोग और शुल्क की पुष्टि कार्ड टीम से करें।",
+    },
     "renewal_unknown": {
         "en": "I can't confirm the renewal instruction here. Please check it with your branch.",
         "hinglish": "Renewal instruction yahan confirm nahi kar sakti. Branch se check karein.",

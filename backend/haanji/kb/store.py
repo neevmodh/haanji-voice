@@ -99,6 +99,10 @@ def validate(cards: list[dict], effective_date: str | None = None) -> None:
             raise KBError(f"{cid}: no effective date")
         allowed = " ".join(card_values(c))
         for lang, text in c["say"].items():
+            try:
+                KnowledgeBase.render(c, lang)
+            except (KeyError, ValueError, IndexError, AttributeError, TypeError) as exc:
+                raise KBError(f"{cid}/{lang}: invalid answer template") from exc
             if lang in _REQUIRED_LANGS or lang in c["say"]:
                 bare = re.sub(r"\{\w+\}", "", text).translate(_NATIVE)
                 for d in _DIGITS.findall(bare):
