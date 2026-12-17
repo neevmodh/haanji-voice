@@ -347,3 +347,22 @@ record and the dashboard and desk miss calls handled elsewhere. When `HAANJI_DAT
   calls keep working. `/api/health` reports `ledger_store` (`postgres` or `sqlite`).
 - **Tests:** `tests/test_ledger_postgres.py` runs against a real database when `HAANJI_TEST_DATABASE_URL` is set; each
   test uses its own table and drops it.
+
+## Real phone test (`haanji call-me`)
+
+Vercel cannot hold the phone line's audio stream, so the phone path runs on a long-lived host: Render
+(`render.yaml`) or your own laptop behind a temporary HTTPS tunnel.
+
+1. In your own Twilio account (a trial is enough), note the account SID, auth token and the trial number, and verify
+   the mobile you will answer. Put them in `.env` as `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`,
+   next to `SARVAM_API_KEY`. Set `HAANJI_PHONE_DEMO_CUSTOMER=0` so your phone plays the first demo customer.
+2. Start HaanJi: `uv run uvicorn haanji.api:app --app-dir backend --port 8000`, then expose it over HTTPS
+   (for example `cloudflared tunnel --url http://localhost:8000`), or deploy to Render with the same settings.
+3. Ring yourself: `uv run haanji call-me +91XXXXXXXXXX --server https://<your-host>`. Twilio rings the phone and
+   fetches `/telephony/twilio/voice`; the person who answers is identified by the number called.
+4. On the call: ask a product question, then block a card with the demo customer's digits (shown on `/call`) and
+   type the one-time code on the phone keypad. The call appears on `/desk` and `/dashboard` of that host.
+
+A trial account rings only verified numbers and plays a short trial notice first. Calling the trial number from
+India would be an international call, which is why the test rings you instead. Nothing here changes the gate:
+the demo mapping only picks which simulated customer the phone plays.

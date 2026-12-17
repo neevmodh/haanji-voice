@@ -38,6 +38,10 @@ def main(argv: list[str] | None = None) -> None:
     bench.add_argument("--only", default=None, help="with --live: run one scenario id")
     bench.add_argument("--k", type=int, default=3, help="with --live: tries per scenario")
     sub.add_parser("keys", help="check that the Sarvam and language-model keys in .env work")
+    cm = sub.add_parser("call-me", help="ring a phone through Twilio and connect it to HaanJi (needs TWILIO_ACCOUNT_SID, "
+                                        "TWILIO_AUTH_TOKEN and TWILIO_FROM in .env)")
+    cm.add_argument("to", help="the phone to ring, in +91... form (a Twilio trial can ring only verified numbers)")
+    cm.add_argument("--server", required=True, help="the https:// address where HaanJi runs with streaming voice")
     sub.add_parser("phrase-ab", help="5 scripted calls with template wording and with model wording (needs SARVAM_API_KEY); "
                                      "writes bench/phrasing_ab.md")
     au = sub.add_parser("bench-au", help="play AU's Test Cases (data/private/au_test_cases.yaml) against "
@@ -97,6 +101,21 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.cmd == "keys":
         _check_keys()
+        return
+    if args.cmd == "call-me":
+        import os
+
+        from haanji.voice.telephony import place_call
+        need = ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM")
+        missing = [k for k in need if not os.environ.get(k)]
+        if missing:
+            raise SystemExit("Set these in .env first: " + ", ".join(missing))
+        try:
+            sid = place_call(os.environ["TWILIO_ACCOUNT_SID"], os.environ["TWILIO_AUTH_TOKEN"],
+                             os.environ["TWILIO_FROM"], args.to, args.server)
+        except ValueError as err:
+            raise SystemExit(str(err)) from err
+        print(f"Calling now. Twilio call {sid}. Answer the phone and talk to HaanJi.")
         return
     if args.cmd == "phrase-ab":
         _phrase_ab()

@@ -80,6 +80,34 @@ def twiml(stream_url: str, caller: str, token: str = "") -> str:
             "</Connect></Response>")
 
 
+def place_call(account_sid: str, auth_token: str, from_number: str, to_number: str, server: str,
+               client=None) -> str:
+    """Ask Twilio to ring `to_number` and connect it to HaanJi at `server` (a demo test call). Returns the call SID.
+
+    The person who answers talks to HaanJi exactly as an inbound caller would; the voice webhook identifies them by
+    the number called."""
+    import httpx
+    if not server.startswith("https://"):
+        raise ValueError("server must be an https:// address Twilio can reach")
+    url = f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Calls.json"
+    data = {"To": to_number, "From": from_number, "Url": server.rstrip("/") + "/telephony/twilio/voice",
+            "Method": "POST"}
+    own = client is None
+    client = client or httpx.Client(timeout=20)
+    try:
+        r = client.post(url, data=data, auth=(account_sid, auth_token))
+        r.raise_for_status()
+        return r.json()["sid"]
+    finally:
+        if own:
+            client.close()
+
+
+def caller_number(form: dict) -> str:
+    """The customer's side of the call: the caller for an inbound call, the person called for a test call we placed."""
+    return form.get("To", "") if form.get("Direction", "").startswith("outbound") else form.get("From", "")
+
+
 def mobile_from_e164(number: str) -> str | None:
     digits = "".join(c for c in number if c.isdigit())
     return digits[-10:] if len(digits) >= 10 else None
