@@ -92,6 +92,8 @@ def _verified_call(rt: Runtime, c: dict):
     e.handle("debit card status batao")   # needs verification but no account choice, so nothing is pre-selected
     e.handle(c["debit_card"]["last4"])
     assert e.s.tier >= 1, "verification failed"
+    # The verification fixture is not a caller topic for a subsequent handoff.
+    e.intents.clear()
     e.topic = None
     return e
 
