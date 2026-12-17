@@ -388,7 +388,9 @@ class StreamSession:
         finally:
             self._sending, self._parts_left = False, []
         if r.end_call:
-            await self.send({"type": "ended", "outcome": self.e.outcome})
+            handoff = getattr(r, "handoff", None) or {}
+            await self.send({"type": "ended", "outcome": self.e.outcome,
+                             **({"summary": handoff["summary"]} if handoff.get("summary") else {})})
 
     async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply", track: bool = False) -> None:
         started = time.perf_counter()
