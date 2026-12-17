@@ -48,6 +48,23 @@ CREATE TABLE IF NOT EXISTS {t} (
   hash TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS {t}_call ON {t}(call_id);
+CREATE OR REPLACE FUNCTION {t}_append(p_ts text[], p_call text[], p_event text[], p_body text[], p_lock bigint)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  prev text;
+  h text;
+BEGIN
+  -- one call, one round trip: lock, read the last hash, chain and insert every row
+  PERFORM pg_advisory_xact_lock(p_lock);
+  SELECT hash INTO prev FROM {t} ORDER BY seq DESC LIMIT 1;
+  prev := coalesce(prev, repeat('0', 64));
+  FOR i IN 1 .. coalesce(array_length(p_ts, 1), 0) LOOP
+    h := encode(sha256(convert_to(prev || chr(31) || p_ts[i] || chr(31) || p_call[i] || chr(31) || p_event[i]
+                                  || chr(31) || p_body[i], 'UTF8')), 'hex');
+    INSERT INTO {t}(ts, call_id, event, payload, prev_hash, hash) VALUES (p_ts[i], p_call[i], p_event[i], p_body[i], prev, h);
+    prev := h;
+  END LOOP;
+END $$;
 """
 _PG_LOCK = 724_265_441          # advisory lock that orders appends from every instance into one chain
 
@@ -86,27 +103,15 @@ class _Postgres:
         return self._retry(lambda c: c.execute(sql, params).fetchall())
 
     def append_many(self, items: list[tuple]) -> None:
-        """Write (ts, call_id, event, body) rows in one transaction, chained after the current last row.
-        Two round trips however many rows: the lock and last hash, then the inserts and the commit."""
-        t = self.table
-
-        def run(c):
-            with c.transaction():
-                c.execute("SELECT pg_advisory_xact_lock(%s)", (_PG_LOCK,))
-                row = c.execute(f"SELECT hash FROM {t} ORDER BY seq DESC LIMIT 1").fetchone()
-                prev, rows = row[0] if row else GENESIS, []
-                for ts, call_id, event, body in items:
-                    h = _digest(prev, ts, call_id, event, body)
-                    rows.append((ts, call_id, event, body, prev, h))
-                    prev = h
-                with c.cursor() as cur:
-                    cur.executemany(f"INSERT INTO {t}(ts, call_id, event, payload, prev_hash, hash) "
-                                    "VALUES (%s,%s,%s,%s,%s,%s)", rows)
-        self._retry(run)
+        """Write (ts, call_id, event, body) rows chained after the current last row, in one round trip: a server-side
+        function takes the lock, reads the last hash and inserts every row in a single statement's transaction. The
+        hash it computes is the same as `_digest`, so `verify()` checks it like any other row."""
+        cols = [list(c) for c in zip(*items)]
+        self._retry(lambda c: c.execute(f"SELECT {self.table}_append(%s, %s, %s, %s, %s)", (*cols, _PG_LOCK)))
 
     def drop(self) -> None:
         """Remove the table (tests only)."""
-        self._retry(lambda c: c.execute(f"DROP TABLE IF EXISTS {self.table}"))
+        self._retry(lambda c: c.execute(f"DROP TABLE IF EXISTS {self.table}; DROP FUNCTION IF EXISTS {self.table}_append"))
         self._conn.close()
 
 
