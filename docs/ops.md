@@ -371,3 +371,15 @@ Vercel cannot hold the phone line's audio stream, so the phone path runs on a lo
 A trial account rings only verified numbers and plays a short trial notice first. Calling the trial number from
 India would be an international call, which is why the test rings you instead. Nothing here changes the gate:
 the demo mapping only picks which simulated customer the phone plays.
+
+## Phone: one-time code by SMS and live transfer to customer care
+- **One-time code:** on a phone call the code is texted through Twilio to the phone on the line (the `reach`
+  parameter the voice webhook adds), and kept in the simulated inbox as before. The text says it is a demo and not
+  AU Small Finance Bank. The ledger records `otp_delivery` with the status only, never the code or the number. A
+  failed text never breaks the call. `HAANJI_PHONE_SMS=0` keeps codes simulated. In production the code would go to
+  the registered mobile from core banking, not to the phone on the line.
+- **Live transfer:** with `HAANJI_CARE_NUMBER` set (and Twilio configured), a TRANSFER no longer hangs up. After the
+  transfer line plays, the live call is moved with Twilio's REST API to a `<Dial>` of the care number. The agent first
+  hears a one-line summary (`/telephony/twilio/whisper/{id}`, one use, signature-checked), then the caller is put
+  through. If nobody answers in 25 s, the caller hears an apology and a call-back promise. The ledger records
+  `transfer_dialed`. On a Twilio trial the care number must be a verified caller ID.

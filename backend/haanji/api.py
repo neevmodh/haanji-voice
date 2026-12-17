@@ -10,6 +10,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import threading
 from dataclasses import asdict
 from pathlib import Path
@@ -421,7 +422,7 @@ async def twilio_voice(request: Request):
             raise HTTPException(403, "bad signature")
     host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
     from haanji.voice.telephony import caller_number, mobile_from_e164, stream_token
-    caller = caller_number(form)
+    caller = reach = caller_number(form)
     demo = os.environ.get("HAANJI_PHONE_DEMO_CUSTOMER", "")
     if demo.isdigit() and rt.bank.cif_for_mobile(mobile_from_e164(caller) or "") is None:
         # Demo only: a real phone that is not in the simulated bank plays the chosen demo customer. The caller must
@@ -429,7 +430,52 @@ async def twilio_voice(request: Request):
         customers = list(rt.bank._customers.values())
         caller = "+91" + customers[int(demo) % len(customers)]["mobile"]
     return Response(twiml(f"wss://{host}/telephony/twilio/stream", caller,
-                          stream_token(token) if token else ""), media_type="text/xml")
+                          stream_token(token) if token else "", reach=reach), media_type="text/xml")
+
+
+_WHISPERS: dict[str, str] = {}      # one-use summaries the customer-care agent hears before a transfer connects
+
+
+def add_whisper(summary: str) -> str:
+    import secrets
+    wid = secrets.token_urlsafe(12)
+    if len(_WHISPERS) > 200:
+        _WHISPERS.clear()
+    _WHISPERS[wid] = summary
+    return wid
+
+
+@app.post("/telephony/twilio/whisper/{wid}")
+async def twilio_whisper(wid: str, request: Request):
+    """Twilio fetches this when the care number answers a transfer: the agent hears who is calling and why."""
+    from fastapi.responses import Response
+
+    from haanji.voice.telephony import valid_signature, whisper_twiml
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    if token:
+        form = {k: str(v) for k, v in (await request.form()).items()}
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+        if not valid_signature(token, f"https://{host}{request.url.path}", form,
+                               request.headers.get("x-twilio-signature", "")):
+            raise HTTPException(403, "bad signature")
+    summary = _WHISPERS.pop(wid, None)
+    if summary is None:
+        raise HTTPException(404, "unknown transfer")
+    return Response(whisper_twiml(summary), media_type="text/xml")
+
+
+def _twilio_settings() -> tuple[str, str, str] | None:
+    sid, tok, frm = (os.environ.get(k, "") for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"))
+    return (sid, tok, frm) if sid and tok and frm else None
+
+
+def _phone_sms_sender():
+    """Texts one-time codes through Twilio when it is configured (HAANJI_PHONE_SMS=0 keeps them simulated)."""
+    cfg = _twilio_settings()
+    if not cfg or os.environ.get("HAANJI_PHONE_SMS", "1") == "0":
+        return None
+    from haanji.voice.telephony import send_sms
+    return lambda to, body: send_sms(*cfg, to, body)
 
 
 @app.websocket("/telephony/twilio/stream")
@@ -462,7 +508,20 @@ async def _twilio(ws: WebSocket):
     async def hangup():
         with contextlib.suppress(Exception):
             await ws.close()
-    bridge = TwilioBridge(ws.send_json, hangup)
+    call_sid = {"v": ""}
+
+    async def to_care(summary: str):
+        """Ring the customer-care number (HAANJI_CARE_NUMBER) and put the caller through, with a whisper first."""
+        from haanji.voice.telephony import transfer_call
+        cfg, care = _twilio_settings(), os.environ.get("HAANJI_CARE_NUMBER", "")
+        host = ws.headers.get("x-forwarded-host") or ws.headers.get("host", "")
+        wid = add_whisper(summary or "a caller asked for help")
+        await asyncio.to_thread(transfer_call, cfg[0], cfg[1], call_sid["v"], care=care, caller_id=cfg[2],
+                                whisper_url=f"https://{host}/telephony/twilio/whisper/{wid}")
+        if e:
+            rt.ledger.append("transfer_dialed", {"call_id": e.s.call_id})
+    live_transfer = bool(_twilio_settings() and os.environ.get("HAANJI_CARE_NUMBER"))
+    bridge = TwilioBridge(ws.send_json, hangup, transfer=to_care if live_transfer else None)
     e = None
     try:
         # wait for Twilio's "start" message, which carries the stream id and the caller number
@@ -470,6 +529,7 @@ async def _twilio(ws: WebSocket):
             m = json.loads(await ws.receive_text())
             if m.get("event") == "start":
                 bridge.stream_sid = m["start"]["streamSid"]
+                call_sid["v"] = m["start"].get("callSid", "")
                 params = m["start"].get("customParameters") or {}
                 caller = params.get("from", "")
                 secret = os.environ.get("TWILIO_AUTH_TOKEN", "")
@@ -479,6 +539,10 @@ async def _twilio(ws: WebSocket):
         with _lock:
             e = rt.new_call(mobile_from_e164(caller))
             calls[e.s.call_id] = e
+        reach = params.get("reach", "")
+        if re.fullmatch(r"\+\d{8,15}", reach):
+            rt.sms_route[e.s.call_id] = reach        # the one-time code is texted to the phone on the line
+            rt.sms_sender = rt.sms_sender or _phone_sms_sender()
         speech = for_call(voice)
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
                                 lock=call_lock(e.s.call_id), turn_model=_turn_model())

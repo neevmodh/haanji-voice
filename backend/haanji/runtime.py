@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,6 +20,28 @@ class Runtime:
     kb: KnowledgeBase
     ledger: CallLedger
     sms_outbox: dict = field(default_factory=dict)   # simulated SMS: call_id -> last OTP sent to the phone
+    # real SMS for phone calls: call_id -> the phone on the line, and a sender (to, body) -> None, e.g. Twilio
+    sms_route: dict = field(default_factory=dict)
+    sms_sender: Callable[[str, str], None] | None = None
+
+    def _deliver_otp(self, s, code: str) -> None:
+        """Keep the code for the simulated inbox and, on a phone call, text it to the phone on the line. The code and
+        the number are never logged; a failed text never breaks the call (the caller can ask to be transferred)."""
+        self.sms_outbox[s.call_id] = code
+        to, sender = self.sms_route.get(s.call_id), self.sms_sender
+        if not (to and sender):
+            return
+        body = (f"HaanJi demo: {code} is your one-time code for this call. Never share it. "
+                "Simulated bank, not AU Small Finance Bank.")
+
+        def send() -> None:
+            try:
+                sender(to, body)
+                status = "sent"
+            except Exception as err:          # noqa: BLE001 - network, auth or carrier refusal alike
+                status = f"failed: {type(err).__name__}"
+            self.ledger.append("otp_delivery", {"call_id": s.call_id, "channel": "sms", "status": status})
+        threading.Thread(target=send, daemon=True).start()
 
     @classmethod
     def create(cls, ledger_path: str | Path = ":memory:", bank: SimulatedCoreBanking | None = None,
@@ -26,7 +50,7 @@ class Runtime:
 
     def new_call(self, caller_mobile: str | None, fallback=None) -> CallEngine:
         gate = PolicyGate(self.bank, audit=self.ledger,
-                          otp_delivery=lambda s, code: self.sms_outbox.__setitem__(s.call_id, code))
+                          otp_delivery=self._deliver_otp)
         if fallback is None and os.environ.get("HAANJI_NLU", "rules") == "hybrid":
             from haanji.dialogue.llm_nlu import LlmUnderstanding
             fallback = LlmUnderstanding()
