@@ -100,6 +100,34 @@
   </ol>
 </section>
 
+<section class="wrap section" id="phone">
+  <div class="section-head">
+    <h2>Tested on a real phone line</h2>
+    <p>Since 17 December 2026 HaanJi takes real calls to Indian mobiles through Twilio, with Sarvam streaming speech in both directions. Measured on 4 real calls: median 0.62 s from the end of the caller’s sentence to HaanJi’s first word, 21 of 29 replies under 1 s.</p>
+  </div>
+  <div class="cols-3">
+    <div class="panel"><span class="chip ok"><span class="dot"></span>Working</span>
+      <ul class="limits">
+        <li>Real calls through Twilio Programmable Voice and Media Streams; Sarvam speech-to-text and text-to-speech, streamed.</li>
+        <li>Hinglish, Hindi and English in one call. Callers can interrupt HaanJi mid-sentence.</li>
+        <li>Verification by card digits, then a one-time code sent by SMS and typed on the phone keypad.</li>
+        <li>Lost-card journey, product answers and handoff, end to end on a live line.</li>
+      </ul></div>
+    <div class="panel"><span class="chip warn"><span class="dot"></span>Being tested</span>
+      <ul class="limits">
+        <li>Fixes from the real calls: off-script replies, Punjabi number words, a wrong language guess and voices in the background. Merged; re-testing on calls.</li>
+        <li>Live transfer to a customer-care number, with a spoken summary for the agent first. Built and tested in code, not yet on a live line.</li>
+        <li>Knowledge answers on the phone take up to 2.8 s. Target: under 1 s.</li>
+      </ul></div>
+    <div class="panel"><span class="chip brand">Next</span>
+      <ul class="limits">
+        <li>Twilio trial account: it can call only verified numbers, and a trial notice plays first.</li>
+        <li>The phone server runs on a laptop behind a tunnel. An always-on host is next.</li>
+        <li>In production: an Indian number through AU’s own telephony provider.</li>
+      </ul></div>
+  </div>
+</section>
+
 <section class="wrap section" id="journeys">
   <div class="section-head">
     <h2>Not a voice FAQ. A voice that gets things done.</h2>

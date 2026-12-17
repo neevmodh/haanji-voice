@@ -356,9 +356,12 @@ Tests and public benchmarks always use the synthetic set, so anyone can reproduc
 
 ## Honest status and limits
 
-- **Not yet tested on a real phone line.** Streaming voice and the Twilio adapter are built and tested with fakes,
-  and `haanji call-me` rings a phone for a test call once a Twilio account and a long-lived host are set up
-  ([steps](docs/ops.md)). Phone-line latency is unmeasured. Vercel uses the turn-based path.
+- **Real phone line: working, still in testing.** Since 17 Dec 2026, real calls to Indian mobiles run through
+  Twilio Media Streams with Sarvam streaming speech. Over 4 calls the median time to HaanJi's first word was 0.62 s
+  (21 of 29 replies under 1 s; knowledge answers up to 2.8 s). Verification, the one-time code by SMS and keypad,
+  and the lost-card journey worked end to end. Limits: a Twilio trial (verified numbers only, a trial notice first),
+  a laptop server behind an ngrok tunnel, and live transfer to a care number not yet tried on a live line
+  ([steps](docs/ops.md)). Vercel uses the turn-based path.
 - **Shared ledger.** With a Postgres URL set (Neon in Singapore on the live site), every server instance writes to one
   hash chain, so `/dashboard` and `/desk` see every call. Without one, each instance keeps its own SQLite file.
   `/insights` shows a snapshot of demo traffic.
