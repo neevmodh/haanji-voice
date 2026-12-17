@@ -79,3 +79,16 @@ def test_debit_card_mapping_matches_the_brief():
 
 def test_own_product_still_reaches_the_customer_record():
     assert parse("mera loan kitna baaki hai").intent == "loan_info"
+
+
+def test_missing_value_in_a_translated_answer_fails_at_load_time():
+    card = copy.deepcopy(KB.cards[0])
+    card["say"]["hi"] = "शुल्क {missing_fee} है।"
+    with pytest.raises(KBError, match="hi: invalid answer template"):
+        validate([card], "2026-04-23")
+
+
+@pytest.mark.parametrize("question", ["नए चालू खाता के बारे में बताएं", "bike loan ke baare mein bataiye"])
+def test_general_information_does_not_require_a_customer_account(question):
+    assert parse(question).intent == "kb_question"
+    assert parse("mere loan ke baare mein bataiye").intent == "loan_info"

@@ -325,6 +325,156 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Aapka {amount} ka FD {rate} percent par tha, aur {date} ko mature ho chuka hai.",
         "hi": "आपकी {amount} की एफडी {rate} प्रतिशत पर थी, और {date} को परिपक्व हो चुकी है।",
     },
+    "card_pause": {
+        "en": "Please specify the card before making a new request.",
+        "hinglish": "Nayi request se pehle batayein kaunsa card hai.",
+        "hi": "नया अनुरोध करने से पहले बताइए कौन सा कार्ड है।",
+    },
+    "variant_unknown": {
+        "en": "I can't confirm your account benefits from the balance alone. Please check your account plan with the branch.",
+        "hinglish": "Balance se account benefits confirm nahi hote. Branch se plan check karein.",
+        "hi": "सिर्फ बैलेंस से खाते के लाभ तय नहीं होते। शाखा से खाता योजना की पुष्टि करें।",
+    },
+    "card_scope": {
+        "en": "These settings cannot confirm overseas access or why a payment was declined. Please check with card support.",
+        "hinglish": "In settings se international access ya decline ka reason confirm nahi hota. Card team se poochhein.",
+        "hi": "इन सेटिंग से विदेशी उपयोग या भुगतान अस्वीकार होने के कारण की पुष्टि नहीं होती। कार्ड टीम से पूछें।",
+    },
+    "maintenance_unknown": {
+        "en": "The current balance alone cannot confirm monthly compliance or charges. Please check with your branch.",
+        "hinglish": "Sirf current balance se monthly requirement ya charges confirm nahi hote. Branch se poochhein.",
+        "hi": "आज के बैलेंस से मासिक शर्त या शुल्क की पुष्टि नहीं होती। शाखा से पूछें।",
+    },
+    "usage_unknown": {
+        "en": "These are general terms. Card support can check your usage and individual charges.",
+        "hinglish": "Yeh general terms hain. Card team se apna usage aur charges check karein.",
+        "hi": "ये सामान्य नियम हैं। अपने उपयोग और शुल्क की पुष्टि कार्ड टीम से करें।",
+    },
+    "available_gap": {
+        "en": "I can see the recorded balance only. Please ask the branch to check holds and available funds.",
+        "hinglish": "Mujhe sirf recorded balance dikhta hai. Holds aur available funds branch se check karein.",
+        "hi": "मुझे केवल दर्ज शेष दिखता है। रोकी गई और उपलब्ध राशि शाखा से जाँचें।",
+    },
+    "salary_link": {
+        "en": "I cannot verify which card is linked to the salary account. Please check with card support.",
+        "hinglish": "Salary account ka card link confirm nahi kar sakti. Card team se poochhein.",
+        "hi": "वेतन खाते से कौन सा कार्ड जुड़ा है इसकी पुष्टि कार्ड टीम से करें।",
+    },
+    "one_fd": {
+        "en": "I see only one deposit. I cannot compare other maturities.",
+        "hinglish": "Sirf ek FD dikh rahi hai. Doosri maturity dates compare nahi kar sakti.",
+        "hi": "एक ही एफडी दिखती है। दूसरी तारीखों से तुलना नहीं कर सकती।",
+    },
+    "no_future_fd": {
+        "en": "I see no upcoming deposit maturity. Please check with your branch for other deposits or the payout.",
+        "hinglish": "Aage koi FD maturity nahi dikh rahi. Baaki FD ya payout branch se check karein.",
+        "hi": "आगे कोई एफडी परिपक्व होती नहीं दिख रही। अन्य जमा या भुगतान के लिए शाखा से पूछें।",
+    },
+    "early_quote": {
+        "en": "I cannot calculate an early withdrawal payout here. Ask the branch for a quote including penalties.",
+        "hinglish": "Early withdrawal ka payout yahan nahi nikal sakti. Penalty samet quote branch se lein.",
+        "hi": "समय से पहले निकासी की राशि यहाँ नहीं निकाल सकती। जुर्माने सहित राशि शाखा से पूछें।",
+    },
+    "one_loan": {
+        "en": "I see only one loan. Please check with the branch for other balances.",
+        "hinglish": "Ek hi loan dikh raha hai. Baaki loan balance branch se check karein.",
+        "hi": "एक ही ऋण दिखता है। बाकी ऋण की राशि शाखा से पूछें।",
+    },
+    "next_unknown": {
+        "en": "I cannot see the next instalment date or amount. Please check the latest repayment schedule.",
+        "hinglish": "Agli EMI ki date aur amount nahi dikhte. Latest schedule check karein.",
+        "hi": "अगली किस्त की तारीख और राशि नहीं दिखती। नई भुगतान सूची देखें।",
+    },
+    "funding": {
+        "en": "Keep at least the scheduled instalment available before debit. I cannot verify holds or guarantee payment.",
+        "hinglish": "Debit se pehle kam se kam EMI jitna available balance rakhein. Holds ya payment confirm nahi kar sakti.",
+        "hi": "कटौती से पहले कम से कम किस्त जितनी राशि उपलब्ध रखें। रोकी गई राशि या भुगतान की पुष्टि नहीं कर सकती।",
+    },
+    "posting": {
+        "en": "I cannot verify whether a card payment has posted. Ask card support to trace the payment reference.",
+        "hinglish": "Card payment posting verify nahi kar sakti. Card team se reference trace karayein.",
+        "hi": "कार्ड भुगतान दर्ज हुआ है या नहीं, इसकी पुष्टि नहीं कर सकती। कार्ड टीम से भुगतान संदर्भ की जाँच कराएँ।",
+    },
+    "due_first": {
+        "en": "The recorded due date is {date}. Outstanding balance is {outstanding}.",
+        "hinglish": "Record mein due date {date} hai. Outstanding {outstanding} hai.",
+        "hi": "दर्ज देय तारीख {date} है। बकाया {outstanding} है।",
+    },
+    "scope_help": {
+        "en": "I cannot apply that combination safely. Nothing changed. Shall I connect you to card support?",
+        "hinglish": "Yeh combination apply nahi kar sakti. Kuch nahi badla. Card team se jod doon?",
+        "hi": "ये विकल्प एक साथ लागू नहीं कर सकती। कुछ नहीं बदला। कार्ड टीम से जोड़ूँ?",
+    },
+    "unblock_info": {
+        "en": "I have not changed anything. To request reactivation, specify which card to unblock.",
+        "hinglish": "Kuch nahi badla. Unblock karna ho toh batayein kaunsa card hai.",
+        "hi": "कुछ नहीं बदला। फिर चालू करवाना हो तो बताइए कौन सा कार्ड खोलना है।",
+    },
+    "decline_trace": {
+        "en": "Messages alone cannot confirm how many payments went through. Ask card support to trace each attempt.",
+        "hinglish": "Messages se successful payments gin nahi sakti. Card team se har attempt check karayein.",
+        "hi": "संदेशों से सफल भुगतान की गिनती तय नहीं होती। कार्ड टीम से हर प्रयास की जाँच कराएँ।",
+    },
+    "settlement": {
+        "en": "A debit does not confirm receipt. Please ask support to trace the transfer reference.",
+        "hinglish": "Debit se receiver ko paise milna confirm nahi hota. Support se reference trace karayein.",
+        "hi": "कटौती से पैसे मिलने की पुष्टि नहीं होती। सहायता टीम से लेनदेन संदर्भ की जाँच कराएँ।",
+    },
+    "duplicate_check": {
+        "en": "To check for a duplicate, please give the purchase amount and date.",
+        "hinglish": "Duplicate check ke liye purchase amount aur date batayein.",
+        "hi": "दोहरी कटौती जाँचने के लिए खरीद की राशि और तारीख बताइए।",
+    },
+    "refund_match": {
+        "en": "I cannot link a credit to a specific order here. Compare the merchant reference with your statement.",
+        "hinglish": "Credit kis order ka hai confirm nahi kar sakti. Merchant reference statement se milayein.",
+        "hi": "जमा किस ऑर्डर की है यह तय नहीं कर सकती। दुकान का संदर्भ विवरण से मिलाएँ।",
+    },
+    "activity_unknown": {
+        "en": "I cannot verify inactivity from this summary. Ask your branch to check the status of each product.",
+        "hinglish": "Summary se inactivity confirm nahi hoti. Branch se har product ka status check karein.",
+        "hi": "इस सारांश से निष्क्रियता की पुष्टि नहीं होती। शाखा से हर उत्पाद की स्थिति पूछें।",
+    },
+    "highest": {
+        "en": "The highest savings balance is {amount} on the account ending {digits}.",
+        "hinglish": "Sabse zyada savings balance {amount} hai, account ending {digits} mein.",
+        "hi": "सबसे अधिक बचत शेष {amount} है, खाते के आख़िरी अंक {digits} हैं।",
+    },
+    "documents_unknown": {
+        "en": "Please confirm the required documents with the lending team. I cannot verify the checklist here.",
+        "hinglish": "Documents ki list yahan verify nahi kar sakti. Loan team se confirm karein.",
+        "hi": "दस्तावेज़ों की सूची यहाँ सत्यापित नहीं कर सकती। ऋण टीम से पुष्टि करें।",
+    },
+    "plan_help": {
+        "en": "Compare the monthly minimum with what you can keep after expenses. Salary alone cannot determine eligibility.",
+        "hinglish": "Kharch ke baad jo balance rakh sakein usse monthly minimum compare karein. Sirf salary se eligibility tay nahi hoti.",
+        "hi": "खर्च के बाद बचने वाली रकम से मासिक न्यूनतम की तुलना करें। सिर्फ वेतन से पात्रता तय नहीं होती।",
+    },
+    "savings_only": {
+        "en": "I see no fixed deposit to include.",
+        "hinglish": "Jodne ke liye koi FD nahi dikh rahi.",
+        "hi": "जोड़ने के लिए कोई एफडी नहीं दिख रही।",
+    },
+    "trace_debit": {
+        "en": "Please give the debit amount and date so we can narrow the search.",
+        "hinglish": "Debit amount aur date batayein taaki entry dhoondh sakein.",
+        "hi": "कटौती की राशि और तारीख बताइए ताकि सही लेनदेन खोज सकें।",
+    },
+    "renewal_unknown": {
+        "en": "I can't confirm the renewal instruction here. Please check it with your branch.",
+        "hinglish": "Renewal instruction yahan confirm nahi kar sakti. Branch se check karein.",
+        "hi": "मैं यहाँ नवीनीकरण का निर्देश नहीं देख सकती। कृपया शाखा से पुष्टि करें।",
+    },
+    "loan_detail_unknown": {
+        "en": "This schedule can't confirm payment status, changes or settlement charges. Please check with your branch.",
+        "hinglish": "Schedule se payment status, badlaav ya settlement charges confirm nahi hote. Branch se check karein.",
+        "hi": "इस सूची से भुगतान की स्थिति, बदलाव या निपटान शुल्क की पुष्टि नहीं होती। कृपया शाखा से पूछें।",
+    },
+    "bill_detail_unknown": {
+        "en": "I can't confirm the billed or minimum amount due here. Please check your card statement.",
+        "hinglish": "Bill ya minimum due yahan confirm nahi kar sakti. Card statement check karein.",
+        "hi": "मैं यहाँ बिल या न्यूनतम देय राशि की पुष्टि नहीं कर सकती। कृपया कार्ड का विवरण देखें।",
+    },
     "fd_no_estimate": {
         "en": "Your fixed deposit is {amount} at {rate} percent, maturing on {date}. I can't work out the exact maturity amount on this call; the AU 0101 app or your branch will show it.",
         "hinglish": "Aapka FD {amount} ka hai, {rate} percent par, {date} ko mature hoga. Exact maturity amount main is call par nahi nikal sakti; AU 0101 app ya branch mein dikh jayega.",

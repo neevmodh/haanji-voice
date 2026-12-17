@@ -56,3 +56,25 @@ def test_what_documents_to_open_a_savings_account_finds_the_documents_card_not_t
     from haanji.bench import bench_kb
     hits = bench_kb().search("What documents do I need to open a savings account?")
     assert hits[0].card["id"] == "account_opening_documents"
+
+
+def test_specific_product_and_rate_beat_generic_loan_aliases():
+    kb = KnowledgeBase()
+    kb.cards = [
+        {"id": "overview", "aliases": ["personal loan", "loan kaise milta hai", "पर्सनल लोन"]},
+        {"id": "pricing", "aliases": ["personal loan byaj", "पर्सनल लोन ब्याज"]},
+        {"id": "secured", "aliases": ["gold loan"]},
+    ]
+    assert kb.search("personal loan ka byaj bataiye")[0].card["id"] == "pricing"
+    assert kb.search("पर्सनल लोन की ब्याज दर बताओ")[0].card["id"] == "pricing"
+    assert kb.search("gold loan kaise milta hai")[0].card["id"] == "secured"
+    assert not kb.search("education loan kaise milta hai")
+    assert not kb.index_for("एजुकेशन लोन की ब्याज दर")
+    assert [c["id"] for c in kb.index_for("gold loan charges")] == ["secured"]
+
+
+def test_hindi_product_queries_do_not_request_authentication():
+    from haanji.dialogue.nlu import parse
+
+    assert parse("जीरो बैलेंस अकाउंट खोलना है").intent == "kb_question"
+    assert parse("वॉलेट का शुल्क क्या होगा").intent == "kb_question"

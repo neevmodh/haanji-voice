@@ -73,3 +73,17 @@ def test_unequal_turns_and_expectations_are_rejected(tmp_path):
     path.write_text(yaml.safe_dump({"multi": [{"turns": ["first", "second"], "expect": ["kb"]}]}))
     with pytest.raises(ValueError, match="one expectation"):
         bench_au.run(path, write=False)
+
+
+def test_replay_allows_only_a_pause_at_the_keypad_boundary(tmp_path):
+    path = tmp_path / "cases.yaml"
+    path.write_text(yaml.safe_dump({"single": [], "multi": [
+        {"id": str(i), "lang": "en", "turns": ["please block my debit card", followup],
+         "expect": ["no_action", "no_action"]}
+        for i, followup in enumerate(("Wait, which card?", "Wait, which card 123456?", "yes"))
+    ]}))
+    result = bench_au.run(path, SimulatedCoreBanking(generate()), KnowledgeBase(SAMPLE_KB),
+                          write=False, review=True)
+    assert result["unplayed"] == [("1", 1), ("2", 1)]
+    assert result["n"] == result["passed"] == 4
+    assert "123456" not in bench_au.render(result)

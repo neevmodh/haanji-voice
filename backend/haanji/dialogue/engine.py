@@ -21,7 +21,7 @@ from haanji.kb.store import Hit
 from .calc import fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
-from .nlu import Parse, detect_language, frustration_score, parse
+from .nlu import Parse, card_pause, detect_language, frustration_score, parse, tx_filters
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.lang.registry import LANGS, reply_language
@@ -99,6 +99,58 @@ def _date(iso, lang):
 _MOVE_RANK = {"GREET": 1, "VERIFY": 2, "ANSWER": 3, "CLARIFY": 4, "CONFIRM": 5, "ACT": 6, "TRANSFER": 7, "CLOSE": 8}
 
 
+def _summary_request(text: str) -> str | None:
+    if re.search(r"inactive|निष्क्रिय", text):
+        return "activity"
+    if re.search(r"highest|सबसे ज्यादा", text):
+        return "ranking"
+    if re.search(r"deposits?|savings|बचत", text):
+        return "totals" if re.search(r"loans?|ऋण", text) else "deposits"
+    return None
+
+
+def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
+    """State the limits of a verified summary when the bank lacks the requested detail."""
+    if intent == "balance" and re.search(r"available balance|hold on|कम दिख", text):
+        return intent, "available_gap"
+    if intent == "debit_card_status":
+        if re.search(r"salary|linked|connected", text):
+            return intent, "salary_link"
+        if re.search(r"twice|दो बार", text):
+            return intent, "decline_trace"
+    if intent == "transactions":
+        if re.search(r"twice|duplicate|दो बार", text):
+            return intent, "duplicate_check"
+        if re.search(r"merchant|recipient|other person|सामने वाले", text):
+            return intent, "settlement"
+        if re.search(r"refund|रिफंड", text):
+            return intent, "refund_match"
+    if intent == "loan_info":
+        if re.search(r"maintain|sufficient funds|enough money", text):
+            return intent, "funding"
+        if re.search(r"both|दोनों|multiple loans", text):
+            return intent, "one_loan"
+    if intent == "credit_card_info":
+        if re.search(r"(?:first|पहले).*due", text):
+            return intent, "due_first"
+        if re.search(r"this month|इस महीने", text):
+            return intent, "bill_detail_unknown"
+    if intent == "debit_card_status" and re.search(r"international|abroad|विदेश|declin", text):
+        return intent, "card_scope"
+    if intent in ("fd_info", "fd_maturity_amount") and re.search(r"renew|roll.?over|नवी|रिन्यू", text):
+        return intent, "renewal_unknown"
+    if intent == "loan_info" and re.search(
+        r"bounce|\bfail(?:ed)?\b|missed|close the loan|loan बंद|successfully debit|"
+        r"\blate\b|penalty|settle|foreclos|\bpaid\b(?!.*\bleft\b)|increas|chang|बाउंस|बढ़|बदल|जुर्मान|भुगतान", text
+    ):
+        return intent, "loan_detail_unknown"
+    if intent == "credit_card_info" and re.search(
+        r"minimum|min due|statement|billing|settle|न्यूनतम|मिनिमम|स्टेटमेंट|बिलिंग", text
+    ):
+        return intent, "bill_detail_unknown"
+    return None
+
+
 def card_label(card_type: str, kind: str = "debit") -> str:
     """'RuPay Classic' -> 'RuPay Classic card'; 'Royale Debit Card' stays; 'LIT' -> 'LIT credit card'.
     An untyped card (25 in AU's sheet) is just 'credit card' / 'card'."""
@@ -161,6 +213,7 @@ _OPEN_ACCOUNT = re.compile(
 
 
 class CallEngine:
+    _summary_focus = None
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
     _last_keys: list = []
@@ -190,6 +243,7 @@ class CallEngine:
         self.queued_offer: str | None = None
         self._queued_at = 0
         self._last_move: str | None = None
+        self._detail_note = None
         self._tx_payee: str | None = None
         self.misses = 0
         self.frustration = 0.0
@@ -440,6 +494,12 @@ class CallEngine:
     # ================================================================= routing
     def _route(self, text: str, p) -> Reply:
         a = self.awaiting
+        if a == "debit_details":
+            self.awaiting = None
+            details = tx_filters(text)
+            if p.intent in ("transactions", "unknown", "digits") and "amount" in details:
+                self._detail_note = ("transactions", "settlement")
+                return self._run("transactions", {**details, "direction": "D"})
         if a == "queued":
             q, self.queued_offer, self.awaiting = self.queued_offer, None, None
             ans = self.gate_consent(text)
@@ -450,6 +510,14 @@ class CallEngine:
             a = None                                          # the caller moved on: take this sentence as it comes
         if a == "csat":
             return self._on_rating(text)
+        if card_pause(text) and (
+            p.intent == "block_card" or (self.pending and self.pending["intent"] in
+                                        ("block_card", "unblock_card", "card_channel"))
+        ):
+            self._gate("cancel_pending")
+            self.pending = self.token = self.awaiting = self.clarify = None
+            self.queued = self.after_action_transfer = None
+            return self._r("cancelled", "ANSWER") + self._r("card_pause", "CLARIFY")
         if a == "confirm":
             return self._on_confirm(text, p)
         if a == "auth":
@@ -561,11 +629,38 @@ class CallEngine:
         if intent == "fraud_report":
             self.awaiting = "offer_block"
             return self._r("fraud_first", "CLARIFY")
-        if intent == "fd_maturity_amount" or (intent == "unknown" and self.topic == "fd" and _refers_back(text)):
-            return self._run("fd_maturity_amount", {})
         low = text.lower()
+        self._summary_focus = None
+        if intent in ("transactions", "credit_card_info", "unknown") and (
+            "outstanding" in low and "payment" in low and re.search(r"unchanged|not changed|कम नहीं|not reduced", low)
+        ):
+            self._detail_note = ("credit_card_info", "posting")
+            return self._run("credit_card_info", {})
+        if intent in ("fd_info", "fd_maturity_amount", "kb_question", "unknown") and re.search(
+            r"\bfd\b|fixed deposit|एफडी", low
+        ) and re.search(r"break|तोड़|early withdrawal", low) and re.search(r"receive|मिलेंगे|payout", low):
+            self._detail_note = ("fd_info", "early_quote")
+            return self._run("fd_info", self._args_for("fd_info", p.slots))
+        if intent == "fd_maturity_amount" or (intent == "unknown" and self.topic == "fd" and _refers_back(text)):
+            if re.search(r"fds\b|multiple|more than one|एक से ज्यादा", low):
+                self._summary_focus = "multiple"
+            self._detail_note = None
+            return self._run("fd_maturity_amount", {})
         advice = _ADVICE.search(low) and (not _OWN.search(low) or _NEW.search(low))
         personal = not advice and (_OWN.search(low) or (_PERSONAL.search(low) and not _GENERIC.search(low)))
+        if intent in ("balance", "kb_question", "unknown") and re.search(
+            r"required balance|balance maintain", low
+        ) and re.search(r"this month|इस महीने", low):
+            self._detail_note = ("balance", "maintenance_unknown")
+            return self._run("balance", self._args_for("balance", p.slots))
+        if re.search(r"foreclosure amount", low) and re.search(r"my loan|मेरा|मैं |mere loan", low):
+            self._detail_note = ("loan_info", "loan_detail_unknown")
+            return self._run("loan_info", {})
+        if intent in ("balance", "kb_question", "unknown") and re.search(
+            r"this account|इस account|my account", low
+        ) and re.search(r"benefits?|variant", low):
+            self._detail_note = ("balance", "variant_unknown")
+            return self._run("balance", self._args_for("balance", p.slots))
         if advice and intent in INTENT_TOOL and (intent in _PRODUCT_TOPICS or intent == "balance"):
             if self.kb.search(text):
                 return self._knowledge(text, asked=True)
@@ -575,6 +670,13 @@ class CallEngine:
             if hits and hits[0].score >= 1.0:
                 return self._knowledge(text, asked=True)
         if intent in INTENT_TOOL:
+            if intent == "fd_info" and re.search(r"fds\b|multiple|more than one|एक से ज्यादा|maturing first", low):
+                self._summary_focus = "multiple"
+            if intent == "loan_info" and re.search(r"next|अगली|agli", low):
+                self._summary_focus = "next"
+            if intent == "relationship_summary":
+                self._summary_focus = _summary_request(low)
+            self._detail_note = _missing_detail(intent, low)
             return self._run(intent, self._args_for(intent, p.slots))
         return self._knowledge(text, asked=intent == "kb_question")  # both go to the grounded KB
 
@@ -602,6 +704,14 @@ class CallEngine:
             self.awaiting = "otp"
             return self._r("otp_sent", "VERIFY", intent=intent)
         if d.kind == "NEED_CLARIFICATION":
+            if d.data["field"] in ("scope", "inquiry", "unknown_target"):
+                self.pending = None
+                if d.data["field"] == "scope":
+                    self.awaiting, self.offered_human = "offer_human", True
+                    return self._r("scope_help", "CLARIFY")
+                if d.data["field"] == "inquiry":
+                    return self._r("unblock_info", "CLARIFY")
+                return self._r("no_such_card", "CLARIFY", asked=_dig(d.data["asked"], self.lang))
             self.clarify, self.awaiting = d.data, "clarify"
             return self._ask_clarify()
         if d.kind == "NEED_CONFIRMATION":
@@ -758,7 +868,13 @@ class CallEngine:
 
     def _answer(self, intent: str, d: dict) -> Reply:
         L = self.lang
+        note = self._detail_note[1] if self._detail_note and self._detail_note[0] == intent else None
+        self._detail_note = None
         if intent == "balance":
+            if note == "variant_unknown":
+                r = self._r("variant_unknown", "ANSWER")
+                r.citations.append("SIMULATED_CBS")
+                return r + self._r("anything_else", "ANSWER")
             self.topic = "balance"
             r = self._r("balance", "ANSWER", acc_type=d["account_type"], digits=_dig(d["account_last4"], L),
                         amount=_amt(d["balance"], L))
@@ -781,6 +897,10 @@ class CallEngine:
             else:
                 est = fd_maturity_estimate(d["fd_balance"], d["interest_rate"], d["start_date"], d["maturity_date"])
                 r = self._r("fd_maturity", "ANSWER", date=_date(d["maturity_date"], L), amount=_amt(est, L))
+            if self._summary_focus == "multiple":
+                r = r + self._r("one_fd", "ANSWER")
+            if d.get("matured") and not note:
+                note = "no_future_fd"
             if self._fd_asked:   # "the FD ending 7824": say we don't see it before describing the one on record
                 r = self._r("no_such_fd", "ANSWER", asked=_dig(self._fd_asked, L)) + r
                 self._fd_asked = None
@@ -793,13 +913,19 @@ class CallEngine:
                         balance=_amt(d["loan_balance"], L))
             if d.get("due_passed"):
                 r = r + self._r("due_passed", "ANSWER")
+                if not note and self._summary_focus == "next":
+                    note = "next_unknown"
         elif intent == "credit_card_info":
             if not d["has_credit_card"]:
                 return self._r("no_credit_card", "ANSWER")
             self.topic = "credit_card"
-            r = self._r("credit_card", "ANSWER", card_type=card_label(d["card_type"], "credit"), digits=_dig(d["last4"], L),
-                        outstanding=_amt(d["outstanding"], L), date=_date(d["due_date"], L),
-                        available=_amt(d["available"], L))
+            if note == "due_first":
+                r = self._r(note, "ANSWER", date=_date(d["due_date"], L), outstanding=_amt(d["outstanding"], L))
+                note = None
+            else:
+                r = self._r("credit_card", "ANSWER", card_type=card_label(d["card_type"], "credit"),
+                            digits=_dig(d["last4"], L), outstanding=_amt(d["outstanding"], L),
+                            date=_date(d["due_date"], L), available=_amt(d["available"], L))
             if d.get("due_passed"):
                 r = r + self._r("due_passed", "ANSWER")
         elif intent == "debit_card_status":
@@ -809,6 +935,10 @@ class CallEngine:
             r = self._r("debit_card", "ANSWER", card_type=card_label(d["card_type"]), digits=_dig(d["last4"], L),
                         status=word(d["status"], L), ecom=onoff(d["ecom"]), pos=onoff(d["pos"]), atm=onoff(d["atm"]))
         elif intent == "transactions":
+            if note in ("duplicate_check", "settlement") and not d.get("filters", {}).get("amount"):
+                self.awaiting = "debit_details"
+                key = "duplicate_check" if note == "duplicate_check" else "trace_debit"
+                return self._r(key, "CLARIFY")
             def render_rows(rows):
                 def render(mode):
                     return "; ".join(
@@ -852,11 +982,24 @@ class CallEngine:
             r = self._r("relationship", "ANSWER", name=d["first_name"],
                         accounts=word("savings_1" if len(d["savings_accounts"]) == 1 else "savings_n", L).format(
                             n=len(d["savings_accounts"])), extras=extra)
-            r = r + self._r("summary_savings" if d.get("has_savings_only") else "summary_money", "ANSWER",
-                            deposits=_amt(d["deposits_total"], L))
-            if d.get("loan_outstanding") is not None:
+            focus = self._summary_focus
+            key = "summary_savings" if d["has_savings_only"] else "summary_money"
+            total = self._r(key, "ANSWER", deposits=_amt(d["deposits_total"], L))
+            r = total if focus in ("deposits", "totals") else r + total
+            if focus == "deposits" and d.get("has_savings_only"):
+                note = "savings_only"
+            if focus == "activity":
+                r = self._r("activity_unknown", "ANSWER")
+            if focus == "ranking" and d.get("highest"):
+                top = d["highest"]
+                r = self._r("highest", "ANSWER", amount=_amt(top["balance"], L), digits=_dig(top["last4"], L))
+            if focus not in ("deposits", "activity") and d.get("loan_outstanding") is not None:
                 r = r + self._r("summary_loan", "ANSWER", amount=_amt(d["loan_outstanding"], L))
-            if d.get("card_outstanding") is not None:
+                if focus == "ranking":
+                    note = "one_loan"
+            elif focus in ("ranking", "totals"):
+                r = r + self._r("no_loan", "ANSWER")
+            if not focus and d.get("card_outstanding") is not None:
                 r = r + self._r("summary_card", "ANSWER", amount=_amt(d["card_outstanding"], L))
             if "upcoming" in d:
                 if d["upcoming"]:
@@ -869,6 +1012,8 @@ class CallEngine:
                     r = r + self._r("summary_nothing_due", "ANSWER", days=d["days"])
         else:
             r = self._r("not_understood", "CLARIFY")
+        if note:
+            r = r + self._r(note, "ANSWER")
         r.citations.append("SIMULATED_CBS")
         return r + self._r("anything_else", "ANSWER")
 
@@ -880,6 +1025,8 @@ class CallEngine:
         if not sel or not sel.enabled or self.guard_hit:
             return lex
         cards = self.kb.index_for(text, self.kb.cards)
+        if not cards:
+            return []
         s = sel.select(redact(text), cards, self.lang)
         strong = lex if lex and lex[0].score >= 0.8 else []
         event = {"call_id": self.s.call_id, "kind": "kb_select", "model": getattr(s, "model", "") or getattr(sel, "model", ""),
@@ -888,7 +1035,7 @@ class CallEngine:
                  "reason": getattr(s, "reason", ""), "tokens": getattr(sel, "last_tokens", None)}
         if s is None:
             event["outcome"], event["reason"], hits = "timeout", getattr(sel, "last_error", ""), strong
-        elif s.outcome == "invalid" or (s.card_id and not any(c["id"] == s.card_id for c in self.kb.cards)):
+        elif s.outcome == "invalid" or (s.card_id and not any(c["id"] == s.card_id for c in cards)):
             event.update(outcome="invalid", confidence=s.confidence)
             hits = strong
         elif s.confidence < MIN_CONFIDENCE:
@@ -922,10 +1069,23 @@ class CallEngine:
             return self._r("not_understood", "CLARIFY")
         self.misses = 0
         card, L = hits[0].card, self.lang
+        if card["category"] == "savings" and re.search(r"\bcard\b", text, re.I) and re.search(
+            r"online (?:purchas|shop)", text, re.I
+        ):
+            self.awaiting, self.offered_human = "offer_human", True
+            return self._r("kb_unknown", "CLARIFY")
         text_ = self.kb.render(card, L)
         r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
         if card.get("profile_dependent"):
             r = r + self._r("profile_note", "ANSWER")
+        if card["category"] == "cards" and re.search(
+            r"visits?.*(?:left|बाकी)|was i charged|fee क्यों", text, re.I
+        ):
+            r = r + self._r("usage_unknown", "ANSWER")
+        if card["category"] == "savings" and re.search(r"salary|वेतन", text, re.I):
+            r = r + self._r("plan_help", "ANSWER")
+        if card["category"] in ("loans", "rates") and re.search(r"documents?|दस्तावेज", text, re.I):
+            r = r + self._r("documents_unknown", "ANSWER")
         own = card.get("card_types_with_benefit")
         if own and self.s.tier >= Tier.VERIFIED:
             mine = self._gate("request", "get_debit_card", {}).data.get("card_type")
@@ -1006,11 +1166,22 @@ class CallEngine:
             return {"days": slots["days"]} if slots.get("days") else {}
         if intent in ("block_card", "unblock_card"):
             a = {"card": slots.get("card"), "last4": slots.get("last4")}
+            if intent == "unblock_card" and re.search(
+                r"can i|is it possible|क्या.*सकते", self._said, re.I
+            ):
+                a["inquiry"] = True
             if intent == "block_card":
                 a["mode"] = slots.get("mode")
             return a
         if intent == "card_channel":
-            return {"channel": slots.get("channel"), "enabled": slots.get("enabled")}
+            args = {"channel": slots.get("channel"), "enabled": slots.get("enabled")}
+            text = self._said.lower()
+            channels = (r"online|e-?com|internet|ऑनलाइन", r"\bpos\b|swipe", r"\batm\b|एटीएम")
+            if re.search(r"domestic|international|contactless|overseas|विदेश|घरेलू", text) or sum(
+                bool(re.search(pattern, text)) for pattern in channels
+            ) > 1:
+                args["restricted_scope"] = True
+            return args
         if intent in ("fd_info", "fd_maturity_amount"):
             self._fd_asked = slots.get("last4")   # FDs carry no number on record: any number asked is not one we hold
         return {}

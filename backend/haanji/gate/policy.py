@@ -88,7 +88,7 @@ def _tool(name, tier, action, *args):
 
 
 # what a transaction question may narrow to (see nlu.tx_filters); none of it widens what is shown
-TX_FILTERS = ("kind", "direction", "min_amount", "amount", "approx", "days", "month")
+TX_FILTERS = ("kind", "direction", "min_amount", "amount", "approx", "days", "month", "latest")
 
 TOOLS: dict[str, Tool] = {t.name: t for t in [
     _tool("get_balance", Tier.VERIFIED, False, "account_last4"),
@@ -99,8 +99,8 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
     _tool("get_transactions", Tier.VERIFIED, False, "account_last4", *TX_FILTERS),
     _tool("get_relationship_summary", Tier.VERIFIED, False, "days"),
     _tool("block_card", Tier.STRONG, True, "card", "last4", "mode"),
-    _tool("unblock_card", Tier.STRONG, True, "card", "last4"),
-    _tool("set_card_channel", Tier.STRONG, True, "channel", "enabled"),
+    _tool("unblock_card", Tier.STRONG, True, "card", "last4", "inquiry"),
+    _tool("set_card_channel", Tier.STRONG, True, "channel", "enabled", "restricted_scope"),
 ]}
 
 
@@ -145,6 +145,12 @@ class PolicyGate:
         return self._decide(s, Decision("DENIED", reason="verification failed",
                                         data={"attempts_left": max(0, MAX_AUTH_ATTEMPTS - s.auth_failures)}))
 
+    def cancel_pending(self, s: Session) -> Decision:
+        """Discard a pending confirmation and any outstanding keypad challenge."""
+        s.pending = None
+        s._otp_hash = None
+        return self._decide(s, Decision("CANCELLED", reason="caller paused the action"))
+
     def send_otp(self, s: Session) -> Decision:
         if s.locked or s.tier < Tier.VERIFIED:
             return self._deny(s, None, "verify identity before a one-time code")
@@ -183,6 +189,20 @@ class PolicyGate:
         if unexpected:
             # e.g. a manipulated request trying to pass another customer's CIF
             return self._deny(s, tool_name, f"unexpected arguments: {sorted(unexpected)}")
+        # These requests cannot be executed as a single supported action, even at strong auth.
+        if args.get("restricted_scope") or args.get("inquiry"):
+            return self._decide(s, Decision("NEED_CLARIFICATION", tool.name, {
+                "field": "scope" if args.get("restricted_scope") else "inquiry",
+            }))
+        if tool_name == "block_card" and args.get("last4") and s.cif and s.tier == Tier.VERIFIED:
+            # Reject an unknown target before issuing an OTP. Never substitute another card.
+            customer = self._bank.customer(s.cif)
+            if not any(customer.get(kind + "_card") and
+                       customer[kind + "_card"]["last4"] == str(args["last4"])
+                       for kind in ("credit", "debit") if args.get("card") in (None, kind)):
+                return self._decide(s, Decision("NEED_CLARIFICATION", tool.name, {
+                    "field": "unknown_target", "asked": str(args["last4"]),
+                }))
         if s.tier < tool.min_tier or s.cif is None:
             return self._decide(s, Decision("NEED_AUTH", tool.name, {"required_tier": int(tool.min_tier),
                                                                  "current_tier": int(s.tier)}))
@@ -301,6 +321,8 @@ class PolicyGate:
                     return False
             return not (window and since and t["date"] < since.isoformat())
         hits = [t for t in rows if match(t)]
+        if filt.get("latest"):
+            hits = hits[:1]
         out = {"account_last4": last4(a["account_number"]), "filtered": True, "filters": filt,
                "since": since.isoformat() if since else None, "count": len(hits),
                "total": round(sum(t["amount"] for t in hits), 2), "transactions": [view(t) for t in hits[:5]]}
@@ -312,7 +334,10 @@ class PolicyGate:
 
     def _view_get_relationship_summary(self, cif, args):
         c = self._bank.customer(cif)
+        highest = max(c["savings_accounts"], key=lambda a: a["balance"], default=None)
         return {
+            "highest": ({"last4": last4(highest["account_number"]), "balance": highest["balance"]}
+                        if highest else None),
             "first_name": c["name"].split()[0],
             "savings_accounts": [{"last4": last4(a["account_number"]), "type": a["account_type"]}
                                  for a in c["savings_accounts"]],

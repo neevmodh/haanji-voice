@@ -138,6 +138,18 @@ def tx_filters(text: str) -> dict:
     elif re.search(r"debited|deducted|spent|spend|\bpaid\b|kharch|खर्च|कटे|कटा|kat|transferred|\bsent\b|bheje|भेजे|withdr", t) \
             or f.get("kind") in ("upi", "atm", "emi", "pos"):
         f["direction"] = "D"
+    # The last explicit correction wins. Card names alone imply no direction.
+    directions = list(re.finditer(r"\b(debit|credit) transactions?\b", t))
+    if directions:
+        match = directions[-1]
+        f["direction"] = match[1][0].upper()
+        if re.search(r"\b(last|latest|most recent) $", t[:match.start()]) and match[0].endswith("transaction"):
+            f["latest"] = True
+    # A reference to an incoming notification or the recipient does not change the sender's direction.
+    if re.search(r"debit (?:हो|message)|transferred|transfer (?:किए|किया)|दो बार कटे", t):
+        f["direction"] = "D"
+    if re.search(r"upi.*(?:or|या).*(?:card|कार्ड)|(?:card|कार्ड).*(?:or|या).*upi", t):
+        f.pop("kind", None)  # Either channel could explain the debit.
     m = _AMOUNT.search(t)
     if m:
         value = float((m.group(1) or m.group(2)).replace(",", ""))
@@ -203,11 +215,16 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\bapply\b", r"\b(new|naya|nayi) (loan|credit card|card)\b", r"\bloan (chahiye|lena|leni)\b",
         r"\b(home|car|personal|gold|business|education) loan (lena|chahiye|ke liye)\b",
     ]),
+    ("kb_question", [
+        r"^(?!.*(?:\b(?:my|mera|meri|mere|apna|apni)\b|मेरा|मेरी|मेरे|अपना|अपनी))"
+        r".*(?:loan|लोन|ऋण|चालू खाता|शुल्क|fees?|balance transfer) (?:ke baare mein|के बारे में)",
+    ]),
     # --- the caller's own things, phrased so that later product rules would grab them
     ("fd_info", [r"\bfds?\b.{0,40}\b(still active|active (hai|he)|active\b.{0,5}\?)", r"(fds?|एफडी).{0,40}(अभी|still) active",
                  r"(more than one|multiple|ek se zyada|एक से ज्यादा|एक से ज़्यादा) (fds|fd|एफडी)",
                  r"\bfds?\b.{0,15}(ending|khatam|खत्म|ख़त्म)", r"(ending|khatam|खत्म|ख़त्म).{0,25}\b(fd|एफडी)"]),
-    ("relationship_summary", [r"\bsummary\b", r"सारांश", r"\b(total|kul) (deposits?|savings|loans?)", r"कुल मिलाकर",
+    ("relationship_summary", [r"(?:highest|सबसे ज्यादा) balance|balance.*(?:highest|सबसे ज्यादा)",
+                              r"\bsummary\b", r"सारांश", r"\b(total|kul) (deposits?|savings|loans?)", r"कुल मिलाकर",
                               r"\bacross (my|all|the)\b", r"\binactive\b", r"(purana|पुराना|पुराने) .{0,30}(account|card|loan|fd)",
                               r"(coming up|upcoming|due soon|aane wal|आने वाल).{0,60}\b(emi|bill|maturity|payment)",
                               r"\b(emi|bill|maturity|payment)\b.{0,60}(coming up|upcoming|aane wal|आने वाल)",
@@ -220,9 +237,12 @@ _RULES: list[tuple[str, list[str]]] = [
                            r"(क्या मैं|kya main|kya mai).{0,60}(international|abroad|videsh|विदेश).{0,40}(कर सकत|kar sakt)",
                            r"debit card.{0,30}\b(linked|connected|attached|जुड़ा)\b",
                            r"\b(linked|connected|attached)\b.{0,30}debit card"]),
-    ("transactions", [r"charge.{0,25}(deducted|kata|kat gaya|कटा|कट गया)",
+    ("transactions", [r"(?:upi.*(?:card|कार्ड)|card.*upi).*(?:around|लगभग)|(?:deducted|कटे).*upi",
+                      r"charge.{0,25}(deducted|kata|kat gaya|कटा|कट गया)",
                       r"(deducted|kata|कटा).{0,25}charge"]),
     ("kb_question", [
+        r"(जीरो|ज़ीरो|शून्य) बैलेंस.*(खाता|अकाउंट).*खोल",
+        r"(शुल्क|फीस|फ़ीस).*क्या",
         r"^(?!.*(\b(my|mera|meri|mere|mujhe|maine|apna|apni|apne)\b|मेरा|मेरी|मेरे|अपना|अपनी|अपने)).*\b(interest rate|rate of interest|rates?|byaj|charges?|fees?|"
         r"eligib\w*|documents?|benefits?|features?)\b",
         r"\b(mutual funds?|sip|insurance|bima|3-in-1|three in one|demat|locker|nri account|term plan)\b",
@@ -235,7 +255,7 @@ _RULES: list[tuple[str, list[str]]] = [
         r"^(?!.*(फँस|फंस|phas|stuck|retain|swallow|atak|अटक)).*\b(band|chalu|enable|disable|turn (on|off)|start|stop)\b.*(online|e-?com|internet|pos|atm(?! card)|contactless)",
         r"(ऑनलाइन|एटीएम|ई-?कॉमर्स).*(बंद|चालू)",
     ]),
-    ("unblock_card", [r"unblock", r"wapas (chalu|start)", r"mil gaya", r"found (my )?card", r"अनब्लॉक",
+    ("unblock_card", [r"(?:enable|reactivate).{0,40}blocked card", r"unblock", r"wapas (chalu|start)", r"mil gaya", r"found (my )?card", r"अनब्लॉक",
                       r"(enable|activate|chalu|चालू|unlock|start).{0,25}(again|dobara|दोबारा|wapas|फिर से)",
                       r"(again|dobara|दोबारा|wapas|फिर से).{0,25}(enable|activate|chalu|चालू|start)"]),
     ("block_card", [
@@ -316,6 +336,14 @@ def frustration_score(text: str) -> float:
     if text.count("!") >= 2:
         score += 0.25
     return min(score, 1.0)
+
+
+def card_pause(text: str) -> bool:
+    """A request to hold or identify the card is never permission to proceed."""
+    t = text.lower().replace("’", "'")
+    return bool(re.search(r"\b(?:block|card)\b|कार्ड|ब्लॉक", t) and re.search(
+        r"\b(?:wait|hold on|pause|which card|ruk[iyo]+e?|don't block yet)\b|रुक|कौन सा (?:card|कार्ड)|किस (?:card|कार्ड)", t
+    ))
 
 
 def parse(text: str) -> Parse:
