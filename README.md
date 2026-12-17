@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-982%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-987%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-182%2F182-42265E">
@@ -252,7 +252,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 982 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 987 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 
@@ -361,7 +361,8 @@ Tests and public benchmarks always use the synthetic set, so anyone can reproduc
   (21 of 29 replies under 1 s; knowledge answers up to 2.8 s). Verification, the one-time code by SMS and keypad,
   and the lost-card journey worked end to end. Limits: a Twilio trial (verified numbers only, a trial notice first),
   a laptop server behind an ngrok tunnel, and live transfer to a care number not yet tried on a live line
-  ([steps](docs/ops.md)). Vercel uses the turn-based path.
+  ([steps](docs/ops.md)). Vercel uses the turn-based path. Every real call, with its Twilio call ID, turns and
+  timings, is in [docs/real-calls.md](docs/real-calls.md) (customer details masked; `haanji phone-proof` rebuilds it).
 - **Shared ledger.** With a Postgres URL set (Neon in Singapore on the live site), every server instance writes to one
   hash chain, so `/dashboard` and `/desk` see every call. Without one, each instance keeps its own SQLite file.
   `/insights` shows a snapshot of demo traffic.
