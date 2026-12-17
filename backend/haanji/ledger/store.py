@@ -81,6 +81,8 @@ class _Postgres:
             raise ValueError("table name must be letters, digits and underscores")
         self._url, self.table, self._conn = url, table, None
         with self._connect().transaction():
+            # instances that start together would race on CREATE OR REPLACE FUNCTION ("tuple concurrently updated")
+            self._conn.execute("SELECT pg_advisory_xact_lock(%s)", (_PG_LOCK + 1,))
             self._conn.execute(_PG_SCHEMA.format(t=table))
 
     def _connect(self):
