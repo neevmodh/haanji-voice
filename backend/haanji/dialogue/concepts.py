@@ -50,7 +50,7 @@ CONCEPTS: dict[str, tuple[list[str], list[str]]] = {
     "HOW_MUCH": (["kitna", "kitne", "kitni", "kitnay"], [r"how much", r"कितन", r"किती", r"કેટલ"]),
     "ACCOUNT": (["account", "khata", "khate", "khaate", "savings"], [r"खात", r"ખાત"]),
     "BALANCE": (["balance", "ballance", "balanse", "baalance"], [r"बैलेंस", r"शिल्लक", r"बॅलन्स", r"બેલેન્સ"]),
-    "REAL": (["robot", "bot", "machine", "computer"], [r"real person", r"insaan ho", r"human being", r"इंसान हो"]),
+    "REAL": (["robot", "bot"], [r"\b(machine|computer)s?\b(?!ry)", r"real person", r"insaan ho", r"human being", r"इंसान हो"]),
     "YOU": (["you", "aap", "tum"], [r"talking to", r"आप", r"तुम्ही"]),
 }
 

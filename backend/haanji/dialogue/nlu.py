@@ -216,6 +216,13 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\b(home|car|personal|gold|business|education) loan (lena|chahiye|ke liye)\b",
     ]),
     ("kb_question", [
+        # a loan against something the caller owns is a product question, not their existing loan
+        r"\bloan (against|on) (my |a |an |the |apni |apne |meri |mera )?(car|vehicle|gaadi|gadi|truck|tractor|bike|"
+        r"commercial vehicle|construction equipment|property|rent|gold)",
+        r"\b(car|vehicle|gaadi|gadi|truck|tractor|bike|property|ghar|makaan) (par|pe|ke against) loan\b",
+        r"(गाड़ी|कार|ट्रैक्टर|ट्रक|वाहन) पर (लोन|ऋण)",
+    ]),
+    ("kb_question", [
         r"^(?!.*(?:\b(?:my|mera|meri|mere|apna|apni)\b|मेरा|मेरी|मेरे|अपना|अपनी))"
         r".*(?:loan|लोन|ऋण|चालू खाता|शुल्क|fees?|balance transfer) (?:ke baare mein|के बारे में)",
     ]),
