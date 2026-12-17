@@ -404,8 +404,15 @@ async def twilio_voice(request: Request):
         if not valid_signature(token, url, form, request.headers.get("x-twilio-signature", "")):
             raise HTTPException(403, "bad signature")
     host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
-    from haanji.voice.telephony import stream_token
-    return Response(twiml(f"wss://{host}/telephony/twilio/stream", form.get("From", ""),
+    from haanji.voice.telephony import caller_number, mobile_from_e164, stream_token
+    caller = caller_number(form)
+    demo = os.environ.get("HAANJI_PHONE_DEMO_CUSTOMER", "")
+    if demo.isdigit() and rt.bank.cif_for_mobile(mobile_from_e164(caller) or "") is None:
+        # Demo only: a real phone that is not in the simulated bank plays the chosen demo customer. The caller must
+        # still pass verification with that customer's digits and the keypad code; the gate is unchanged.
+        customers = list(rt.bank._customers.values())
+        caller = "+91" + customers[int(demo) % len(customers)]["mobile"]
+    return Response(twiml(f"wss://{host}/telephony/twilio/stream", caller,
                           stream_token(token) if token else ""), media_type="text/xml")
 
 

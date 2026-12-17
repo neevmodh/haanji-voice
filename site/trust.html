@@ -100,7 +100,7 @@
             <tr data-s="Built"><td class="area">T6</td><td>Spot when a person is needed; right team with context</td><td>Five teams, with a context packet from the ledger shown on the agent desk.</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Built"><td class="area">T6</td><td>Unique record of every interaction</td><td>SHA-256 hash-chained ledger with a verify command.</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Built"><td class="area">T6</td><td>Reporting: unresolved needs, friction</td><td>Insights page and a live dashboard computed from the ledger.</td><td><span class="chip ok">Built</span></td></tr>
-            <tr data-s="Built"><td class="area">Bench</td><td>Reproducible benchmark with failures and limits</td><td>Text, hybrid, audio and whole-call modes, and 912 automated tests.</td><td><span class="chip ok">Built</span></td></tr>
+            <tr data-s="Built"><td class="area">Bench</td><td>Reproducible benchmark with failures and limits</td><td>Text, hybrid, audio and whole-call modes, and 919 automated tests.</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Partly"><td class="area">Data</td><td>Run on AU’s data package and recordings</td><td>The live demo uses AU’s dummy customers and a knowledge base built from AU’s documents. The three sample recordings were transcribed and read, not yet scored.</td><td><span class="chip warn">Partly</span></td></tr>
           </tbody>
         </table>
@@ -114,7 +114,7 @@
       <div class="panel bench"><b>36/36</b><p>scripted journeys pass, with 0 control violations</p><code>haanji bench</code></div>
       <div class="panel bench"><b>87.5%</b><p>held-out set B understood with the model fallback (62.5% with rules alone; 1 wrong intent, 0 wrong actions)</p><code>haanji bench --hybrid</code></div>
       <div class="panel bench"><b>60/60</b><p>8 kHz phone audio in 8 languages, clean to 5 dB noise (56/60 on the run before a one-card fix)</p><code>haanji bench --audio</code></div>
-      <div class="panel bench"><b>912</b><p>automated tests, every gate deny path included</p><code>uv run pytest</code></div>
+      <div class="panel bench"><b>919</b><p>automated tests, every gate deny path included</p><code>uv run pytest</code></div>
     </div>
     <div class="callout" style="margin-top:20px">
       <h3>Limits we state openly</h3>

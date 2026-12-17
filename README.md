@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-912%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-919%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-182%2F182-42265E">
@@ -252,7 +252,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 912 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 919 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 
@@ -356,8 +356,9 @@ Tests and public benchmarks always use the synthetic set, so anyone can reproduc
 
 ## Honest status and limits
 
-- **Not yet tested on a real phone line.** Streaming voice and the Twilio adapter are built and tested with fakes;
-  phone-line latency is unmeasured. Vercel uses the turn-based path.
+- **Not yet tested on a real phone line.** Streaming voice and the Twilio adapter are built and tested with fakes,
+  and `haanji call-me` rings a phone for a test call once a Twilio account and a long-lived host are set up
+  ([steps](docs/ops.md)). Phone-line latency is unmeasured. Vercel uses the turn-based path.
 - **Shared ledger.** With a Postgres URL set (Neon in Mumbai on the live site), every server instance writes to one
   hash chain, so `/dashboard` and `/desk` see every call. Without one, each instance keeps its own SQLite file.
   `/insights` shows a snapshot of demo traffic.
