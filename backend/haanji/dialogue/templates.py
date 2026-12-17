@@ -41,6 +41,31 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Is kaam ke liye maine aapke registered mobile par ek OTP bheja hai. Kripya use phone ke keypad par type kijiye, bolkar mat bataiye.",
         "hi": "इस काम के लिए मैंने आपके रजिस्टर्ड मोबाइल पर एक ओटीपी भेजा है। कृपया उसे फ़ोन के कीपैड पर टाइप कीजिए, बोलकर मत बताइए।",
     },
+    "verify_cant": {
+        "en": "No problem. Without that check I can't open your account details, but I can answer general questions, or connect you to our customer care team, who can verify you another way. Shall I connect you?",
+        "hinglish": "Koi baat nahi. Is verification ke bina main aapke account ki details nahi khol sakti, lekin general sawaalon ka jawab de sakti hoon, ya aapko customer care team se jod sakti hoon, jo aapko doosre tareeke se verify karenge. Jod doon?",
+        "hi": "कोई बात नहीं। इस जाँच के बिना मैं आपके खाते की जानकारी नहीं खोल सकती, लेकिन सामान्य सवालों का जवाब दे सकती हूँ, या आपको कस्टमर केयर टीम से जोड़ सकती हूँ, जो आपकी पहचान दूसरे तरीके से करेगी। जोड़ दूँ?",
+    },
+    "verify_why": {
+        "en": "I ask for this to make sure it's really you before I touch your account. The last four digits are on the front of your debit card, or in your passbook. If you don't have them handy, I can connect you to our team.",
+        "hinglish": "Yeh isliye poochti hoon taaki aapke account par kuch karne se pehle pakka ho ki aap hi baat kar rahe hain. Aakhri chaar digit aapke debit card ke saamne, ya passbook mein milenge. Abhi paas na hon, to main aapko team se jod sakti hoon.",
+        "hi": "यह इसलिए पूछती हूँ ताकि आपके खाते पर कुछ करने से पहले पक्का हो कि आप ही बात कर रहे हैं। आख़िरी चार अंक आपके डेबिट कार्ड के सामने, या पासबुक में मिलेंगे। अभी पास न हों, तो मैं आपको टीम से जोड़ सकती हूँ।",
+    },
+    "verify_again": {
+        "en": "Whenever you're ready, just tell me the last four digits.",
+        "hinglish": "Jab tayyar hon, bas aakhri chaar digit bata dijiye.",
+        "hi": "जब तैयार हों, बस आख़िरी चार अंक बता दीजिए।",
+    },
+    "otp_wait": {
+        "en": "The code is on its way by text message; it can take up to a minute. Please type the six digits on your phone keypad. If it doesn't arrive, just say send it again.",
+        "hinglish": "Code SMS se aa raha hai, ek minute tak lag sakta hai. Kripya chhe digit phone ke keypad par type kijiye. Na aaye, to bas boliye dobara bhejo.",
+        "hi": "कोड SMS से आ रहा है, एक मिनट तक लग सकता है। कृपया छह अंक फ़ोन के कीपैड पर टाइप कीजिए। न आए, तो बस बोलिए दोबारा भेजो।",
+    },
+    "otp_resent": {
+        "en": "I've sent you a new code. Please type it on your phone keypad.",
+        "hinglish": "Maine aapko naya code bhej diya hai. Kripya use phone ke keypad par type kijiye.",
+        "hi": "मैंने आपको नया कोड भेज दिया है। कृपया उसे फ़ोन के कीपैड पर टाइप कीजिए।",
+    },
     "otp_ok": {
         "en": "Code verified.",
         "hinglish": "Code verify ho gaya.",
@@ -349,6 +374,16 @@ T: dict[str, dict[str, str]] = {
         "en": "Good news: your own {card_type} already has this benefit.",
         "hinglish": "Achhi khabar: aapke {card_type} mein yeh suvidha pehle se hai.",
         "hi": "अच्छी ख़बर: आपके {card_type} में यह सुविधा पहले से है।",
+    },
+    "offer_open": {
+        "en": "Shall I connect you to our team, who can open it for you?",
+        "hinglish": "Kya main aapko hamari team se jod doon, jo yeh khulwane mein madad karegi?",
+        "hi": "क्या मैं आपको हमारी टीम से जोड़ दूँ, जो इसे खुलवाने में मदद करेगी?",
+    },
+    "anything_else_yes": {
+        "en": "Sure, go ahead. What can I help you with?",
+        "hinglish": "Ji, bataiye. Kya madad karoon?",
+        "hi": "जी, बताइए। क्या मदद करूँ?",
     },
     "anything_else": {
         "en": "Anything else I can help with?",

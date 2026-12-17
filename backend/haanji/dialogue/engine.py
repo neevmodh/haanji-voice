@@ -139,8 +139,31 @@ _SPOKEN_ORDER = {"mode": ["temporary", "permanent"], "channel": ["ecom", "pos", 
 _OFFERED_DIGITS = re.compile(r"(last|aakhri|akhri|antim)\s*(4|four|chaar|char)|\bdigits?\b|\bank\b|अंक|आखिरी|आख़िरी|અંક|છેલ્લા|अंक", re.I)
 
 
+# Non-answers while HaanJi waits for card digits or a keypad code (first real phone call, 17 Dec 2026).
+_CANT_VERIFY = re.compile(
+    r"(don'?t|do not|dont)\s+(have|know|remember)|not\s+(with|on)\s+me|(forgot|forget)|no\s+card\s+(with|on)|"
+    r"(other|another|different)\s+(way|option)|any\s+other|paas\s+nahi|paas\s+nahin|(nahi|nahin)\s+hai\s+abhi|"
+    r"abhi\s+(mere\s+)?paas|yaad\s+nahi|bhool|pata\s+nahi|koi\s+aur\s+(tareeka|tarika|option|raasta)|"
+    r"(dusra|doosra)\s+(tareeka|tarika|option)|पास\s+नहीं|याद\s+नहीं|भूल|दूसरा\s+तरीका", re.I)
+_VERIFY_HELP = re.compile(
+    r"\bwhy\b|next\s+step|what\s+(do|should|can)\s+i\s+do|what\s+now|what\s+happens|\bhow\b|"
+    r"\b(kyu|kyon|kyun|kyoon)\b|kaise|kya\s+karna|ab\s+kya|क्यों|कैसे|आगे\s+क्या", re.I)
+_RESEND = re.compile(
+    r"(didn'?t|did\s+not|haven'?t|have\s+not|not)\s+(get|got|receive|received|come|arrive|arrived)|"
+    r"no\s+(code|otp|sms|message)|(nahi|nahin)\s+(aaya|aya|mila)|(aaya|aya|mila)\s+(nahi|nahin)|"
+    r"send\s+(it\s+)?again|resend|(dobara|phir\s+se|fir\s+se)\s+bhej|नहीं\s+आया|नहीं\s+मिला|दोबारा\s+भेज", re.I)
+WAIT_KINDS = ("cant_verify", "verify_help", "resend_code", "ack")
+# Wanting to open a new account or deposit (not asking about one's own): how to, then an offer to connect.
+_OPEN_ACCOUNT = re.compile(
+    r"\b(open|opening)\b.{0,30}\b(account|a/c|fd|fixed deposit|rd)\b|"
+    r"\b(account|a/c|khata|khaata|fd|rd)\b.{0,30}\b(khol|khul|kholna|kholni|khulwa)|"
+    r"(खाता|अकाउंट|एफडी).{0,20}(खोल|खुलवा)", re.I)
+
+
 class CallEngine:
     _phraser = None                       # class defaults, so a call saved by an older version still loads
+    _wait_tries = 0
+    _last_keys: list = []
     _selector = None
 
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
@@ -263,8 +286,10 @@ class CallEngine:
         or two requests. It only ever proposes: low confidence, no answer or an error leaves the rules result, and
         whatever it proposes still meets the Policy Gate and the caller's yes/no."""
         fb = self._fallback
-        if not fb or self.guard_hit or self.awaiting not in (None, "clarify"):
+        if not fb or self.guard_hit or self.awaiting not in (None, "clarify", "auth", "otp"):
             return p
+        if self.awaiting in ("auth", "otp"):
+            return self._ask_the_model_while_waiting(text, p)
         if self.awaiting == "clarify" and self.clarify and (self._resolve_option(p) or p.slots.get("salary")):
             # the rules already read the answer ("temporary", "the second one", "the salary one")
             return p
@@ -306,6 +331,59 @@ class CallEngine:
         self._audit("llm_turn", {**event, "outcome": "adopted" if adopt else "kept_rules",
                                  "changed": (new.intent, new.slots) != (p.intent, p.slots)})
         return new
+
+    def _kb_confident(self, text: str) -> bool:
+        hits = self.kb.search(text)
+        return bool(hits) and hits[0].score >= KB_CONFIDENT
+
+    def _waiting_kind(self, text: str, p: Parse) -> str | None:
+        """What kind of non-answer this is, by the rules; None when they cannot tell."""
+        if p.intent in WAIT_KINDS:
+            return p.intent                       # the model already said (see _ask_the_model_while_waiting)
+        if self.awaiting == "otp" and _RESEND.search(text):
+            return "resend_code"
+        if _CANT_VERIFY.search(text):
+            return "cant_verify"
+        if _VERIFY_HELP.search(text):
+            return "verify_help"
+        if p.intent in ("unknown", "greeting", "thanks") and self.gate_consent(text) == "yes" and len(text.split()) <= 4:
+            return "ack"
+        return None
+
+    def _ask_the_model_while_waiting(self, text: str, p: Parse) -> Parse:
+        """Waiting for digits or a code, the model only says what kind of non-answer the caller gave (no card at hand,
+        asks why, code not received, just agreeing) or that it is a product question. It never sees the caller's
+        digits and cannot choose an action; the reply is always fixed, reviewed wording."""
+        if p.slots.get("last4") or p.intent != "unknown" or self._waiting_kind(text, p):
+            return p
+        ctx = self._model_context()
+        ctx.awaiting = self.awaiting
+        ctx.pending_intent = self.pending["intent"] if self.pending else None
+        masked, t0 = re.sub(r"\d", "#", text), time.perf_counter()
+        try:
+            u = self._fallback.understand(masked, ctx) if hasattr(self._fallback, "understand") else None
+        except Exception:                           # a broken provider must never break the call
+            u = None
+        event = {"call_id": self.s.call_id, "kind": "understand_waiting", "waiting_for": self.awaiting,
+                 "model": getattr(u, "model", "") or getattr(self._fallback, "model", ""),
+                 "ms": round((time.perf_counter() - t0) * 1000, 1)}
+        ok = u is not None and u.parse.intent in allowed_intents(ctx) and u.confidence >= MIN_CONFIDENCE
+        self._audit("llm_turn", {**event, "intent": u.parse.intent if u else None,
+                                 "outcome": "adopted" if ok else "no_answer" if u is None else "not_used"})
+        return Parse(u.parse.intent, {}, u.confidence, p.lang) if ok else p
+
+    def _nudge(self, kind: str, first_key: str) -> Reply:
+        """A non-answer while waiting: answer what kind it was, never the same sentence twice in a row, and offer a
+        person after three non-answers instead of asking a fourth time."""
+        self._wait_tries += 1
+        if self._wait_tries >= 3:
+            self.awaiting, self.offered_human = "offer_human", True
+            return self._r("verify_cant" if self.pending else "offer_human", "CLARIFY")
+        key = first_key if self._wait_tries == 1 else ("verify_why" if self.awaiting == "auth" else "otp_sent")
+        if key in self._last_keys:
+            key = "verify_why" if key != "verify_why" and self.awaiting == "auth" else (
+                "otp_wait" if key != "otp_wait" else "otp_sent")
+        return self._r(key, "VERIFY")
 
     def _offer_queued(self, r: Reply) -> Reply:
         """After the first request is done, offer the second one. It is only offered, never run."""
@@ -380,16 +458,39 @@ class CallEngine:
             if p.intent in ("human", "goodbye", "social_engineering", "fraud_report"):
                 self.awaiting = None
             else:
-                return self._r("ask_verify", "VERIFY")
+                kind = self._waiting_kind(text, p)
+                if kind == "cant_verify":
+                    # no card or passbook at hand: say what is still possible and offer a person
+                    self.awaiting, self.offered_human = "offer_human", True
+                    return self._r("verify_cant", "CLARIFY")
+                if kind == "verify_help":
+                    return self._nudge(kind, "verify_why")
+                if kind is None and p.intent in INTENT_TOOL and (not self.pending or p.intent != self.pending["intent"]):
+                    self.awaiting = None             # a different request: take it (it needs the same check)
+                    return self._run(p.intent, self._args_for(p.intent, p.slots))
+                if kind is None and (p.intent == "kb_question" or self._kb_confident(text)):
+                    r = self._knowledge(text, asked=True)
+                    self.awaiting = "auth"
+                    return r + self._r("verify_again", "VERIFY")
+                return self._nudge(kind or "ack", "verify_again")
         if a == "otp":
+            kind = self._waiting_kind(text, p)
             if p.intent in ("human", "goodbye"):
                 self.awaiting = None
+            elif kind == "resend_code":
+                self._gate("send_otp")
+                return self._r("otp_resent", "VERIFY")
+            elif kind == "cant_verify":
+                self.awaiting, self.offered_human = "offer_human", True
+                return self._r("verify_cant", "CLARIFY")
+            elif kind in ("verify_help", "ack"):
+                return self._nudge(kind, "otp_wait")
             elif self.gate_consent(text) == "no":
                 # "nahi, rehne do" while the code is pending: drop the action, nothing is done
                 self.awaiting, self.pending = None, None
                 return self._r("cancelled", "ANSWER") + self._r("anything_else", "ANSWER")
             else:
-                return self._r("otp_sent", "VERIFY")
+                return self._nudge("ack", "otp_wait")
         if a == "clarify":
             resolved = self._resolve_option(p)
             if resolved:
@@ -424,6 +525,17 @@ class CallEngine:
             return self._transfer("suspected fraud reported", dept="FRAUD")
 
         intent = p.intent
+        if ("anything_else" in self._last_keys and intent in ("unknown", "greeting", "thanks", "kb_question")
+                and len(text.split()) <= 4 and self.gate_consent(text) == "yes"):
+            return self._r("anything_else_yes", "ANSWER")
+        if intent in ("unknown", "kb_question") and _OPEN_ACCOUNT.search(text):
+            hits = self.kb.search(text)
+            named = hits and hits[0].score >= KB_CONFIDENT and hits[0].card.get("id") != "savings_variants"
+            r = self._knowledge(text if named else text + " account opening documents", asked=True)
+            if r.move != "ANSWER" or r.end_call:
+                return r
+            self.awaiting, self.offered_human = "offer_human", True
+            return r + self._r("offer_open", "ANSWER")
         if intent == "greeting":
             return self._r("anything_else", "ANSWER")
         if intent == "who_are_you":
@@ -938,6 +1050,14 @@ class CallEngine:
 
     def _log_reply(self, r: Reply) -> None:
         self._last_move = r.move
+        keys = [p.key for p in r.parts]
+        if any(k in ("ask_verify", "otp_sent") for k in keys) and not any(
+                k in ("verify_why", "verify_again", "otp_wait") for k in keys) and self._wait_tries < 3:
+            if not any(k in self._last_keys for k in ("ask_verify", "otp_sent", "verify_again", "verify_why", "otp_wait")):
+                self._wait_tries = 0               # a fresh question: count non-answers from zero
+        if self.awaiting not in ("auth", "otp"):
+            self._wait_tries = 0
+        self._last_keys = keys
         self.history.append(("agent", r.text))
         self._audit("turn", {"call_id": self.s.call_id, "role": "agent", "text": r.text, "move": r.move,
                              "lang": r.lang, "citations": r.citations})
