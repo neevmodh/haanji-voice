@@ -133,3 +133,13 @@ def test_mulaw_8k_becomes_pcm_16k():
     assert samples[0] == 0 and samples[2] == 32124 and samples[4] == -32124
     assert samples[1] == 32124 // 2 and samples[3] == (32124 - 32124) // 2
     assert mulaw8k_to_pcm16k(b"") == b""
+
+
+
+def test_an_unreachable_database_falls_back_to_the_local_ledger(tmp_path):
+    import haanji.api as api
+    r = api._runtime("postgresql://nobody:x@127.0.0.1:1/none?connect_timeout=1", str(tmp_path / "led.sqlite"))
+    assert r.ledger.backend == "sqlite"
+    from fastapi.testclient import TestClient
+    h = TestClient(api.app).get("/api/health").json()
+    assert h["ok"] and h["ledger_store"] == "sqlite"

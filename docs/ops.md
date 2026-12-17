@@ -332,3 +332,18 @@ progress toward the goal. Missing or invalid ratings appear as unavailable.
 Ratings cannot change pass rates, control checks, spoken facts or measured latency.
 The caller and judge share a model, so ratings can be biased. Assess voice quality
 and pronunciation by ear.
+
+## Shared ledger database (`ledger/store.py`, PostgreSQL)
+
+On serverless hosting each instance has its own memory and its own `/tmp`, so a SQLite ledger there splits the
+record and the dashboard and desk miss calls handled elsewhere. When `HAANJI_DATABASE_URL`, `DATABASE_URL` or
+`POSTGRES_URL` holds a `postgres://` URL, the ledger writes to one table, `haanji_events`, in that database instead.
+
+- **Choice:** Neon Postgres, region AWS Mumbai (`aws-ap-south-1`), next to Vercel's `bom1`. Free plan; it connects
+  to the Vercel project from the Storage tab, which sets `DATABASE_URL` without the key passing through anyone.
+- **One chain from every instance:** each append takes a transaction-scoped advisory lock, reads the last hash and
+  inserts the row, so concurrent instances never fork the chain. Rows are redacted and encrypted exactly as in SQLite.
+- **Failure:** if the database cannot be reached at start-up, the app logs it and uses the local SQLite file, so
+  calls keep working. `/api/health` reports `ledger_store` (`postgres` or `sqlite`).
+- **Tests:** `tests/test_ledger_postgres.py` runs against a real database when `HAANJI_TEST_DATABASE_URL` is set; each
+  test uses its own table and drops it.

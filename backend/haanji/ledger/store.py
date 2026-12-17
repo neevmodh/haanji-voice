@@ -1,7 +1,9 @@
 """Call Ledger: one tamper-evident record per interaction.
 
 Every event (turns, intents, gate decisions, system calls, outcomes, errors, escalations)
-is appended to a SQLite table where each row stores the SHA-256 of the previous row.
+is appended to a table where each row stores the SHA-256 of the previous row. The table lives in SQLite
+(a file, or memory) or, when the path is a postgres:// URL, in PostgreSQL, so every server instance of a
+serverless deployment writes to one shared chain.
 Changing or deleting any row breaks the chain and `verify()` reports where.
 Free text is redacted before it is stored, and when a server key is configured every payload
 is then encrypted at rest with AES-256-GCM, bound to its row (call id, event, timestamp).
@@ -35,6 +37,72 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS idx_events_call ON events(call_id);
 """
 
+_PG_SCHEMA = """
+CREATE TABLE IF NOT EXISTS {t} (
+  seq BIGSERIAL PRIMARY KEY,
+  ts TEXT NOT NULL,
+  call_id TEXT NOT NULL,
+  event TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  prev_hash TEXT NOT NULL,
+  hash TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS {t}_call ON {t}(call_id);
+"""
+_PG_LOCK = 724_265_441          # advisory lock that orders appends from every instance into one chain
+
+
+def is_database_url(path) -> bool:
+    return isinstance(path, str) and path.startswith(("postgres://", "postgresql://"))
+
+
+class _Postgres:
+    """The few statements the ledger needs, on one connection per process (reopened if it drops)."""
+
+    def __init__(self, url: str, table: str = "haanji_events"):
+        if not table.replace("_", "").isalnum():
+            raise ValueError("table name must be letters, digits and underscores")
+        self._url, self.table, self._conn = url, table, None
+        with self._connect().transaction():
+            self._conn.execute(_PG_SCHEMA.format(t=table))
+
+    def _connect(self):
+        import psycopg
+        if self._conn is None or self._conn.closed:
+            # prepare_threshold=None: safe behind a pooled (pgbouncer) connection string
+            self._conn = psycopg.connect(self._url, autocommit=True, prepare_threshold=None, connect_timeout=10)
+        return self._conn
+
+    def _retry(self, fn):
+        import psycopg
+        try:
+            return fn(self._connect())
+        except psycopg.OperationalError:
+            self._conn = None               # a dropped or idle-closed connection: reconnect once
+            return fn(self._connect())
+
+    def rows(self, sql: str, params: tuple = ()) -> list[tuple]:
+        sql = sql.replace("events", self.table).replace("?", "%s")
+        return self._retry(lambda c: c.execute(sql, params).fetchall())
+
+    def append(self, make_row) -> str:
+        t = self.table
+
+        def run(c):
+            with c.transaction():
+                c.execute("SELECT pg_advisory_xact_lock(%s)", (_PG_LOCK,))
+                row = c.execute(f"SELECT hash FROM {t} ORDER BY seq DESC LIMIT 1").fetchone()
+                values = make_row(row[0] if row else GENESIS)
+                c.execute(f"INSERT INTO {t}(ts, call_id, event, payload, prev_hash, hash) VALUES (%s,%s,%s,%s,%s,%s)",
+                          values)
+                return values[-1]
+        return self._retry(run)
+
+    def drop(self) -> None:
+        """Remove the table (tests only)."""
+        self._retry(lambda c: c.execute(f"DROP TABLE IF EXISTS {self.table}"))
+        self._conn.close()
+
 
 def _redact_payload(obj):
     if isinstance(obj, str):
@@ -54,11 +122,23 @@ def _digest(prev_hash: str, ts: str, call_id: str, event: str, payload: str) -> 
 
 
 class CallLedger:
-    def __init__(self, path: str | Path = ":memory:", key: bytes | None = None):
+    def __init__(self, path: str | Path = ":memory:", key: bytes | None = None, table: str = "haanji_events"):
         self._key = key if key is not None else derive("ledger")
-        self._db = sqlite3.connect(str(path), check_same_thread=False)
-        self._db.executescript(_SCHEMA)
         self._lock = threading.Lock()
+        self._pg = _Postgres(path, table) if is_database_url(path) else None
+        if self._pg is None:
+            self._db = sqlite3.connect(str(path), check_same_thread=False)
+            self._db.executescript(_SCHEMA)
+
+    @property
+    def backend(self) -> str:
+        return "postgres" if self._pg else "sqlite"
+
+    def _rows(self, sql: str, params: tuple = ()) -> list[tuple]:
+        if self._pg:
+            return self._pg.rows(sql, params)
+        with self._lock:
+            return self._db.execute(sql, params).fetchall()
 
     def append(self, event: str, payload: dict) -> str:
         call_id = payload.get("call_id", "-")
@@ -66,13 +146,18 @@ class CallLedger:
         ts = datetime.now(timezone.utc).isoformat()
         if self._key:
             body = ENC_PREFIX + seal(self._key, body.encode(), self._aad(ts, call_id, event))
+        def make_row(prev: str) -> tuple:
+            return ts, call_id, event, body, prev, _digest(prev, ts, call_id, event, body)
         with self._lock:
-            row = self._db.execute("SELECT hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
-            prev = row[0] if row else GENESIS
-            h = _digest(prev, ts, call_id, event, body)
-            self._db.execute("INSERT INTO events(ts, call_id, event, payload, prev_hash, hash) VALUES (?,?,?,?,?,?)",
-                             (ts, call_id, event, body, prev, h))
-            self._db.commit()
+            if self._pg:
+                h = self._pg.append(make_row)
+            else:
+                row = self._db.execute("SELECT hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
+                values = make_row(row[0] if row else GENESIS)
+                self._db.execute("INSERT INTO events(ts, call_id, event, payload, prev_hash, hash) "
+                                 "VALUES (?,?,?,?,?,?)", values)
+                self._db.commit()
+                h = values[-1]
         if event == "llm_turn":
             from haanji.turn_trace import record_ms
             record_ms("llm", payload.get("ms", 0))
@@ -83,8 +168,8 @@ class CallLedger:
 
     def events(self, call_id: str | None = None) -> list[dict]:
         q = "SELECT seq, ts, call_id, event, payload, hash FROM events"
-        rows = self._db.execute(q + (" WHERE call_id=? ORDER BY seq" if call_id else " ORDER BY seq"),
-                                (call_id,) if call_id else ()).fetchall()
+        rows = self._rows(q + (" WHERE call_id=? ORDER BY seq" if call_id else " ORDER BY seq"),
+                          (call_id,) if call_id else ())
         return [{"seq": r[0], "ts": r[1], "call_id": r[2], "event": r[3], "payload": self._read(r),
                  "hash": r[5]} for r in rows]
 
@@ -108,12 +193,15 @@ class CallLedger:
             return {"call_id": r[2], "encrypted": True, "error": "cannot decrypt with this server's key"}
 
     def call_ids(self) -> list[str]:
-        return [r[0] for r in self._db.execute("SELECT DISTINCT call_id FROM events ORDER BY seq")]
+        seen: dict[str, None] = {}
+        for (call_id,) in self._rows("SELECT call_id FROM events ORDER BY seq"):
+            seen.setdefault(call_id)
+        return list(seen)
 
     def verify(self) -> tuple[bool, int | None]:
         """Recompute the chain. Returns (ok, first_bad_seq)."""
         prev = GENESIS
-        for seq, ts, call_id, event, payload, prev_hash, h in self._db.execute(
+        for seq, ts, call_id, event, payload, prev_hash, h in self._rows(
                 "SELECT seq, ts, call_id, event, payload, prev_hash, hash FROM events ORDER BY seq"):
             if prev_hash != prev or _digest(prev, ts, call_id, event, payload) != h:
                 return False, seq

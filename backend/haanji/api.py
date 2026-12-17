@@ -8,6 +8,7 @@ import base64
 import contextlib
 import hmac
 import json
+import logging
 import os
 import threading
 from dataclasses import asdict
@@ -29,12 +30,28 @@ from haanji.voice.sarvam import SarvamError, SarvamVoice, hear
 from haanji.voice.tts_stream import for_call
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+log = logging.getLogger("haanji")
 _DEFAULT_LEDGER = "/tmp/haanji_ledger.sqlite" if os.environ.get("VERCEL") else str(Path(__file__).resolve().parents[2] / "haanji_ledger.sqlite")
 LEDGER_PATH = os.environ.get("HAANJI_LEDGER", _DEFAULT_LEDGER)
+# A shared PostgreSQL ledger, so every serverless instance writes to one chain and the dashboard and desk see every
+# call. Vercel's Neon integration sets DATABASE_URL; HAANJI_DATABASE_URL wins when both are set.
+DATABASE_URL = next((os.environ[k] for k in ("HAANJI_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL")
+                     if os.environ.get(k, "").startswith(("postgres://", "postgresql://"))), None)
 
 app = FastAPI(title="HaanJi", version="0.1.0",
               description="Multilingual inbound voice agent. Core banking is SIMULATED.")
-rt = Runtime.create(LEDGER_PATH)
+
+
+def _runtime(database_url: str | None = DATABASE_URL, ledger_path: str = LEDGER_PATH) -> Runtime:
+    if database_url:
+        try:
+            return Runtime.create(database_url)
+        except Exception as err:     # an unreachable database must never take the call line down
+            log.warning("shared ledger unavailable, using the local file: %s", type(err).__name__)
+    return Runtime.create(ledger_path)
+
+
+rt = _runtime()
 load_env()
 calls: dict[str, CallEngine] = {}
 voice = SarvamVoice()
@@ -181,8 +198,12 @@ def _limit(request: Request, per_minute: int = 40) -> None:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "ledger_chain_ok": rt.ledger.verify()[0], "ledger_encrypted": rt.ledger.encrypted,
-            "core_banking": "SIMULATED"}
+    try:
+        chain_ok = rt.ledger.verify()[0]
+    except Exception:
+        chain_ok = False
+    return {"ok": True, "ledger_chain_ok": chain_ok, "ledger_encrypted": rt.ledger.encrypted,
+            "ledger_store": rt.ledger.backend, "core_banking": "SIMULATED"}
 
 
 @app.get("/api/demo/customers")

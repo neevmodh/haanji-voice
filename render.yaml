@@ -19,7 +19,9 @@ services:
         generateValue: true
       - key: HAANJI_ADMIN_TOKEN
         generateValue: true  # protects /desk, /dashboard and analytics
+      - key: HAANJI_DATABASE_URL
+        sync: false          # the same Neon Postgres URL as Vercel, so phone calls land in the shared ledger
       - key: HAANJI_LEDGER
-        value: /tmp/haanji_ledger.sqlite
+        value: /tmp/haanji_ledger.sqlite   # used only when no database URL is set
       - key: HAANJI_NLU
         value: rules         # set to "hybrid" and add LLM_* keys for the language-model fallback
