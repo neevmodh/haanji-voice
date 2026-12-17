@@ -343,7 +343,9 @@ record and the dashboard and desk miss calls handled elsewhere. When `HAANJI_DAT
   and Singapore is the closest. It is connected from Vercel's Storage tab with the prefix `HAANJI`, which sets
   `HAANJI_DATABASE_URL` as a Sensitive variable, so the URL never passes through anyone.
 - **One write per request:** a middleware holds a request's events and writes them in one transaction when the
-  request ends (two round trips to Singapore), instead of one transaction per event. Reads write held rows first.
+  request ends, instead of one transaction per event. The write is one call to a server-side function
+  (`haanji_events_append`) that takes the lock, reads the last hash and chains every row, so it costs a single round
+  trip to Singapore (about 60 ms). Its hash is the same SHA-256 as `_digest`, and `verify()` recomputes it in Python. Reads write held rows first.
 - **One chain from every instance:** each append takes a transaction-scoped advisory lock, reads the last hash and
   inserts the row, so concurrent instances never fork the chain. Rows are redacted and encrypted exactly as in SQLite.
 - **Failure:** if the database cannot be reached at start-up, the app logs it and uses the local SQLite file, so
