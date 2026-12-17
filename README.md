@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-974%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-977%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-182%2F182-42265E">
@@ -252,7 +252,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 974 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 977 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 

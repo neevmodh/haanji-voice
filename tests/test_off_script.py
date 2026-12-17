@@ -133,3 +133,26 @@ def test_wanting_to_open_an_account_gets_how_to_and_an_offer_to_connect_not_a_ba
     r = e.handle("Mujhe apna savings account kholna hai, yahi bank mein.")
     assert "offer_open" in _keys(r) and e.awaiting == "offer_human"
     assert e.handle("haan").move == "TRANSFER"
+
+
+def test_common_english_ways_of_saying_yes_are_a_yes_and_negated_ones_are_not():
+    from haanji.gate.consent import Answer, classify
+    for w in ("Absolutely.", "Definitely", "of course", "Certainly!", "alright", "all right", "yes please"):
+        assert classify(w) == Answer.YES, w
+    for w in ("absolutely not", "definitely not", "of course not"):
+        assert classify(w) != Answer.YES, w
+
+
+def test_absolutely_accepts_the_offer_of_a_person():
+    rt, c, e = _call()
+    e.handle("Actually I don't know my last four digits")
+    assert e.awaiting == "offer_human"
+    assert e.handle("Absolutely.").move == "TRANSFER"
+
+
+def test_yes_right_after_the_greeting_invites_the_question():
+    rt = Runtime.create(bank=SimulatedCoreBanking(generate()))
+    e = rt.new_call(next(iter(rt.bank._customers.values()))["mobile"])
+    e.greet()
+    r = e.handle("Yes.")
+    assert "anything_else_yes" in _keys(r)

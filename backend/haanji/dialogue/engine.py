@@ -593,7 +593,8 @@ class CallEngine:
             return self._transfer("suspected fraud reported", dept="FRAUD")
 
         intent = p.intent
-        if ("anything_else" in self._last_keys and intent in ("unknown", "greeting", "thanks", "kb_question")
+        if (("anything_else" in self._last_keys or "greeting" in self._last_keys)
+                and intent in ("unknown", "greeting", "thanks", "kb_question")
                 and len(text.split()) <= 4 and self.gate_consent(text) == "yes"):
             return self._r("anything_else_yes", "ANSWER")
         if intent in ("unknown", "kb_question") and _OPEN_ACCOUNT.search(text):
