@@ -383,3 +383,9 @@ the demo mapping only picks which simulated customer the phone plays.
   hears a one-line summary (`/telephony/twilio/whisper/{id}`, one use, signature-checked), then the caller is put
   through. If nobody answers in 25 s, the caller hears an apology and a call-back promise. The ledger records
   `transfer_dialed`. On a Twilio trial the care number must be a verified caller ID.
+
+### Proof of real calls
+
+- `haanji call-me +91XXXXXXXXXX --server https://<tunnel> --record` records the whole call on Twilio, with each side on its own channel. HaanJi's greeting already tells the caller the call is recorded.
+- `haanji phone-proof` writes `docs/real-calls.md` from Twilio's call list and the local ledger. It masks customer names, card and account endings, reference numbers and phone numbers, and withholds answers read from knowledge cards.
+- `haanji phone-proof --recordings` also downloads the recordings to `data/private/recordings/`, which git ignores. Recordings stay private; share one only on purpose.

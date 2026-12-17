@@ -42,6 +42,13 @@ def main(argv: list[str] | None = None) -> None:
                                         "TWILIO_AUTH_TOKEN and TWILIO_FROM in .env)")
     cm.add_argument("to", help="the phone to ring, in +91... form (a Twilio trial can ring only verified numbers)")
     cm.add_argument("--server", required=True, help="the https:// address where HaanJi runs with streaming voice")
+    cm.add_argument("--record", action="store_true", help="record the whole call on Twilio (both sides); "
+                                                        "`haanji phone-proof --recordings` downloads it privately")
+    pp = sub.add_parser("phone-proof", help="write docs/real-calls.md from Twilio's call records and the local ledger "
+                                            "(names, endings, references and phone numbers masked)")
+    pp.add_argument("--out", default="docs/real-calls.md")
+    pp.add_argument("--ledger", default=None, help="ledger file (default: HAANJI_LEDGER or haanji_ledger.sqlite)")
+    pp.add_argument("--recordings", action="store_true", help="also download call recordings to data/private/recordings/")
     sub.add_parser("phrase-ab", help="5 scripted calls with template wording and with model wording (needs SARVAM_API_KEY); "
                                      "writes bench/phrasing_ab.md")
     au = sub.add_parser("bench-au", help="play AU's Test Cases (data/private/au_test_cases.yaml) against "
@@ -112,10 +119,13 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit("Set these in .env first: " + ", ".join(missing))
         try:
             sid = place_call(os.environ["TWILIO_ACCOUNT_SID"], os.environ["TWILIO_AUTH_TOKEN"],
-                             os.environ["TWILIO_FROM"], args.to, args.server)
+                             os.environ["TWILIO_FROM"], args.to, args.server, record=args.record)
         except ValueError as err:
             raise SystemExit(str(err)) from err
         print(f"Calling now. Twilio call {sid}. Answer the phone and talk to HaanJi.")
+        return
+    if args.cmd == "phone-proof":
+        _phone_proof(args)
         return
     if args.cmd == "phrase-ab":
         _phrase_ab()
@@ -440,3 +450,39 @@ def _kb_check(path: str | None) -> None:
     print(f"OK: {len(kb.cards)} cards, status {kb.meta.get('status', '-')}, effective {kb.meta.get('effective_date', '-')}")
     for cat in sorted(CATEGORIES):
         print(f"  {cat:14} {by_cat.get(cat, 0):3}" + ("   <- no cards" if not by_cat.get(cat) else ""))
+
+
+def _phone_proof(args) -> None:
+    """Twilio's call records + the local ledger -> a masked, public proof page (and private recordings)."""
+    import os
+    from pathlib import Path
+
+    import httpx
+
+    from haanji.bank_sim import SimulatedCoreBanking
+    from haanji.ledger import CallLedger
+    from haanji.voice.proof import render_proof
+    sid, tok, frm = (os.environ.get(k, "") for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"))
+    if not (sid and tok and frm):
+        raise SystemExit("Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM in .env first")
+    base = f"https://api.twilio.com/2010-04-01/Accounts/{sid}"
+    with httpx.Client(timeout=30, auth=(sid, tok)) as c:
+        calls = [x for x in c.get(f"{base}/Calls.json", params={"From": frm, "PageSize": 100}).json().get("calls", [])
+                 if x.get("direction") == "outbound-api"]
+        if args.recordings:
+            folder = Path("data/private/recordings")
+            folder.mkdir(parents=True, exist_ok=True)
+            got = 0
+            for call in calls:
+                recs = c.get(f"{base}/Recordings.json", params={"CallSid": call["sid"]}).json().get("recordings", [])
+                for r in recs:
+                    dest = folder / f"{call['sid']}.mp3"
+                    if not dest.exists():
+                        dest.write_bytes(c.get(f"{base}/Recordings/{r['sid']}.mp3").content)
+                        got += 1
+            print(f"recordings saved privately in {folder}/ ({got} new)")
+    ledger = CallLedger(args.ledger or os.environ.get("HAANJI_LEDGER", "haanji_ledger.sqlite"))
+    bank = SimulatedCoreBanking.load()
+    names = {part for cust in bank._customers.values() for part in str(cust.get("name", "")).split()}
+    Path(args.out).write_text(render_proof(calls, ledger.events(), names), encoding="utf-8")
+    print(f"wrote {args.out}: {len(calls)} Twilio calls")
