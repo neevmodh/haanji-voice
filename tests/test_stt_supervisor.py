@@ -280,6 +280,15 @@ def test_the_real_client_reports_closed_once_at_the_end_not_after_every_message(
     assert out == [("partial", "ha"), ("final", "haan", "hi-IN"), ("error", "hiccup"), ("closed", 1008)]
 
 
+def test_the_current_realtime_format_with_text_and_language_at_the_top_level_is_read():
+    # Sarvam's realtime socket (Dec 2026) sends the words as "text" and the language as "language", not nested
+    # under "data" as "transcript" and "language_code". Reading only the old names made every sentence empty.
+    out = _events(_Ws([{"event": "transcript.partial", "utterance_idx": 0, "text": "Mera", "language": "en-IN"},
+                       {"event": "transcript.final", "utterance_idx": 0, "text": "Mera card kho gaya hai, block karo.",
+                        "language": "hi-IN", "language_confidence": 0.97}], close_code=1000))
+    assert out == [("partial", "Mera"), ("final", "Mera card kho gaya hai, block karo.", "hi-IN"), ("closed", 1000)]
+
+
 def test_a_connection_that_dies_is_a_closed_event_with_the_code_if_there_is_one():
     err = RuntimeError("gone")
     err.rcvd = SimpleNamespace(code=1011)
