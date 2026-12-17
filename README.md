@@ -351,7 +351,7 @@ Tests and public benchmarks always use the synthetic set, so anyone can reproduc
 | [`site/`](site) | product, insights and trust pages, and the shared stylesheet |
 | [`data/`](data) | sample knowledge cards, Marathi and Gujarati packs, voices, synthetic bank data |
 | [`bench/`](bench) | benchmark cases, results and reports |
-| [`docs/`](docs) | [architecture](docs/architecture.md) · [requirements](docs/requirements.md) · [operations and cost](docs/ops.md) · [privacy](docs/privacy.md) · [roadmap](docs/roadmap-v2.md) |
+| [`docs/`](docs) | [product requirements](docs/prd.md) · [architecture](docs/architecture.md) · [requirements](docs/requirements.md) · [operations and cost](docs/ops.md) · [privacy](docs/privacy.md) · [roadmap](docs/roadmap-v2.md) |
 
 ## Honest status and limits
 
