@@ -85,7 +85,7 @@
             <tr data-s="Built"><td class="area">T1</td><td>Hear English, Hindi, Hinglish, code-mix, accents, noise</td><td>Sarvam speech-to-text in 12 languages. 60/60 phone-audio lines understood down to 5 dB (an earlier run on 15 Dec scored 56/60; the fix is in the report).</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Built"><td class="area">T1</td><td>Natural voice that doesn’t imitate a real person</td><td>Sarvam stock voices per language, with Indian number speech.</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Built"><td class="area">T1</td><td>Barge-in, mid-sentence correction, low delay</td><td>Speech stops on interrupt. First audio in 0.4–1.2 s on live calls.</td><td><span class="chip ok">Built</span></td></tr>
-            <tr data-s="Partly"><td class="area">T1</td><td>Streaming speech in and out</td><td>Streaming call path with barge-in, backchannel handling and a hold for unfinished sentences. Tested with fakes and a scripted whole-call bench (17/17); not yet run on a live phone line.</td><td><span class="chip warn">Partly</span></td></tr>
+            <tr data-s="Built"><td class="area">T1</td><td>Streaming speech in and out</td><td>Streaming call path with barge-in, backchannel handling and a hold for unfinished sentences. Scripted whole-call bench 17/17, and real phone calls through Twilio to Indian mobiles since 17 Dec 2026: median 0.62 s to first audio over 29 replies on 4 calls.</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Built"><td class="area">T2</td><td>Intents and details from messy speech, multi-turn</td><td>Rules and concepts first, a model fallback for unclear turns. Spoken digits are normalised.</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Built"><td class="area">T2</td><td>Clarify instead of guessing</td><td>Asks between accounts or options, and offers a person after three tries.</td><td><span class="chip ok">Built</span></td></tr>
             <tr data-s="Built"><td class="area">T2</td><td>Every call closes cleanly</td><td>A closing state machine; the benchmark checks it.</td><td><span class="chip ok">Built</span></td></tr>
@@ -123,7 +123,7 @@
         <li>White noise only. Marathi and Gujarati replies still need a native speaker’s review.</li>
         <li>The first audio run scored 56/60 and stays in the report.</li>
         <li>The model layers (understanding, card selection, rewording) are off by default in the code and switched on for the live demo. They were measured on small sets written by an AI.</li>
-        <li>The streaming path has not been run on a live phone line.</li>
+        <li>Real phone calls run on a Twilio trial (verified numbers only, a trial notice first) from a laptop server behind a tunnel. Live transfer to a care number is not yet tried on a live line.</li>
       </ul>
     </div>
   </section>

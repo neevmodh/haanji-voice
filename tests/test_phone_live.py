@@ -58,8 +58,10 @@ def test_the_code_goes_by_sms_to_the_phone_on_the_line_and_is_never_logged():
     e = rt.new_call(list(rt.bank._customers.values())[0]["mobile"])
     rt.sms_route[e.s.call_id] = "+917000000000"
     e.gate._otp_delivery(e.s, "482913")
-    for _ in range(50):
-        if sent:
+    def logged_now():
+        return [ev for ev in rt.ledger.events(e.s.call_id) if ev["event"] == "otp_delivery"]
+    for _ in range(200):                     # the text and its ledger record happen on a background thread
+        if sent and logged_now():
             break
         asyncio.run(asyncio.sleep(0.01))
     assert rt.sms_outbox[e.s.call_id] == "482913"

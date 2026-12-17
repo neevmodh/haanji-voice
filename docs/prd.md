@@ -89,7 +89,7 @@ Every reply is one of five moves: **Answer, Clarify, Confirm, Act, Transfer**.
 
 - Marathi and Gujarati reply packs: built, awaiting native-speaker review.
 - Sarvam voices per language: built, final voice not yet chosen by ear.
-- Streaming voice and a Twilio phone route: built and tested with fakes, not yet on a real phone line.
+- Streaming voice and a Twilio phone route: running on real calls to Indian mobiles since 17 Dec 2026 (median 0.62 s to first audio over 4 calls). Trial account, laptop host; live transfer not yet tried on a live line.
 - Optional language model for unclear turns, card choice and wording, behind input and output guards.
 
 ### Could (after the prototype)
