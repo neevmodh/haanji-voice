@@ -356,6 +356,7 @@ def _phrase_ab() -> None:
 
 
 def _bench_hybrid() -> None:
+    import os
     import statistics
     import time
     from pathlib import Path

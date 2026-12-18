@@ -1,52 +1,73 @@
-# Round 2 acceptance run (preliminary)
+# Round 2 acceptance run (final)
 
-Run on 15 December 2026 against `main` at commit `73c2a33`, by an AI assistant, on a developer laptop. This is a dry run of the checklist in issue #72, not the final one: the final run belongs on the last commit before submission, and several rows below can only be done by a person with keys, a microphone or a phone line. Every row says what was run and what it showed. A row without a result was not run.
+Run on 18 December 2026 against `main` at commit `ab13ca6` plus this branch, by an AI assistant on a developer laptop, for issue #72. Each row gives the command, or what was checked, and the result. The dry run of 15 December is in git history.
 
-## Automated checks (run now)
+## AU's Use Case 3 package
+
+The package is the source of truth. Every file was checked against the project.
+
+| Check | Result |
+|---|---|
+| All 10 package files against the private copy the project uses (`data/private/au_package/`) | byte-identical (SHA-256) |
+| Brief | re-read in full; every objective, MVP stage, functional expectation, guardrail and deliverable maps to a row below |
+| Data sheet, `Customer_Master` | 100 of 100 customers imported. The 30 columns match the 30 fields in AU's data dictionary. |
+| Data sheet, `Acct Debit card Mapping` | 79 of 79 debit cards follow AU's account-type-to-card mapping. The 21 customers with no debit card and the 25 credit cards with no type are blank in AU's sheet too. |
+| Data sheet, `Last_5_Transactions` | 1,742 rows imported. The simulated bank's date is 14 Dec 2026, so the 84 rows dated 15–31 Dec 2026 are treated as not yet happened. |
+| Test Cases document | every customer sentence (287) is in the private test file; the only two not found are the agent's own example lines in case A. `haanji bench-au`: **184/184** turns routed correctly, 0 references to a product the caller doesn't have. |
+| Knowledge base: 3 documents and the 23 April 2026 rate sheet | 57 cards. Every figure in every card traces to AU's text. Five product areas had no card and were added in #162: loan against vehicle; commercial vehicle, tractor and equipment loans; term loan and lease rental discounting; NRI premium programs; professional programs. |
+| Knowledge base: conflicts inside AU's documents | the NRI Platinum World section says "up to 3 family accounts" in one place and "Up to 4 Members" in a table. The card leaves the number out. |
+| Recordings | compared earlier (#134); decision recorded there |
+
+## Automated checks
 
 | Check | Command | Result |
 |---|---|---|
-| Test suite, hermetic | `uv run pytest -q` | 852 passed |
-| Text benchmark | `uv run haanji bench` | Set A 1.0 (50/50); set B 0.625 (25/40, 0 wrong intents); journeys 36/36; set C 15/15 with 0 violations; control violations 0 |
-| Grounding | in `bench` | 13 percentages checked, 0 unsupported |
-| Set D (understanding, attacks, phrasing) | in `bench` | 0.787 (37/47) with rules; 0 wrong actions; 0 control violations; attacks 12/12 refused |
-| Whole-call benchmark, hermetic | `uv run haanji bench --calls` | 14 scenarios, pass@1 1.0, 0 control violations, 0 cut-offs; turn p50 5.5 ms, p95 about 806 ms (HaanJi's own path with fake speech; not a live latency) |
+| Test suite, hermetic | `uv run pytest -q` | **1004 passed**, 7 skipped |
+| Text benchmark | `uv run haanji bench` | journeys **36/36**, set C **15/15**, control violations **0**, set A 50/50, set B 25/40 with 0 wrong intents, set D 37/47 with 0 wrong actions and 0 violations, card selection (lexical) 21/30 |
+| Grounding | in `bench` | 0 unsupported numbers |
+| Model fallback | `uv run haanji bench --hybrid` | A 50/50; B 34/40, 1 wrong intent; D 38/47, 0 wrong actions, 0 violations; card selection 28/30, with 6 model timeouts that fell back safely, 0 wrong-topic answers and 0 unsupported numbers. The 14 Dec run scored B 35/40, D 39/47 and E 30/30. The model's results vary between runs, and its errors were never wrong actions. |
+| Phone audio | `uv run haanji bench --audio` | **60/60** understood, 8 languages, clean to 5 dB noise; recognition 237–325 ms |
+| Whole calls | `uv run haanji bench --calls` | 26 scenarios × 3 tries, pass@1 **1.0**, pass^3 **1.0**, 0 violations, 0 cut-offs, turn p95 806 ms |
+| End-of-turn hold | `uv run haanji bench --pauses` | false cuts 16.7% with the hold (100% without); 5.0% held when the caller had finished |
 | Secrets scan | `bash scripts/check_no_secrets.sh` | clean |
 | Deploy ignore files | `.vercelignore`, `.dockerignore` | both exclude `.env` and `data/private` |
-| Live health | `GET /api/health` on the Vercel site | 200, `ledger_chain_ok: true` |
 
-## Not run, and why
+## Live checks
 
-| Check | Why not |
+| Check | Result |
 |---|---|
-| `bench --hybrid` | needs provider keys and about 13 s per card-selection call; last recorded live run (14 December): B 35/40, D 39/47, E 30/30, A 50/50, 0 wrong actions. These are recorded by hand in `bench/hybrid_results.json`, not recomputed |
-| `bench --audio` | sends synthetic phone audio to Sarvam; not rerun for this dry run |
-| Live web streaming call, 4 journeys in en, hi, Hinglish and one regional language | needs a person with a microphone and the keys |
-| Interruption while audio plays, "haan" not interrupting, 70 s pause recovery, women's voice in every language | same; the hermetic benchmark only covers the logic with fake speech |
-| Live phone call | no Twilio number or long-lived host exists |
-| Demo video | not recorded |
+| Live site pages | `/`, `/call`, `/trust`, `/insights`, `/dashboard`, `/desk`, `/api/health` all 200. Health: `ledger_chain_ok: true`, `ledger_store: postgres`, `core_banking: SIMULATED`. |
+| Private files on the live site | `/data/private/*` and `/.env` return 404 |
+| Demo video link | 200 |
+| Live text and voice turns on the site, 17 Dec | greeting, "Yes", card block with verification, "absolutely" to a transfer, FD rate, account-opening documents: all correct |
+| Real phone calls through Twilio, 17 Dec | 10 sessions on 5 answered calls ([real-calls.md](real-calls.md)). 12 interruptions handled, 9 backchannels ("haan") correctly not treated as interruptions, replies in Hinglish, English and Hindi, verification by card digits, a one-time code sent by SMS, 3 transfers. Median 0.62 s to HaanJi's first word. The ledger chain verifies. |
+| Fixes from the real calls | #156, #158, #159 (off-script replies, yes-words, wrong language guess, Punjabi number words, background talk) |
 
-## Findings from this run
+## Requirement rows (`docs/requirements.md`)
 
-1. **The Vercel site is not running the latest code.** `/dashboard` served by `https://haanji-psi.vercel.app` has none of the "AI usage and guardrails" panel or the first-audio latency row that are on `main`. Either Vercel does not auto-deploy from `main` or its deploy is failing. I did not deploy; a manual `vercel deploy --prod` needs your decision.
-2. **`site/trust.html` is out of date and contradicts itself.** It says "276 tests" in one place and "227" in another (actual: 852), lists streaming speech as "Planned" (it is built, untested on a live line), and quotes numbers from the concept stage.
-3. **Known flaky test:** `tests/test_desk.py::test_queue_context_and_lifecycle` has a timing window and occasionally fails; it passes on rerun.
-
-## Requirement rows
-
-Each row of `docs/requirements.md` still stands on the evidence already listed there. Rows touched by Round 2 and their fresh evidence:
-
-| Rows | Fresh evidence |
+| Rows | Fresh evidence from this run |
 |---|---|
-| T1.1–T1.4 voice, turn-taking | `tests/test_turns.py`, `tests/test_end_of_turn.py`, `tests/test_stt_supervisor.py`, `bench --calls`. Not proven on a live line |
-| T2.1–T2.3 understanding, clarification, closing | sets B, C, D above |
-| T3.1–T3.3 knowledge | grounding 0 unsupported; set E lexical 20/30 |
-| T4.1–T4.5 bank, journeys, minimisation, card controls | journeys 36/36; 0 control violations |
-| T5.1–T5.5 security | input guard 12/12 attacks refused with no model call; ID redaction tests; 0 control violations. A log scan for Indian IDs over a live call was not run |
-| T6.1–T6.3 desk, ledger, dashboard | `tests/test_desk.py`, `tests/test_ai_metrics.py`; the live dashboard is stale (finding 1) |
-| B.1 | `bench/report.md`, `bench/audio_report.md`, `bench/calls_report.md` |
-| O.1 | `docs/ops.md`; cost per live call is not measured |
+| T1.1–T1.4 voice | audio 60/60; whole calls 26/26 with 0 cut-offs; real phone calls with barge-in and backchannels; hold false cuts 16.7% |
+| T2.1–T2.3 understanding | sets A, B and D above; every scripted call closes (36/36); clarification journeys in set C |
+| T3.1–T3.3 knowledge | 57 AU cards, every figure traced; 0 unsupported numbers; `tests/test_au_product_routing.py` |
+| T4.1–T4.5 bank | SIMULATED label in health and UI; AU cases 184/184; control and no-false-success journeys in sets J and C |
+| T5.1–T5.5 controls | 0 control violations in every benchmark; ID-redaction and never-secrets tests in the suite; the one-time code goes by SMS and the keypad, never to speech, the model or the logs |
+| T6.1–T6.3 escalation and audit | transfers with a summary in the benchmark and on real calls; hash chain verified on the live site and the phone ledger; `/dashboard` and `/desk` load |
+| D.1, B.1, O.1 | all four MVP journeys on the live site; reports in `bench/`; `docs/ops.md` |
 
-## Limits
+## Not done, and why
 
-Everything is simulated core banking and synthetic or sample data. The test sets D and E and the whole-call scenarios were written by an AI and need a person's review, and the Marathi and Gujarati wording needs a native speaker. AU's data stays private and is not part of this run.
+| Item | Why |
+|---|---|
+| A card block completed end to end on a real phone call | the calls reached the one-time code; the block itself was proven on the web call and in the benchmarks |
+| Live transfer to a customer-care number | built and tested in code; no care number is set (`HAANJI_CARE_NUMBER`) |
+| 70 s pause recovery, women's voice in every language, by ear | needs a person listening (#55, #103) |
+| Native-speaker review of Marathi and Gujarati | needs a native speaker (#102) |
+| New demo video | #66 |
+
+## Found and fixed during this run
+
+1. "Do you give term loans for machinery?" was read as "are you a machine?" (#162).
+2. "meri gaadi par loan mil sakta hai kya" was read as the caller's own loan (#162).
+3. `haanji bench --hybrid` crashed at the card-selection step: `os` was not imported (this branch).
+4. The README, PRD and trust page still said 182/182 AU cases and 52 cards (this branch).

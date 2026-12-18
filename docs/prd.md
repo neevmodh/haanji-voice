@@ -114,7 +114,7 @@ Every reply is one of five moves: **Answer, Clarify, Confirm, Act, Transfer**.
 |---|---|---|
 | Scripted journeys pass | 100% | 36/36 and 15/15 |
 | Control violations in the ledger audit | 0 | 0 |
-| AU's test cases routed correctly (private run) | 100% | 182/182 |
+| AU's test cases routed correctly (private run) | 100% | 184/184 |
 | Held-out phrasing, rules only | no wrong intents | 25/40 understood, 0 wrong |
 | Held-out phrasing with the model fallback | above 80% | 35/40 (87.5%) |
 | Phone-band audio understood, 8 languages, to 5 dB noise | above 95% | 60/60 |

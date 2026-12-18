@@ -24,8 +24,8 @@
   "ledger_chains_ok": 36,
   "kb_numbers_checked": 13,
   "kb_unsupported_numbers": 0,
-  "engine_latency_ms_p50": 0.36,
-  "engine_latency_ms_p95": 2.67,
+  "engine_latency_ms_p50": 0.32,
+  "engine_latency_ms_p95": 2.97,
   "heldout_a_accuracy": 1.0,
   "heldout_b_accuracy": 0.625,
   "heldout_wrong_intents": 0,
@@ -36,7 +36,7 @@
   "heldout_d_phrasing_passed": "7/8",
   "heldout_d_unsupported_numbers": 0,
   "heldout_d_hybrid": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)",
-  "kb_select_lexical": "20/30",
+  "kb_select_lexical": "21/30",
   "kb_select_model": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)"
  },
  "nlu": {
@@ -474,7 +474,7 @@
  },
  "kb_select": {
   "n": 30,
-  "lexical_correct": 20,
+  "lexical_correct": 21,
   "lexical_misses": [
    {
     "id": "e01",
@@ -529,12 +529,6 @@
     "text": "होम लोन के लिए कौन पात्र है",
     "want": "home_loan_eligibility",
     "got": "home_loan_rate"
-   },
-   {
-    "id": "e30",
-    "text": "personal loan ka byaj kitna hai",
-    "want": "personal_loan_rate",
-    "got": "personal_loan_basics"
    }
   ],
   "selector": null

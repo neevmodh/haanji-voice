@@ -24,7 +24,7 @@
   <img alt="tests" src="https://img.shields.io/badge/tests-1004%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
-  <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-182%2F182-42265E">
+  <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-184%2F184-42265E">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-12121C">
   <img alt="banking" src="https://img.shields.io/badge/core%20banking-SIMULATED-C84318">
 </p>
@@ -209,11 +209,11 @@ The full matrix is in [`docs/requirements.md`](docs/requirements.md); an interac
 | Brief | Status | Evidence |
 |---|---|---|
 | **T1** Call handling, preferred language, speech recognition for English, Hindi and Hinglish, accents and noise | ✅ | audio bench: 60/60 phone-band clips in 8 languages, clean to 5 dB noise ([report](bench/audio_report.md)) |
-| **T1** Natural generic voice, interruptions, corrections, low delay | ✅ | 0.8–1.4 s per live voice turn from Mumbai; interruption and correction tests |
+| **T1** Natural generic voice, interruptions, corrections, low delay | ✅ | 0.8–1.4 s per live voice turn from Mumbai; real phone calls through Twilio, median 0.62 s to first audio ([calls](docs/real-calls.md)); interruption and correction tests |
 | **T2** Intents and entities from messy speech, multi-turn context | ✅ | 62 understanding cases, held-out sets A and B |
 | **T2** Clarify instead of guessing; low-confidence fallback; every call closes | ✅ | multi-account and fallback journeys |
-| **T3** Grounded answers on products, policies, FAQs, eligibility, rates and benefits | ✅ | 33 sample cards here, 52 cards from AU's documents on the live demo; every spoken rate traces to a card |
-| **T4** Simulated core banking: balances, FD, loans, credit card, transactions, relationship summary | ✅ | API and journey tests; AU's test cases 182/182 |
+| **T3** Grounded answers on products, policies, FAQs, eligibility, rates and benefits | ✅ | 33 sample cards here, 57 cards from AU's documents on the live demo; every spoken rate traces to a card |
+| **T4** Simulated core banking: balances, FD, loans, credit card, transactions, relationship summary | ✅ | API and journey tests; AU's test cases 184/184 |
 | **T4** Temporary or permanent block, online, POS and ATM switches, no success without an outcome | ✅ | a simulated failure says "nothing changed" and transfers |
 | **T5** Authentication, confirmation, a control layer the model can't cross, masking, encryption, minimisation | ✅ | [Security model](#security-model) |
 | **T6** Escalation to the right department with context; a unique record per call; reporting and analytics | ✅ | handover packets, ledger audit, `/dashboard`, `/desk` |
@@ -236,7 +236,7 @@ violations. Held-out sets measure phrasing the rules never saw; set B is never u
 | Held-out B with the model fallback (Groq) | **87.5%** (35/40), 1 wrong intent, 0 wrong actions ([recorded run](bench/hybrid_results.json)) |
 | Audio: 8 kHz phone-band speech, 8 languages, clean to 5 dB | **60/60** understood |
 | Whole calls through the streaming session (scripted caller, fake speech) | **26/26**, 3 tries each, 0 violations ([report](bench/calls_report.md)) |
-| AU's own test cases on AU's data (private run) | **182/182** turns routed, 0 references to a product the caller doesn't have |
+| AU's own test cases on AU's data (private run) | **184/184** turns routed, 0 references to a product the caller doesn't have |
 | Live voice turn (Sarvam, Vercel Mumbai) | 0.8–1.4 s end to end |
 | Engine and gate per turn | p95 under 10 ms |
 
@@ -329,7 +329,7 @@ What the data shapes:
 - **Gaps in AU's sheet.** It has no loan type, no FD start date and, for 21 customers, no debit card. HaanJi says it
   can't work out an FD maturity amount rather than estimate one, verifies those customers with an account ending,
   and never guesses a blank card type. A salary account is marked only when salary credits land in exactly one account.
-- **Knowledge base.** 52 cards from AU's three KB documents and the 23 April 2026 rate sheet, each citing its document
+- **Knowledge base.** 57 cards from AU's three KB documents and the 23 April 2026 rate sheet, each citing its document
   and section. Where a KB page and the rate sheet disagree, the rate sheet wins.
 - **Sample recordings.** The greeting says the call is recorded for quality and training, fillers cover waits, and
   after goodbye HaanJi asks for a 1–5 rating; only the number is kept.

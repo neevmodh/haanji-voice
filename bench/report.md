@@ -13,7 +13,7 @@ no network calls. Re-running gives the same numbers.
 | Calls closed with an outcome | 36/36 |
 | Ledger hash chains verified | 36/36 |
 | KB numbers not found in approved content | 0 of 13 checked |
-| Engine processing time per turn (p50 / p95) | 0.36 ms / 2.67 ms |
+| Engine processing time per turn (p50 / p95) | 0.32 ms / 2.97 ms |
 
 ## Understanding by language
 
@@ -130,7 +130,7 @@ Rules column: computed by this run. Model column: recorded from live runs (see `
 | Held-out A, 50 lines | 50 | 50 | 50 | 0 | 0 | 0 |
 | Held-out B, 40 lines | 40 | 25 | 35 | 0 | 1 | 0 |
 | Held-out D, 47 understanding cases | 47 | 37 | 39 | 0 | 0 | 0 |
-| Card selection E, 30 questions | 30 | 20 | 30 | 0 | 0 | 0 |
+| Card selection E, 30 questions | 30 | 21 | 30 | 0 | 0 | 0 |
 
 Phrasing (model on, synthetic data): set D cases passed 7/8, unsupported numbers 0, guard rejections 3 of 8 eligible turns.
 
@@ -139,7 +139,7 @@ Phrasing (model on, synthetic data): set D cases passed 7/8, unsupported numbers
 Which approved card answers a question, or none. Written on 14 December 2026 by an AI assistant before the
 selector existed; labels need a person's review. Never tuned on.
 
-- Lexical search alone: **20/30**. Answers about the wrong topic where the label is `none`: **3**.
+- Lexical search alone: **21/30**. Answers about the wrong topic where the label is `none`: **3**.
 - With the model choosing the card: not run in this report (needs a provider); `uv run haanji bench --hybrid`.
 
 Lexical misses:
@@ -153,7 +153,6 @@ Lexical misses:
 - e19 "what happens if I break my fixed deposit early" → wanted `fd_premature`, got `fd_rate_general_1y`
 - e21 "is there a minimum balance in the savings account" → wanted `savings_zero_balance`, got `savings_variants`
 - e22 "होम लोन के लिए कौन पात्र है" → wanted `home_loan_eligibility`, got `home_loan_rate`
-- e30 "personal loan ka byaj kitna hai" → wanted `personal_loan_rate`, got `personal_loan_basics`
 
 ## Journeys
 
