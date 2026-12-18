@@ -8,7 +8,7 @@
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Meetei+Mayek&family=Noto+Sans+Ol+Chiki&family=Noto+Sans+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=20261220">
+<link rel="stylesheet" href="/assets/site.css?v=20261221">
 </head>
 <body>
 <div class="strip"><div class="wrap">
@@ -69,10 +69,10 @@
 
 <section class="wrap" aria-label="Measured results">
   <div class="figures">
-    <div class="figure"><b>36/36</b><span>scripted call journeys pass, in five languages</span></div>
-    <div class="figure"><b>0</b><span>control violations, attack calls included</span></div>
-    <div class="figure"><b>60/60</b><span>phone-line audio lines understood, down to 5 dB noise</span></div>
-    <div class="figure"><b>0.4–1.2 s</b><span>time to first audio on live calls, 8 languages</span></div>
+    <div class="figure"><b>0.62 s</b><span>median to HaanJi’s first word on real phone calls</span></div>
+    <div class="figure"><b>184/184</b><span>AU’s own test cases answered on AU’s data</span></div>
+    <div class="figure"><b>0</b><span>control violations across every benchmark run, attacks included</span></div>
+    <div class="figure"><b>60/60</b><span>noisy phone-line clips understood in 8 languages, down to 5 dB</span></div>
   </div>
 </section>
 
@@ -83,9 +83,15 @@
   </div>
   <div class="lang-groups">
     <div class="lang-group">
-      <p class="lang-label">Spoken reply in the caller’s language <b>12</b></p>
+      <p class="lang-label">Full replies <b>5</b></p>
+      <div class="langs full">
+        <span>English</span><span>Hinglish</span><span lang="hi">हिन्दी</span><span lang="mr">मराठी</span><span lang="gu">ગુજરાતી</span>
+      </div>
+    </div>
+    <div class="lang-group">
+      <p class="lang-label">Spoken in the caller’s language by translation <b>7</b></p>
       <div class="langs">
-        <span>English</span><span>Hinglish</span><span lang="hi">हिन्दी</span><span lang="mr">मराठी</span><span lang="gu">ગુજરાતી</span><span lang="pa">ਪੰਜਾਬੀ</span><span lang="bn">বাংলা</span><span lang="or">ଓଡ଼ିଆ</span><span lang="ta">தமிழ்</span><span lang="te">తెలుగు</span><span lang="kn">ಕನ್ನಡ</span><span lang="ml">മലയാളം</span>
+        <span lang="pa">ਪੰਜਾਬੀ</span><span lang="bn">বাংলা</span><span lang="or">ଓଡ଼ିଆ</span><span lang="ta">தமிழ்</span><span lang="te">తెలుగు</span><span lang="kn">ಕನ್ನಡ</span><span lang="ml">മലയാളം</span>
       </div>
     </div>
     <div class="lang-group">
@@ -95,7 +101,7 @@
       </div>
     </div>
   </div>
-  <p class="lang-note">Tamil, Telugu, Kannada, Malayalam, Bengali, Odia and Punjabi replies are HaanJi’s approved wording translated by Sarvam; a reply is used only if every number in it comes back unchanged.</p>
+  <p class="lang-note">Tamil, Telugu, Kannada, Malayalam, Bengali, Odia and Punjabi replies are HaanJi’s approved wording translated by Sarvam; a reply is used only if every number in it comes back unchanged. Marathi and Gujarati replies await a native speaker’s review.</p>
 </section>
 
 <section class="wrap section" id="how">

@@ -207,7 +207,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lang-groups { display: grid; gap: 22px; }
 .lang-label { text-align: center; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 .lang-label b { display: inline-grid; place-items: center; min-width: 26px; height: 22px; margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand); font-size: 12px; letter-spacing: 0; }
-.langs.quiet span { background: var(--surface-2); color: var(--ink-2); }
+.langs span { background: var(--brand-soft); border-color: var(--brand-soft); color: var(--brand); }
+.langs.full span { background: var(--brand); border-color: var(--brand); color: #fff; }
+.langs.quiet span { background: var(--surface); border-color: var(--line); color: var(--ink-2); }
 .lang-note { max-width: 720px; margin: 18px auto 0; text-align: center; font-size: 13.5px; color: var(--muted); }
 
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
