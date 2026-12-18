@@ -109,9 +109,27 @@ def _summary_request(text: str) -> str | None:
     return None
 
 
+# The bank supports a single channel switch without geographic restrictions.
+# Keep qualifiers from the original utterance even when a model supplies the slots.
+_RESTRICTED_CHANNEL = re.compile(
+    r"domestic|international|contactless|overseas|abroad|विदेश|घरेलू|भारत|इंडिया|"
+    r"\b(?:india|bharat|hindustan|locally)\b|\b(?:within|outside) (?:my |the )?country\b",
+    re.I,
+)
+_REACTIVATION_QUESTION = re.compile(
+    r"\b(?:can|could|may|would|should) (?:i|we)\b|\b(?:am i able|is it possible|how (?:do|would) i)\b|"
+    r"\bkya (?:main|mai|hum)\b|\bkar sakt[aei]\b|क्या.*(?:सकत|संभव)|कैसे",
+    re.I,
+)
+_AVAILABLE_FUNDS = re.compile(
+    r"\b(?:available|spendable|withdrawable|usable) (?:account )?balance\b|"
+    r"\bbalance (?:available|to spend)\b|hold on|कम दिख|उपलब्ध|खर्च करने योग्य"
+)
+
+
 def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
     """State the limits of a verified summary when the bank lacks the requested detail."""
-    if intent == "balance" and re.search(r"available balance|hold on|कम दिख", text):
+    if intent == "balance" and _AVAILABLE_FUNDS.search(text):
         return intent, "available_gap"
     if intent == "debit_card_status":
         if re.search(r"salary|linked|connected", text):
@@ -1054,9 +1072,7 @@ class CallEngine:
             return {"days": slots["days"]} if slots.get("days") else {}
         if intent in ("block_card", "unblock_card"):
             a = {"card": slots.get("card"), "last4": slots.get("last4")}
-            if intent == "unblock_card" and re.search(
-                r"can i|is it possible|क्या.*सकते", self._said, re.I
-            ):
+            if intent == "unblock_card" and _REACTIVATION_QUESTION.search(self._said):
                 a["inquiry"] = True
             if intent == "block_card":
                 a["mode"] = slots.get("mode")
@@ -1065,7 +1081,7 @@ class CallEngine:
             args = {"channel": slots.get("channel"), "enabled": slots.get("enabled")}
             text = self._said.lower()
             channels = (r"online|e-?com|internet|ऑनलाइन", r"\bpos\b|swipe", r"\batm\b|एटीएम")
-            if re.search(r"domestic|international|contactless|overseas|विदेश|घरेलू", text) or sum(
+            if _RESTRICTED_CHANNEL.search(text) or sum(
                 bool(re.search(pattern, text)) for pattern in channels
             ) > 1:
                 args["restricted_scope"] = True
