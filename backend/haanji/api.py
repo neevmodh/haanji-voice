@@ -231,7 +231,11 @@ def demo_customers(limit: int = 12):
         out.append({"index": i, "first_name": c["name"].split()[0], "mobile_masked": c["mobile"][:2] + "XXXXXX" + c["mobile"][-2:],
                     "accounts": len(c["savings_accounts"]), "has_fd": bool(c["fd"]), "has_loan": bool(c["loan"]),
                     "has_credit_card": bool(c["credit_card"]), "debit_card_last4_hint": (c["debit_card"] or {}).get("last4")
-                    or c["savings_accounts"][0]["account_number"][-4:]})
+                    or c["savings_accounts"][0]["account_number"][-4:],
+                    # last four digits of each product, so a tester can say "account ending 1234"
+                    "refs": [f"{a['account_type'].title()} account ··{a['account_number'][-4:]}" for a in c["savings_accounts"]]
+                    + ([f"Debit card ··{c['debit_card']['last4']}"] if c["debit_card"] else [])
+                    + ([f"Credit card ··{c['credit_card']['last4']}"] if c["credit_card"] else [])})
     return out
 
 

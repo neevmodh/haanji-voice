@@ -7,10 +7,12 @@
 window.ServerVoice = (() => {
   const TARGET_RATE = 16000;
   const END_SILENCE_MS = 750;    // pause that ends a turn
-  const MIN_SPEECH_MS = 250;     // ignore clicks and short noises
-  const BARGE_IN_MS = 220;       // sustained speech needed to interrupt playback
+  const MIN_SPEECH_MS = 350;     // ignore clicks, coughs and short noises
+  const BARGE_IN_MS = 450;       // sustained, loud speech needed to interrupt playback
+  const ECHO_TAIL_MS = 450;      // after HaanJi stops, the room still carries its voice for a moment
   let ctx, src, proc, mute, stream, floor = 0.01, on = false;
   let frames = [], speaking = false, speechMs = 0, silenceMs = 0, player = null, busy = false, onsetAt = 0;
+  let quietUntil = 0;            // mic input before this time is HaanJi's own echo, not the caller
   let handlers = {};
 
   async function start(h) {
@@ -40,8 +42,12 @@ window.ServerVoice = (() => {
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const rms = Math.sqrt(sum / buf.length);
-    if (!speaking) floor = floor * 0.95 + rms * 0.05;           // adapt to room noise
-    const voiced = rms > Math.max(0.012, floor * 3);
+    const now = performance.now();
+    if (!player && now < quietUntil) { frames = []; speechMs = 0; silenceMs = 0; speaking = false; return; }
+    if (!speaking && !player) floor = floor * 0.95 + rms * 0.05;  // adapt to room noise, never to HaanJi's echo
+    // While HaanJi talks, the speaker leaks into the mic even with echo cancellation: only clearly
+    // louder, sustained speech counts, so the echo is neither a turn nor an interruption.
+    const voiced = player ? rms > Math.max(0.08, floor * 10) : rms > Math.max(0.015, floor * 3);
 
     if (voiced) {
       if (speechMs === 0) onsetAt = performance.now();
@@ -79,13 +85,21 @@ window.ServerVoice = (() => {
 
   let generation = 0;  // bumps on every stop, so queued audio from an interrupted reply never plays
 
-  function play(b64, codec, onEnd, nextPromise) {
+  function play(b64, codec, onEnd, nextPromise, opts = {}) {
+    // A reply that arrives while a short filler ("ek second…") is playing waits for it to finish,
+    // instead of cutting it off mid-word.
+    if (player && player.isFiller && !opts.filler) {
+      const filler = player, gen0 = generation;
+      filler.onended = () => { if (gen0 === generation) { player = null; play(b64, codec, onEnd, nextPromise, opts); } };
+      return;
+    }
     stopPlayback();
     const gen = generation;
     const start = (data, fmt, after) => {
       if (gen !== generation) return;
       player = new Audio(`data:audio/${fmt === "mp3" ? "mpeg" : fmt};base64,${data}`);
-      player.onended = () => { player = null; after(); };
+      player.isFiller = !!opts.filler;
+      player.onended = () => { player = null; quietUntil = performance.now() + ECHO_TAIL_MS; after(); };
       player.play().catch(() => { player = null; after(); });
     };
     const finish = () => { if (gen === generation) onEnd && onEnd(); };

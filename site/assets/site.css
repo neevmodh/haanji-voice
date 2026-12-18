@@ -316,3 +316,15 @@ td.area { font-weight: 600; color: var(--brand); white-space: nowrap; }
 .proof-foot { margin-top: auto; padding: 14px 20px 18px; border-top: 1px solid var(--line-soft); font-size: 13.5px; color: var(--muted); }
 @media (max-width: 900px) { .proof { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .proof-figs { grid-template-columns: 1fr; } .proof-figs .figure:nth-child(even) { border-left: 0; } .proof-figs .figure + .figure { border-top: 1px solid var(--line-soft); } }
+
+/* Floating notice under the header: the real-phone-line proof, visible on every page */
+.proof-float { position: sticky; top: 74px; z-index: 9; height: 0; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
+.proof-pill { pointer-events: auto; margin: 10px 16px 0; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; max-width: calc(100% - 32px); padding: 7px 8px 7px 14px; background: #12121C; color: #F4F3F8; border-radius: var(--r-pill); box-shadow: 0 6px 20px rgba(18, 18, 28, .22); font-size: 13.5px; line-height: 1.3; }
+.proof-pill b { color: #fff; font-weight: 600; }
+.proof-pill .pp-more { color: #C9C6D6; }
+.proof-pill a { color: #FFD3C2; font-weight: 600; text-underline-offset: 3px; }
+.proof-pill a:hover { color: #fff; }
+.proof-pill button { border: 0; background: transparent; color: #C9C6D6; font-size: 18px; line-height: 1; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
+.proof-pill button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #3DDC84; box-shadow: 0 0 0 3px rgba(61, 220, 132, .25); }
+@media (max-width: 720px) { .proof-pill .pp-more { display: none; } .proof-float { top: 64px; } }

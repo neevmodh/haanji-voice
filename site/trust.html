@@ -8,7 +8,7 @@
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=20261222">
+<link rel="stylesheet" href="/assets/site.css?v=20261224">
 </head>
 <body>
 <div class="strip"><div class="wrap">
@@ -28,6 +28,10 @@
     <a class="btn cta" href="/call">Call HaanJi</a>
   </div>
 </header>
+<div class="proof-float" id="proofFloat">
+  <p class="proof-pill"><span class="live-dot" aria-hidden="true"></span><b>Tested on a real phone line</b><span class="pp-more">Twilio calls to Indian mobiles · Sarvam speech both ways · 0.62 s to first word</span><a href="https://github.com/neevmodh/haanji-voice/blob/main/docs/real-calls.md">See every call</a><button type="button" aria-label="Hide this notice" onclick="this.closest('.proof-float').hidden=true;try{sessionStorage.setItem('hjProof','0')}catch(e){}">×</button></p>
+</div>
+<script>try{if(sessionStorage.getItem('hjProof')==='0')document.getElementById('proofFloat').hidden=true}catch(e){}</script>
 
 <main class="wrap">
   <div class="page-head">

@@ -38,7 +38,7 @@ async function loadCustomers() {
   const list = await (await fetch("/api/demo/customers")).json();
   const sel = $("customer");
   sel.innerHTML = list.map((c) =>
-    `<option value="${c.index}" data-hint="${c.debit_card_last4_hint}">` +
+    `<option value="${c.index}" data-hint="${c.debit_card_last4_hint}" data-refs="${(c.refs || []).join(" · ")}">` +
     `${c.first_name} · ${c.mobile_masked} · ${c.accounts} acct${c.accounts > 1 ? "s" : ""}` +
     `${c.has_fd ? " · FD" : ""}${c.has_loan ? " · loan" : ""}${c.has_credit_card ? " · credit card" : ""}</option>`
   ).join("") + `<option value="unknown">Unregistered number</option>`;
@@ -50,7 +50,8 @@ function showHint() {
   const opt = $("customer").selectedOptions[0];
   $("hint").textContent = opt.value === "unknown"
     ? "Calling from a number the bank doesn't know."
-    : `Demo hint: this caller's debit card ends ${opt.dataset.hint}.`;
+    : `Demo hint: this caller's debit card ends ${opt.dataset.hint}.` +
+      (opt.dataset.refs ? ` For testing: ${opt.dataset.refs}.` : "");
 }
 
 // ------------------------------------------------------------------ call lifecycle
@@ -106,7 +107,7 @@ async function playFiller() {
       if (!r.ok) return;
       fillerCache[f.lang] = await r.json();
     }
-    if (!ServerVoice.isPlaying()) ServerVoice.play(fillerCache[f.lang].audio_b64, fillerCache[f.lang].audio_codec);
+    if (!ServerVoice.isPlaying()) ServerVoice.play(fillerCache[f.lang].audio_b64, fillerCache[f.lang].audio_codec, null, null, { filler: true });
   } catch (_) {}
 }
 
