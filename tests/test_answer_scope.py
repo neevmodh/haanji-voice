@@ -20,6 +20,14 @@ def keys(reply):
 
 
 @pytest.mark.parametrize("question,expected", [
+    ("Enable online payments only within India", "scope_help"),
+    ("Turn on online payments in India only", "scope_help"),
+    ("Sirf Bharat mein online payments chalu karo", "scope_help"),
+    ("भारत में ऑनलाइन भुगतान चालू करें", "scope_help"),
+    ("Could I enable my temporarily blocked card again?", "unblock_info"),
+    ("Would I be able to unblock my debit card?", "unblock_info"),
+    ("Kya main card unblock kar sakti hoon?", "unblock_info"),
+    ("क्या मैं कार्ड अनब्लॉक कर सकता हूँ?", "unblock_info"),
     ("Enable domestic online payments only", "scope_help"),
     ("Turn off online and ATM payments", "scope_help"),
     ("Disable contactless payments on my debit card", "scope_help"),
@@ -64,6 +72,10 @@ def test_generic_transfer_does_not_inherit_fixture_topic():
 
 
 @pytest.mark.parametrize("question,expected", [
+    ("Why is my spendable balance lower?", "available_gap"),
+    ("Why is my balance available to spend lower?", "available_gap"),
+    ("Mera spendable balance kam kyun hai?", "available_gap"),
+    ("उपलब्ध बैलेंस कम क्यों है?", "available_gap"),
     ("Why is my available balance different?", "available_gap"),
     ("Which debit card is linked to my account?", "salary_link"),
     ("How much can I receive if I break my FD?", "early_quote"),
@@ -103,3 +115,24 @@ def test_hindi_term_beats_generic_deposit_overview():
         {"id": "term", "category": "rates", "tenure_months": 36, "aliases": ["long duration"]},
     ]
     assert rt.kb.search("तीन साल के लिए deposit options बताइए")[0].card["id"] == "term"
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("Enable online payments only within India", "scope_help"),
+    ("Could I enable my temporarily blocked card again?", "unblock_info"),
+])
+def test_qualifiers_still_prevent_action_after_strong_auth(question, expected):
+    rt, _, e = caller()
+    e.handle("enable online payments")
+    assert e.keypad(rt.sms_outbox.pop(e.s.call_id)).move == "CONFIRM"
+    e.handle("no")
+    assert expected in keys(e.handle(question))
+    assert not e.pending and not e.s.pending and not e.actions
+    assert e.s.call_id not in rt.sms_outbox
+
+
+def test_unambiguous_unblock_command_still_requests_verification():
+    rt, _, e = caller()
+    assert e.handle("Please unblock my debit card").move == "VERIFY"
+    assert e.awaiting == "otp" and e.s.call_id in rt.sms_outbox
+    assert not e.actions
