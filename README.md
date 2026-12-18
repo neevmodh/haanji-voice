@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-1082%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-1086%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-184%2F184-42265E">
@@ -31,6 +31,54 @@
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-12121C">
   <img alt="banking" src="https://img.shields.io/badge/core%20banking-SIMULATED-C84318">
 </p>
+
+> [!TIP]
+> ### ✅ Tested on real phone calls over Twilio, and it works end to end
+> HaanJi answered real calls to Indian mobiles over **Twilio Media Streams**. It verified the caller, sent the
+> **SMS one-time code**, **blocked a lost card** and handed over to the right team, with a **median 0.62 s** to
+> its first word (22 of 30 replies under 1 s). Every call is logged in [docs/real-calls.md](docs/real-calls.md).
+
+<h3 align="center">Built with</h3>
+
+<p align="center">
+  <img alt="Twilio" src="https://img.shields.io/badge/Twilio-phone%20line%20%2B%20SMS-F22F46?style=for-the-badge&logo=twilio&logoColor=white">
+  <img alt="ElevenLabs" src="https://img.shields.io/badge/ElevenLabs-Scribe%20v2%20%2B%20v4%20turbo-000000?style=for-the-badge&logo=elevenlabs&logoColor=white">
+  <img alt="Sarvam AI" src="https://img.shields.io/badge/Sarvam%20AI-Saaras%20·%20Bulbul%20·%20Mayura-E8590C?style=for-the-badge">
+  <img alt="Groq" src="https://img.shields.io/badge/Groq-gpt--oss--120b-F55036?style=for-the-badge">
+  <br>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-models-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-1086%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
+  <br>
+  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Mumbai%20bom1-000000?style=for-the-badge&logo=vercel&logoColor=white">
+  <img alt="Neon Postgres" src="https://img.shields.io/badge/Neon-Postgres%20ledger-00E599?style=for-the-badge&logo=postgresql&logoColor=white">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-local%20ledger-003B57?style=for-the-badge&logo=sqlite&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-phone%20host-2496ED?style=for-the-badge&logo=docker&logoColor=white">
+  <img alt="ngrok" src="https://img.shields.io/badge/ngrok-tunnel-1F1E37?style=for-the-badge&logo=ngrok&logoColor=white">
+  <br>
+  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-pages-E34F26?style=for-the-badge&logo=html5&logoColor=white">
+  <img alt="CSS3" src="https://img.shields.io/badge/CSS3-design-1572B6?style=for-the-badge&logo=css3&logoColor=white">
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-voice%20%2B%20VAD-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black">
+  <img alt="Web Speech API" src="https://img.shields.io/badge/Web%20Speech%20API-free%20fallback-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white">
+  <img alt="AES-256-GCM" src="https://img.shields.io/badge/AES--256--GCM-encrypted%20state%20%2B%20ledger-5B2D8E?style=for-the-badge&logo=letsencrypt&logoColor=white">
+  <img alt="uv" src="https://img.shields.io/badge/uv-package%20manager-DE5FE9?style=for-the-badge&logo=uv&logoColor=white">
+</p>
+
+| Layer | Platform and tech |
+|---|---|
+| 📞 **Phone line** | Twilio Programmable Voice + Media Streams (8 kHz μ-law), Twilio SMS for one-time codes, ngrok tunnel to the voice host |
+| 🎙️ **Hearing** | ElevenLabs Scribe v2 (web), Sarvam Saaras v4 streaming (phone), browser Web Speech API as a free fallback |
+| 🗣️ **Speaking** | ElevenLabs `eleven_v4_turbo`, Sarvam Bulbul v4 flash; provider failover within a call |
+| 🌐 **Languages** | language packs as YAML data; Sarvam Mayura translation for the coming-soon languages |
+| 🧠 **Understanding** | rules and concept matching first; optional `openai/gpt-oss-120b` on Groq for unclear turns only |
+| 🛡️ **Controls** | deterministic Policy Gate in Python, single-use consent tokens, input and output guards |
+| 🔐 **Security** | AES-256-GCM call state and ledger rows, HMAC key derivation, SHA-256 hash chain, admin token |
+| ⚙️ **Backend** | Python 3.12, FastAPI, Pydantic, Uvicorn, uv |
+| 🗄️ **Data** | Neon Postgres (Singapore) or SQLite for the ledger; simulated core bank from AU's workbook |
+| 🖥️ **Frontend** | plain HTML, CSS and JavaScript; Web Audio voice activity detection, barge-in and echo handling |
+| ☁️ **Hosting** | Vercel serverless in Mumbai (`bom1`); Docker for the streaming phone host |
+| 🧪 **Quality** | pytest (1086 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
   <a href="https://haanji-psi.vercel.app/call"><img src="docs/media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation, the agent's current move, authentication tiers, the verified call ledger and every Policy Gate decision"></a><br>
@@ -523,7 +571,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1082 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1086 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 uv run python scripts/sample_audit_trail.py   # → docs/sample-audit-trail.md

@@ -328,3 +328,16 @@ td.area { font-weight: 600; color: var(--brand); white-space: nowrap; }
 .proof-pill button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #3DDC84; box-shadow: 0 0 0 3px rgba(61, 220, 132, .25); }
 @media (max-width: 720px) { .proof-pill .pp-more { display: none; } .proof-float { top: 64px; } }
+
+/* Landing page: real-call proof banner and the tech used */
+.call-proof { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 12px; padding: 14px 18px; border-radius: var(--r-card); background: linear-gradient(90deg, #E7F5EC, #F1FAF4); border: 1px solid #BFDCCB; color: #14502A; }
+.cp-badge { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2E7D32; color: #fff; box-shadow: 0 0 0 5px rgba(46, 125, 50, .15); }
+.cp-text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; }
+.cp-text > b { font-size: 15.5px; color: #0F3D20; }
+.cp-link { flex: none; font-weight: 600; color: #14502A; text-underline-offset: 3px; }
+.tech-stack { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tech-stack li { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px 6px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--c) 9%, #fff); border: 1px solid color-mix(in srgb, var(--c) 35%, #fff); color: color-mix(in srgb, var(--c) 85%, #000); font-size: 13.5px; font-weight: 600; }
+.tech-stack li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); align-self: center; }
+.tech-stack li small { font-weight: 500; opacity: .8; font-size: 12px; }
+.tech-stack .st-label { background: none; border: 0; padding-left: 0; color: var(--muted); font-weight: 500; }
+.tech-stack .st-label::before { display: none; }
