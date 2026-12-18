@@ -183,7 +183,10 @@ function render(r) {
   if (r.state) state.token = r.state;
   const t = r.timings_ms ? ` · stt ${r.timings_ms.stt} ms, engine ${r.timings_ms.engine} ms, tts ${r.timings_ms.tts ?? "–"} ms` : "";
   bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}${t}`);
-  document.querySelectorAll("#moves li").forEach((li) => li.classList.toggle("on", li.dataset.move === r.move));
+  document.querySelectorAll("#moves li").forEach((li) => {
+    if (li.dataset.move === r.move) li.classList.add("seen");   // moves already used in this call stay marked
+    li.classList.toggle("on", li.dataset.move === r.move);
+  });
   document.querySelectorAll("#tiers li").forEach((li) => li.classList.toggle("on", Number(li.dataset.tier) <= r.tier));
   r.gate.forEach(addGate);
   $("keypad").classList.toggle("hidden", r.awaiting !== "otp" && r.awaiting !== "csat");   // code, or the 1-5 rating
@@ -359,6 +362,7 @@ function resetPanels() {
   ["transcript", "gate", "events", "handoff"].forEach((id) => ($(id).innerHTML = ""));
   ["handoffCard", "sms", "eventsCard"].forEach((id) => $(id).classList.add("hidden"));
   $("ledger").textContent = "—";
+  document.querySelectorAll("#moves li").forEach((li) => li.classList.remove("on", "seen"));
 }
 
 function setMic(cls, text) { $("micState").className = "mic " + cls; $("micText").textContent = text; }
