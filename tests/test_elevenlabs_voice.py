@@ -66,3 +66,20 @@ def test_chain_hands_over_when_the_first_has_no_credits_and_then_skips_it():
 def test_chain_reports_every_failure():
     with pytest.raises(SarvamError, match="boom"):
         VoiceChain([_Fake("boom 500: down")]).synthesize("x", "en")
+
+
+def test_chain_order_follows_haanji_voice(monkeypatch):
+    from haanji.voice.elevenlabs import build_voice
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "k")
+    monkeypatch.setenv("SARVAM_API_KEY", "k")
+    monkeypatch.setenv("HAANJI_VOICE", "elevenlabs")
+    assert build_voice().primary.__class__.__name__ == "ElevenLabsVoice"
+    monkeypatch.setenv("HAANJI_VOICE", "")
+    assert build_voice().primary.__class__.__name__ == "SarvamVoice"
+
+
+def test_voice_status_names_provider_and_models():
+    from fastapi.testclient import TestClient
+    from haanji.api import app
+    s = TestClient(app).get("/api/voice/status").json()
+    assert {"server_voice", "provider", "streaming", "stt_model", "tts_model", "speaker"} <= set(s)

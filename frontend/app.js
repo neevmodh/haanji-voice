@@ -23,7 +23,7 @@ async function loadVoiceStatus() {
     if (s.server_voice) {
       const opt = $("engine").querySelector('option[value="sarvam"]');
       opt.disabled = false;
-      opt.textContent = `Sarvam · Indian voices (${s.speaker})`;
+      opt.textContent = s.provider === "ElevenLabs" ? "ElevenLabs · natural voice" : `Sarvam · Indian voices (${s.speaker})`;
       $("engine").value = "sarvam";
     }
     if (s.streaming) {
