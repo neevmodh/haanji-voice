@@ -91,3 +91,11 @@ select:hover, input:hover { border-color: #A9A3BC; }
 .handoff dt { color: var(--muted); }
 .handoff dd { margin: 0; }
 .events li { font-family: var(--mono); font-size: 12px; color: var(--ink-2); border-bottom: 1px solid var(--line-soft); padding: 8px 20px; word-break: break-word; }
+
+/* Testing aid under the caller picker: last four digits of the simulated caller's accounts and cards */
+.test-refs { margin-top: 10px; padding: 10px 12px; border: 1px dashed #C9A227; background: #FFF9E6; border-radius: 10px; }
+.test-refs-label { margin: 0 0 8px; font-size: 12.5px; color: #6B5A1E; }
+.test-refs-label span { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: #C9A227; color: #fff; font-weight: 600; font-size: 11px; letter-spacing: .02em; text-transform: uppercase; }
+.test-refs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.test-refs li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 10px; background: #fff; border: 1px solid #EADBA8; border-radius: 8px; font-size: 13px; color: var(--ink-2, #444); }
+.test-refs li b { font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: 15px; color: #12121C; letter-spacing: .08em; }

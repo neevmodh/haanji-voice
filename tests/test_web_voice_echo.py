@@ -39,3 +39,10 @@ def test_hang_up_silences_at_once():
     end = js[js.index("async function endCall()"):js.index("function finish()")]
     assert end.index("finish();") < end.index("/hangup")          # stop the sound before telling the server
     assert "if (state.ended && !r.ended) return;" in js            # a late reply after hang-up stays silent
+
+
+def test_call_page_has_a_testing_only_digits_panel():
+    from pathlib import Path
+    html = Path("frontend/index.html").read_text()
+    assert 'id="testRefs"' in html and "Testing only" in html
+    assert '$("testRefs").hidden' in Path("frontend/app.js").read_text()

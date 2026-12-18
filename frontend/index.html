@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="/assets/site.css?v=20261224">
-  <link rel="stylesheet" href="/static/styles.css?v=20261223">
+  <link rel="stylesheet" href="/static/styles.css?v=20261227">
 </head>
 <body>
   <div class="strip"><div class="wrap">
@@ -52,6 +52,10 @@
             <label for="customer">Calling as</label>
             <select id="customer"></select>
             <p id="hint" class="hint"></p>
+            <div id="testRefs" class="test-refs" hidden>
+              <p class="test-refs-label"><span>Testing only</span> Say or type these last four digits when HaanJi asks</p>
+              <ul id="testRefsList"></ul>
+            </div>
           </div>
           <div class="field-row">
             <div class="field">
@@ -178,6 +182,6 @@
 
   <script src="/static/server-voice.js?v=20261224"></script>
   <script src="/static/stream-voice.js"></script>
-  <script src="/static/app.js?v=20261226"></script>
+  <script src="/static/app.js?v=20261227"></script>
 </body>
 </html>
