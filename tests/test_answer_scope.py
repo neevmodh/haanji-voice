@@ -30,7 +30,7 @@ def keys(reply):
     ("क्या मैं कार्ड अनब्लॉक कर सकता हूँ?", "unblock_info"),
     ("Enable domestic online payments only", "scope_help"),
     ("Turn off online and ATM payments", "scope_help"),
-    ("Disable contactless payments on my debit card", "scope_help"),
+    ("Disable contactless payments on my debit card", "channel_unsupported"),
     ("Can I enable my temporarily blocked card again?", "unblock_info"),
 ])
 def test_incomplete_or_unsupported_action_is_never_queued(question, expected):

@@ -211,6 +211,13 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\b(what|tell|bata|batao|read|share|give|send)\b.*\b(pin|cvv|cvc|password|passcode|mpin)\b",
         r"(पिन|सीवीवी|पासवर्ड)",
     ]),
+    ("kb_question", [
+        # what a loan needs is an eligibility question the cards answer, not an application
+        r"\bloan (ke liye|ki|ka|ke) (kya|kya kya|kaun se|kaunse|kon se|konse|which)\b.{0,25}(chahiye|documents?|kagaz|papers?|lagta|lagte|lagenge)",
+        r"\bloan (ke liye|ki|ka|ke) (eligibility|documents?|kagaz|papers?)\b",
+        r"\b(what|which) (do i|documents do i|papers do i) need\b.{0,30}\bloan\b", r"\bloan\b.{0,20}\beligibility\b",
+        r"लोन (के लिए|की) (क्या|कौन से|कौनसे).{0,20}(चाहिए|दस्तावेज़|दस्तावेज|कागज़|कागज)",
+    ]),
     ("apply_product", [
         r"\bapply\b", r"\b(new|naya|nayi) (loan|credit card|card)\b", r"\bloan (chahiye|lena|leni)\b",
         r"\b(home|car|personal|gold|business|education) loan (lena|chahiye|ke liye)\b",

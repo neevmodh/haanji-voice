@@ -400,6 +400,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Record mein due date {date} hai. Outstanding {outstanding} hai.",
         "hi": "दर्ज देय तारीख {date} है। बकाया {outstanding} है।",
     },
+    "channel_unsupported": {
+        "en": "I can switch online, POS and ATM use on or off, but I can't change international or contactless use on this call. Nothing changed. Shall I connect you to card support?",
+        "hinglish": "Main online, POS aur ATM use on ya off kar sakti hoon, lekin international ya contactless use is call par nahi badal sakti. Kuch nahi badla. Card team se jod doon?",
+        "hi": "मैं ऑनलाइन, पीओएस और एटीएम इस्तेमाल चालू या बंद कर सकती हूँ, लेकिन अंतरराष्ट्रीय या कॉन्टैक्टलेस इस्तेमाल इस कॉल पर नहीं बदल सकती। कुछ नहीं बदला। कार्ड टीम से जोड़ूँ?",
+    },
     "scope_help": {
         "en": "I cannot apply that combination safely. Nothing changed. Shall I connect you to card support?",
         "hinglish": "Yeh combination apply nahi kar sakti. Kuch nahi badla. Card team se jod doon?",
