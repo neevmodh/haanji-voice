@@ -13,6 +13,8 @@ window.ServerVoice = (() => {
   let ctx, src, proc, mute, stream, floor = 0.01, on = false;
   let frames = [], speaking = false, speechMs = 0, silenceMs = 0, player = null, busy = false, onsetAt = 0;
   let quietUntil = 0;            // mic input before this time is HaanJi's own echo, not the caller
+  let playTap = null, playLevel = 0;   // how loud HaanJi is playing right now (its echo scales with it)
+  const tapBuf = new Float32Array(1024);
   let handlers = {};
 
   async function start(h) {
@@ -47,7 +49,14 @@ window.ServerVoice = (() => {
     if (!speaking && !player) floor = floor * 0.95 + rms * 0.05;  // adapt to room noise, never to HaanJi's echo
     // While HaanJi talks, the speaker leaks into the mic even with echo cancellation: only clearly
     // louder, sustained speech counts, so the echo is neither a turn nor an interruption.
-    const voiced = player ? rms > Math.max(0.08, floor * 10) : rms > Math.max(0.015, floor * 3);
+    if (player && playTap) {
+      playTap.getFloatTimeDomainData(tapBuf);
+      let p = 0;
+      for (let i = 0; i < tapBuf.length; i++) p += tapBuf[i] * tapBuf[i];
+      playLevel = Math.max(Math.sqrt(p / tapBuf.length), playLevel * 0.97);   // fast attack, slow release
+    }
+    // the caller must be clearly louder than HaanJi's own voice leaking back
+    const voiced = player ? rms > Math.max(0.08, floor * 10, playLevel * 0.6) : rms > Math.max(0.015, floor * 3);
 
     if (voiced) {
       if (speechMs === 0) onsetAt = performance.now();
@@ -99,7 +108,14 @@ window.ServerVoice = (() => {
       if (gen !== generation) return;
       player = new Audio(`data:audio/${fmt === "mp3" ? "mpeg" : fmt};base64,${data}`);
       player.isFiller = !!opts.filler;
-      player.onended = () => { player = null; quietUntil = performance.now() + ECHO_TAIL_MS; after(); };
+      playTap = null;
+      if (ctx && ctx.state === "running") {
+        try {                                       // play through our audio graph so its level can be measured
+          const node = ctx.createMediaElementSource(player), tap = ctx.createAnalyser();
+          tap.fftSize = 1024; node.connect(tap); tap.connect(ctx.destination); playTap = tap;
+        } catch (_) {}
+      }
+      player.onended = () => { player = null; playTap = null; playLevel = 0; quietUntil = performance.now() + ECHO_TAIL_MS; after(); };
       player.play().catch(() => { player = null; after(); });
     };
     const finish = () => { if (gen === generation) onEnd && onEnd(); };

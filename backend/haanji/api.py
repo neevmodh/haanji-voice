@@ -27,6 +27,7 @@ from haanji.config import load_env
 from haanji.runtime import Runtime
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
+from haanji.voice.echo import is_self_echo
 from haanji.voice.elevenlabs import build_voice
 from haanji.voice.sarvam import SarvamError, SarvamVoice, hear
 from haanji.voice.tts_stream import for_call
@@ -314,6 +315,10 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
         call_langs[call_id] = lang  # later turns go straight to the right mode
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
+    last_reply = next((t for role, t in reversed(e.history) if role == "agent"), None)
+    if is_self_echo(stt.transcript, last_reply):
+        rt.ledger.append("voice_metric", {"call_id": call_id, "name": "self_echo_dropped", "value": 1})
+        return {"heard": "", "empty": True, "echo": True}
     t0 = time.perf_counter()
     with call_lock(call_id):
         r = e.handle(stt.transcript, lang_hint=lang_hint)
