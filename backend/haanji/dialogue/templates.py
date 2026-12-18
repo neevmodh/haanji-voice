@@ -581,6 +581,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Main {name} samajh sakti hoon. Abhi main Hindi mein jawab dungi. Kabhi bhi 'agent' boliye, main aapko {name} bolne wale saathi se jod dungi.",
         "hi": "मैं {name} समझ सकती हूँ। अभी मैं हिंदी में जवाब दूँगी। किसी भी समय 'एजेंट' बोलिए, मैं आपको {name} बोलने वाले साथी से जोड़ दूँगी।",
     },
+    "language_note_translated": {
+        "en": "I understand {name}, and my replies are translated into {name} automatically. Say 'agent' any time and I'll connect you to a colleague who speaks {name}.",
+        "hinglish": "Main {name} samajh sakti hoon, aur mere jawab apne aap {name} mein translate hote hain. Kabhi bhi 'agent' boliye, main aapko {name} bolne wale saathi se jod dungi.",
+        "hi": "मैं {name} समझ सकती हूँ, और मेरे जवाब अपने आप {name} में अनुवाद होते हैं। किसी भी समय 'एजेंट' बोलिए, मैं आपको {name} बोलने वाले साथी से जोड़ दूँगी।",
+    },
     "filler": {
         "en": "One moment, let me check.",
         "hinglish": "Ek second, dekh rahi hoon.",

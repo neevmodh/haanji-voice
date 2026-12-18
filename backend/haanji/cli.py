@@ -99,6 +99,9 @@ def main(argv: list[str] | None = None) -> None:
         return
     from haanji.config import load_env
     load_env()
+    if args.cmd in ("bench", "bench-au") and not getattr(args, "live", False):
+        import os
+        os.environ.setdefault("HAANJI_TRANSLATE", "0")   # the offline benchmarks make no network calls
     if args.cmd == "traffic":
         from haanji.api import LEDGER_PATH
         from haanji.bench import simulate_traffic

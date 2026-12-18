@@ -48,7 +48,7 @@ class Runtime:
                kb: KnowledgeBase | None = None) -> "Runtime":
         return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
 
-    def new_call(self, caller_mobile: str | None, fallback=None) -> CallEngine:
+    def new_call(self, caller_mobile: str | None, fallback=None, translator=None) -> CallEngine:
         gate = PolicyGate(self.bank, audit=self.ledger,
                           otp_delivery=self._deliver_otp)
         if fallback is None and os.environ.get("HAANJI_NLU", "rules") == "hybrid":
@@ -57,5 +57,10 @@ class Runtime:
         from haanji.dialogue.phrasing import Phraser
         from haanji.kb.select import CardSelector
         phraser, selector = Phraser(), CardSelector()
+        if translator is None:
+            from haanji.lang.translate import shared
+            t = shared()
+            translator = t if t.enabled else None
         return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger, fallback=fallback,
-                          phraser=phraser if phraser.enabled else None, selector=selector if selector.enabled else None)
+                          phraser=phraser if phraser.enabled else None, selector=selector if selector.enabled else None,
+                          translator=translator)

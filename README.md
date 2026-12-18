@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>The bank call that just listens.</b><br>
-  A multilingual inbound voice agent for banking. Callers speak naturally in Hindi, English, Hinglish and nine more
+  A multilingual inbound voice agent for banking. Callers speak naturally in Hindi, English, Hinglish and 21 more
   Indian languages.<br>HaanJi answers, verifies, acts and hands over to a person, and the AI never decides what is allowed.
 </p>
 
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-1004%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-1014%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-184%2F184-42265E">
@@ -196,7 +196,8 @@ resolve actions).
 |---|---|---|
 | English, Hindi (Devanagari or Roman script), Hinglish | speech and text, code-mixing, switching mid-call | full |
 | Marathi, Gujarati | speech and text | full reply packs (drafts awaiting native review) |
-| Punjabi, Bengali, Odia, Tamil, Telugu, Kannada, Malayalam | through the speech model | the nearest pack, with an offer of an agent who speaks the caller's language |
+| Punjabi, Bengali, Odia, Tamil, Telugu, Kannada, Malayalam | through the speech model | spoken in the caller's language: the approved reply translated by Sarvam (Mayura) and voiced by Bulbul. A translation is used only if every number survives; otherwise the original reply is spoken |
+| Urdu, Assamese, Nepali, Konkani, Maithili, Dogri, Bodo, Sanskrit, Kashmiri, Sindhi, Manipuri, Santali | through the speech model (Saaras hears all 22 scheduled languages) | Hindi, with an offer of an agent who speaks the caller's language: Bulbul has no voice for these yet |
 
 Amounts, dates and masked numbers are spoken the Indian way ("do lakh pachaas hazaar"), and a turn that is only
 digits keeps the caller's language.
@@ -252,7 +253,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1004 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1014 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 
