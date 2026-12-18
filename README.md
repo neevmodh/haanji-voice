@@ -6,8 +6,8 @@
 
 <p align="center">
   <b>The bank call that just listens.</b><br>
-  A multilingual inbound voice agent for banking. Callers speak naturally in Hindi, English, Hinglish and 20 more
-  Indian languages.<br>HaanJi answers, verifies, acts and hands over to a person, and the AI never decides what is allowed.
+  A multilingual inbound voice agent for banking. Callers speak naturally in English, Hinglish, Hindi, Marathi or
+  Gujarati, with seven more Indian languages coming soon.<br>HaanJi answers, verifies, acts and hands over to a person, and the AI never decides what is allowed.
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-1044%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-1082%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-184%2F184-42265E">
@@ -54,8 +54,9 @@ Built for **AUreka by AU Small Finance Bank, Track 3: Multilingual Inbound Voice
 
 1. Open **[haanji-psi.vercel.app/call](https://haanji-psi.vercel.app/call)** in Chrome and press **Call HaanJi**.
    Speak, or type in the box below the conversation.
+   Pick the **Speech language** first (English / Hinglish, हिंदी, मराठी or ગુજરાતી): HaanJi greets and answers in it.
 2. Ask a product question: *"senior citizen ke liye 1 saal FD rate kya hai"*.
-3. Say *"mera debit card kho gaya, block karo"*. Give the four digits shown under **Calling as**, type the
+3. Say *"mera debit card kho gaya, block karo"*. Give the four digits shown in the yellow **Testing only** panel under **Calling as**, type the
    one-time code from the simulated SMS on the keypad, choose temporary or permanent and say *"haan"*.
 4. Say *"mujhe kisi insaan se baat karni hai"*, then open **[/desk](https://haanji-psi.vercel.app/desk)** to see the
    handover with its context.
@@ -125,7 +126,7 @@ HaanJi : Ho gaya. Aapka card ending 1362 ab permanently block hai.
 
 ```mermaid
 flowchart LR
-    C([Caller]) -- voice --> STT[Speech to text<br/>Sarvam Saaras]
+    C([Caller]) -- voice --> STT[Speech to text<br/>ElevenLabs Scribe or Sarvam Saaras]
     STT --> NLU[Understanding<br/>rules first, model only for unclear turns]
     NLU --> E[Five-move engine<br/>answer · clarify · confirm · act · transfer]
     E -- product question --> KB[(Fact-card KB<br/>cited, validated)]
@@ -133,7 +134,7 @@ flowchart LR
     G -- allowed, minimum fields, masked --> B[(Simulated core banking)]
     K([Keypad one-time code]) -. never via speech .-> G
     E --> T[Templates + Indian<br/>number speech]
-    T --> TTS[Text to speech<br/>Sarvam Bulbul] -- voice --> C
+    T --> TTS[Text to speech<br/>ElevenLabs v4 turbo or Sarvam Bulbul] -- voice --> C
     G --> L[(Hash-chained,<br/>encrypted ledger)]
     E --> L
     L --> D[Dashboard and insights]
@@ -144,7 +145,7 @@ flowchart LR
 
 | Layer | What it does | Code |
 |---|---|---|
-| Voice in | Sarvam Saaras speech-to-text over a stream (phone) or per turn (web); end-of-turn hold for unfinished sentences; barge-in | `voice/` |
+| Voice in | speech-to-text per turn on the web (ElevenLabs Scribe v2, or Sarvam Saaras) and over a stream on the phone (Sarvam); end-of-turn hold for unfinished sentences; barge-in; HaanJi's own voice coming back through the mic is ignored | `voice/`, `frontend/server-voice.js`, `voice/echo.py` |
 | Input guard | redacts PAN, Aadhaar, card and account numbers; refuses prompt injection and secret requests | `gate/input_guard.py`, `gate/masking.py` |
 | Understanding | rules and concepts in every supported language; a model only for turns the rules can't read | `dialogue/nlu.py`, `dialogue/concepts.py`, `dialogue/llm_nlu.py` |
 | Engine | picks one of five moves, keeps multi-turn context, asks when unsure | `dialogue/engine.py` |
@@ -152,7 +153,7 @@ flowchart LR
 | Policy Gate | identity tiers, consent tokens, scope and data minimisation; the only path to banking data or actions | `gate/policy.py` |
 | Core banking | simulated bank built from AU's workbook (or synthetic data); every response labelled `SIMULATED` | `bank_sim/` |
 | Reply | templates per language, Indian number speech, optional model rewording and translation behind the output guard | `dialogue/templates.py`, `dialogue/phrasing.py`, `lang/translate.py`, `gate/output_guard.py` |
-| Voice out | Sarvam Bulbul text-to-speech, fillers during lookups | `voice/sarvam.py` |
+| Voice out | text-to-speech in the reply's language (ElevenLabs `eleven_v4_turbo`, or Sarvam Bulbul); the first provider that works answers; fillers during lookups | `voice/elevenlabs.py`, `voice/sarvam.py` |
 | Record | every turn, decision and outcome redacted, encrypted and hash-chained; dashboard, insights and agent desk read it | `ledger/`, `desk.py` |
 
 Deeper detail: [`docs/architecture.md`](docs/architecture.md).
@@ -176,8 +177,9 @@ Deeper detail: [`docs/architecture.md`](docs/architecture.md).
 | Actions (verified, one-time code, confirmation) | block a debit or credit card, temporary or permanent; unblock; switch online, shop (POS) or ATM use on or off |
 | Escalation | fraud report (block offered first, then the Fraud team); new applications to Loans, Cards or Deposits; frustration or low confidence to a person, with context |
 
-**Tech stack.** Python 3.12, FastAPI and Pydantic; Sarvam Saaras (speech to text) and Bulbul (text to speech), with
-the browser's Web Speech API as a free fallback; rules and concept matching, with an optional OpenAI-compatible model
+**Tech stack.** Python 3.12, FastAPI and Pydantic; ElevenLabs Scribe v2 and `eleven_v4_turbo` or Sarvam Saaras and
+Bulbul for voice (whichever is configured first, the other takes over on failure), with the browser's Web Speech API
+as a free fallback; Twilio Media Streams for the phone line; rules and concept matching, with an optional OpenAI-compatible model
 (Groq) for unclear turns; AES-256-GCM, HMAC key derivation and a SHA-256 hash chain; plain HTML, CSS and JavaScript
 pages; Vercel in Mumbai (`bom1`); pytest and HaanJi-Bench.
 
@@ -219,18 +221,18 @@ model sits behind a check that can say no.
 
 | Part | Model or code | Why | Measured against plain rules |
 |---|---|---|---|
-| Hearing the caller | **Model**: Sarvam Saaras v4 speech-to-text | 23 languages, accents, code-mixing and phone noise can't be handled by rules | 60/60 phone-band clips in 8 languages, clean to 5 dB noise |
+| Hearing the caller | **Model**: ElevenLabs Scribe v2 or Sarvam Saaras v4 speech-to-text | languages, accents, code-mixing and phone noise can't be handled by rules | Saaras: 60/60 phone-band clips in 8 languages, clean to 5 dB noise; Scribe: Hindi, Marathi and Gujarati test lines heard back word for word |
 | Understanding a turn | **Code first**, model only for turns the rules can't read | rules never guess; the model widens what is understood | held-out B: rules 25/40 with 0 wrong intents; with the model 35/40, 1 wrong intent, 0 wrong actions |
 | Choosing the knowledge card | **Code first**, model when search is unsure | the model may only pick an approved card, or none | set E: search alone 21/30; with the model 28/30 |
 | Wording the reply | Approved template; **model** may reword | a model rewording is dropped if any number, name or claim changes | output guard; 0 unsupported numbers in AU's 184 cases |
-| Speaking other languages | **Model**: Sarvam Mayura translation, Bulbul voice | 7 more languages spoken in the caller's own language | a translation is used only if every number survives it |
+| Speaking other languages | **Model**: Sarvam Mayura translation | 7 more languages in the caller's own language (coming soon: needs Sarvam credits) | a translation is used only if every number survives it |
 | Who the caller is, what they may see, whether to act | **Code**: the Policy Gate | must be predictable and auditable | 0 control violations in every benchmark run |
 | Proof of what happened | **Code**: hash-chained, encrypted ledger | must be checkable without trusting the agent | an independent auditor re-reads every call |
 
 **Where HaanJi says it is unsure.** It asks rather than guesses ("which account, savings or current?"). A turn it
 can't read gets "please say that again", and after repeated misses a person. A question with no approved card gets "I
 don't have verified information" and an offer of a person, never an invented figure. A Marathi or Gujarati reply is
-marked as awaiting native review, and a language Bulbul can't voice gets Hindi plus an offer of an agent who speaks it.
+marked as awaiting native review.
 
 ## How it is evaluated
 
@@ -264,25 +266,29 @@ Failures stay in the reports with their dates, including the first audio run (56
 | Stage | What it means here | Status |
 |---|---|---|
 | Working prototype | four journeys (informational, personalised, action, transfer) with verification, consent and a ledger | done |
-| Advanced prototype | streaming voice, interruptions, 23 languages heard and 12 spoken, model fallback behind guards, real phone calls | done; phone line on a Twilio trial |
+| Advanced prototype | streaming voice, interruptions, five languages end to end (seven more built, waiting on translation credits), two voice providers with failover, model fallback behind guards, real phone calls | done; phone line on a Twilio trial |
 | Differentiated | analytics dashboard, agent desk with full context, per-call proof, AU's own test cases passing | done on simulated banking |
 | Bank-ready | real core-banking APIs, staff sign-in with roles, agreed retention, paid speech and model tiers, a production telephony host | not done: needs the bank's systems. The staff pages accept a single admin token today. [Scaling path](docs/ops.md), [retention proposal](docs/privacy.md) |
 
 ## Languages
 
-HaanJi **hears 23 languages and speaks 12**. There is no language menu: it detects the language on every turn, and
-the caller can switch mid-call.
+The caller picks a language on the call page before calling; HaanJi greets and answers in it, and follows the caller
+if they switch between English, Hinglish and Hindi mid-call.
 
-| Group | Languages | Hearing | Replies |
-|---|---|---|---|
-| Full | English, Hindi (Devanagari or Roman script), Hinglish | speech and text, code-mixing, switching mid-call, spoken digits ("ek teen chhe do") | written reply packs, voiced by Sarvam Bulbul |
-| Full, awaiting native review | Marathi, Gujarati | speech and text | written reply packs (drafts), voiced by Bulbul |
-| Spoken by translation | Punjabi, Bengali, Odia, Tamil, Telugu, Kannada, Malayalam | Sarvam Saaras speech-to-text | the approved reply is translated by Sarvam Mayura and voiced by Bulbul; a translation is used only if every number survives it, otherwise the original reply is spoken |
-| Understood, replied in Hindi | Urdu, Assamese, Nepali, Konkani, Maithili, Dogri, Bodo, Sanskrit, Kashmiri, Sindhi, Manipuri, Santali | Saaras hears all 22 scheduled Indian languages | Hindi, with an offer of an agent who speaks the caller's language (Bulbul has no voice for these yet) |
+| Status | Languages | What works |
+|---|---|---|
+| **Available now** | English, Hinglish, Hindi (Devanagari or Roman script) | speech and text, code-mixing, switching mid-call, spoken digits ("ek teen chhe do"); written reply packs |
+| **Available now**, awaiting native review | Marathi, Gujarati | speech and text; written reply packs (drafts), spoken by ElevenLabs `eleven_v4_turbo` |
+| **Coming soon**, shown disabled on the call page | Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia | built and tested with Sarvam: Saaras hears the caller in translate mode and Mayura translates the approved reply back. Switched off while the Sarvam account has no credits |
 
-Every voice is a female Sarvam stock voice that doesn't imitate a real person. Amounts, dates and masked numbers are
-spoken the Indian way ("do lakh pachaas hazaar"), and a turn that is only digits keeps the caller's language.
-Measured: 60/60 phone-band clips understood in 8 languages, from clean audio down to 5 dB noise.
+Amounts, dates and masked numbers are spoken the Indian way ("do lakh pachaas hazaar"), and a turn that is only digits
+keeps the caller's language.
+
+**Voice.** The web call uses ElevenLabs on its free plan: Scribe v2 to hear and `eleven_v4_turbo` to speak, which
+covers every language above. The free plan can't use ElevenLabs' library of Indian voices over the API, so HaanJi
+speaks in a stock voice (Sarah) with a non-Indian accent; a voice designed for HaanJi, or Sarvam's Indian voices once
+credits are topped up, fixes that. Measured on the live site: about 0.5–0.7 s to hear a turn and 0.25–0.65 s to
+start speaking.
 
 ## Track 3 requirements, checked
 
@@ -366,7 +372,10 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 
 | Variable | Purpose |
 |---|---|
-| `SARVAM_API_KEY` | Sarvam speech to text and text to speech |
+| `SARVAM_API_KEY` | Sarvam speech to text, text to speech and translation; the phone line's streaming voice |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | ElevenLabs speech to text (Scribe) and text to speech for the web call |
+| `HAANJI_VOICE` | `elevenlabs` makes ElevenLabs answer first; by default Sarvam does, and the other provider takes over when one fails (a provider out of credits is skipped for ten minutes) |
+| `ELEVENLABS_TTS_MODEL`, `ELEVENLABS_STT_MODEL` | optional; default `eleven_v4_turbo` and `scribe_v2` |
 | `HAANJI_STATE_KEY` | a long random string: the root key for call-state and ledger encryption |
 | `HAANJI_ADMIN_TOKEN` | restricts `/dashboard` and `/api/analytics` to staff (`?token=` or `X-Admin-Token`) |
 | `HAANJI_NLU` | `rules` (default) or `hybrid` (rules first, the model only for unclear turns) |
@@ -384,7 +393,7 @@ older copy of the call, the newer snapshot wins. `.vercelignore` keeps `.env*`, 
 every deploy.
 
 ```bash
-vercel env add HAANJI_STATE_KEY production    # and SARVAM_API_KEY, optionally HAANJI_ADMIN_TOKEN
+vercel env add HAANJI_STATE_KEY production    # and ELEVENLABS_API_KEY or SARVAM_API_KEY, optionally HAANJI_ADMIN_TOKEN
 vercel deploy --prod
 ```
 
@@ -480,6 +489,12 @@ screen.
   a laptop server behind an ngrok tunnel, and live transfer to a care number not yet tried on a live line
   ([steps](docs/ops.md)). Vercel uses the turn-based path. Every real call, with its Twilio call ID, turns and
   timings, is in [docs/real-calls.md](docs/real-calls.md) (customer details masked; `haanji phone-proof` rebuilds it).
+- **Voice providers.** As of 18 Dec 2026 the Sarvam account has no credits, so the web call runs on ElevenLabs'
+  free plan (10,000 characters a month, a non-Indian stock voice). The phone line and the seven coming-soon
+  languages need Sarvam and are paused until it is topped up.
+- **Speaker echo.** On laptop speakers HaanJi's own voice leaks into the mic. The page measures HaanJi's playback
+  level and ignores quieter sound while it talks, and the server drops a turn that began during playback when its
+  words are mostly HaanJi's last reply. Headphones still give the best interruptions.
 - **Shared ledger.** With a Postgres URL set (Neon in Singapore on the live site), every server instance writes to one
   hash chain, so `/dashboard` and `/desk` see every call. Without one, each instance keeps its own SQLite file.
   `/insights` shows a snapshot of demo traffic.
