@@ -1279,6 +1279,7 @@ class CallEngine:
             self._wait_tries = 0
         self._last_keys = keys
         self.history.append(("agent", r.text))
+        self.last_spoken = r.speak            # what the caller's speaker played (digits as words): echo check
         self._audit("turn", {"call_id": self.s.call_id, "role": "agent", "text": r.text, "move": r.move,
                              "lang": r.lang, "citations": r.citations,
                              **({"translated_from": r.translated_from} if r.translated_from else {})})

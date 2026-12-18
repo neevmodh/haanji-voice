@@ -32,3 +32,11 @@ def test_speak_drops_an_echo_turn(monkeypatch):
     r = client.post(f"/api/calls/{cid_r['call_id']}/speak", headers={"X-HaanJi-State": cid_r["state"]},
                     files={"audio": ("t.wav", b"RIFF", "audio/wav")}).json()
     assert r.get("empty") and r.get("echo")
+
+
+def test_spoken_digits_are_compared_too():
+    from haanji.api import rt
+    e = rt.new_call(None)
+    e.greet()
+    e.last_spoken = "आख़िरी अंक शून्य शून्य शून्य एक या शून्य शून्य शून्य दो डिजिटल"
+    assert is_self_echo("शून्य शून्य दो डिजिटल", e.last_spoken)
