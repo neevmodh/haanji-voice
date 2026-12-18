@@ -317,7 +317,7 @@ names only. The team keeps the files in `data/private/`, which git ignores, and 
 
 ```bash
 uv run haanji import-bank data/private/au_package/Inbound_Voice_Agent_Dummy_Data.xlsx \
-  --out data/private/au_bank.json --as-of 2026-12-14
+  --out data/private/au_bank.json --as-of 2026-12-31
 export HAANJI_BANK_DATA=data/private/au_bank.json HAANJI_KB=data/private/au_fact_cards.yaml
 uv run haanji kb-check "$HAANJI_KB"
 uv run haanji bench-au            # AU's test cases → data/private/au_bench_report.md
@@ -326,7 +326,8 @@ uv run haanji bench-au            # AU's test cases → data/private/au_bench_re
 What the data shapes:
 
 - **Dates.** `--as-of` fixes the date the data counts as current. Past due dates and maturities are spoken as past,
-  and the 84 rows dated after it are hidden.
+  and rows dated after it are hidden. It is 31 Dec 2026, the last date in AU's sheet, so all 1,742 transactions
+  are in use.
 - **Gaps in AU's sheet.** It has no loan type, no FD start date and, for 21 customers, no debit card. HaanJi says it
   can't work out an FD maturity amount rather than estimate one, verifies those customers with an account ending,
   and never guesses a blank card type. A salary account is marked only when salary credits land in exactly one account.
