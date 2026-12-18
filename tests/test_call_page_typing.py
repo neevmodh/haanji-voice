@@ -24,3 +24,8 @@ def test_landing_page_shows_three_language_levels_and_proven_figures():
     page = Path("site/index.html").read_text()
     assert 'class="langs full"' in page and 'class="langs quiet"' in page
     assert "0.62 s" in page and "184/184" in page and "0.4–1.2 s" not in page
+
+
+def test_filtered_cards_really_hide():
+    """The journey filter sets `hidden`; a card's own display:flex used to override it, so nothing hid."""
+    assert "[hidden] { display: none !important; }" in Path("site/assets/site.css").read_text()
