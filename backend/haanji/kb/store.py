@@ -183,12 +183,14 @@ class KnowledgeBase:
                                  for i in range(0, max(1, len(q) - len(a) + 1), 2)), default=0)
                     s = max(overlap * 0.9, fuzzy * 0.85)
                 best = max(best, s)
-            if tenure and card.get("tenure_months") == tenure and re.search(
+            in_band = tenure is not None and (card.get("tenure_months") == tenure or any(
+                lo <= tenure <= hi for lo, hi in card.get("tenure_bands", ())))  # "40 months" is in the 37-45 band
+            if in_band and re.search(
                 r"\bfd\b|\bfixed deposit\b|एफडि|\bdeposit options\b", q
             ) and not re.search(r"premature|penalty|तोड़|overdraft|recurring", q):
                 best = max(best, 1.0)
-            if "tenure_months" in card and tenure is not None:
-                best += 0.3 if card["tenure_months"] == tenure else -0.3
+            if ("tenure_months" in card or "tenure_bands" in card) and tenure is not None:
+                best += 0.3 if in_band else -0.3
             elif tenure is not None and card["category"] == "deposits":
                 best -= 0.1  # "FD options for three years": the 3-year rate, not the general FD card
             if card.get("audience") == "senior_citizen":

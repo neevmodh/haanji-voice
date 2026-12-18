@@ -14,7 +14,7 @@ The package is the source of truth. Every file was checked against the project.
 | Data sheet, `Acct Debit card Mapping` | 79 of 79 debit cards follow AU's account-type-to-card mapping. The 21 customers with no debit card and the 25 credit cards with no type are blank in AU's sheet too. |
 | Data sheet, `Last_5_Transactions` | 1,742 rows imported. The simulated bank's date is 14 Dec 2026, so the 84 rows dated 15–31 Dec 2026 are treated as not yet happened. |
 | Test Cases document | every customer sentence (287) is in the private test file; the only two not found are the agent's own example lines in case A. `haanji bench-au`: **184/184** turns routed correctly, 0 references to a product the caller doesn't have. |
-| Knowledge base: 3 documents and the 23 April 2026 rate sheet | 57 cards. Every figure in every card traces to AU's text. Five product areas had no card and were added in #162: loan against vehicle; commercial vehicle, tractor and equipment loans; term loan and lease rental discounting; NRI premium programs; professional programs. |
+| Knowledge base: 3 documents and the 23 April 2026 rate sheet | Every figure in every card traces to AU's text. Five product areas had no card and were added in #162: loan against vehicle; commercial vehicle, tractor and equipment loans; term loan and lease rental discounting; NRI premium programs; professional programs. A row-by-row pass over the rate sheet added ten more in #166: the 15–18 and 36–45 month deposit bands, deposits from ₹1 crore to ₹3 crore, the Green and COVID Shield deposits, NRE and NRO deposits, FCNR deposits, education, consumer durable and commercial banking loans, credit and debit card forex markups, the other credit card charges, and drafts. That makes 67 cards. |
 | Knowledge base: conflicts inside AU's documents | the NRI Platinum World section says "up to 3 family accounts" in one place and "Up to 4 Members" in a table. The card leaves the number out. |
 | Recordings | compared earlier (#134); decision recorded there |
 
@@ -49,7 +49,7 @@ The package is the source of truth. Every file was checked against the project.
 |---|---|
 | T1.1–T1.4 voice | audio 60/60; whole calls 26/26 with 0 cut-offs; real phone calls with barge-in and backchannels; hold false cuts 16.7% |
 | T2.1–T2.3 understanding | sets A, B and D above; every scripted call closes (36/36); clarification journeys in set C |
-| T3.1–T3.3 knowledge | 57 AU cards, every figure traced; 0 unsupported numbers; `tests/test_au_product_routing.py` |
+| T3.1–T3.3 knowledge | 67 AU cards, every figure traced; 0 unsupported numbers; `tests/test_au_product_routing.py`, `tests/test_au_rate_sheet_coverage.py` |
 | T4.1–T4.5 bank | SIMULATED label in health and UI; AU cases 184/184; control and no-false-success journeys in sets J and C |
 | T5.1–T5.5 controls | 0 control violations in every benchmark; ID-redaction and never-secrets tests in the suite; the one-time code goes by SMS and the keypad, never to speech, the model or the logs |
 | T6.1–T6.3 escalation and audit | transfers with a summary in the benchmark and on real calls; hash chain verified on the live site and the phone ledger; `/dashboard` and `/desk` load |
