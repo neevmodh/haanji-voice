@@ -48,7 +48,7 @@ Built for **AUreka by AU Small Finance Bank, Track 3: Multilingual Inbound Voice
 > **Simulated integration.** Core banking is a simulation, labelled `SIMULATED` in every response and on every page.
 > This repository ships **synthetic** customers (`data/synthetic/`) and **sample** knowledge cards (`data/kb/`), so
 > anyone can run every test. The live demo runs on AU's dummy-data package, which stays out of git because this
-> repository is public (see [AU's data](#aus-data)).
+> repository is public (see [AU's data](#aus-data-package-and-how-each-part-is-used)).
 
 ## Try it in two minutes
 
@@ -79,7 +79,8 @@ The right-hand panel shows each move, gate decision and ledger entry as it happe
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
 - [Deploying](#deploying)
-- [AU's data](#aus-data)
+- [AU's data package and how each part is used](#aus-data-package-and-how-each-part-is-used)
+- [Knowledge base](#knowledge-base)
 - [Repository map](#repository-map)
 - [Honest status and limits](#honest-status-and-limits)
 
@@ -138,6 +139,23 @@ flowchart LR
     L --> D[Dashboard and insights]
     E -- transfer + summary --> H([Right team, via the agent desk])
 ```
+
+**The layers, in order of a turn**
+
+| Layer | What it does | Code |
+|---|---|---|
+| Voice in | Sarvam Saaras speech-to-text over a stream (phone) or per turn (web); end-of-turn hold for unfinished sentences; barge-in | `voice/` |
+| Input guard | redacts PAN, Aadhaar, card and account numbers; refuses prompt injection and secret requests | `gate/input_guard.py`, `gate/masking.py` |
+| Understanding | rules and concepts in every supported language; a model only for turns the rules can't read | `dialogue/nlu.py`, `dialogue/concepts.py`, `dialogue/llm_nlu.py` |
+| Engine | picks one of five moves, keeps multi-turn context, asks when unsure | `dialogue/engine.py` |
+| Knowledge | approved fact cards, cited and validated | `kb/` |
+| Policy Gate | identity tiers, consent tokens, scope and data minimisation; the only path to banking data or actions | `gate/policy.py` |
+| Core banking | simulated bank built from AU's workbook (or synthetic data); every response labelled `SIMULATED` | `bank_sim/` |
+| Reply | templates per language, Indian number speech, optional model rewording and translation behind the output guard | `dialogue/templates.py`, `dialogue/phrasing.py`, `lang/translate.py`, `gate/output_guard.py` |
+| Voice out | Sarvam Bulbul text-to-speech, fillers during lookups | `voice/sarvam.py` |
+| Record | every turn, decision and outcome redacted, encrypted and hash-chained; dashboard, insights and agent desk read it | `ledger/`, `desk.py` |
+
+Deeper detail: [`docs/architecture.md`](docs/architecture.md).
 
 **Five moves.** Every reply is exactly one of these, and the call screen shows which one in real time.
 
@@ -252,15 +270,19 @@ Failures stay in the reports with their dates, including the first audio run (56
 
 ## Languages
 
-| Language | Understood | Replies |
-|---|---|---|
-| English, Hindi (Devanagari or Roman script), Hinglish | speech and text, code-mixing, switching mid-call | full |
-| Marathi, Gujarati | speech and text | full reply packs (drafts awaiting native review) |
-| Punjabi, Bengali, Odia, Tamil, Telugu, Kannada, Malayalam | through the speech model | spoken in the caller's language: the approved reply translated by Sarvam (Mayura) and voiced by Bulbul. A translation is used only if every number survives; otherwise the original reply is spoken |
-| Urdu, Assamese, Nepali, Konkani, Maithili, Dogri, Bodo, Sanskrit, Kashmiri, Sindhi, Manipuri, Santali | through the speech model (Saaras hears all 22 scheduled languages) | Hindi, with an offer of an agent who speaks the caller's language: Bulbul has no voice for these yet |
+HaanJi **hears 23 languages and speaks 12**. There is no language menu: it detects the language on every turn, and
+the caller can switch mid-call.
 
-Amounts, dates and masked numbers are spoken the Indian way ("do lakh pachaas hazaar"), and a turn that is only
-digits keeps the caller's language.
+| Group | Languages | Hearing | Replies |
+|---|---|---|---|
+| Full | English, Hindi (Devanagari or Roman script), Hinglish | speech and text, code-mixing, switching mid-call, spoken digits ("ek teen chhe do") | written reply packs, voiced by Sarvam Bulbul |
+| Full, awaiting native review | Marathi, Gujarati | speech and text | written reply packs (drafts), voiced by Bulbul |
+| Spoken by translation | Punjabi, Bengali, Odia, Tamil, Telugu, Kannada, Malayalam | Sarvam Saaras speech-to-text | the approved reply is translated by Sarvam Mayura and voiced by Bulbul; a translation is used only if every number survives it, otherwise the original reply is spoken |
+| Understood, replied in Hindi | Urdu, Assamese, Nepali, Konkani, Maithili, Dogri, Bodo, Sanskrit, Kashmiri, Sindhi, Manipuri, Santali | Saaras hears all 22 scheduled Indian languages | Hindi, with an offer of an agent who speaks the caller's language (Bulbul has no voice for these yet) |
+
+Every voice is a female Sarvam stock voice that doesn't imitate a real person. Amounts, dates and masked numbers are
+spoken the Indian way ("do lakh pachaas hazaar"), and a turn that is only digits keeps the caller's language.
+Measured: 60/60 phone-band clips understood in 8 languages, from clean audio down to 5 dB noise.
 
 ## Track 3 requirements, checked
 
@@ -369,11 +391,28 @@ vercel deploy --prod
 Streaming voice and the Twilio phone route need a long-lived host; see the `Dockerfile` and
 [`docs/ops.md`](docs/ops.md).
 
-## AU's data
+## AU's data package and how each part is used
 
-AU's Use Case 3 package (dummy customer workbook, knowledge-base documents, rate sheet, test cases and three sample
-recordings) is **never committed**. [`docs/au-package-manifest.md`](docs/au-package-manifest.md) lists the file
-names only. The team keeps the files in `data/private/`, which git ignores, and builds private files from them:
+AU gave every Track 3 team the same package of 10 files. All of it is used. The files are AU's, so they are
+**never committed** to this public repository: the team keeps them in `data/private/au_package/` (gitignored), and
+[`docs/au-package-manifest.md`](docs/au-package-manifest.md) lists the file names only. The live demo and the phone
+line run on files built from this package; the public tests run on synthetic look-alikes so anyone can reproduce them.
+
+| File from AU | What it holds | How HaanJi uses it | Checked by |
+|---|---|---|---|
+| Case study and problem statement (`.docx`) | the Track 3 brief: call handling, understanding, knowledge, core banking, security, escalation, demo and benchmark | turned into 26 numbered requirements, each mapped to code, a test or a benchmark | [`docs/requirements.md`](docs/requirements.md), [/trust](https://haanji-psi.vercel.app/trust) |
+| Dummy data workbook (`.xlsx`), sheet *Customer_Master* | 100 customers: savings accounts, debit card, FD, loan and credit card fields | imported into the simulated core bank (`au_bank.json`): 177 accounts, 79 debit cards, 67 FDs, 52 loans, 82 credit cards | `haanji import-bank --compare`, `bench-au` |
+| Same workbook, sheet *Last_5_Transactions* | 1,742 transactions | recent transactions, "money came from", duplicate charges, salary credits; all 1,742 in use (simulated date 31 Dec 2026) | `bench-au` transaction cases |
+| Same workbook, sheet *Acct Debit card Mapping* | which debit card each account type gets | sets each customer's card type; all 79 cards follow it; also a knowledge card ("which debit card comes with my account?") | importer report |
+| Same workbook, sheet *Data Dictionary* | meaning of every field | used to map columns; blanks in AU's data (no loan type, no FD start date, 21 customers without a debit card, 25 credit cards without a type) are kept blank and never guessed | importer report |
+| Knowledge base: deposits and savings (`CASA+TD KB.docx`) | savings, current and NRI accounts, fixed, recurring and FCNR deposits | 24 knowledge cards | `haanji kb-check` |
+| Knowledge base: loans (`Assets_KB.docx`) | personal, home, vehicle, gold, business and term loans | 9 knowledge cards (more share the rate sheet) | `haanji kb-check` |
+| Knowledge base: investments (`MF HI LI 3IN1 KB.docx`) | mutual funds, health and life insurance, the 3-in-1 account | 4 knowledge cards, with the regulatory lines AU's text requires | `haanji kb-check` |
+| Rate sheet (`rates-at-a-glance`, 23 April 2026) | every rate, fee and charge | 29 knowledge cards; checked row by row so every row a caller could ask about has an answer; where a KB page and the sheet differ, the sheet wins | `tests/test_au_rate_sheet_coverage.py` (private) |
+| Test cases (`Test Cases.docx`) | 287 sample sentences in 9 sections plus multi-turn calls | all are in a private test file; the 184 customer turns are played against AU's data | `haanji bench-au`: **184/184**, 0 invented figures |
+| Three sample recordings (`.m4a`) | example calls in Hindi, English and both | transcribed (with the team's approval) and compared with HaanJi: the recording notice in the greeting, fillers during lookups, the verification steps and the closing rating question. HaanJi is stricter on purpose: it verifies before any account detail | issue #134 |
+
+How the private files are rebuilt:
 
 ```bash
 uv run haanji import-bank data/private/au_package/Inbound_Voice_Agent_Dummy_Data.xlsx \
@@ -383,20 +422,36 @@ uv run haanji kb-check "$HAANJI_KB"
 uv run haanji bench-au            # AU's test cases → data/private/au_bench_report.md
 ```
 
-What the data shapes:
+`--as-of` fixes the date the data counts as current: due dates and maturities before it are spoken as past. AU's data is
+dummy data supplied for the hackathon; customer values, card text and transcripts never appear in this repository, its
+issues or its public reports.
 
-- **Dates.** `--as-of` fixes the date the data counts as current. Past due dates and maturities are spoken as past,
-  and rows dated after it are hidden. It is 31 Dec 2026, the last date in AU's sheet, so all 1,742 transactions
-  are in use.
-- **Gaps in AU's sheet.** It has no loan type, no FD start date and, for 21 customers, no debit card. HaanJi says it
-  can't work out an FD maturity amount rather than estimate one, verifies those customers with an account ending,
-  and never guesses a blank card type. A salary account is marked only when salary credits land in exactly one account.
-- **Knowledge base.** 67 cards from AU's three KB documents and the 23 April 2026 rate sheet, each citing its document
-  and section. Where a KB page and the rate sheet disagree, the rate sheet wins.
-- **Sample recordings.** The greeting says the call is recorded for quality and training, fillers cover waits, and
-  after goodbye HaanJi asks for a 1–5 rating; only the number is kept.
+## Knowledge base
 
-Tests and public benchmarks always use the synthetic set, so anyone can reproduce them.
+HaanJi answers product questions only from **fact cards**: short, approved answers with their figures held separately
+from the wording. The live demo uses **67 cards built from AU's documents**; this repository ships **33 sample cards**
+([`data/kb/sample_fact_cards.yaml`](data/kb/sample_fact_cards.yaml)) in the same format.
+
+| Area | AU cards | Topics |
+|---|---|---|
+| Savings and current accounts | 21 | interest slabs, minimum balances, every savings variant (Royale, Platinum, Value, Digital, Vikaas, Senior, Kids, Kisan, Swadesh, BSBDA and more), NRI and premium programs, documents, current accounts |
+| Deposits | 14 | FD rates for every tenure band, senior citizen rates, short FDs, deposits from ₹1 crore to ₹3 crore, early withdrawal, recurring, Green and COVID Shield, NRE/NRO and FCNR deposits |
+| Loans | 13 | personal, home, vehicle, gold, business, loan against property or vehicle, commercial vehicle, term loans, education and consumer loans, foreclosure, eligibility |
+| Cards | 9 | which debit card comes with which account, fees, lounge access, credit card fees and charges, forex markup |
+| Investments and insurance | 4 | mutual funds, health and life insurance, 3-in-1 account |
+| Everyday banking | 6 | NEFT, IMPS and RTGS charges, cheques, lockers, drafts, customer care, the rate sheet's date |
+
+**What a card holds.** An id, the category, the ways a caller might ask (English, Hinglish, Hindi), the approved
+values, the source document and section, and the answer in each language with placeholders for the values.
+
+**Why it can't invent a number.** The loader refuses a card whose wording contains a digit that isn't one of its
+approved values. The output guard drops any reply, including a model's rewording or a translation, whose numbers
+differ from the card's. Rates that depend on the customer's profile say so.
+
+**How the right card is found.** Rules and alias search first, including tenure bands (a "40-month FD" finds the
+36–45 month rate). When the search is unsure, a model may pick one card from the approved list, or none. With no
+card, HaanJi says it has no verified information and offers a person. Every answer shows its source on the call
+screen.
 
 ## Repository map
 
