@@ -60,6 +60,8 @@ class _Pickler(pickle.Pickler):
             return "phraser"
         if type(obj).__name__ == "CardSelector":
             return "selector"
+        if type(obj).__name__ == "Translator":
+            return "translator"
         return None
 
 
@@ -84,6 +86,9 @@ class _Unpickler(pickle.Unpickler):
         if pid == "selector":
             from haanji.kb.select import CardSelector
             return CardSelector()
+        if pid == "translator":
+            from haanji.lang.translate import shared
+            return shared()
         if pid == "phraser":
             from haanji.dialogue.phrasing import Phraser
             return Phraser()

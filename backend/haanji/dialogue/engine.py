@@ -24,7 +24,7 @@ from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, a
 from .nlu import Parse, card_pause, detect_language, frustration_score, parse, tx_filters
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
-from haanji.lang.registry import LANGS, reply_language
+from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, reply_language
 
 from .templates import DEPARTMENTS, PACKS, T, say, word
 
@@ -174,6 +174,7 @@ class Reply:
     gate: list[dict] = field(default_factory=list)
     parts: list = field(default_factory=list)   # the templates this reply was made of (see dialogue/phrasing.py)
     card: str | None = None                     # the knowledge card this reply speaks, if any
+    translated_from: str | None = None          # the pack language, when the words were translated for the caller
 
     def __add__(self, other: "Reply") -> "Reply":
         move = max(self.move, other.move, key=lambda m: _MOVE_RANK.get(m, 0))
@@ -221,8 +222,9 @@ class CallEngine:
 
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
                  audit: Callable[[str, dict], None] | None = None, fallback=None, phraser: Phraser | None = None,
-                 selector=None):
+                 selector=None, translator=None):
         self.gate, self.kb = gate, kb
+        self._translator = translator     # optional: speaks the approved reply in the caller's language (Sarvam)
         self._selector = selector         # optional: a model picks which approved card answers (never writes the answer)
         self._phraser = phraser           # optional: a model rewrites the wording of low-risk replies (never the facts)
         self._audit = audit or (lambda e, p: None)
@@ -315,7 +317,8 @@ class CallEngine:
         r = self._offer_queued(self._route(text, p))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
-            r = self._r("language_note", "GREET", name=LANGS[self.caller_lang].name) + r
+            note = "language_note_translated" if self._translates() else "language_note"
+            r = self._r(note, "GREET", name=LANGS[self.caller_lang].name) + r
         if not r.end_call and self.frustration >= 1.0 and not self.offered_human and self.awaiting is None:
             self.offered_human, self.awaiting = True, "offer_human"
             r = r + self._r("offer_human", "CLARIFY")
@@ -1224,8 +1227,22 @@ class CallEngine:
             r.text, r.speak = out.text, out.speak
         return r
 
+    def _translates(self) -> bool:
+        return bool(self._translator) and self.caller_lang in SPOKEN_BY_TRANSLATION
+
+    def _in_callers_language(self, r: Reply) -> Reply:
+        """The approved reply, worded in the caller's language when a trusted translation exists."""
+        if not self._translates() or r.lang == self.caller_lang:
+            return r
+        out = self._translator.translate(r.text, r.lang, self.caller_lang)
+        if not out:
+            self._audit("voice_metric", {"call_id": self.s.call_id, "name": "translation_skipped", "value": 1})
+            return r
+        r.translated_from, r.text, r.speak, r.lang = r.lang, out, out, self.caller_lang
+        return r
+
     def _finish(self, r: Reply) -> Reply:
-        r = self._phrase(r)
+        r = self._in_callers_language(self._phrase(r))
         r.gate = self._turn_gate
         self._log_reply(r)
         return r
@@ -1242,7 +1259,8 @@ class CallEngine:
         self._last_keys = keys
         self.history.append(("agent", r.text))
         self._audit("turn", {"call_id": self.s.call_id, "role": "agent", "text": r.text, "move": r.move,
-                             "lang": r.lang, "citations": r.citations})
+                             "lang": r.lang, "citations": r.citations,
+                             **({"translated_from": r.translated_from} if r.translated_from else {})})
 
 
 _RATINGS = {"1": 1, "one": 1, "ek": 1, "एक": 1, "2": 2, "two": 2, "do": 2, "दो": 2, "3": 3, "three": 3, "teen": 3,

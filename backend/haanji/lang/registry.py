@@ -1,6 +1,6 @@
 """Languages HaanJi can hear, and which reviewed reply pack answers each one.
 
-Hearing is broad: Sarvam Saaras transcribes 22 Indian languages and Indian English.
+Hearing is broad: Sarvam Saaras hears all 22 scheduled Indian languages and Indian English.
 Speaking is deliberately narrower: a language gets replies in its own words only when
 a complete, reviewed reply pack exists. Otherwise HaanJi answers from the nearest pack,
 says so once, and offers a colleague who speaks the caller's language.
@@ -34,15 +34,34 @@ LANGS: dict[str, Language] = {l.code: l for l in [
     Language("te", "Telugu", "తెలుగు", "te-IN", "en", "telugu"),
     Language("kn", "Kannada", "ಕನ್ನಡ", "kn-IN", "en", "kannada"),
     Language("ml", "Malayalam", "മലയാളം", "ml-IN", "en", "malayalam"),
+    # Heard by Saaras (speech to English); Bulbul has no voice for them yet, so replies are in Hindi.
+    Language("ur", "Urdu", "اردو", "ur-IN", "hi", "arabic"),
+    Language("as", "Assamese", "অসমীয়া", "as-IN", "hi", "bengali"),
+    Language("ne", "Nepali", "नेपाली", "ne-IN", "hi", "devanagari"),
+    Language("kok", "Konkani", "कोंकणी", "kok-IN", "hi", "devanagari"),
+    Language("mai", "Maithili", "मैथिली", "mai-IN", "hi", "devanagari"),
+    Language("doi", "Dogri", "डोगरी", "doi-IN", "hi", "devanagari"),
+    Language("brx", "Bodo", "बड़ो", "brx-IN", "hi", "devanagari"),
+    Language("sa", "Sanskrit", "संस्कृतम्", "sa-IN", "hi", "devanagari"),
+    Language("ks", "Kashmiri", "کٲشُر", "ks-IN", "hi", "arabic"),
+    Language("sd", "Sindhi", "سنڌي", "sd-IN", "hi", "arabic"),
+    Language("mni", "Manipuri", "ꯃꯤꯇꯩꯂꯣꯟ", "mni-IN", "hi", "meetei"),
+    Language("sat", "Santali", "ᱥᱟᱱᱛᱟᱲᱤ", "sat-IN", "hi", "olchiki"),
 ]}
+
+# Spoken in the caller's own language by translating HaanJi's approved reply with Sarvam (Mayura) and voicing it
+# with Bulbul. These are exactly the languages Bulbul can speak that have no reviewed reply pack.
+SPOKEN_BY_TRANSLATION = {"pa", "bn", "or", "ta", "te", "kn", "ml"}
 
 _BLOCKS = [  # (start, end, script)
     (0x0900, 0x097F, "devanagari"), (0x0980, 0x09FF, "bengali"), (0x0A00, 0x0A7F, "gurmukhi"),
     (0x0A80, 0x0AFF, "gujarati"), (0x0B00, 0x0B7F, "oriya"), (0x0B80, 0x0BFF, "tamil"),
     (0x0C00, 0x0C7F, "telugu"), (0x0C80, 0x0CFF, "kannada"), (0x0D00, 0x0D7F, "malayalam"),
+    (0x0600, 0x06FF, "arabic"), (0x1C50, 0x1C7F, "olchiki"), (0xABC0, 0xABFF, "meetei"),
 ]
 _SCRIPT_LANG = {"bengali": "bn", "gurmukhi": "pa", "gujarati": "gu", "oriya": "or", "tamil": "ta",
-                "telugu": "te", "kannada": "kn", "malayalam": "ml"}
+                "telugu": "te", "kannada": "kn", "malayalam": "ml",
+                "arabic": "ur", "olchiki": "sat", "meetei": "mni"}
 _SARVAM_TO_CODE = {l.sarvam: l.code for l in LANGS.values() if l.code not in ("hinglish",)}
 
 # Words that are Marathi and not Hindi (or far more common in Marathi).

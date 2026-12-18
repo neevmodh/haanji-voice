@@ -6,11 +6,11 @@ import httpx
 
 from haanji.voice.sarvam import SPEAKERS, VOICES, SarvamVoice, voice_settings
 
-KNOWN_NOT_FEMALE = {"pa", "ta"}      # Sarvam lists no persona we could tell is female; see data/lang/voices.yaml
+KNOWN_NOT_FEMALE: set[str] = set()   # Punjabi and Tamil moved to Bulbul v3 "ishita"; see data/lang/voices.yaml
 
 
 def test_every_language_has_a_speaker_and_all_but_the_known_exceptions_are_marked_female():
-    assert set(SPEAKERS) >= {"en", "hinglish", "hi", "mr", "gu", "pa", "bn", "ta", "te", "kn"}
+    assert set(SPEAKERS) >= {"en", "hinglish", "hi", "mr", "gu", "pa", "bn", "ta", "te", "kn", "ml", "or"}
     assert {l for l, v in VOICES.items() if not v["female"]} == KNOWN_NOT_FEMALE
 
 
@@ -20,6 +20,9 @@ def test_english_hinglish_hindi_and_marathi_use_the_same_voice_family():
 
 def test_speaker_names_look_like_sarvam_personas():
     for lang, name in SPEAKERS.items():
+        if VOICES[lang].get("model") == "bulbul:v3":           # v3 speakers have short names
+            assert name.isalpha() and name.islower(), (lang, name)
+            continue
         assert name.split("_")[1] in (lang if lang != "hinglish" else "enhi", ), (lang, name)
 
 

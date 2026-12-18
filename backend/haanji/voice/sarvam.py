@@ -82,6 +82,8 @@ class SarvamVoice:
         self._client = client or httpx.Client(base_url=BASE, timeout=httpx.Timeout(15.0, connect=5.0))
 
     def speaker_for(self, lang: str) -> str:
+        if VOICES.get(lang, {}).get("model"):          # a per-language model has its own speaker names
+            return SPEAKERS[lang]
         return self.speaker_override or SPEAKERS.get(lang, SPEAKERS["hi"])
 
     @property
@@ -127,14 +129,16 @@ class SarvamVoice:
             raise SarvamError("SARVAM_API_KEY not set")
         t0 = time.perf_counter()
         vs = voice_settings(lang)
-        body = {"text": text if self.dict_id else speakable(text),   # no dictionary: spell the acronyms out ourselves
-                "language_code": sarvam_code(lang), "model": self.tts_model,
+        model = VOICES.get(lang, {}).get("model") or self.tts_model   # Malayalam, Odia: only bulbul:v3 has voices
+        dict_id = self.dict_id if model == self.tts_model else ""     # a dictionary belongs to one model
+        body = {"text": text if dict_id else speakable(text),   # no dictionary: spell the acronyms out ourselves
+                "language_code": sarvam_code(lang), "model": model,
                 "speaker": self.speaker_for(lang), "pace": pace if pace is not None else vs["pace"],
                 "speech_sample_rate": sample_rate, "output_audio_codec": codec}
         if vs["pitch"]:
             body["pitch"] = vs["pitch"]
-        if self.dict_id:
-            body["dict_id"] = self.dict_id
+        if dict_id:
+            body["dict_id"] = dict_id
         r = self._client.post("/text-to-speech", headers=self._headers(), json=body)
         if r.status_code != 200:
             raise SarvamError(f"text-to-speech {r.status_code}: {r.text[:200]}")
