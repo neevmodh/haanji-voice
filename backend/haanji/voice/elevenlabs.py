@@ -33,6 +33,15 @@ def to_sarvam_code(code: str | None) -> str | None:
     return _ISO3_TO_SARVAM.get(c) or _ISO1_TO_SARVAM.get(c[:2])
 
 
+def tts_language(lang: str | None) -> str | None:
+    """HaanJi's language code as ElevenLabs' ISO 639-1 code (Hinglish is spoken as Hindi)."""
+    if not lang:
+        return None
+    if lang == "hinglish":
+        return "hi"
+    return lang.split("-")[0].lower()[:2] or None
+
+
 def _wav(pcm: bytes, rate: int) -> bytes:
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
@@ -49,7 +58,8 @@ class ElevenLabsVoice:
     def __init__(self, api_key: str | None = None, client: httpx.Client | None = None):
         self.key = api_key if api_key is not None else os.environ.get("ELEVENLABS_API_KEY", "")
         self.voice_id = os.environ.get("ELEVENLABS_VOICE_ID", "").strip() or DEFAULT_VOICE
-        self.tts_model = os.environ.get("ELEVENLABS_TTS_MODEL", "eleven_multilingual_v2")
+        # v4 turbo speaks every Indian language HaanJi answers in (Gujarati and Marathi too), at half the credits
+        self.tts_model = os.environ.get("ELEVENLABS_TTS_MODEL", "eleven_v4_turbo")
         self.stt_model = os.environ.get("ELEVENLABS_STT_MODEL", "scribe_v2")
         self._client = client or httpx.Client(base_url=BASE, timeout=httpx.Timeout(20.0, connect=5.0))
 
@@ -89,6 +99,9 @@ class ElevenLabsVoice:
         fmt = "mp3_44100_128" if codec == "mp3" else f"pcm_{rate}"
         body = {"text": speakable(text), "model_id": self.tts_model,
                 "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": pace or 1.0}}
+        code = tts_language(lang)
+        if code and self.tts_model not in ("eleven_multilingual_v2",):   # v2 picks the language itself
+            body["language_code"] = code
         r = self._client.post(f"/v1/text-to-speech/{self.voice_id}", params={"output_format": fmt},
                               headers=self._headers(), json=body)
         if r.status_code != 200:

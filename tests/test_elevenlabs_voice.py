@@ -83,3 +83,16 @@ def test_voice_status_names_provider_and_models():
     from haanji.api import app
     s = TestClient(app).get("/api/voice/status").json()
     assert {"server_voice", "provider", "streaming", "stt_model", "tts_model", "speaker"} <= set(s)
+
+
+def test_tts_sends_the_reply_language():
+    seen = {}
+
+    def h(req):
+        seen.update(json.loads(req.content))
+        return httpx.Response(200, content=b"ID3")
+    v = _eleven(h)
+    v.synthesize("નમસ્તે", "gu")
+    assert seen["language_code"] == "gu" and seen["model_id"] == "eleven_v4_turbo"
+    v.synthesize("Namaste ji", "hinglish")
+    assert seen["language_code"] == "hi"
