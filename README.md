@@ -19,7 +19,7 @@
   <a href="bench/report.md">Benchmark</a> ·
   <a href="docs/sample-audit-trail.md">Sample audit trail</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
-  <a href="docs/HaanJi_idea_deck.pdf">Idea deck</a>
+  <a href="docs/HaanJi_prototype_deck.pdf">Pitch deck</a>
 </p>
 
 <p align="center">
@@ -34,8 +34,9 @@
 
 > [!TIP]
 > ### ✅ Tested on real phone calls over Twilio, and it works end to end
-> HaanJi answered real calls to Indian mobiles over **Twilio Media Streams**. It verified the caller, sent the
-> **SMS one-time code**, **blocked a lost card** and handed over to the right team, with a **median 0.62 s** to
+> HaanJi answered real calls to Indian mobiles over **Twilio Media Streams**. It answered questions from approved
+> cards, verified the caller, texted the **SMS one-time code**, handled **12 interruptions** and handed over to the
+> right team with the call's context, with a **median 0.62 s** to
 > its first word (22 of 30 replies under 1 s). Every call is logged in [docs/real-calls.md](docs/real-calls.md).
 
 <h3 align="center">Built with</h3>
@@ -263,7 +264,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 | Deliverable the brief lists | Where |
 |---|---|
 | A working prototype of the MVP journeys | [haanji-psi.vercel.app](https://haanji-psi.vercel.app) · [/call](https://haanji-psi.vercel.app/call) · a real phone line on a Twilio trial |
-| A live demonstration and a short recorded walkthrough | [demo video](https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view) · [idea deck](docs/HaanJi_idea_deck.pdf) |
+| A live demonstration and a short recorded walkthrough | [demo video](https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view) · [prototype deck](docs/HaanJi_prototype_deck.pdf) (17 slides) · [idea-phase deck](docs/HaanJi_idea_deck.pdf) |
 | Source code with setup and run instructions | this repository · [Quick start](#quick-start) |
 | A concise architecture and integration overview | [How it works](#how-it-works) · [`docs/architecture.md`](docs/architecture.md) |
 | An evaluation report: multilingual performance, experience, latency, controls, limitations | [`bench/report.md`](bench/report.md) · [Evaluation](#5-evaluation-and-benchmark) · [/trust](https://haanji-psi.vercel.app/trust) |
@@ -465,7 +466,7 @@ marked as awaiting native review.
   </tr>
   <tr>
     <td width="50%"><a href="https://haanji-psi.vercel.app/insights"><img src="docs/media/insights.jpg" alt="Contact-centre insights page"></a><br><b>Insights</b>: unmet needs, high-friction journeys and the language mix</td>
-    <td width="50%"><a href="docs/HaanJi_idea_deck.pdf"><img src="docs/media/cover.jpg" alt="Idea deck cover"></a><br><b>Idea deck</b>: 14 slides (PDF)</td>
+    <td width="50%"><a href="docs/HaanJi_prototype_deck.pdf"><img src="docs/media/cover-prototype.jpg" alt="Prototype deck cover"></a><br><b>Prototype deck</b>: 17 slides (PDF): real-call proof, architecture, benchmark charts, audit trail, roadmap</td>
   </tr>
 </table>
 
@@ -735,7 +736,7 @@ screen.
   languages need Sarvam and are paused until it is topped up.
 - **Real phone line: working, still in testing.** Since 17 Dec 2026, real calls to Indian mobiles ran through Twilio
   Media Streams with Sarvam streaming speech: median 0.62 s to HaanJi's first word (22 of 30 replies under 1 s;
-  knowledge answers up to 2.8 s); verification, the SMS one-time code and the lost-card journey worked end to end.
+  knowledge answers up to 2.8 s); verification, the SMS one-time code, interruptions and transfers to the right team worked; the card block itself has so far been completed on the web call, not yet on a phone line.
   Limits: a Twilio trial (verified numbers only, a trial notice first), a laptop server behind an ngrok tunnel, and
   live transfer to a care number not yet tried. Every call is in [docs/real-calls.md](docs/real-calls.md).
 - **Transfer passes context, not audio.** The desk receives the call's summary; a person does not join the call.
