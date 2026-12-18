@@ -129,11 +129,12 @@ async function startServerVoice() {
         fetch(`/api/calls/${state.call}/metrics`, { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: "barge_in_stop_ms", value: ms }) }).catch(() => {});
       },
-      onTurn: async (wav) => {
+      onTurn: async (wav, meta = {}) => {
         if (state.ended) return;
         setMic("listening", "Understanding…");
         const fd = new FormData();
         fd.append("audio", wav, "turn.wav");
+        if (meta.overlap) fd.append("overlap", "1");   // started over HaanJi: the server checks it for echo
         // If understanding + lookup takes more than a moment, acknowledge instead of dead air.
         const fillerTimer = setTimeout(playFiller, 700);
         const res = await fetch(`/api/calls/${state.call}/speak`, { method: "POST", body: fd });

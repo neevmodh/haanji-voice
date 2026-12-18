@@ -12,6 +12,7 @@ window.ServerVoice = (() => {
   const ECHO_TAIL_MS = 450;      // after HaanJi stops, the room still carries its voice for a moment
   let ctx, src, proc, mute, stream, floor = 0.01, on = false;
   let frames = [], speaking = false, speechMs = 0, silenceMs = 0, player = null, busy = false, onsetAt = 0;
+  let overlap = false;           // the current turn started while HaanJi was playing
   let quietUntil = 0;            // mic input before this time is HaanJi's own echo, not the caller
   let playTap = null, playLevel = 0;   // how loud HaanJi is playing right now (its echo scales with it)
   const tapBuf = new Float32Array(1024);
@@ -66,7 +67,11 @@ window.ServerVoice = (() => {
         // time from the caller's first sound to silence from HaanJi
         handlers.onBargeIn && handlers.onBargeIn(performance.now() - onsetAt);
       }
-      if (!speaking && speechMs >= 60) { speaking = true; handlers.onSpeechStart && handlers.onSpeechStart(); }
+      if (!speaking && speechMs >= 60) {
+        speaking = true;
+        overlap = !!player;                 // began while HaanJi was talking: may hold its echo
+        handlers.onSpeechStart && handlers.onSpeechStart();
+      }
     } else if (speaking) {
       silenceMs += ms;
     } else {
@@ -78,15 +83,15 @@ window.ServerVoice = (() => {
     if (speaking && silenceMs >= END_SILENCE_MS) {
       const turn = frames; frames = []; speaking = false; silenceMs = 0;
       const total = speechMs; speechMs = 0;
-      if (total >= MIN_SPEECH_MS && !busy) send(turn);
+      if (total >= MIN_SPEECH_MS && !busy) send(turn, overlap);
     }
   }
 
-  async function send(chunks) {
+  async function send(chunks, overlapped) {
     busy = true;
     try {
       const wav = encodeWav(chunks, ctx.sampleRate);
-      await handlers.onTurn(wav);
+      await handlers.onTurn(wav, { overlap: overlapped });
     } finally {
       busy = false;
     }
