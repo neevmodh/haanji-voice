@@ -8,7 +8,7 @@
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=20261218">
 </head>
 <body>
 <div class="strip"><div class="wrap">
@@ -100,34 +100,6 @@
   </ol>
 </section>
 
-<section class="wrap section" id="phone">
-  <div class="section-head">
-    <h2>Tested on a real phone line</h2>
-    <p>Since 17 December 2026 HaanJi takes real calls to Indian mobiles through Twilio, with Sarvam streaming speech in both directions. Measured on 4 real calls: median 0.62 s from the end of the caller’s sentence to HaanJi’s first word, 21 of 29 replies under 1 s. <a href="https://github.com/neevmodh/haanji-voice/blob/main/docs/real-calls.md">See every call: Twilio call IDs, turns and timings</a>.</p>
-  </div>
-  <div class="cols-3">
-    <div class="panel"><span class="chip ok"><span class="dot"></span>Working</span>
-      <ul class="limits">
-        <li>Real calls through Twilio Programmable Voice and Media Streams; Sarvam speech-to-text and text-to-speech, streamed.</li>
-        <li>Hinglish, Hindi and English in one call. Callers can interrupt HaanJi mid-sentence.</li>
-        <li>Verification by card digits, then a one-time code sent by SMS and typed on the phone keypad.</li>
-        <li>Lost-card journey, product answers and handoff, end to end on a live line.</li>
-      </ul></div>
-    <div class="panel"><span class="chip warn"><span class="dot"></span>Being tested</span>
-      <ul class="limits">
-        <li>Fixes from the real calls: off-script replies, Punjabi number words, a wrong language guess and voices in the background. Merged; re-testing on calls.</li>
-        <li>Live transfer to a customer-care number, with a spoken summary for the agent first. Built and tested in code, not yet on a live line.</li>
-        <li>Knowledge answers on the phone take up to 2.8 s. Target: under 1 s.</li>
-      </ul></div>
-    <div class="panel"><span class="chip brand">Next</span>
-      <ul class="limits">
-        <li>Twilio trial account: it can call only verified numbers, and a trial notice plays first.</li>
-        <li>The phone server runs on a laptop behind a tunnel. An always-on host is next.</li>
-        <li>In production: an Indian number through AU’s own telephony provider.</li>
-      </ul></div>
-  </div>
-</section>
-
 <section class="wrap section" id="journeys">
   <div class="section-head">
     <h2>Not a voice FAQ. A voice that gets things done.</h2>
@@ -144,6 +116,31 @@
     <div class="panel journey"><span class="chip brand">Personal</span><p class="said" lang="hi">“मेरा लोन का EMI कितना है?”</p><p class="does">Verifies the caller first, then fetches only the fields the question needs.</p></div>
     <div class="panel journey"><span class="chip brand">Action</span><p class="said">“Mera debit card kho gaya, block karo.”</p><p class="does">Verify, clarify, read back, wait for “haan”, then block. The reference ID is read back.</p></div>
     <div class="panel journey"><span class="chip brand">Transfer</span><p class="said">“Someone took money from my account.”</p><p class="does">Goes to the fraud team with a summary, so the caller never repeats themselves.</p></div>
+  </div>
+</section>
+
+<section class="wrap section" id="phone">
+  <div class="section-head">
+    <h2>Tested on a real phone line</h2>
+    <p>Real calls to Indian mobiles on 17 December 2026, through Twilio, with Sarvam speech in both directions.</p>
+  </div>
+  <div class="proof">
+    <div class="proof-figs" aria-label="Measured on real calls">
+      <div class="figure"><b>0.62 s</b><span>median from the end of the caller’s sentence to HaanJi’s first word</span></div>
+      <div class="figure"><b>21 of 29</b><span>replies started within one second</span></div>
+      <div class="figure"><b>12</b><span>interruptions handled mid-sentence</span></div>
+      <div class="figure"><b>9 of 9</b><span>“haan” and “hmm” heard as listening, not as an interruption</span></div>
+    </div>
+    <div class="panel proof-list">
+      <div class="panel-head"><h3>What worked on the line</h3><span class="chip ok"><span class="dot"></span>Live</span></div>
+      <ul class="checks">
+        <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Hinglish, Hindi and English in the same call</span></li>
+        <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Verification by card digits, then a one-time code by SMS, typed on the keypad</span></li>
+        <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Lost-card journey, product answers and handover to a person</span></li>
+        <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Every turn written to the hash-chained call record</span></li>
+      </ul>
+      <p class="proof-foot">Limits: a Twilio trial account, so only verified numbers and a trial notice first. Transfer to a live care number is built but not yet tried on a line. <a class="link-arrow" href="https://github.com/neevmodh/haanji-voice/blob/main/docs/real-calls.md">See every call →</a></p>
+    </div>
   </div>
 </section>
 
