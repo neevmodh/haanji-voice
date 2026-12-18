@@ -21,3 +21,21 @@ def test_demo_picker_lists_last_four_of_each_product():
     from haanji.api import app
     c = TestClient(app).get("/api/demo/customers").json()[0]
     assert c["refs"] and all(r[-4:].isdigit() and "··" in r for r in c["refs"])
+
+
+@pytest.mark.parametrize("lang,word", [("hi", "नमस्ते"), ("mr", "नमस्कार"), ("gu", "નમસ્તે"), ("hinglish", "Namaste")])
+def test_call_greets_in_the_language_picked(lang, word):
+    from fastapi.testclient import TestClient
+    from haanji.api import app
+    r = TestClient(app).post("/api/calls", json={"customer_index": 0, "lang": lang}).json()
+    assert word in r["text"] and r["move"] == "GREET"
+
+
+def test_hang_up_silences_at_once():
+    from pathlib import Path
+    js = Path("frontend/app.js").read_text()
+    finish = js[js.index("function finish()"):js.index("// ---", js.index("function finish()"))]
+    assert "speechSynthesis.cancel()" in finish and "ServerVoice.stop()" in finish
+    end = js[js.index("async function endCall()"):js.index("function finish()")]
+    assert end.index("finish();") < end.index("/hangup")          # stop the sound before telling the server
+    assert "if (state.ended && !r.ended) return;" in js            # a late reply after hang-up stays silent

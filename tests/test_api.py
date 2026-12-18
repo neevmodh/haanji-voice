@@ -51,7 +51,7 @@ def test_voice_turn_with_mocked_sarvam(monkeypatch):
 
     mocked = SarvamVoice(api_key="k", client=httpx.Client(base_url="https://api.sarvam.ai",
                                                            transport=httpx.MockTransport(handler)))
-    monkeypatch.setattr(api, "voice", mocked)
+    monkeypatch.setattr(api, "turn_voice", mocked)
     cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
     r = client.post(f"/api/calls/{cid}/speak", files={"audio": ("turn.wav", b"RIFF0000WAVE", "audio/wav")}).json()
     assert r["heard"].startswith("senior") and r["move"] == "ANSWER" and r["audio_b64"]
@@ -86,7 +86,7 @@ def test_regional_language_turn_is_reheard_in_translate_mode(monkeypatch):
             return httpx.Response(200, json={"transcript": "மூத்த குடிமக்களுக்கு FD வட்டி என்ன", "language_code": "ta-IN"})
         return httpx.Response(200, json={"audios": [base64.b64encode(b"ID3").decode()]})
 
-    monkeypatch.setattr(api, "voice", SarvamVoice(api_key="k", client=httpx.Client(
+    monkeypatch.setattr(api, "turn_voice", SarvamVoice(api_key="k", client=httpx.Client(
         base_url="https://api.sarvam.ai", transport=httpx.MockTransport(handler))))
     cid = client.post("/api/calls", json={"customer_index": 0}).json()["call_id"]
     r = client.post(f"/api/calls/{cid}/speak", files={"audio": ("t.wav", b"RIFF", "audio/wav")}).json()

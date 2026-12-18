@@ -27,6 +27,7 @@ from haanji.config import load_env
 from haanji.runtime import Runtime
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
+from haanji.voice.elevenlabs import build_voice
 from haanji.voice.sarvam import SarvamError, SarvamVoice, hear
 from haanji.voice.tts_stream import for_call
 
@@ -71,7 +72,8 @@ async def _one_ledger_write_per_request(request: Request, call_next):
             log.warning("ledger write deferred: %s", type(err).__name__)
 load_env()
 calls: dict[str, CallEngine] = {}
-voice = SarvamVoice()
+voice = SarvamVoice()   # streaming and phone calls (Sarvam websockets)
+turn_voice = build_voice()   # turn-by-turn web voice: Sarvam first, ElevenLabs if it fails (HAANJI_VOICE=elevenlabs flips it)
 call_langs: dict[str, str] = {}  # call_id -> caller language once the speech model has heard it
 _lock = threading.Lock()
 call_seen: dict[str, float] = {}                # call_id -> last time anything touched it
@@ -152,6 +154,7 @@ async def _start_eviction():
 class StartCall(BaseModel):
     customer_index: int | None = Field(None, description="demo: which synthetic customer is calling")
     caller_mobile: str | None = None
+    lang: str | None = Field(None, description="language the caller picked (hinglish, en, hi, mr, gu, ta, ...)")
 
 
 class Say(BaseModel):
@@ -247,7 +250,9 @@ def start_call(body: StartCall):
     with _lock:
         e = rt.new_call(mobile)
         calls[e.s.call_id] = e
-    return _reply(e, e.greet())
+    if body.lang and body.lang not in ("en", "hinglish"):
+        call_langs[e.s.call_id] = body.lang   # speech-to-text hears this language from the first turn
+    return _reply(e, e.greet(body.lang))
 
 
 @app.post("/api/calls/{call_id}/say")
@@ -282,8 +287,8 @@ def hangup(call_id: str, x_haanji_state: str | None = Header(None)):
 
 @app.get("/api/voice/status")
 def voice_status():
-    return {"server_voice": voice.enabled, "streaming": voice.enabled and not os.environ.get("VERCEL"), "stt_model": voice.stt_model, "tts_model": voice.tts_model,
-            "speaker": voice.speaker, "fallback": "browser Web Speech API"}
+    return {"server_voice": turn_voice.enabled, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""), "streaming": voice.enabled and not os.environ.get("VERCEL"), "stt_model": turn_voice.stt_model, "tts_model": turn_voice.tts_model,
+            "speaker": turn_voice.speaker, "fallback": "browser Web Speech API"}
 
 
 @app.post("/api/calls/{call_id}/speak")
@@ -291,7 +296,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
                x_haanji_state: str | None = Header(None)):
     """One voice turn: caller audio -> Sarvam STT -> engine -> Sarvam TTS. Timings go to the ledger."""
     e = _call(call_id, x_haanji_state)
-    if not voice.enabled:
+    if not turn_voice.enabled:
         raise HTTPException(503, "server voice not configured")
     _limit(request)
     data = audio.file.read()
@@ -299,7 +304,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
         raise HTTPException(413, "audio turn too long")
     name, ctype = audio.filename or "turn.wav", audio.content_type or "audio/wav"
     try:
-        stt, lang, lang_hint = hear(voice, data, name, ctype, call_langs.get(call_id))
+        stt, lang, lang_hint = hear(turn_voice, data, name, ctype, call_langs.get(call_id))
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
     if lang and lang not in ("en", "hi"):
@@ -314,7 +319,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
     first, rest = first_and_rest(r.speak)
     try:
         # speak the first sentence as soon as it's ready; the browser fetches the rest meanwhile
-        tts = voice.synthesize(first, r.lang)
+        tts = turn_voice.synthesize(first, r.lang)
         out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec, speak_rest=rest)
         tts_ms = tts.ms
     except SarvamError:
@@ -612,11 +617,11 @@ def metric(call_id: str, m: Metric, x_haanji_state: str | None = Header(None)):
 @app.post("/api/tts")
 def tts_only(request: Request, body: Say, lang: str = "hinglish"):
     """Speak a reply with the server voice (used for the greeting and keypad turns)."""
-    if not voice.enabled:
+    if not turn_voice.enabled:
         raise HTTPException(503, "server voice not configured")
     _limit(request)
     try:
-        t = voice.synthesize(body.text, lang)
+        t = turn_voice.synthesize(body.text, lang)
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
     return {"audio_b64": t.audio_b64, "audio_codec": t.codec, "ms": round(t.ms)}
