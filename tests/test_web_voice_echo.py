@@ -46,3 +46,12 @@ def test_call_page_has_a_testing_only_digits_panel():
     html = Path("frontend/index.html").read_text()
     assert 'id="testRefs"' in html and "Testing only" in html
     assert '$("testRefs").hidden' in Path("frontend/app.js").read_text()
+
+
+def test_only_working_languages_can_be_picked():
+    import re
+    from pathlib import Path
+    html = Path("frontend/index.html").read_text()
+    sel = html[html.index('id="recLang"'):html.index("</select>", html.index('id="recLang"'))]
+    assert re.findall(r'<option value="([a-z]{2})-IN"', sel) == ["en", "hi", "mr", "gu"]
+    assert sel.count("coming soon") >= 7 and "<option disabled>" in sel
