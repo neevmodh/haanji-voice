@@ -315,8 +315,8 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
         call_langs[call_id] = lang  # later turns go straight to the right mode
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
-    last_reply = next((t for role, t in reversed(e.history) if role == "agent"), None)
-    if is_self_echo(stt.transcript, last_reply):
+    shown = next((t for role, t in reversed(e.history) if role == "agent"), None)
+    if is_self_echo(stt.transcript, shown) or is_self_echo(stt.transcript, getattr(e, "last_spoken", None)):
         rt.ledger.append("voice_metric", {"call_id": call_id, "name": "self_echo_dropped", "value": 1})
         return {"heard": "", "empty": True, "echo": True}
     t0 = time.perf_counter()
