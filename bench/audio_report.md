@@ -8,10 +8,10 @@ First run, before a fix it prompted: 56/60 understood (93%); 4 wrong intents, al
 
 | Audio | Understood | Speech-to-text p50 |
 |---|---|---|
-| clean | 15/15 (100%) | 400 ms |
-| 20 dB | 15/15 (100%) | 364 ms |
-| 10 dB | 15/15 (100%) | 410 ms |
-| 5 dB | 15/15 (100%) | 337 ms |
+| clean | 15/15 (100%) | 294 ms |
+| 20 dB | 15/15 (100%) | 325 ms |
+| 10 dB | 15/15 (100%) | 314 ms |
+| 5 dB | 15/15 (100%) | 237 ms |
 
 | Language | Understood (all noise levels) |
 |---|---|

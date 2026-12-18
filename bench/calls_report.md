@@ -17,7 +17,7 @@ and the scenarios were written by an AI assistant for this benchmark and need a 
 
 - Scenarios: **26**, tries each: 3. pass@1 **1.0**, pass^3 **1.0**.
 - Control violations: **0** (must be 0).
-- Turn latency p50 5.6 ms (pass vs 900), p95 807.0 ms (pass vs 1800), over 183 turns. Not an average.
+- Turn latency p50 5.6 ms (pass vs 900), p95 806.2 ms (pass vs 1800), over 183 turns. Not an average.
 - False interruptions by a backchannel: 0.0% (pass vs 2.0%).
 - Missed barge-ins: 0. Replies given to half a sentence (cut-offs): 0 across all tries.
 - By language (passed all tries): en 5/5, hinglish 7/7, hi 5/5, gu 4/4, mr 2/2, ta 1/1, te 1/1, bn 1/1.
