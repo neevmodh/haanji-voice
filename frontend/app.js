@@ -50,8 +50,14 @@ function showHint() {
   const opt = $("customer").selectedOptions[0];
   $("hint").textContent = opt.value === "unknown"
     ? "Calling from a number the bank doesn't know."
-    : `Demo hint: this caller's debit card ends ${opt.dataset.hint}.` +
-      (opt.dataset.refs ? ` For testing: ${opt.dataset.refs}.` : "");
+    : `Demo hint: this caller's debit card ends ${opt.dataset.hint}.`;
+  // testing aid: the last four digits of each account and card of the simulated caller
+  const refs = opt.value === "unknown" ? [] : (opt.dataset.refs || "").split(" · ").filter(Boolean);
+  $("testRefs").hidden = !refs.length;
+  $("testRefsList").innerHTML = refs.map((r) => {
+    const [name, digits] = r.split(" ··");
+    return `<li><span>${name}</span><b>${digits}</b></li>`;
+  }).join("");
 }
 
 // ------------------------------------------------------------------ call lifecycle
