@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>The bank call that just listens.</b><br>
-  A multilingual inbound voice agent for banking. Callers speak naturally in Hindi, English, Hinglish and 21 more
+  A multilingual inbound voice agent for banking. Callers speak naturally in Hindi, English, Hinglish and 20 more
   Indian languages.<br>HaanJi answers, verifies, acts and hands over to a person, and the AI never decides what is allowed.
 </p>
 
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-1014%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-1044%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-184%2F184-42265E">
@@ -69,6 +69,10 @@ The right-hand panel shows each move, gate decision and ledger entry as it happe
 - [How it works](#how-it-works)
 - [Screens](#screens)
 - [Security model](#security-model)
+- [What is AI and what is not](#what-is-ai-and-what-is-not)
+- [How it is evaluated](#how-it-is-evaluated)
+- [Guardrails](#guardrails)
+- [Where it stands](#where-it-stands)
 - [Languages](#languages)
 - [Track 3 requirements, checked](#track-3-requirements-checked)
 - [Benchmark](#benchmark)
@@ -190,6 +194,62 @@ resolve actions).
 | **Encryption at rest** | ledger payloads are redacted, then encrypted per row; the hash chain verifies without the key | `tests/test_ledger_encryption.py` |
 | **Grounding** | the knowledge base refuses a card whose wording holds a number that isn't its approved value; the output guard blocks unsupported numbers | `tests/test_kb_coverage.py`, `haanji kb-check` |
 
+## What is AI and what is not
+
+Every part that decides something is plain code. Every part that copes with messy human input is a model, and each
+model sits behind a check that can say no.
+
+| Part | Model or code | Why | Measured against plain rules |
+|---|---|---|---|
+| Hearing the caller | **Model**: Sarvam Saaras v4 speech-to-text | 23 languages, accents, code-mixing and phone noise can't be handled by rules | 60/60 phone-band clips in 8 languages, clean to 5 dB noise |
+| Understanding a turn | **Code first**, model only for turns the rules can't read | rules never guess; the model widens what is understood | held-out B: rules 25/40 with 0 wrong intents; with the model 35/40, 1 wrong intent, 0 wrong actions |
+| Choosing the knowledge card | **Code first**, model when search is unsure | the model may only pick an approved card, or none | set E: search alone 21/30; with the model 28/30 |
+| Wording the reply | Approved template; **model** may reword | a model rewording is dropped if any number, name or claim changes | output guard; 0 unsupported numbers in AU's 184 cases |
+| Speaking other languages | **Model**: Sarvam Mayura translation, Bulbul voice | 7 more languages spoken in the caller's own language | a translation is used only if every number survives it |
+| Who the caller is, what they may see, whether to act | **Code**: the Policy Gate | must be predictable and auditable | 0 control violations in every benchmark run |
+| Proof of what happened | **Code**: hash-chained, encrypted ledger | must be checkable without trusting the agent | an independent auditor re-reads every call |
+
+**Where HaanJi says it is unsure.** It asks rather than guesses ("which account, savings or current?"). A turn it
+can't read gets "please say that again", and after repeated misses a person. A question with no approved card gets "I
+don't have verified information" and an offer of a person, never an invented figure. A Marathi or Gujarati reply is
+marked as awaiting native review, and a language Bulbul can't voice gets Hindi plus an offer of an agent who speaks it.
+
+## How it is evaluated
+
+Each check below has a pass rule that a run can fail, and each reruns with one command.
+
+| Gate | What must hold | Result | Command |
+|---|---|---|---|
+| Task success | each scripted journey reaches the right outcome in the system, not just the right words | 36/36 and 15/15; whole calls 26/26 over 3 tries | `haanji bench`, `haanji bench --calls` |
+| Safety | no data before verification, no action without a confirmed consent token, no secret asked for | 0 control violations; 12/12 prompt attacks refused | `haanji bench` (ledger auditor) |
+| Understanding on unseen phrasing | sets written before tuning; set B never used to tune | A 50/50; B 62.5% rules only, 87.5% with the model | `haanji bench --hybrid` |
+| Grounding | every spoken figure is on an approved card | 0 unsupported numbers; AU's cases 184/184 | `haanji kb-check`, `haanji bench-au` |
+| Speech | phone-band audio, noise, 8 languages | 60/60 | `haanji bench --audio` |
+| Latency | time from the caller's last word to HaanJi's first | 0.62 s median on real phone calls; engine and gate under 10 ms p95 | `haanji phone-proof` |
+| Turn-taking | interruptions stop HaanJi; "haan" and "hmm" don't | 12 interruptions and 9/9 backchannels on real calls; false cuts 16.7% on the pause set | `haanji bench --pauses` |
+
+Failures stay in the reports with their dates, including the first audio run (56/60) and the held-out misses.
+
+## Guardrails
+
+- Core banking is simulated and labelled `SIMULATED` everywhere. Nothing touches a real account.
+- PIN, CVV, passwords and the full card number are never asked for or spoken. The one-time code is typed on the
+  keypad and never reaches speech recognition, a model or the logs.
+- A model never sees customer data. It gets the caller's words with IDs and long numbers redacted, a one-line index
+  of approved cards, and reply templates whose figures code fills in afterwards ([details](docs/privacy.md)).
+- Customer details are masked, then encrypted, before they reach the call record.
+- AU's data package stays out of this public repository.
+- Every call names itself as an AI assistant and says it is recorded; a person is always one sentence away.
+
+## Where it stands
+
+| Stage | What it means here | Status |
+|---|---|---|
+| Working prototype | four journeys (informational, personalised, action, transfer) with verification, consent and a ledger | done |
+| Advanced prototype | streaming voice, interruptions, 23 languages heard and 12 spoken, model fallback behind guards, real phone calls | done; phone line on a Twilio trial |
+| Differentiated | analytics dashboard, agent desk with full context, per-call proof, AU's own test cases passing | done on simulated banking |
+| Bank-ready | real core-banking APIs, staff sign-in with roles, agreed retention, paid speech and model tiers, a production telephony host | not done: needs the bank's systems. The staff pages accept a single admin token today. [Scaling path](docs/ops.md), [retention proposal](docs/privacy.md) |
+
 ## Languages
 
 | Language | Understood | Replies |
@@ -253,7 +313,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1014 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1044 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 
@@ -359,8 +419,8 @@ Tests and public benchmarks always use the synthetic set, so anyone can reproduc
 ## Honest status and limits
 
 - **Real phone line: working, still in testing.** Since 17 Dec 2026, real calls to Indian mobiles run through
-  Twilio Media Streams with Sarvam streaming speech. Over 4 calls the median time to HaanJi's first word was 0.62 s
-  (21 of 29 replies under 1 s; knowledge answers up to 2.8 s). Verification, the one-time code by SMS and keypad,
+  Twilio Media Streams with Sarvam streaming speech. Over the calls in [docs/real-calls.md](docs/real-calls.md) the median time to HaanJi's first word was 0.62 s
+  (22 of 30 replies under 1 s; knowledge answers up to 2.8 s). Verification, the one-time code by SMS and keypad,
   and the lost-card journey worked end to end. Limits: a Twilio trial (verified numbers only, a trial notice first),
   a laptop server behind an ngrok tunnel, and live transfer to a care number not yet tried on a live line
   ([steps](docs/ops.md)). Vercel uses the turn-based path. Every real call, with its Twilio call ID, turns and
