@@ -287,7 +287,10 @@ def hangup(call_id: str, x_haanji_state: str | None = Header(None)):
 
 @app.get("/api/voice/status")
 def voice_status():
-    return {"server_voice": turn_voice.enabled, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""), "streaming": voice.enabled and not os.environ.get("VERCEL"), "stt_model": turn_voice.stt_model, "tts_model": turn_voice.tts_model,
+    # live streaming runs on Sarvam's websockets, so it is offered only when Sarvam is the main voice
+    streaming = voice.enabled and not os.environ.get("VERCEL") and isinstance(turn_voice.primary, SarvamVoice)
+    return {"server_voice": turn_voice.enabled, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""),
+            "streaming": streaming, "stt_model": turn_voice.stt_model, "tts_model": turn_voice.tts_model,
             "speaker": turn_voice.speaker, "fallback": "browser Web Speech API"}
 
 
