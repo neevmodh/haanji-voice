@@ -68,6 +68,7 @@ async function startCall() {
   $("callBtn").classList.add("end");
   $("ledgerBtn").disabled = false;
   render(r);
+  state.greeted = state.call;
   if ($("engine").value === "stream") startStreamVoice(); else if (useSarvam()) startServerVoice(); else startListening();
 }
 
@@ -80,7 +81,11 @@ async function startStreamVoice() {
       onClose: (code) => { if (!state.ended && code === 4503) { $("engine").value = "sarvam"; startServerVoice(); } },
       onEvent: (ev) => {
         if (ev.type === "heard") bubble("caller", ev.text);
-        else if (ev.type === "reply") { setMic("speaking", "HaanJi is speaking…"); render(ev); }
+        else if (ev.type === "reply") {
+          setMic("speaking", "HaanJi is speaking…");
+          if (ev.move === "GREET" && state.greeted === state.call) return;   // the greeting is already on screen
+          render(ev);
+        }
         else if (ev.type === "ended") finish();
         else if (ev.type === "error") setMic("idle", ev.message);
       },
@@ -165,10 +170,12 @@ async function send(text) {
   }
 }
 
-$("typeForm").onsubmit = (e) => {
+$("typeForm").onsubmit = async (e) => {
   e.preventDefault();
   const t = $("typeInput").value;
+  if (!t.trim()) return;
   $("typeInput").value = "";
+  if (!state.call || state.ended) await startCall();   // typing first starts the call instead of dropping the words
   send(t);
 };
 
