@@ -278,8 +278,10 @@ class CallEngine:
         self._turn_gate: list[dict] = []
 
     # ================================================================= public API
-    def greet(self) -> Reply:
-        r = self._r("greeting", "GREET")   # includes the recording notice, said before anything is asked
+    def greet(self, lang: str | None = None) -> Reply:
+        if lang in LANGS:                  # the caller chose a language before calling: greet in it
+            self.caller_lang, self.lang = lang, reply_language(lang, PACKS)
+        r = self._in_callers_language(self._r("greeting", "GREET"))   # includes the recording notice
         self._log_reply(r)
         return r
 

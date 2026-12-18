@@ -1,0 +1,150 @@
+"""ElevenLabs speech-to-text (Scribe) and text-to-speech, with the same calls as `SarvamVoice`.
+
+`VoiceChain` tries each voice in order: with HAANJI_VOICE=elevenlabs ElevenLabs answers first,
+otherwise Sarvam does and ElevenLabs takes over when Sarvam fails (for example when its credits run
+out). Keys come only from the environment: ELEVENLABS_API_KEY, and optionally ELEVENLABS_VOICE_ID,
+ELEVENLABS_TTS_MODEL and ELEVENLABS_STT_MODEL.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import os
+import time
+import wave
+
+import httpx
+
+from haanji.voice.normalize import speakable
+from haanji.voice.sarvam import SarvamError, SttResult, TtsResult
+
+BASE = "https://api.elevenlabs.io"
+DEFAULT_VOICE = "JBFqnCBsd6RMkjVDRZzb"   # a stock ElevenLabs voice; set ELEVENLABS_VOICE_ID to an Indian one
+
+# ElevenLabs reports ISO-639-3 codes; the rest of HaanJi speaks Sarvam's BCP-47 codes.
+_ISO3_TO_SARVAM = {"eng": "en-IN", "hin": "hi-IN", "mar": "mr-IN", "guj": "gu-IN", "ben": "bn-IN", "tam": "ta-IN",
+                   "tel": "te-IN", "kan": "kn-IN", "mal": "ml-IN", "pan": "pa-IN", "ori": "od-IN", "urd": "ur-IN"}
+_ISO1_TO_SARVAM = {"en": "en-IN", "hi": "hi-IN", "mr": "mr-IN", "gu": "gu-IN", "bn": "bn-IN", "ta": "ta-IN",
+                   "te": "te-IN", "kn": "kn-IN", "ml": "ml-IN", "pa": "pa-IN", "or": "od-IN", "ur": "ur-IN"}
+
+
+def to_sarvam_code(code: str | None) -> str | None:
+    c = (code or "").lower()
+    return _ISO3_TO_SARVAM.get(c) or _ISO1_TO_SARVAM.get(c[:2])
+
+
+def _wav(pcm: bytes, rate: int) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+class ElevenLabsVoice:
+    name = "elevenlabs"
+
+    def __init__(self, api_key: str | None = None, client: httpx.Client | None = None):
+        self.key = api_key if api_key is not None else os.environ.get("ELEVENLABS_API_KEY", "")
+        self.voice_id = os.environ.get("ELEVENLABS_VOICE_ID", "").strip() or DEFAULT_VOICE
+        self.tts_model = os.environ.get("ELEVENLABS_TTS_MODEL", "eleven_multilingual_v2")
+        self.stt_model = os.environ.get("ELEVENLABS_STT_MODEL", "scribe_v2")
+        self._client = client or httpx.Client(base_url=BASE, timeout=httpx.Timeout(20.0, connect=5.0))
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.key)
+
+    @property
+    def speaker(self) -> str:
+        return self.voice_id
+
+    def _headers(self) -> dict:
+        return {"xi-api-key": self.key}
+
+    def transcribe(self, audio: bytes, filename: str = "turn.wav", content_type: str = "audio/wav",
+                   mode: str | None = None, language_code: str = "unknown") -> SttResult:
+        if not self.enabled:
+            raise SarvamError("ELEVENLABS_API_KEY not set")
+        t0 = time.perf_counter()
+        data = {"model_id": self.stt_model, "tag_audio_events": "false"}
+        if language_code and language_code != "unknown":
+            data["language_code"] = language_code.split("-")[0]
+        r = self._client.post("/v1/speech-to-text", headers=self._headers(), data=data,
+                              files={"file": (filename, audio, content_type)})
+        if r.status_code != 200:
+            raise SarvamError(f"elevenlabs speech-to-text {r.status_code}: {r.text[:200]}")
+        body = r.json()
+        return SttResult(body.get("text", "").strip(), to_sarvam_code(body.get("language_code")),
+                         (time.perf_counter() - t0) * 1000)
+
+    def synthesize(self, text: str, lang: str, pace: float | None = None, codec: str = "mp3",
+                   sample_rate: int = 22050) -> TtsResult:
+        if not self.enabled:
+            raise SarvamError("ELEVENLABS_API_KEY not set")
+        t0 = time.perf_counter()
+        rate = sample_rate if sample_rate in (16000, 22050, 24000, 44100) else 16000
+        fmt = "mp3_44100_128" if codec == "mp3" else f"pcm_{rate}"
+        body = {"text": speakable(text), "model_id": self.tts_model,
+                "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": pace or 1.0}}
+        r = self._client.post(f"/v1/text-to-speech/{self.voice_id}", params={"output_format": fmt},
+                              headers=self._headers(), json=body)
+        if r.status_code != 200:
+            raise SarvamError(f"elevenlabs text-to-speech {r.status_code}: {r.text[:200]}")
+        audio = r.content if codec == "mp3" else _wav(r.content, rate)
+        return TtsResult(base64.b64encode(audio).decode(), "mp3" if codec == "mp3" else "wav",
+                         (time.perf_counter() - t0) * 1000)
+
+
+class VoiceChain:
+    """The first voice that works answers; a failing provider (no credits, outage) hands over to the next."""
+
+    COOLDOWN_S = 600   # a provider out of credits (402) or refusing the key (401) is skipped for a while
+
+    def __init__(self, voices: list):
+        self.voices = voices
+        self._down: dict[int, float] = {}
+
+    @property
+    def _live(self) -> list:
+        now = time.monotonic()
+        live = [v for v in self.voices if v.enabled]
+        up = [v for v in live if self._down.get(id(v), 0) <= now]
+        return up or live          # all down: try them anyway rather than go silent
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self._live)
+
+    @property
+    def primary(self):
+        return (self._live or self.voices)[0]
+
+    def __getattr__(self, name):            # stt_model, tts_model, speaker... of the voice that answers first
+        return getattr(self.primary, name)
+
+    def _each(self, call):
+        errors = []
+        for v in self._live:
+            try:
+                return call(v)
+            except (SarvamError, httpx.HTTPError) as err:
+                errors.append(str(err))
+                if any(f" {code}:" in str(err) for code in (401, 402, 403)):
+                    self._down[id(v)] = time.monotonic() + self.COOLDOWN_S
+        raise SarvamError("; ".join(errors) or "no voice provider configured")
+
+    def transcribe(self, *a, **kw) -> SttResult:
+        return self._each(lambda v: v.transcribe(*a, **kw))
+
+    def synthesize(self, *a, **kw) -> TtsResult:
+        return self._each(lambda v: v.synthesize(*a, **kw))
+
+
+def build_voice():
+    from haanji.voice.sarvam import SarvamVoice
+    sarvam, eleven = SarvamVoice(), ElevenLabsVoice()
+    order = [eleven, sarvam] if os.environ.get("HAANJI_VOICE", "").lower() == "elevenlabs" else [sarvam, eleven]
+    return VoiceChain(order)

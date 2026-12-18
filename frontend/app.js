@@ -62,6 +62,8 @@ async function startCall() {
   state.token = null;
   const v = $("customer").value;
   const body = v === "unknown" ? { caller_mobile: "9000000000" } : { customer_index: Number(v) };
+  const code = $("recLang").value.slice(0, 2);
+  body.lang = code === "en" ? "hinglish" : code;   // HaanJi greets and answers in the language picked
   const r = await post("/api/calls", body);
   state.call = r.call_id;
   state.ended = false;
@@ -100,6 +102,7 @@ async function startStreamVoice() {
 
 const fillerCache = {};
 async function playFiller() {
+  if (state.ended) return;
   try {
     const f = await (await fetch(`/api/calls/${state.call}/filler`)).json();
     if (!fillerCache[f.lang]) {
@@ -107,7 +110,7 @@ async function playFiller() {
       if (!r.ok) return;
       fillerCache[f.lang] = await r.json();
     }
-    if (!ServerVoice.isPlaying()) ServerVoice.play(fillerCache[f.lang].audio_b64, fillerCache[f.lang].audio_codec, null, null, { filler: true });
+    if (!state.ended && !ServerVoice.isPlaying()) ServerVoice.play(fillerCache[f.lang].audio_b64, fillerCache[f.lang].audio_codec, null, null, { filler: true });
   } catch (_) {}
 }
 
@@ -131,6 +134,7 @@ async function startServerVoice() {
         clearTimeout(fillerTimer);
         if (!res.ok) { setMic("idle", "Server voice failed, switching to browser speech"); $("engine").value = "browser"; ServerVoice.stop(); startListening(); return; }
         const r = await res.json();
+        if (state.ended) return;
         if (r.empty) { setMic("listening", "Listening… just talk"); return; }
         bubble("caller", r.heard);
         render(r);
@@ -143,13 +147,16 @@ async function startServerVoice() {
 }
 
 async function endCall() {
-  if (state.call && !state.ended) await post(`/api/calls/${state.call}/hangup`, {});
-  finish();
+  const id = state.call, live = id && !state.ended;
+  finish();                                        // silence first: the caller hung up
+  if (live) post(`/api/calls/${id}/hangup`, {}).then(refreshLedger).catch(() => {});
 }
 
 function finish() {
   state.ended = true;
   stopListening();
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  state.speaking = false;
   if (window.ServerVoice) ServerVoice.stop();
   if (window.StreamVoice) StreamVoice.stop();
   $("callBtn").textContent = "Call HaanJi";
@@ -181,6 +188,7 @@ $("typeForm").onsubmit = async (e) => {
 };
 
 function render(r) {
+  if (state.ended && !r.ended) return;   // a reply that arrives after hang-up stays silent
   if (r.state) state.token = r.state;
   const t = r.timings_ms ? ` · stt ${r.timings_ms.stt} ms, engine ${r.timings_ms.engine} ms, tts ${r.timings_ms.tts ?? "–"} ms` : "";
   bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}${t}`);
@@ -288,6 +296,7 @@ async function speak(text, lang, done) {
       const res = await fetch(`/api/tts?lang=${lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       if (res.ok) {
         const a = await res.json();
+        if (state.ended) return;
         setMic("speaking", "HaanJi is speaking… interrupt any time");
         ServerVoice.play(a.audio_b64, a.audio_codec, done);
         return;
