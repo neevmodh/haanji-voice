@@ -55,7 +55,7 @@ and [operations guide](ops.md) are present. Check the demo against the brief sep
 
    ```sh
    uv run haanji import-bank data/private/au_package/Inbound_Voice_Agent_Dummy_Data.xlsx \
-     --as-of 2026-12-14 --compare data/private/au_bank.json
+     --as-of 2026-12-31 --compare data/private/au_bank.json
    ```
 
    This checks reproducibility, including metadata. Independently count the workbook
