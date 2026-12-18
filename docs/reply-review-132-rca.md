@@ -93,7 +93,21 @@ Affected turns include G.1, G-hi.1.
 
 The saved retest contains the same 184 inputs. All 53 flagged replies changed and met targeted automated checks. Three previously acceptable replies also changed. The two deposit replies added maturity context, and one summary narrowed its output. The other 128 replies were unchanged. No new human verdicts are implied.
 
-**Residual risk.** Independent synthetic wording tests on 461e102 found two paraphrases that still reached a simulated OTP challenge and a balance synonym that lost the explanatory caveat. No action executed in those probes. The results cover the tested wording only.
+## Follow-up on the three wording failures
+
+At `461e102`, the dialogue engine recognised some literal qualifiers but missed equivalent phrases. This left two requests eligible for an OTP challenge and one balance reply without a caveat. Neither card probe executed a change. [PR #149](https://github.com/neevmodh/haanji-voice/pull/149) at `b5e8a16` now checks the original wording for these distinctions.
+
+| Synthetic probe | Before | After |
+|---|---|---|
+| Geographic restriction expressed as “only within India” | Queued a general online switch | Explains the unsupported scope and offers help |
+| Reactivation question beginning “Could I” | Queued an unblock request | Explains how to request reactivation and waits for explicit instructions |
+| “Spendable balance” discrepancy | Returned the recorded balance alone | Explains that holds and spendable funds need separate verification |
+
+All 12 new wording variants failed before the fix and passed after it. Two further tests repeat the card probes after strong authentication. A positive control confirms that an explicit unblock command still requires verification. All 34 focused tests passed. Neither card probe created an OTP or left an action pending.
+
+Both private configurations passed all 184 routes and all 53 targeted checks with zero skipped turns and no executed actions. Each replay matched its own saved results at `461e102`. The three newly discovered phrases were outside the original set, so the synthetic tests provide the direct evidence of correction.
+
+The matching rules still depend on language patterns. Keep adding independent paraphrases and reviewing the resulting behaviour. The route score alone cannot establish answer quality.
 
 **Recommended release checks**
 
