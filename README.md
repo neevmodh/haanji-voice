@@ -213,7 +213,7 @@ The full matrix is in [`docs/requirements.md`](docs/requirements.md); an interac
 | **T1** Natural generic voice, interruptions, corrections, low delay | ✅ | 0.8–1.4 s per live voice turn from Mumbai; real phone calls through Twilio, median 0.62 s to first audio ([calls](docs/real-calls.md)); interruption and correction tests |
 | **T2** Intents and entities from messy speech, multi-turn context | ✅ | 62 understanding cases, held-out sets A and B |
 | **T2** Clarify instead of guessing; low-confidence fallback; every call closes | ✅ | multi-account and fallback journeys |
-| **T3** Grounded answers on products, policies, FAQs, eligibility, rates and benefits | ✅ | 33 sample cards here, 57 cards from AU's documents on the live demo; every spoken rate traces to a card |
+| **T3** Grounded answers on products, policies, FAQs, eligibility, rates and benefits | ✅ | 33 sample cards here, 67 cards from AU's documents on the live demo; every spoken rate traces to a card |
 | **T4** Simulated core banking: balances, FD, loans, credit card, transactions, relationship summary | ✅ | API and journey tests; AU's test cases 184/184 |
 | **T4** Temporary or permanent block, online, POS and ATM switches, no success without an outcome | ✅ | a simulated failure says "nothing changed" and transfers |
 | **T5** Authentication, confirmation, a control layer the model can't cross, masking, encryption, minimisation | ✅ | [Security model](#security-model) |
@@ -330,7 +330,7 @@ What the data shapes:
 - **Gaps in AU's sheet.** It has no loan type, no FD start date and, for 21 customers, no debit card. HaanJi says it
   can't work out an FD maturity amount rather than estimate one, verifies those customers with an account ending,
   and never guesses a blank card type. A salary account is marked only when salary credits land in exactly one account.
-- **Knowledge base.** 57 cards from AU's three KB documents and the 23 April 2026 rate sheet, each citing its document
+- **Knowledge base.** 67 cards from AU's three KB documents and the 23 April 2026 rate sheet, each citing its document
   and section. Where a KB page and the rate sheet disagree, the rate sheet wins.
 - **Sample recordings.** The greeting says the call is recorded for quality and training, fillers cover waits, and
   after goodbye HaanJi asks for a 1–5 rating; only the number is kept.
