@@ -740,7 +740,10 @@ class CallEngine:
                 self.pending = None
                 if d.data["field"] == "scope":
                     self.awaiting, self.offered_human = "offer_human", True
-                    return self._r("scope_help", "CLARIFY")
+                    # one switch the bank doesn't have ("international") is named; several at once are a combination
+                    one_unsupported = _RESTRICTED_CHANNEL.search(self._said.lower()) and not re.search(
+                        r"online|e-?com|internet|ऑनलाइन|\bpos\b|swipe|\batm\b|एटीएम", self._said.lower())
+                    return self._r("channel_unsupported" if one_unsupported else "scope_help", "CLARIFY")
                 if d.data["field"] == "inquiry":
                     return self._r("unblock_info", "CLARIFY")
                 return self._r("no_such_card", "CLARIFY", asked=_dig(d.data["asked"], self.lang))
