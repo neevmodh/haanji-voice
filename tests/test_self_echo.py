@@ -30,8 +30,12 @@ def test_speak_drops_an_echo_turn(monkeypatch):
     monkeypatch.setattr(api, "turn_voice", SarvamVoice(api_key="k", client=httpx.Client(
         base_url="https://api.sarvam.ai", transport=httpx.MockTransport(handler))))
     r = client.post(f"/api/calls/{cid_r['call_id']}/speak", headers={"X-HaanJi-State": cid_r["state"]},
-                    files={"audio": ("t.wav", b"RIFF", "audio/wav")}).json()
+                    files={"audio": ("t.wav", b"RIFF", "audio/wav")}, data={"overlap": "1"}).json()
     assert r.get("empty") and r.get("echo")
+    # the same words said after HaanJi stopped are the caller's own: answered, not dropped
+    r = client.post(f"/api/calls/{cid_r['call_id']}/speak", headers={"X-HaanJi-State": cid_r["state"]},
+                    files={"audio": ("t.wav", b"RIFF", "audio/wav")}).json()
+    assert not r.get("empty") and r["heard"]
 
 
 def test_spoken_digits_are_compared_too():

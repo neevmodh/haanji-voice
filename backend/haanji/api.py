@@ -17,7 +17,7 @@ from pathlib import Path
 
 import time
 
-from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -296,7 +296,7 @@ def voice_status():
 
 
 @app.post("/api/calls/{call_id}/speak")
-def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
+def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), overlap: bool = Form(False),
                x_haanji_state: str | None = Header(None)):
     """One voice turn: caller audio -> Sarvam STT -> engine -> Sarvam TTS. Timings go to the ledger."""
     e = _call(call_id, x_haanji_state)
@@ -316,7 +316,9 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...),
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
     shown = next((t for role, t in reversed(e.history) if role == "agent"), None)
-    if is_self_echo(stt.transcript, shown) or is_self_echo(stt.transcript, getattr(e, "last_spoken", None)):
+    # only speech that began while HaanJi was talking can be its echo; a caller repeating
+    # the options HaanJi offered ("pehla khata, 0001") after it stopped is a real answer
+    if overlap and (is_self_echo(stt.transcript, shown) or is_self_echo(stt.transcript, getattr(e, "last_spoken", None))):
         rt.ledger.append("voice_metric", {"call_id": call_id, "name": "self_echo_dropped", "value": 1})
         return {"heard": "", "empty": True, "echo": True}
     t0 = time.perf_counter()
