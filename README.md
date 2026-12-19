@@ -264,7 +264,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 | Deliverable the brief lists | Where |
 |---|---|
 | A working prototype of the MVP journeys | [haanji-psi.vercel.app](https://haanji-psi.vercel.app) · [/call](https://haanji-psi.vercel.app/call) · a real phone line on a Twilio trial |
-| A live demonstration and a short recorded walkthrough | [demo video](https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view) · [prototype deck](docs/HaanJi_prototype_deck.pdf) (19 slides) · [idea-phase deck](docs/HaanJi_idea_deck.pdf) |
+| A live demonstration and a short recorded walkthrough | [demo video](https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view) · [prototype deck](docs/HaanJi_prototype_deck.pdf) (12 slides) · [idea-phase deck](docs/HaanJi_idea_deck.pdf) |
 | Source code with setup and run instructions | this repository · [Quick start](#quick-start) |
 | A concise architecture and integration overview | [How it works](#how-it-works) · [`docs/architecture.md`](docs/architecture.md) |
 | An evaluation report: multilingual performance, experience, latency, controls, limitations | [`bench/report.md`](bench/report.md) · [Evaluation](#5-evaluation-and-benchmark) · [/trust](https://haanji-psi.vercel.app/trust) |
@@ -466,7 +466,7 @@ marked as awaiting native review.
   </tr>
   <tr>
     <td width="50%"><a href="https://haanji-psi.vercel.app/insights"><img src="docs/media/insights.jpg" alt="Contact-centre insights page"></a><br><b>Insights</b>: unmet needs, high-friction journeys and the language mix</td>
-    <td width="50%"><a href="docs/HaanJi_prototype_deck.pdf"><img src="docs/media/cover-prototype.jpg" alt="Prototype deck cover"></a><br><b>Prototype deck</b>: 19 slides (PDF): real-call proof, platform architecture, process flow, USPs and links, benchmark charts, audit trail, roadmap</td>
+    <td width="50%"><a href="docs/HaanJi_prototype_deck.pdf"><img src="docs/media/cover-prototype.jpg" alt="Prototype deck cover"></a><br><b>Prototype deck</b>: 12 slides (PDF): real-call proof, platform architecture, process flow, USPs and links, benchmark charts, audit trail, roadmap</td>
   </tr>
 </table>
 
