@@ -23,6 +23,11 @@
 </p>
 
 <p align="center">
+  <b>Team Beyond Logic</b> · Neev Modh (team lead) · Prachi Patel<br>
+  <sub>AUreka 2026 · Track 3: Multilingual Inbound Voice Agent</sub>
+</p>
+
+<p align="center">
   <img alt="tests" src="https://img.shields.io/badge/tests-1086%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
@@ -769,6 +774,15 @@ screen.
 | Personal data leaks into logs or a model | redaction before logging, encryption at rest, the model never sees customer data |
 | A language reply is unnatural or wrong | native-speaker review before a pack is marked final; coming-soon languages disabled until reviewed |
 | Latency rises under load | streaming speech, sentence-by-sentence playback, fillers; scaling path in [`docs/ops.md`](docs/ops.md) |
+
+## Team
+
+**Beyond Logic**, AUreka 2026, Track 3 (Multilingual Inbound Voice Agent).
+
+| Name | Role | GitHub |
+|---|---|---|
+| Neev Modh | Team lead | [@neevmodh](https://github.com/neevmodh) |
+| Prachi Patel | Team member | [@PrachiPatel2105](https://github.com/PrachiPatel2105) |
 
 ---
 
