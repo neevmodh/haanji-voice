@@ -1,13 +1,10 @@
 """Which knowledge base answers: the sample by default, AU's private cards when HAANJI_KB points at them."""
 from pathlib import Path
 
-import pytest
 import yaml
 
 from haanji.kb import KnowledgeBase
 from haanji.kb.store import SAMPLE_KB
-
-AU_KB = Path(__file__).resolve().parents[1] / "data" / "private" / "au_fact_cards.yaml"
 
 
 def _kb_file(tmp_path, regional_say: bool) -> Path:
@@ -47,9 +44,8 @@ def test_benches_never_follow_the_env(monkeypatch, tmp_path):
     assert bench.bench_kb().path == SAMPLE_KB
 
 
-@pytest.mark.skipif(not AU_KB.exists(), reason="AU's cards live in data/private/ (not in git)")
-def test_au_cards_load_and_answer_the_brief():
-    kb = KnowledgeBase(AU_KB)
+def test_au_cards_load_and_answer_the_brief(au_kb_path):
+    kb = KnowledgeBase(au_kb_path)
     assert {c["category"] for c in kb.cards} >= {"savings", "current", "deposits", "loans", "mutual_funds",
                                                 "insurance", "three_in_one", "cards"}
     for c in kb.cards:

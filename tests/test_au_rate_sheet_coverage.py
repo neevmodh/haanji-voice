@@ -2,12 +2,8 @@
 
 These cases read AU's private knowledge cards, so they skip in a checkout without them. The checks name only
 the rate-sheet section a reply cites, never a figure, so no AU value is written into the public repo."""
-from pathlib import Path
 
 import pytest
-
-AU_KB = Path("data/private/au_fact_cards.yaml")
-pytestmark = pytest.mark.skipif(not AU_KB.exists(), reason="AU's private knowledge cards are not in this checkout")
 
 
 @pytest.mark.parametrize("section,q", [
@@ -25,15 +21,15 @@ pytestmark = pytest.mark.skipif(not AU_KB.exists(), reason="AU's private knowled
     ("Credit cards: other charges", "What is the EMI conversion charge?"),
     ("Drafts", "demand draft cancel karne ka charge"),
 ])
-def test_rate_sheet_row_has_an_answer(monkeypatch, section, q):
-    monkeypatch.setenv("HAANJI_KB", str(AU_KB))
+def test_rate_sheet_row_has_an_answer(monkeypatch, section, q, au_kb_path):
+    monkeypatch.setenv("HAANJI_KB", str(au_kb_path))
     monkeypatch.setenv("HAANJI_TRANSLATE", "0")
     from haanji.runtime import Runtime
     r = Runtime.create().new_call(None).handle(q)
     assert r.move == "ANSWER" and any(section in c for c in r.citations), (r.move, r.citations, r.text[:80])
 
 
-def test_a_four_year_deposit_keeps_the_long_tenure_rate(monkeypatch):
-    monkeypatch.setenv("HAANJI_KB", str(AU_KB))
+def test_a_four_year_deposit_keeps_the_long_tenure_rate(monkeypatch, au_kb_path):
+    monkeypatch.setenv("HAANJI_KB", str(au_kb_path))
     from haanji.kb.store import KnowledgeBase
     assert KnowledgeBase().search("what about a 4 year fd")[0].card["id"] == "fd_rate_long"

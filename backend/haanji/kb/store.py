@@ -122,6 +122,13 @@ _LOAN_TYPES = {
 def _product_cards(query: str, cards: list[dict]) -> list[dict]:
     """A shared phrase like 'loan eligibility' cannot establish a different product."""
     q = f" {_norm(query)} "
+    # A longer generic "FD rate" alias or a tenure bonus must not override
+    # an explicit non-resident deposit product, even if its card is absent.
+    products = set(q.split()) & {"nre", "nro", "fcnr"}
+    if products and re.search(r"\b(fd|deposits?|fcnr)\b", q):
+        return [card for card in cards if products.issubset({
+            token for alias in card["aliases"] for token in _norm(alias).split()
+        })]
     for name, hindi in _LOAN_TYPES.items():
         terms = (f" {name} loan ", f" {_norm(hindi)} लोन ")
         if any(term in q for term in terms):

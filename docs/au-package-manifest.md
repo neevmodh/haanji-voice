@@ -89,3 +89,18 @@ and [operations guide](ops.md) are present. Check the demo against the brief sep
    fillers, verification, transfers and closing survey with the prototype and
    [reference tests](../tests/test_reference_call.py). Keep recordings out of
    provider benchmarks unless Neev explicitly approves sending audio to Sarvam.
+
+### Compare private fact-card revisions
+
+Keep the supplied file intact. Place a candidate in a separate ignored directory
+under `data/private/`. Run the same tests from the repository root for each revision.
+
+```sh
+uv run pytest -q --au-kb=data/private/au_fact_cards.yaml
+uv run pytest -q --au-kb=data/private/candidate/au_fact_cards.yaml
+```
+
+Only AU integration tests use this option. An explicit missing file is an error.
+Without the option these tests use the original path and skip if absent.
+If product or rate coverage differs, confirm the revision and corresponding
+source notes with the owner before replacing anything. Keep logs private too.
