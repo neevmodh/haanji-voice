@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://haanji-psi.vercel.app"><b>Live site</b></a> ·
   <a href="https://haanji-psi.vercel.app/call"><b>Talk to HaanJi</b></a> ·
-  <a href="https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view">Demo video</a> ·
+  <a href="https://youtu.be/yB9Ia20sGYA">Demo video</a> ·
   <a href="https://haanji-psi.vercel.app/trust">Trust &amp; requirements</a> ·
   <a href="bench/report.md">Benchmark</a> ·
   <a href="docs/sample-audit-trail.md">Sample audit trail</a> ·
@@ -30,6 +30,13 @@
   <img alt="languages" src="https://img.shields.io/badge/languages-5%20live%20%2B%207%20soon-42265E">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-12121C">
   <img alt="banking" src="https://img.shields.io/badge/core%20banking-SIMULATED-C84318">
+</p>
+
+<h3 align="center">▶ Watch the 2:30 demo</h3>
+
+<p align="center">
+  <a href="https://youtu.be/yB9Ia20sGYA"><img src="docs/media/youtube-demo.jpg" width="640" alt="HaanJi demo video on YouTube: one caller, four journeys, real-call results"></a><br>
+  <sub>One caller through all four journeys on the live prototype: FD rate, verified balance, card block with a keypad code, and hand-over to a person. Synthetic customer; dialogue voices re-created.</sub>
 </p>
 
 > [!TIP]
@@ -264,7 +271,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 | Deliverable the brief lists | Where |
 |---|---|
 | A working prototype of the MVP journeys | [haanji-psi.vercel.app](https://haanji-psi.vercel.app) · [/call](https://haanji-psi.vercel.app/call) · a real phone line on a Twilio trial |
-| A live demonstration and a short recorded walkthrough | [demo video](https://drive.google.com/file/d/1S095sBwvCT36r5TGwPtNWdlrrLH0QJS5/view) · [prototype deck](docs/HaanJi_prototype_deck.pdf) (12 slides) · [idea-phase deck](docs/HaanJi_idea_deck.pdf) |
+| A live demonstration and a short recorded walkthrough | [demo video](https://youtu.be/yB9Ia20sGYA) · [prototype deck](docs/HaanJi_prototype_deck.pdf) (12 slides) · [idea-phase deck](docs/HaanJi_idea_deck.pdf) |
 | Source code with setup and run instructions | this repository · [Quick start](#quick-start) |
 | A concise architecture and integration overview | [How it works](#how-it-works) · [`docs/architecture.md`](docs/architecture.md) |
 | An evaluation report: multilingual performance, experience, latency, controls, limitations | [`bench/report.md`](bench/report.md) · [Evaluation](#5-evaluation-and-benchmark) · [/trust](https://haanji-psi.vercel.app/trust) |
