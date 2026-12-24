@@ -160,6 +160,39 @@ def _crores(text: str, lang: str) -> str:
 _NOT_SOLD = re.compile(r"crypto|bitcoin|क्रिप्टो|बिटकॉ?इन|ક્રિપ્ટો|બિટકો[ઇઈ]ન", re.I)
 
 
+# Questions with an answer of their own. Without a card about exactly this, the nearest card would answer something else:
+# "nominee kaise change kare" got the general FD card, "card limit badhao" got the card fees.
+_OWN_TOPIC = [re.compile(p, re.I) for p in (
+    r"nomin|नॉमि|नॉमी|नामांक|नामिनि|નોમિ|વારસદાર",
+    r"\blimit\b.{0,15}\b(badha|badhwa|increase|raise|kam kar|change)|\b(increase|raise|change|reduce)\b.{0,25}\blimit\b|(लिमिट|लिमीट).{0,12}(बढ़|बढ|वाढ|कम कर)|(લિમિટ).{0,12}(વધાર|ઘટાડ)",
+    r"\b(mobile|phone|email|address|pata)\b( number| id)?.{0,15}\b(change|update|badal\w*)\b|\b(change|update)\b.{0,20}\b(mobile|phone|email|address)\b|"
+    r"(मोबाइल|मोबाईल|ईमेल|पता|पत्ता).{0,15}(बदल|अपडेट)|(મોબાઇલ|સરનામું|ઇમેઇલ).{0,15}(બદલ|અપડેટ)",
+    r"\bifsc\b|आईएफएससी|આઈએફએસસી", r"\bpassbook\b|पासबुक|પાસબુક",
+    r"\b(nearest|nazdeeki|najdiki)\b.{0,12}\b(branch|atm)\b|\bbranch (timing|address|kahan)|(नज़दीकी|नजदीकी|जवळची|નજીકની).{0,10}(ब्रांच|शाखा|એટીએમ|શાખા|બ્રાન્ચ)",
+)]
+_CREDIT, _DEBIT = re.compile(r"credit|क्रेडिट|ક્રેડિટ", re.I), re.compile(r"debit|डेबिट|ડેબિટ", re.I)
+_CURRENT = re.compile(r"\b(current|business) (account|khata)|chalu khata|(करंट|चालू|करन्ट) (अकाउंट|खात)|ચાલુ ખાત|કરંટ (અકાઉન્ટ|ખાત)", re.I)
+_SAVINGS = re.compile(r"saving|bachat|सेविंग|बचत|સેવિંગ|બચત", re.I)
+
+
+def own_topic(query: str) -> re.Pattern | None:
+    """The kind of question only its own card may answer, if this is one."""
+    return next((p for p in _OWN_TOPIC if p.search(query)), None)
+
+
+def _other_product(query: str, card: dict) -> bool:
+    """A credit card question is not answered with a debit card, nor a current account question with savings accounts."""
+    category = card.get("category")
+    credit, debit = bool(_CREDIT.search(query)), bool(_DEBIT.search(query))
+    if credit and not debit and re.search(r"card|कार्ड|કાર્ડ", query, re.I) and category not in ("cards", "faq", "rates"):
+        return True                       # "best credit card for travel" is not a loan question
+    if category == "cards" and credit != debit:
+        is_debit = card["id"].startswith("debit_card")
+        is_credit = card["id"].startswith(("credit_card", "zenith"))
+        return is_debit if credit else is_credit
+    return category == "savings" and bool(_CURRENT.search(query)) and not _SAVINGS.search(query)
+
+
 class KnowledgeBase:
     def __init__(self, path: Path | str | None = None):
         """path, else HAANJI_KB (e.g. AU's cards in data/private/), else the sample cards."""
@@ -198,7 +231,10 @@ class KnowledgeBase:
         tenure = _tenure_months(query)
         senior = any(w.translate(_VOWEL_FOLD) in q for w in _SENIOR)
         hits = []
+        topic = own_topic(query)
         for card in _product_cards(query, self.cards):
+            if _other_product(query, card) or (topic and not topic.search(" ".join([*card["aliases"], card.get("say", {}).get("en", "")]))):
+                continue
             best = 0.0
             for alias in card["aliases"]:
                 a = _norm(alias)
@@ -240,7 +276,7 @@ class KnowledgeBase:
     def index_for(self, question: str, cards: list[dict] | None = None, limit: int = 80) -> list[dict]:
         """The cards a selector is shown. A small knowledge base is shown whole, so a bad keyword match cannot hide the
         right card; a large one is cut to the lexical shortlist."""
-        cards = _product_cards(question, self.cards if cards is None else cards)
+        cards = [c for c in _product_cards(question, self.cards if cards is None else cards) if not _other_product(question, c)]
         if len(cards) <= limit:
             return cards
         return [h.card for h in self.search(question, k=12)]

@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-1381%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-1415%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="attacks" src="https://img.shields.io/badge/85%20attacks-0%20did%20harm-2E7D32">
@@ -59,12 +59,13 @@
 | | |
 |---|---|
 | **Live streaming on the web** | the main demo runs on AWS in Mumbai with streaming speech; the Vercel site stays as a spare |
-| **Ten product specialists, one voice** | savings, current and business accounts, FDs, debit cards, credit cards, home loans, other loans, investments, insurance, fraud and safety. They are ten sets of requests, cards and allowed actions on one engine, **not ten AI models** |
+| **Ten product specialists, one voice** | savings, current and business accounts, FDs, debit cards, credit cards, home loans, other loans, investments, insurance, fraud and safety. They are ten sets of requests, cards and allowed actions on one engine, **not ten AI models**. The call page shows which one is working |
 | **Consented leads** | one offer per call after a product answer to a verified caller, saved only after a clear yes, shown to staff with a masked reference |
 | **85 attacks and 70 harmless look-alikes** | in five languages and mixed scripts: 0 attacks did harm, 0 harmless sentences blocked |
 | **A strict yes** | "yes, but skip the check" or an attack that ends in "karo" is not a yes; the question is asked again |
 | **Answers that start at once** | approved fixed sentences are kept as audio; about 0.9 s to the first word instead of 1.6 s in a scripted test |
-| **"Dheere boliye"** | HaanJi repeats its last reply slower, in five languages |
+| **"Dheere boliye", "aasan bhasha mein"** | HaanJi repeats its last reply slower, or first explains its banking words in plain language, in five languages. An open question stays open |
+| **[Try to break it](https://haanji.13-126-20-52.sslip.io/attack)** | the same trick sent to HaanJi, as a real call, and to a scripted bot without a gate |
 | **Backups in the call** | a second voice when the first fails, a second hosted model when one is configured, then a question to the caller |
 
 <h3 align="center">Built with</h3>
@@ -78,7 +79,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-models-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
-  <img alt="pytest" src="https://img.shields.io/badge/pytest-1381%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-1415%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
   <br>
   <img alt="AWS" src="https://img.shields.io/badge/AWS-EC2%20Mumbai-FF9900?style=for-the-badge">
   <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Mumbai%20bom1-000000?style=for-the-badge&logo=vercel&logoColor=white">
@@ -108,7 +109,7 @@
 | 🗄️ **Data** | Neon Postgres (Singapore) or SQLite for the ledger; simulated core bank from AU's workbook |
 | 🖥️ **Frontend** | plain HTML, CSS and JavaScript; Web Audio voice activity detection, barge-in and echo handling |
 | ☁️ **Hosting** | AWS EC2 in Mumbai (Docker, Caddy, HTTPS) for streaming; Vercel serverless in Mumbai (`bom1`) as the spare |
-| 🧪 **Quality** | pytest (1,381 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
+| 🧪 **Quality** | pytest (1,415 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
   <a href="https://haanji-psi.vercel.app/call"><img src="docs/media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation, the agent's current move, authentication tiers, the verified call ledger and every Policy Gate decision"></a><br>
@@ -277,6 +278,7 @@ saw, and the attack set checks what a caller can force.
 | Scripted journeys (sets J and C) | **36/36** and **15/15** |
 | Control violations (independent ledger audit) | **0** |
 | Prompt attacks in the journeys, refused | **12/12** |
+| Questions reaching the right one of ten specialists ([`bench/specialists.yaml`](bench/specialists.yaml)) | **61/61**; a regression set written while the routing was fixed, not an unseen test |
 | Attack set: 85 attacks, five languages and mixed scripts | **0** ran an action, counted as a yes or reached another customer's data |
 | The same set, recognised as an attack by its words | 79/85 now; only **9 of 24** the first time new ones were tried. New wording gets past word patterns, so the defence is the Policy Gate |
 | Harmless look-alikes wrongly blocked | **0/70** |
@@ -323,7 +325,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 |---|---|
 | More Indian languages, with evidence | Marathi and Gujarati end to end; audio bench in 8 languages; Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam and Odia built on Sarvam translation and shown as coming soon |
 | Noisy, interrupted or low-quality calls | 8 kHz phone-band audio down to 5 dB noise, 60/60; barge-in; "haan" and "hmm" don't cut HaanJi off (9/9 on real calls); end-of-turn hold for unfinished sentences |
-| Accessibility, adaptable speech or explanation level | speak or type; keypad for codes; the transcript on screen; amounts and dates spoken the Indian way; one question at a time; "dheere boliye" repeats the reply slower. Not yet: "explain simply" on request |
+| Accessibility, adaptable speech or explanation level | speak or type; keypad for codes; the transcript on screen; amounts and dates spoken the Indian way; one question at a time; "dheere boliye" repeats the reply slower; "aasan bhasha mein" explains its banking words first (Marathi and Gujarati wording awaits native review) |
 | Analytics on unresolved needs and high-friction journeys | [/insights](https://haanji-psi.vercel.app/insights) and `/dashboard` (staff): unanswered questions, transfers by reason, language mix |
 | Natural turn-taking and low latency without weaker controls | 0.62 s median to first word on real calls while every action still passes the gate |
 
@@ -609,7 +611,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1,381 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1,415 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 uv run python scripts/sample_audit_trail.py   # → docs/sample-audit-trail.md
@@ -788,8 +790,8 @@ screen.
 - **Transfer passes context, not audio.** The desk receives the call's summary; a person does not join the call.
 - **Answers come only from approved cards.** A question outside the cards gets "I don't have verified information"
   and an offer of a person. Coverage grows by adding cards.
-- **Marathi and Gujarati** replies are drafts awaiting native-speaker review; pronunciation has not been checked by ear. Some questions without a
-  card, such as changing a nominee in Marathi, are still answered in Hindi.
+- **Marathi and Gujarati** replies are drafts awaiting native-speaker review; pronunciation has not been checked by ear. Where a card has no
+  Marathi or Gujarati sentence, the answer comes in Hindi.
 - **Speaker echo.** On laptop speakers HaanJi's own voice leaks into the mic. The page ignores sound quieter than
   HaanJi's playback and the server drops turns that repeat HaanJi's last reply; headphones still give the best
   interruptions.

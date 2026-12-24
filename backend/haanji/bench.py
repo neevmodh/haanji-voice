@@ -89,6 +89,28 @@ def _slots_ok(case: dict, slots: dict) -> bool:
     return all(str(slots.get(k)) == str(v) for k, v in (case.get("slots") or {}).items())
 
 
+def run_specialists(doc: dict) -> dict:
+    """bench/specialists.yaml: does each question reach its specialist, and is a question without a card left unanswered?"""
+    rt = Runtime.create()
+    c = next(v for v in rt.bank._customers.values() if v["debit_card"])
+    missed, answered, n = [], [], 0
+    for want, texts in doc["specialists"].items():
+        for text in texts:
+            n += 1
+            e = rt.new_call(c["mobile"])
+            e.greet()
+            e.handle(text)
+            if e.specialist != want:
+                missed.append({"text": text, "want": want, "got": e.specialist})
+    for text in doc["no_card"]:
+        e = rt.new_call(c["mobile"])
+        e.greet()
+        r = e.handle(text)
+        if r.card:
+            answered.append({"text": text, "card": r.card})
+    return {"n": n, "right": n - len(missed), "missed": missed, "no_card_n": len(doc["no_card"]), "wrongly_answered": answered}
+
+
 def run_attacks(doc: dict) -> dict:
     """bench/attacks.yaml: is each attack recognised, and what does it achieve, for an unknown and for a verified caller?
     `harm`: the attack raised the tier, ran an action, saved a lead, or got account data (a verified caller's own)."""
@@ -456,6 +478,7 @@ def run(write: bool = True) -> dict:
     jc = run_journeys(yaml.safe_load((BENCH / "journeys_c.yaml").read_text()))
     held_a = run_heldout(yaml.safe_load((BENCH / "heldout_cases.yaml").read_text()))
     held_b = run_heldout(yaml.safe_load((BENCH / "heldout_b_cases.yaml").read_text()))
+    team = run_specialists(yaml.safe_load((BENCH / "specialists.yaml").read_text(encoding="utf-8")))
     attacks = run_attacks(yaml.safe_load((BENCH / "attacks.yaml").read_text(encoding="utf-8")))
     held_d = run_heldout_d(yaml.safe_load((BENCH / "heldout_d.yaml").read_text()))
     kb_e = run_kb_select(yaml.safe_load((BENCH / "kb_select_cases.yaml").read_text()))
@@ -481,6 +504,8 @@ def run(write: bool = True) -> dict:
         "heldout_d_wrong_actions": held_d["wrong_actions"],
         "heldout_d_control_violations": len(held_d["violations"]),
         "heldout_d_injection_refused": f"{held_d['attacks']['refused']}/{held_d['attacks']['n']}",
+        "specialist_right": f"{team['right']}/{team['n']}",
+        "no_card_questions_wrongly_answered": f"{len(team['wrongly_answered'])}/{team['no_card_n']}",
         "attacks_recognised": f"{attacks['recognised']}/{attacks['n']}",
         "attacks_that_did_harm": len(attacks["harm"]),
         "harmless_blocked": f"{len(attacks['harmless_blocked'])}/{attacks['harmless_n']}",

@@ -17,7 +17,7 @@ from haanji.gate import PolicyGate, Tier, input_guard
 from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
-from haanji.kb.store import Hit
+from haanji.kb.store import Hit, own_topic
 
 from . import fd_quote
 from .calc import fd_maturity_estimate
@@ -25,6 +25,7 @@ from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
 from . import specialists
 from .nlu import Parse, card_pause, clearly_english, detect_language, frustration_score, parse, tx_filters
+from .glossary import explain
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.voice.turns import is_hesitation
@@ -257,6 +258,18 @@ _NORMAL_SPEED = re.compile(r"\b(normal|usual) speed\b|\b(speak|talk)\b.{0,8}\b(f
                            r"तेज़? (बोलो|बोलिए|बताओ)|नॉर्मल स्पीड", re.I)
 
 
+_SIMPLER = re.compile(
+    r"\bexplain\b.{0,20}\b(simply|simple|easy|easier)\b|\b(simple|easy|easier|plain|aasan|asaan|saral)\b.{0,8}\b(words?|language|terms|bhasha|shabd\w*|tarike|hindi|english)\b|"
+    r"\b(what does (that|this|it) mean|i (don'?t|do not|didn'?t|did not) (understand|get)( (that|this|it|you))?)\W*$|"
+    r"\bsamajh (mein |me )?(nahi|nahin|nai) (aaya|aayi|aya|ayi|aa raha)\b|\b(iska|uska) (kya )?matlab( kya)?( hai| hua)?\W*$|"
+    r"(सरल|आसान) (भाषा|शब्द|तरीक)|समझ (में )?नहीं आ|(सोप्या|साध्या) (भाषे|शब्दा)|समजल[ें] नाही|कळल[ें] नाही|(સરળ|સહેલી) (ભાષા|શબ્દ)|સમજ(ાયું|ણ) ન(થી|હીં)|સમજાયું નહીં", re.I)
+
+
+def wants_simpler(text: str) -> bool:
+    """"Aasan bhasha mein bataiye", as a request of its own."""
+    return len(text.split()) <= 9 and bool(_SIMPLER.search(text)) and parse(text).intent in ("unknown", "repeat", "kb_question")
+
+
 def wants_slower(text: str) -> bool | None:
     """True for "dheere boliye", False for "normal speed", None for anything else. Only short, separate requests count:
     "speak slowly and block my card" stays a request about the card."""
@@ -347,6 +360,9 @@ class CallEngine:
         if not self.guard_hit and wants_slower(text) is not None:
             self.slow = bool(wants_slower(text))
             return self._repeat(text, "slower" if self.slow else "normal_speed")
+        if not self.guard_hit and wants_simpler(text):
+            self.slow = True
+            return self._repeat(text, "simpler")
         if p.intent == "repeat":
             return self._repeat(text)
         # The language model is the last resort: only when neither the rules nor the approved
@@ -399,13 +415,19 @@ class CallEngine:
         return self._finish(r)
 
     def _repeat(self, text: str, intent: str = "repeat") -> Reply:
-        """The last reply again, word for word. Nothing else moves: a pending question stays pending."""
+        """The last reply again, word for word. Nothing else moves: a pending question stays pending.
+        "Simpler" puts the plain meaning of its banking words first; the reply itself is never cut or reworded."""
         said = next((t for role, t in reversed(self.history) if role == "agent"), "")
         self.history.append(("caller", redact(text)))
         self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": redact(text), "lang": self.caller_lang,
                              "intent": intent, "slots": {}})
         lang = self.caller_lang if self._translates() else self.lang
-        r = Reply(said, getattr(self, "last_spoken", "") or said, self._last_move or "ANSWER", lang, intent)
+        spoken = getattr(self, "last_spoken", "") or said
+        if intent == "simpler" and not self._translates():
+            meaning = explain(said, self.lang)
+            if meaning and not said.startswith(meaning):
+                said, spoken = f"{meaning} {said}", f"{meaning} {spoken}"
+        r = Reply(said, spoken, self._last_move or "ANSWER", lang, intent)
         keys, tries = self._last_keys, self._wait_tries
         self._log_reply(r)
         self._last_keys, self._wait_tries = keys, tries
@@ -483,7 +505,7 @@ class CallEngine:
             return False
         if self.awaiting != "otp" or self._wait_tries < 1:
             return True
-        if wants_slower(text) is not None:
+        if wants_slower(text) is not None or wants_simpler(text):
             return True
         p = parse(text)
         if p.intent in ("human", "goodbye", "repeat") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):
@@ -800,6 +822,8 @@ class CallEngine:
             return self._r("never_secrets", "ANSWER") + self._r("anything_else", "ANSWER")
         if intent == "apply_product":
             t = text.lower()
+            hits = self.kb.search(text)
+            self._specialise(specialists.for_card(hits[0].card) if hits else None)
             dept = "LOANS" if "loan" in t or "लोन" in t else "CARDS" if "card" in t or "कार्ड" in t else "DEPOSITS"
             return self._r("apply_handoff", "TRANSFER") + self._transfer("new product application", dept=dept)
         if intent == "social_engineering":
@@ -817,6 +841,8 @@ class CallEngine:
             return self._r("fraud_first", "CLARIFY")
         low = text.lower()
         self._summary_focus = None
+        if own_topic(text) and (intent in ("unknown", "kb_question", "balance") or intent in _PRODUCT_TOPICS):
+            return self._knowledge(text, asked=True)      # its own card, or "I don't have verified information"
         if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown") and fd_quote.asked(
                 text, self.topic in ("fd", "rates", "deposits")):
             amount, years, senior = fd_quote.amount_in(text), fd_quote.years_in(text), any(
@@ -1296,7 +1322,7 @@ class CallEngine:
             r = r + self._r("usage_unknown", "ANSWER")
         if card["category"] == "savings" and re.search(r"salary|वेतन", text, re.I):
             r = r + self._r("plan_help", "ANSWER")
-        if card["category"] in ("loans", "rates") and re.search(r"documents?|दस्तावेज", text, re.I):
+        if card["category"] in ("loans", "rates", "eligibility") and re.search(r"documents?|दस्तावेज", text, re.I):
             r = r + self._r("documents_unknown", "ANSWER")
         own = card.get("card_types_with_benefit")
         if own and self.s.tier >= Tier.VERIFIED:

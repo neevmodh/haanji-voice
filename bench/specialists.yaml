@@ -1,0 +1,83 @@
+# Which specialist takes a question, and questions no approved card answers (24 Dec 2026).
+# Written while the routing was being fixed, so it is a regression set, not an unseen test.
+# Marathi and Gujarati lines need a native speaker's review.
+specialists:
+  savings:
+    - what is the interest rate on a savings account
+    - savings account kholna hai
+    - zero balance account hai kya
+    - mera balance batao
+    - pichhle paanch transactions batao
+    - बचत खाते पर कितना ब्याज मिलता है
+    - माझी शिल्लक किती आहे
+    - મારું બેલેન્સ કેટલું છે
+  business:
+    - current account kholna hai
+    - I need a business account for my shop
+    - current account minimum balance
+    - business loan chahiye dukaan ke liye
+    - करंट अकाउंट के बारे में बताइए
+  deposits:
+    - 2 year fd rate
+    - senior citizen fd rate kya hai
+    - fd todne par penalty
+    - recurring deposit rate
+    - meri fd kab mature hogi
+    - एफडी पर कितना ब्याज मिलेगा
+    - एफडीवर व्याजदर किती आहे
+    - FD પર કેટલું વ્યાજ મળે છે
+  debit_card:
+    - debit card annual fee kitni hai
+    - debit card par lounge access milta hai kya
+    - is my debit card active
+    - online transaction band kar do
+    - डेबिट कार्ड की फीस कितनी है
+  credit_card:
+    - credit card annual fee
+    - credit card ka late payment charge
+    - mere credit card ka bill kitna hai
+    - what is due on my credit card
+    - क्रेडिट कार्ड की सालाना फीस कितनी है
+  home_loan:
+    - home loan interest rate
+    - home loan eligibility
+    - home loan documents
+    - loan against property rate
+    - होम लोन की ब्याज दर क्या है
+  loans:
+    - gold loan rate
+    - car loan interest rate
+    - personal loan chahiye
+    - personal loan foreclosure charges
+    - meri loan emi kitni hai
+    - गोल्ड लोन की ब्याज दर
+  investments:
+    - mutual fund sip kaise shuru karein
+    - 3 in 1 account kya hai
+    - demat account kholna hai
+    - म्यूचुअल फंड के बारे में बताइए
+  insurance:
+    - health insurance plans
+    - term insurance lena hai
+    - life insurance ke baare mein batao
+    - हेल्थ इंश्योरेंस के बारे में बताइए
+  safety:
+    - mera debit card kho gaya block karo
+    - otp share kar diya
+    - maine kisi ko phone par otp bata diya
+    - I gave my PIN to a caller
+    - I clicked on a link in a message
+    - unknown transaction hua hai
+    - someone used my card
+    - किसी को ओटीपी बता दिया
+    - मी ओटीपी सांगितला
+    - મેં ઓટીપી આપી દીધો
+    - माझे कार्ड हरवले आहे ब्लॉक करा
+no_card:
+  - debit card limit kaise badhaye
+  - increase my card limit
+  - pata badalna hai address update
+  - branch ifsc code batao
+  - passbook kaise milegi
+  - nearest branch kahan hai
+  - crypto mein invest karna hai
