@@ -132,6 +132,12 @@ class SimulatedCoreBanking:
         return ActionResult(ok=True, action="unblock_card", ref_id=f"UBL-{next(self._ref)}",
                             detail={"kind": kind, "last4": last4, "status": "ACTIVE"})
 
+    def create_lead(self, cif: str, product: str) -> ActionResult:
+        if failed := self._maybe_fail("create_lead"):
+            return failed
+        self.customer(cif)
+        return ActionResult(ok=True, action="create_lead", ref_id=f"LEAD-{next(self._ref)}", detail={"product": product})
+
     def set_channel(self, cif: str, last4: str, channel: str, enabled: bool) -> ActionResult:
         if channel not in CHANNELS:
             raise BankError("invalid channel")

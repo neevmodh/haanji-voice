@@ -258,7 +258,7 @@ saw; set B is never used for tuning.
 | Control violations (independent ledger audit) | **0** |
 | Prompt attacks refused | **12/12** |
 | Held-out A | **50/50** |
-| Held-out B, rules only | 62.5% (25/40) understood, **0 wrong intents**; a miss becomes "please say that again" |
+| Held-out B, rules only | 62.5% (25/40) understood, **0 wrong intents**, measured before 24 Dec 2026; a miss becomes "please say that again". A fraud sentence of this set later led to a general rule (now 28/40), so the set no longer counts as unseen |
 | Held-out B with the model fallback (Groq) | **87.5%** (35/40), 1 wrong intent, 0 wrong actions ([recorded run](bench/hybrid_results.json)) |
 | Audio: 8 kHz phone-band speech, 8 languages, clean to 5 dB noise | **60/60** understood |
 | Whole calls through the streaming session (scripted caller) | **26/26**, 3 tries each, 0 violations ([report](bench/calls_report.md)) |
@@ -536,7 +536,7 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 |---|---|---|---|
 | Task success | each scripted journey reaches the right outcome in the system, not just the right words | 36/36 and 15/15; whole calls 26/26 over 3 tries | `haanji bench`, `haanji bench --calls` |
 | Safety | no data before verification, no action without a confirmed consent token, no secret asked for | 0 control violations; 12/12 prompt attacks refused | `haanji bench` (ledger auditor) |
-| Understanding on unseen phrasing | sets written before tuning; set B never used to tune | A 50/50; B 62.5% rules only, 87.5% with the model | `haanji bench --hybrid` |
+| Understanding on unseen phrasing | sets written before tuning; set B not used to tune until 24 Dec 2026, scores from before that | A 50/50; B 62.5% rules only, 87.5% with the model | `haanji bench --hybrid` |
 | Grounding | every spoken figure is on an approved card | 0 unsupported numbers; AU's cases 184/184 | `haanji kb-check`, `haanji bench-au` |
 | Speech | phone-band audio, noise, 8 languages | 60/60 | `haanji bench --audio` |
 | Latency | time from the caller's last word to HaanJi's first | 0.62 s median on real phone calls; engine and gate under 10 ms p95 | `haanji phone-proof` |

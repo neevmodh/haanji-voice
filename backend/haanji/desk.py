@@ -72,6 +72,18 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
     return out
 
 
+def leads(events: list[dict]) -> list[dict]:
+    """Callers who said yes to a contact about a product, newest first. Written only by the Policy Gate."""
+    out: dict[tuple, dict] = {}
+    for e in events:
+        p = e["payload"]
+        if e["event"] == "lead":
+            out[(e["call_id"], p["ref_id"])] = {**p, "at": e["ts"]}
+        elif e["event"] == "lead_time" and (e["call_id"], p.get("ref_id")) in out:
+            out[(e["call_id"], p["ref_id"])]["preferred_time"] = p["preferred_time"]
+    return sorted(out.values(), key=lambda x: x["at"], reverse=True)
+
+
 def stats(items: list[dict]) -> dict:
     by = {"queued": 0, "accepted": 0, "resolved": 0}
     for i in items:

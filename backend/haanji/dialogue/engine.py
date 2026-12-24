@@ -6,6 +6,7 @@ on its own whether something is allowed: it only phrases what the gate decided.
 """
 from __future__ import annotations
 
+import os
 import re
 import time
 
@@ -13,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from haanji.gate import PolicyGate, Tier, input_guard
-from haanji.gate.policy import TX_FILTERS
+from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
 from haanji.kb.store import Hit
@@ -248,10 +249,20 @@ _OPEN_ACCOUNT = re.compile(
     r"(खाता|अकाउंट|एफडी).{0,20}(खोल|खुलवा)", re.I)
 
 
+_PLAIN_YES = re.compile(r"\b(yes|yeah|sure|haa+n?|han|zaroor)\b|हाँ|हां|होय|હા", re.I)
+_TIMES = [
+    ("morning", re.compile(r"\bmorning\b|\bsubah\b|\bsakal|सुबह|सकाळ|સવાર", re.I)),
+    ("afternoon", re.compile(r"\bafter\s?noon\b|\bdopa?ha?r\b|\bdupar|दोपहर|दुपार|બપોર", re.I)),
+    ("evening", re.compile(r"\bevening\b|\bsha+m\b|\bsandhyakal|\bsanj|शाम|संध्याकाळ|सायंकाळ|સાંજ", re.I)),
+]
+
+
 class CallEngine:
     _summary_focus = None
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
+    lead_offered = False                  # at most one offer in a call
+    _lead_ref: str | None = None
     specialist: str | None = None         # who is speaking (see specialists.py)
     _last_keys: list = []
     _quote: dict | None = None            # a new-FD question waiting for its tenure
@@ -357,7 +368,7 @@ class CallEngine:
                 r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
-        r = self._offer_queued(self._route(text, p))
+        r = self._offer_lead(self._offer_queued(self._route(text, p)))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
             note = "language_note_translated" if self._translates() else "language_note"
@@ -526,6 +537,49 @@ class CallEngine:
             r.text, r.speak = r.text.rstrip()[:-len(tail)].rstrip(), r.speak.rstrip()[:-len(tail)].rstrip()
         return r + self._r("queued_offer", "CLARIFY", what=word("queued_" + self.queued_offer, self.lang))
 
+    def _may_offer_lead(self, r: Reply) -> bool:
+        """Only right after answering a product question, for a verified caller, once, and never on a bad call."""
+        if os.environ.get("HAANJI_LEADS") != "1" or self.lead_offered or self.awaiting or self.queued or r.end_call:
+            return False
+        if r.move != "ANSWER" or r.intent != "kb_question" or not r.card or self.s.tier < Tier.VERIFIED:
+            return False
+        if self.specialist not in LEAD_PRODUCTS:
+            return False
+        trouble = {"fraud_report", "social_engineering", "human", "secret_request", "block_card"} & set(self.intents)
+        return not (trouble or self.offered_human or self.misses or self.frustration > 0
+                    or self.s.auth_failures or self.s.otp_failures or self.s.locked)
+
+    def _offer_lead(self, r: Reply) -> Reply:
+        """Offer that the bank's team contacts the caller about the product they asked about. The offer names no rate,
+        return or approval, and uses nothing from the caller's accounts."""
+        if not self._may_offer_lead(r):
+            return r
+        d = self._gate("request", "create_lead", {"product": self.specialist, "language": self.caller_lang})
+        if d.kind != "NEED_CONFIRMATION":
+            return r
+        self.lead_offered, self.token, self.awaiting = True, d.data["token"], "lead"
+        tail = say("anything_else", self.lang)
+        if r.text.rstrip().endswith(tail) and r.speak.rstrip().endswith(tail):
+            r.text, r.speak = r.text.rstrip()[:-len(tail)].rstrip(), r.speak.rstrip()[:-len(tail)].rstrip()
+        return r + self._r("lead_offer", "CLARIFY", what=word("lead_" + self.specialist, self.lang))
+
+    def _on_lead(self, text: str, p: Parse) -> Reply | None:
+        """The answer to the offer. Only a short, clear yes saves a lead; any other request is taken as it comes."""
+        token, self.token, self.awaiting = self.token, None, None
+        closing = p.intent == "thanks" and self.gate_consent(text) == "yes" and not _PLAIN_YES.search(text)
+        if p.intent not in ("unknown", "thanks", "greeting") or closing or len(text.split()) > 6:   # "ok bye", "ok thanks"
+            self._gate("cancel_pending")
+            return None
+        d = self._gate("confirm", token, text)
+        if d.kind == "EXECUTED":
+            self.actions.append({"action": d.tool, "ref_id": d.data["ref_id"], "detail": d.data["detail"]})
+            self._lead_ref, self.awaiting = d.data["ref_id"], "lead_time"
+            return self._r("lead_saved", "ACT")
+        if d.kind in ("FAILED", "CANCELLED"):              # nothing was saved in either case
+            return self._r("lead_declined", "ANSWER") + self._r("anything_else", "ANSWER")
+        self._gate("cancel_pending")                       # unclear is not a yes, and nobody is asked twice
+        return None
+
     def keypad(self, digits: str) -> Reply:
         """DTMF channel: digits go to the gate only, never to understanding, logs or transcripts."""
         self._turn_gate = []
@@ -582,6 +636,19 @@ class CallEngine:
             a = None                                          # the caller moved on: take this sentence as it comes
         if a == "csat":
             return self._on_rating(text)
+        if a == "lead":
+            r = self._on_lead(text, p)
+            if r:
+                return r
+            a = None
+        if a == "lead_time":
+            self.awaiting, a = None, None
+            when = next((name for name, pat in _TIMES if pat.search(text)), None)
+            if when and p.intent not in INTENT_TOOL:
+                self._audit("lead_time", {"call_id": self.s.call_id, "ref_id": self._lead_ref, "preferred_time": when})
+                return self._r("lead_time_ok", "ANSWER") + self._r("anything_else", "ANSWER")
+            if p.intent in ("unknown", "digits", "thanks") and len(text.split()) <= 4:
+                return self._r("anything_else", "ANSWER")          # the lead stays, at any time
         if card_pause(text) and (
             p.intent == "block_card" or (self.pending and self.pending["intent"] in
                                         ("block_card", "unblock_card", "card_channel"))

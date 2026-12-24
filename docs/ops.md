@@ -406,10 +406,16 @@ uv run --no-project --with scikit-learn --with numpy --with pyyaml --with httpx 
 | Rules + Samajh | 34 | 0 |
 | Rules + Samajh + Groq `gpt-oss-120b` | 39 | 1 |
 
-The hosted model was asked 6 times instead of 15. **Limits of this result:** the set is small, and four of its sentences had been seen before the training phrases were written, so it is not a clean test for Samajh. One more sentence of the set ("kisi ne mere card se shopping kar li", read as a card setting) led to the rule that a sentence about an unknown person is never read as a plain request; before that rule Samajh had 1 wrong intent here. In cross-validation on the training phrases it answered 30% of requests and 93% of those answers were right. The Marathi and Gujarati phrases need a native speaker's review.
+The hosted model was asked 6 times instead of 15. **Limits of this result:** the set is small, and four of its sentences had been seen before the training phrases were written, so it is not a clean test for Samajh. One more sentence of the set ("kisi ne mere card se shopping kar li", read as a card setting) led to the rule that a sentence about an unknown person is never read as a plain request; before that rule Samajh had 1 wrong intent here. The rules now read such reports themselves, so they score 28 on this set and 37 with Samajh; the table shows the scores before that change. In cross-validation on the training phrases it answered 30% of requests and 93% of those answers were right. The Marathi and Gujarati phrases need a native speaker's review.
 
 ## Ten specialists (24 Dec 2026)
 
 One HaanJi voice with ten specialists: savings accounts, current accounts and business, fixed deposits, debit cards, credit cards, home and property loans, vehicle/gold/personal loans, mutual funds and 3-in-1, insurance, and fraud and safety. **They are not ten AI models.** Each is a set of requests, approved cards, allowed actions and a bank team, on one engine (`dialogue/specialists.py`), so a switch takes no extra time and the verification and context stay.
 
 The Policy Gate refuses an action that does not belong to the active specialist, and drops a pending read-back when another specialist takes over. Every switch is a `specialist` event in the ledger; the name is on the call page, on the desk and in the transfer summary.
+
+## Consented leads (24 Dec 2026)
+
+`HAANJI_LEADS=1` turns this on; it is off by default and in the benchmarks. After HaanJi answers a product question for a verified caller, it may ask once whether the bank's team can contact them about that product. It never asks after a fraud report, a card block, a request for a person, frustration, a failed check or an attack, and the offer uses nothing from the caller's accounts.
+
+A lead is written in one place only: the Policy Gate, after a short clear yes to that offer (one-time token, valid for 120 seconds). It holds the product, the language, the preferred time and the last four digits of the mobile number. Staff see it on `/desk`. HaanJi makes no outbound calls. The Marathi and Gujarati sentences are drafts and need a native speaker's review.
