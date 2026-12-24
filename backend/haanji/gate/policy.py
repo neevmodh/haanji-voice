@@ -291,7 +291,8 @@ class PolicyGate:
 
     def _view_get_fixed_deposit(self, cif, args):
         fd = self._bank.fixed_deposit(cif)
-        return {"has_fd": False} if not fd else {"has_fd": True, **fd, "matured": self._past(fd.get("maturity_date"))}
+        return {"has_fd": False} if not fd else {"has_fd": True, **fd, "matured": self._past(fd.get("maturity_date")),
+                                                "as_of": self._bank.as_of}
 
     def _view_get_loan(self, cif, args):
         loan = self._bank.loan(cif)

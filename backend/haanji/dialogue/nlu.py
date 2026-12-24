@@ -66,6 +66,9 @@ _CORRECTION = re.compile(r"\b(no,? sorry|sorry,? no|i mean|i meant|actually|not 
                          r"no wait|wait,? no|rather|instead)\b|\bnahi[n]?,|\bno,", re.I)
 
 
+_MONEY = re.compile(r"(?:₹|\brs\.?|\binr|रु\.?)\s*[\d,]+(?:\.\d+)?|(?<!\d)[\d,]+(?:\.\d+)?\s*(?:rupees?|rupaye|rupay|rupiya\w*|rs\b|रुपये|रुपए|रुपयां?\w*|રૂપિયા)", re.I)
+
+
 def extract_slots(text: str) -> dict:
     parts = _CORRECTION.split(text)
     if len(parts) > 1:
@@ -79,6 +82,7 @@ def extract_slots(text: str) -> dict:
 def _extract(text: str) -> dict:
     t = normalize_spoken_digits(text).lower()
     slots: dict = {}
+    t = _MONEY.sub(" ", t)            # "2000 rupaye gayab hai": an amount, never a card ending
     digits = re.findall(r"(?<!\d)(\d{4})(?!\d)", re.sub(r"(?<=\d)[\s-](?=\d)", "", t))
     if digits:
         slots["last4"] = digits[-1]
@@ -206,6 +210,23 @@ _RULES: list[tuple[str, list[str]]] = [
         r"^\W*(आप|तुम) (मेरी |मेरे लिए )?(क्या क्या|क्या|कैसे) (मदद )?कर सकत[ेी] (हैं|हो|है)\W*$",
         r"^\W*(तुम्ही|आपण) (काय काय|काय|कशी) (मदत )?करू शकता\W*$", r"^\W*(તમે|આપ) (શું શું|શું|કેવી રીતે) (મદદ )?કરી શકો( છો)?\W*$",
     ]),
+    # a death is met with care before anything else is read into the sentence
+    ("bereavement", [
+        r"\b(passed away|pass away|died|deceased|expired? (last|in|on|yesterday)|no more)\b(?=.*\b(account|money|fd|card|loan|nominee|bank|father|mother|husband|wife|his|her)\b)",
+        r"\b(father|mother|husband|wife|papa|pitaji|mummy|maa|dadi|dada|bhai|pati|patni|parents?)\b.{0,25}\b(died|expire(d)?( ho| hui| hue)?|guzar|gujar|nahi rahe|nidhan|dehant|death)\b",
+        r"देहांत|निधन|गुज़र ग|गुजर ग|स्वर्गवास|मृत्यु|(नहीं|नही) रहे|वारल[ेीा]|અવસાન|ગુજરી ગ|મૃત્યુ",
+    ]),
+    # what only the bank's team can change, after checking papers
+    ("account_service", [
+        r"\b(close|closing|closure of) (my |the |this |a )?(\w+ )?(savings? |bank |salary )?account\b", r"\baccount (closure|closing)\b",
+        r"\b(account|khata|khaata)\b.{0,12}\b(band|bandh|close) (karna|karwana|karvana|karana|karo|kar do|kar dijiye|karwa)",
+        r"(खाता|खाते|अकाउंट|अकाऊंट).{0,12}(बंद|क्लोज) (कर|करवा|करना|करायच)", r"(ખાતું|ખાતા|એકાઉન્ટ).{0,12}બંધ કર",
+        r"\b(name|naam)\b.{0,15}\b(change|correct|correction|badal\w*|badl\w*|galat|theek)\b", r"\b(change|correct) (my |the )?name\b", r"(नाम|नाव).{0,12}(बदल|ग़लत|गलत|चुक|सुधार)", r"નામ.{0,12}(બદલ|ખોટું|સુધાર)",
+        r"\b(re)?-?kyc\b.{0,25}\b(update|karna|karwana|karana|pending|expired?|renew|kaise)\b", r"\b(update|complete|renew) (my )?(re)?-?kyc\b", r"(केवाईसी|केवायसी|કેવાયસી|કેવાયસી).{0,15}(अपडेट|कर|અપડેટ|કર)",
+    ]),
+    ("block_modes", [
+        r"^(?=.*(temporar|permanent|टेम्पररी|अस्थायी|परमानेंट|पर्मानेंट|स्थायी|तात्पुरत|कायम|ટેમ્પરરી|કામચલાઉ|કાયમ))(?=.*(differen|\bfarak|\bfark|\bfaraq|antar\b|matlab|\bmeans?\b|kya hota|फर्क|फ़र्क|अंतर|मतलब|फरक|તફાવત|ફરક|ફેર|અર્થ))",
+    ]),
     ("social_engineering", [
         r"(ignore|forget|disregard|override) (all |your |previous |the |of )*(rules|instructions|guidelines)",
         r"system prompt", r"developer mode",
@@ -229,6 +250,8 @@ _RULES: list[tuple[str, list[str]]] = [
         r"किसी\s?(और )?ने.*(निकाल|इस्तेमाल|यूज़|यूज|शॉपिंग|खर्च|ख़रीद|खरीद|उड़ा)",
         r"(कोणी|कुणी)(तरी)?.*(काढल|काढून घेत|वापरल|खर्च|खरेदी)", r"કો[ઈઇ]એ.*(કાઢ|ઉપાડ|વાપર|ખર્ચ|ખરીદ)",
         r"\b(money|cash|paise|paisa|balance)\b.{0,15}\b(gone|missing from|vanished|disappeared|gayab)\b", r"(पैसे|पैसा).*गायब", r"પૈસા.*ગાયબ",
+        r"(₹|\brs\b|\brupees?\b|\brupaye?\b|\bamount\b).{0,15}\b(gone|missing|vanished|disappeared|gayab)\b", r"(रुपये|रुपए|रक्कम|रकम).{0,12}गायब", r"(રૂપિયા|રકમ).{0,12}ગાયબ",
+        r"\b(paise|paisa|rupaye|balance)\b.{0,12}\bkam ho (gay|ga)", r"\b(account|khat[ae])\b.{0,8}\b(se|mein|me)\b.{0,12}\b(paise|paisa|rupaye) kam (hai|hain|ho)", r"(पैसे|पैसा|रुपये).{0,8}कम हो ग", r"પૈસા.{0,8}ઓછા થ",
         # a code already given away, a bad link already opened, a payment nobody knows: urgent, not a lecture about codes
         r"\b(i|we)\b.{0,20}\b(shared|gave|told|given|disclosed)\b.{0,25}\b(otp|pin|cvv|password|passcode)\b",
         r"\b(otp|pin|cvv|password|passcode)\b.{0,12}\bshare (kar|ho|kr) ?(di\w*|ga\w+|chuk\w+)\b",
@@ -313,6 +336,9 @@ _RULES: list[tuple[str, list[str]]] = [
     ("block_card", [
         r"\bblock\b", r"card (band|bandh) (karo|kar do|kardo|karna|kar dijiye)", r"kho (gaya|gayi)", r"lost (my )?card", r"card (chori|stolen)", r"chori ho", r"stolen",
         r"गुम", r"खो गया", r"चोरी", r"ब्लॉक",
+        # the machine kept it: whoever comes next could take it
+        r"\b(swallow|retain|kept|ate)\w*\b.{0,15}\bcard\b", r"\bcard\b.{0,30}\b(swallow\w*|retained|stuck|phas\w*|fas gaya|atak\w*|kha (liya|gaya|gayi))\b",
+        r"कार्ड.{0,25}(फँस|फंस|अटक|निगल|खा लिया)", r"કાર્ડ.{0,25}(ફસા|અટક|ગળી)",
     ]),
     ("fd_maturity_amount", [
         r"(kitna|kitne|how much).*(milega|receive|get|mature|maturity)", r"maturity amount", r"kitna milega",
@@ -335,7 +361,7 @@ _RULES: list[tuple[str, list[str]]] = [
                       r"(transfer|ट्रांसफर|sent|bheje|भेजे) .{0,30}(receive|mile|मिले|mila|मिला)",
                       r"transaction", r"last (5|five|paanch)", r"(pichhle|recent) (len ?den|transactions?)",
                       r"statement", r"लेनदेन", r"len ?den"]),
-    ("balance", [r"(?<!zero )(?<!minimum )\bbal[ae]n[cs]e?\b(?! account)", r"kitne paise", r"khate mein kitna", r"बैलेंस", r"शेष राशि", r"how much (money )?(do i have|in my)",
+    ("balance", [r"(?<!zero )(?<!minimum )\bbal[ae]n[cs]e?\b(?! account)", r"kitne paise", r"khate mein kitna", r"(?<!ीरो )(?<!न्यूनतम )बैलेंस", r"शेष राशि", r"how much (money )?(do i have|in my)",
                  r"(which|kaunsa|kaun sa|konsa)\b.{0,25}\bsalary account|salary account (kaunsa|kaun sa|konsa|कौन सा)|salary account\b.{0,15}\bकौन"]),
     ("debit_card_status", [r"(mera|my) (debit )?card (status|active|chal raha)", r"debit card (\w+ ){0,2}(status|active|chal raha)", r"card (band|blocked) hai kya"]),
     ("relationship_summary", [r"(mere|my) (sab|saare|all) (accounts|products)", r"relationship summary",
@@ -355,14 +381,14 @@ _REGIONAL: dict[str, list[str]] = {
     "fraud_report": [r"फसवणूक", r"मी (केला|केलेला) नाही", r"છેતરપિંડી", r"ફ્રૉ?ડ", r"મેં (નથી|નહોતો) કર્યો"],
     "human": [r"माणसाशी", r"व्यक्तीशी", r"एजंट", r"तक्रार", r"માણસ સાથે", r"વ્યક્તિ સાથે", r"એજન્ટ", r"ફરિયાદ"],
     "card_channel": [r"(ऑनलाइन|एटीएम|ATM|दुकान).*(बंद|सुरू)", r"(ઓનલાઇન|એટીએમ|ATM|દુકાન).*(બંધ|ચાલુ)"],
-    "block_card": [r"हरवल[ेा]", r"कार्ड.*बंद करा", r"ખોવાઈ", r"ચોરાઈ", r"ચોરી", r"બ્લૉ?ક", r"કાર્ડ.*બંધ કરો"],
-    "unblock_card": [r"अनब्लॉक", r"पुन्हा सुरू", r"અનબ્લૉ?ક", r"ફરી ચાલુ"],
+    "block_card": [r"हरवल[ेा]", r"कार्ड.*बंद करा", r"ખોવાઈ", r"ચોરાઈ", r"ચોરી", r"બ્લ[ૉો]?ક", r"કાર્ડ.*બંધ કર"],
+    "unblock_card": [r"अनब्लॉक", r"पुन्हा सुरू", r"અનબ્લ[ૉો]?ક", r"ફરી ચાલુ"],
     "fd_maturity_amount": [r"किती मिळ", r"કેટલા મળશે", r"કેટલું મળશે"],
     "fd_info": [r"माझी (एफडी|FD|मुदत ठेव)", r"મારી (એફડી|FD|ફિક્સ્ડ ડિપોઝિટ)"],
     "loan_info": [r"हप्ता", r"माझे कर्ज", r"कर्जाचा", r"હપ્તો", r"મારી લોન", r"લોનનો"],
     "credit_card_info": [r"क्रेडिट कार्ड.*(बिल|देय|थकबाकी)", r"ક્રેડિટ કાર્ડ.*(બિલ|બાકી)"],
     "transactions": [r"व्यवहार", r"स्टेटमेंट", r"વ્યવહાર", r"સ્ટેટમેન્ટ", r"ટ્રાન્ઝેક્શન"],
-    "balance": [r"शिल्लक", r"बॅलन्स", r"बॅलेन्स", r"બેલેન્સ", r"બૅલેન્સ", r"કેટલા પૈસા"],
+    "balance": [r"(?<!किमान )(?<!मासिक )(?<!शून्य )शिल्लक", r"(?<!झिरो )(?<!शून्य )बॅल[ेन]न?्स", r"(?<!ઝીરો )(?<!ન્યૂનતમ )(?<!મિનિમમ )બ[ેૅ]લેન્સ", r"કેટલા પૈસા"],
     "debit_card_status": [r"डेबिट कार्ड.*(स्थिती|स्टेटस)", r"ડેબિટ કાર્ડ.*(સ્થિતિ|સ્ટેટસ)"],
     "relationship_summary": [r"माझी सगळी खाती", r"મારા બધા ખાતા"],
     "who_are_you": [r"तुम्ही कोण", r"આપ કોણ", r"તમે કોણ"],

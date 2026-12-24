@@ -169,6 +169,36 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Yeh abhi nahi ho sakta: {reason}.",
         "hi": "यह अभी नहीं हो सकता: {reason}।",
     },
+    "fd_estimate": {
+        "en": "Your fixed deposit is {amount} at {rate} percent. If that keeps earning from today, you'd receive about {total} on {date}. This is an estimate; the app or your branch will show the exact amount.",
+        "hinglish": "Aapka FD {amount} ka hai, {rate} percent par. Aaj se isi par byaj jodein to {date} ko lagbhag {total} milenge. Yeh andaaza hai, yaani estimate; sahi amount app ya branch mein dikhega.",
+        "hi": "आपकी एफडी {amount} की है, {rate} प्रतिशत पर। आज से इसी पर ब्याज जोड़ें तो {date} को लगभग {total} मिलेंगे। यह अनुमान है; सही राशि ऐप या शाखा में दिखेगी।",
+    },
+    "bereavement": {
+        "en": "I'm very sorry for your loss. Our team will help you with the account and tell you which papers are needed. I can't open the account on this call. Shall I connect you to them?",
+        "hinglish": "Mujhe yeh sunkar bahut dukh hua. Khaate ke liye hamari team aapki madad karegi aur batayegi ki kaunse kagaz chahiye. Main is call par woh khaata nahi khol sakti. Kya main aapko unse jod doon?",
+        "hi": "मुझे यह सुनकर बहुत दुख हुआ। खाते के लिए हमारी टीम आपकी मदद करेगी और बताएगी कि कौन से काग़ज़ चाहिए। मैं इस कॉल पर वह खाता नहीं खोल सकती। क्या मैं आपको उनसे जोड़ दूँ?",
+    },
+    "account_service": {
+        "en": "Our team does this, because your documents have to be checked first. I haven't changed anything. Shall I connect you to them?",
+        "hinglish": "Yeh kaam hamari team karti hai, kyunki pehle aapke documents check hote hain. Maine kuch nahi badla. Kya main aapko unse jod doon?",
+        "hi": "यह काम हमारी टीम करती है, क्योंकि पहले आपके दस्तावेज़ जाँचे जाते हैं। मैंने कुछ नहीं बदला। क्या मैं आपको उनसे जोड़ दूँ?",
+    },
+    "block_modes": {
+        "en": "A temporary block can be opened again later. A permanent block can't be undone, and you'd need a new card.",
+        "hinglish": "Temporary block baad mein khul sakta hai. Permanent block wapas nahi khulta, uske baad naya card lena padta hai.",
+        "hi": "अस्थायी ब्लॉक बाद में खुल सकता है। स्थायी ब्लॉक वापस नहीं खुलता, उसके बाद नया कार्ड लेना पड़ता है।",
+    },
+    "lang_ok": {
+        "en": "Sure, let's talk in English. How can I help?",
+        "hinglish": "Zaroor, Hinglish mein baat karte hain. Boliye, kya madad karoon?",
+        "hi": "ज़रूर, हिंदी में बात करते हैं। बताइए, क्या मदद करूँ?",
+    },
+    "lang_ok_short": {
+        "en": "Sure, in English.",
+        "hinglish": "Zaroor, Hinglish mein.",
+        "hi": "ज़रूर, हिंदी में।",
+    },
     "changed": {
         "en": "Okay, let me read that back again.",
         "hinglish": "Theek hai, dobara confirm kar loon.",

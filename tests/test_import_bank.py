@@ -134,7 +134,9 @@ def test_call_on_au_layout_never_invents(tmp_path):
     assert "don't see an account ending 4512" in r.text and r.move == "CLARIFY"
 
 
-def test_maturity_amount_without_start_date_is_not_estimated(tmp_path):
+def test_maturity_amount_without_start_date_is_said_as_an_estimate(tmp_path):
+    """The brief's own follow-up ("how much will I receive from it?"). AU's sheet has no start date, so the amount is
+    counted from today's balance and called an estimate; the exact figure stays with the app or the branch."""
     from haanji.runtime import Runtime
     bank, _ = convert(au_layout(tmp_path), as_of="2026-01-01")  # FD not yet matured
     rt = Runtime.create(bank=SimulatedCoreBanking(bank))
@@ -142,7 +144,7 @@ def test_maturity_amount_without_start_date_is_not_estimated(tmp_path):
     eng.greet()
     eng.handle("how much will I get at FD maturity")
     r = eng.handle("0001")
-    assert "can't work out the exact maturity amount" in r.text
+    assert "This is an estimate" in r.text and "app or your branch" in r.text
 
 
 def test_compare_reports_unused_positions_and_never_writes(tmp_path, capsys, monkeypatch):
