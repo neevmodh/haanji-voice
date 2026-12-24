@@ -1476,6 +1476,11 @@ class CallEngine:
             return None
         facts = playbooks.read(pb["id"], text, pb["asked"][-1] if pb["asked"] else None)
         if facts:
+            # "how much, and for how many years?" - "30 lakh": ask once for the part they left out, before the next question
+            missing = [x for x in pb.get("open", []) if x not in facts and x not in pb["facts"]]
+            if missing and not facts.get("skip") and not pb.get("again"):
+                pb["again"], pb["asked"] = True, [x for x in pb["asked"] if x not in missing]
+                pb["questions"] -= 1
             return self._play(facts)
         if self.gate_consent(text) == "no" and len(text.split()) <= 5:
             self._pb = None
@@ -1496,7 +1501,7 @@ class CallEngine:
             pb["card_said"] = first is not None
         needs = () if facts.get("skip") or self._no_questions(sid, pb["said"]) else book.needs
         for fact, question in needs:
-            if fact in facts or fact in asked:
+            if fact in facts or fact in asked or (question == "fd_quote_ask" and "amount" not in facts):
                 continue
             if fact in ("amount", "years") and sid in ("loans", "home_loan") and not {"amount", "years"} & (set(facts) | set(asked)):
                 question, taken = "loan_ask_terms", ["amount", "years"]       # one question for both
@@ -1506,6 +1511,7 @@ class CallEngine:
                 break
             pb["questions"] = pb.get("questions", 0) + 1
             asked.extend(taken)
+            pb["open"] = taken
             self.awaiting = "playbook"
             q = self._r(question, "CLARIFY", **({"amount": _amt(facts["amount"], self.lang)} if question == "fd_quote_ask" else {}))
             return first + q if first else q

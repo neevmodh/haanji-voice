@@ -215,3 +215,42 @@ def test_after_an_instalment_the_team_is_offered_once(monkeypatch):
     _strong(rt, c, e)
     e.handle("home loan of 50 lakh for 15 years at 8.5 percent, what will the EMI be")
     assert e._last_keys[0] == "emi_quote" and e.awaiting == "lead"
+
+
+@pytest.mark.parametrize("turns, says, never", [
+    (["Home loan ki EMI kitni hogi", "30 lakh", "20 saal", "9 percent"], ["20 saal", "9 percent", "26,992"], ["20 percent"]),
+    (["Home loan ki EMI kitni hogi", "20 saal", "30 lakh", "9"], ["26,992"], ["20 percent", "30 percent"]),
+    (["Home loan ki EMI kitni hogi", "30 lakh", "20 saal", "pata nahi"], ["loans team"], ["20 percent"]),
+    (["I want a home loan, what is the EMI", "30 lakh", "20 years", "20 years"], [], ["20 percent"]),
+    (["home loan chahiye", "30 lakh 20 saal", "30 lakh"], [], ["30 percent"])])
+def test_years_and_amounts_are_never_read_as_a_rate(turns, says, never):
+    """Found by playing the judge's script on the live site: "20 saal" became an interest rate of 20 percent."""
+    rt = Runtime.create()
+    e = rt.new_call(None)
+    e.greet()
+    said = [e.handle(t).text for t in turns]
+    assert not [x for x in never if x in " ".join(said)], said
+    assert all(x in said[-1] for x in says), said
+
+
+def test_the_part_left_out_is_asked_for_once_and_only_once():
+    rt = Runtime.create()
+    e = rt.new_call(None)
+    e.greet()
+    e.handle("Home loan ki EMI kitni hogi")
+    assert "Kitne saal" in e.handle("30 lakh").text
+    assert "Kitne saal" not in e.handle("30 lakh").text
+    d = rt.new_call(None)
+    d.greet()
+    d.handle("mujhe fd karwani hai")
+    d.handle("main senior citizen hoon")
+    d.handle("main senior citizen hoon")                 # no amount ever: an answer without one, not a crash
+
+
+@pytest.mark.parametrize("text", ["crypto mein invest karna hai", "where should I invest in bitcoin", "क्रिप्टो में निवेश करना है"])
+def test_what_the_bank_does_not_sell_opens_no_playbook(text):
+    rt = Runtime.create()
+    e = rt.new_call(None)
+    e.greet()
+    r = e.handle(text)
+    assert e.awaiting != "playbook" and r.card is None and "SIP" not in r.text

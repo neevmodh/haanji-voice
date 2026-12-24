@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from haanji.kb.store import NOT_SOLD
+
 from . import fd_quote
 
 _F = re.I
@@ -71,7 +73,7 @@ def has_question(text: str) -> bool:
 
 def start(text: str, intent: str) -> str | None:
     """The specialist whose playbook this sentence opens; None when a card or the caller's own data answers it."""
-    if intent not in STARTS_FROM or _APPLY.search(text) or _PLAIN_QUESTION.search(text) or _HELD.search(text):
+    if intent not in STARTS_FROM or _APPLY.search(text) or _PLAIN_QUESTION.search(text) or _HELD.search(text) or NOT_SOLD.search(text):
         return None
     little = bool(_LITTLE.search(text))
     if little and _OPENING.search(text) and re.search(_ACCOUNT, text, _F) and not re.search(_BUSINESS, text, _F):
@@ -109,7 +111,10 @@ def _number(token: str) -> float | None:
 
 
 def _bare(text: str) -> float | None:
-    """A number given as the whole answer: a digit anywhere, a number word only at the start ("bata do" is not 2)."""
+    """A number given as the whole answer: a digit anywhere, a number word only at the start ("bata do" is not 2).
+    A number with a unit is not one: "20 saal" is not a rate of 20 percent, and "30 lakh" is not 30 years."""
+    if _PERIOD.search(text) or fd_quote.amount_in(text):
+        return None
     if m := re.search(r"(?<![\d,.])\d{1,2}(?:\.\d{1,2})?(?![\d,])", text):
         return float(m.group())
     m = re.match(r"\W*" + _HALF + r"([a-z\u0900-\u0AFF]+)", text.lower())
