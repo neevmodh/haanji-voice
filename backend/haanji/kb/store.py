@@ -295,7 +295,7 @@ class KnowledgeBase:
         return [h.card for h in self.search(question, k=12)]
 
     def by_id(self, card_id: str) -> dict:
-        return next(c for c in self.cards if c["id"] == card_id)
+        return next((c for c in self.cards if c["id"] == card_id), None)
 
     def recommend(self, need: str) -> list[dict]:
         return [c for c in self.cards if need in c.get("recommend_for", [])]

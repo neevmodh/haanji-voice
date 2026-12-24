@@ -86,6 +86,9 @@
       <section class="panel"><div class="panel-head"><h2>Speech connection</h2></div><div class="scroll"><table id="speechconn"></table></div></section>
     </div>
 
+    <section class="panel"><div class="panel-head"><h2>Ten specialists</h2><span class="muted">One offer a call, only after the caller's question is answered, never after fraud or trouble</span></div>
+      <div class="scroll"><table id="specialists"></table></div></section>
+
     <div class="cols-2">
       <section class="panel"><div class="panel-head"><h2>AI usage and guardrails</h2></div><div class="scroll"><table id="ai"></table></div>
         <p class="panel-note" style="padding-top:12px" id="ainote"></p></section>
@@ -163,6 +166,12 @@
       bars($("depts"), a.transfers_by_department, (k) => DEPT[k] || k);
       bars($("intents"), a.top_intents, (k) => LABEL[k] || k);
       bars($("langs"), a.language_mix, (k) => LANG[k] || k);
+      const TEAM = { savings: "Savings accounts", business: "Current accounts and business", deposits: "Fixed deposits", debit_card: "Debit cards", credit_card: "Credit cards",
+        home_loan: "Home and property loans", loans: "Vehicle, gold and personal loans", investments: "Mutual funds and 3-in-1", insurance: "Insurance", safety: "Fraud and safety" };
+      const sp = a.specialists || [];
+      $("specialists").innerHTML = `<tr><th>Specialist</th><th class="num">Took over</th><th class="num">Offers made</th><th class="num">Said yes</th><th class="num">Said no</th></tr>` +
+        (sp.length ? sp.map((x) => `<tr><td>${esc(TEAM[x.id] || x.id)}</td><td class="num">${x.taken}</td><td class="num">${x.offers}</td><td class="num">${x.yes}</td><td class="num">${x.no}</td></tr>`).join("")
+          : `<tr><td colspan="5" class="empty">Shown after the first call that reaches a specialist.</td></tr>`);
       const s = a.security;
       $("security").innerHTML = `<tr><td>Social-engineering / injection attempts refused</td><td class="num">${s.events}</td></tr>
         <tr><td>Requests denied by the Policy Gate</td><td class="num">${s.gate_denials}</td></tr>

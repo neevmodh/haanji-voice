@@ -19,8 +19,8 @@ from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
 from haanji.kb.store import Hit, own_topic
 
-from . import fd_quote
-from .calc import fd_maturity_estimate
+from . import fd_quote, playbooks
+from .calc import emi_estimate, fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
 from . import specialists
@@ -248,6 +248,10 @@ WAIT_KINDS = ("cant_verify", "verify_help", "resend_code", "ack")
 _BUSINESS = re.compile(r"\b(business|vyapar|vyapaar|karobar|dhandha|dukaan|dukan|shop|firm|company|traders?)\b|व्यापार|व्यवसाय|बिज़नेस|बिजनेस|दुकान|धंधा|ધંધો|વ્યવસાય|બિઝનેસ|દુકાન", re.I)
 _BOTH_CARDS = re.compile(r"\b(both|dono|donon)\b|दोनों|दोन्ही|બંને|બન્ને", re.I)
 # "anything else?" answered with nothing more: every word is from the first set and at least one from the second
+_CHANNEL_WORDS = (("ecom", r"online|e-?com|website|app pe|ऑनलाइन|ઓનલાઇન|ऑनलाईन"), ("atm", r"\batm\b|एटीएम|એટીએમ"), ("pos", r"."))
+_CARD_FAILS = re.compile(r"^(?=.*(\bcard\b|कार्ड|કાર્ડ))(?=.*((\b(online|shop|dukaan|swipe|atm|website|payment)\b|ऑनलाइन|दुकान|एटीएम|पेमेंट|ઓનલાઇન|એટીએમ).*(nahi (ho|chal|hua)|not work\w*|fail\w*|declin\w*|नहीं (हो|चल)|होत नाही|चालत नाही|નથી (થ|ચાલ)))).*$", re.I)
+_NEEDS_MONEY = re.compile(r"\b(money|funds?|paisa|paise|capital) (for|chahiye|ki zaroorat|for my)\b|\bneed (some )?(money|funds|capital)\b|पैसे? (चाहिए|की ज़रूरत)|પૈસા જોઈએ", re.I)
+_APPLIES = re.compile(r"\bapply\b|\bapplication\b|आवेदन|अप्लाई|अर्ज|અરજી", re.I)
 _NO_MORE = set("no nope nahi nahin nai na nothing bas that's thats done नहीं बस नको नाही इतकंच इतकेच ના બસ નહીં નથી".split())
 _CLOSING_WORDS = _NO_MORE | set("it all else more aur kuch kuchh koi sawal madad chahiye thanks thank you very much shukriya dhanyavaad dhanyawad ok okay ji theek hai itna hi "
                                 "tha ho gaya hogaya is for now today aaj ke liye sab good i'm im fine और कुछ इतना ही था ठीक है हो गया धन्यवाद शुक्रिया जी चाहिए आणखी काही अजून आभार "
@@ -305,6 +309,8 @@ class CallEngine:
     _last_keys: list = []
     _both = False                                     # "both my cards": set until the first card is chosen
     _next_card: tuple[str, str] | None = None         # (request, card) that follows the first card's own yes
+    _pb: dict | None = None                           # the open playbook: specialist, facts, what was asked, first sentence
+    _wants_channel: str | None = None                 # "card se online payment nahi ho raha": offer to switch it on
     _quote: dict | None = None            # a new-FD question waiting for its tenure
     _selector = None
 
@@ -420,7 +426,7 @@ class CallEngine:
                 r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
-        r = self._offer_lead(self._offer_queued(self._route(text, p)))
+        r = self._offer_lead(self._offer_queued(self._offer_channel(self._route(text, p))))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
             note = "language_note_translated" if self._translates() else "language_note"
@@ -491,6 +497,8 @@ class CallEngine:
         fb = self._fallback
         if not fb or self.guard_hit or self.awaiting not in (None, "clarify", "auth", "otp"):
             return p
+        if self.awaiting is None and playbooks.start(text, p.intent):
+            return p                                # a specialist's own question comes next: no model is needed
         if self.awaiting in ("auth", "otp"):
             return self._ask_the_model_while_waiting(text, p)
         if self.awaiting == "clarify" and self.clarify and (self._resolve_option(p) or p.slots.get("salary")):
@@ -622,11 +630,11 @@ class CallEngine:
         """Only right after answering a product question, for a verified caller, once, and never on a bad call."""
         if os.environ.get("HAANJI_LEADS") != "1" or self.lead_offered or self.awaiting or self.queued or r.end_call:
             return False
-        if r.move != "ANSWER" or r.intent != "kb_question" or not r.card or self.s.tier < Tier.VERIFIED:
+        if r.move != "ANSWER" or r.intent != "kb_question" or not (r.card or any(x.key == "emi_quote" for x in r.parts)) or self.s.tier < Tier.VERIFIED:
             return False
         if self.specialist not in LEAD_PRODUCTS:
             return False
-        trouble = {"fraud_report", "social_engineering", "human", "secret_request", "block_card"} & set(self.intents)
+        trouble = {"fraud_report", "social_engineering", "scam_alert", "bereavement", "human", "secret_request", "block_card"} & set(self.intents)
         return not (trouble or self.offered_human or self.misses or self.frustration > 0
                     or self.s.auth_failures or self.s.otp_failures or self.s.locked)
 
@@ -639,6 +647,7 @@ class CallEngine:
         if d.kind != "NEED_CONFIRMATION":
             return r
         self.lead_offered, self.token, self.awaiting = True, d.data["token"], "lead"
+        self._audit("offer", {"call_id": self.s.call_id, "specialist": self.specialist, "answer": "made"})
         tail = say("anything_else", self.lang)
         if r.text.rstrip().endswith(tail) and r.speak.rstrip().endswith(tail):
             r.text, r.speak = r.text.rstrip()[:-len(tail)].rstrip(), r.speak.rstrip()[:-len(tail)].rstrip()
@@ -655,8 +664,11 @@ class CallEngine:
         if d.kind == "EXECUTED":
             self.actions.append({"action": d.tool, "ref_id": d.data["ref_id"], "detail": d.data["detail"]})
             self._lead_ref, self.awaiting = d.data["ref_id"], "lead_time"
+            self._audit("offer", {"call_id": self.s.call_id, "specialist": self.specialist, "answer": "yes"})
             return self._r("lead_saved", "ACT")
         if d.kind in ("FAILED", "CANCELLED"):              # nothing was saved in either case
+            if d.kind == "CANCELLED":
+                self._audit("offer", {"call_id": self.s.call_id, "specialist": self.specialist, "answer": "no"})
             return self._r("lead_declined", "ANSWER") + self._r("anything_else", "ANSWER")
         self._gate("cancel_pending")                       # unclear is not a yes, and nobody is asked twice
         return None
@@ -717,6 +729,20 @@ class CallEngine:
             self.pending = self.token = self.clarify = None
             self.awaiting, self.offered_human = "offer_human", True
             return self._r(p.intent, "CLARIFY")
+        if p.intent == "scam_alert":
+            return self._scam_pause(text)
+        if a == "playbook":
+            r = self._answer_playbook(text, p)
+            if r:
+                return r
+            a = None
+        if a == "channel_off":
+            channel, self._wants_channel, self.awaiting, a = self._wants_channel, None, None, None
+            ans = self.gate_consent(text)
+            if ans == "yes":
+                return self._run("card_channel", {"channel": channel, "enabled": True})   # code and read-back as always
+            if ans == "no":
+                return self._r("anything_else", "ANSWER")
         if _BOTH_CARDS.search(text) and (p.intent in ("block_card", "unblock_card") or (
                 a == "clarify" and self.clarify and self.clarify.get("field") == "card")):
             self._both = True
@@ -847,6 +873,8 @@ class CallEngine:
         if a == "offer_block":
             ans = self.gate_consent(text)
             self.awaiting = None
+            if p.intent in ("card_channel", "unblock_card"):          # "online payments chalu karo" is no yes to a block
+                return self._run(p.intent, self._args_for(p.intent, p.slots))
             if ans == "yes":
                 self.after_action_transfer = "FRAUD"
                 return self._run("block_card", {"card": "debit", "mode": "permanent"})
@@ -857,6 +885,14 @@ class CallEngine:
                 and intent in ("unknown", "greeting", "thanks", "kb_question")
                 and len(text.split()) <= 4 and self.gate_consent(text) == "yes"):
             return self._r("anything_else_yes", "ANSWER")
+        if m := _CARD_FAILS.search(text):
+            if intent in ("unknown", "kb_question", "debit_card_status", "transactions", "card_channel", "balance") and "credit" not in text.lower():
+                self._wants_channel = next(c for c, pat in _CHANNEL_WORDS if re.search(pat, m.group(), re.I))
+                return self._run("debit_card_status", {})
+        sid = playbooks.start(text, intent)
+        if sid:
+            self._pb = {"id": sid, "facts": {}, "asked": [], "said": text}
+            return self._play(playbooks.read(sid, text))
         if intent in ("unknown", "kb_question") and _OPEN_ACCOUNT.search(text):
             hits = self.kb.search(text)
             named = hits and hits[0].card.get("id") != "savings_variants" and (
@@ -885,6 +921,8 @@ class CallEngine:
         if intent == "apply_product":
             t = text.lower()
             hits = self.kb.search(text)
+            if hits and hits[0].score >= KB_CONFIDENT and not _APPLIES.search(text) and playbooks.has_question(text):
+                return self._knowledge(text, asked=True)       # "home loan ke liye co-applicant?" is a question
             self._specialise(specialists.for_card(hits[0].card) if hits else None)
             dept = "LOANS" if "loan" in t or "लोन" in t else "CARDS" if "card" in t or "कार्ड" in t else "DEPOSITS"
             return self._r("apply_handoff", "TRANSFER") + self._transfer("new product application", dept=dept)
@@ -1028,6 +1066,9 @@ class CallEngine:
         self.pending = None
         if self.s.locked:
             return self._r("locked", "TRANSFER") + self._transfer("security lock")
+        if self.s.hold:
+            self.awaiting, self.offered_human = "offer_human", True
+            return self._r("scam_held", "CLARIFY")
         return self._r("action_refused", "ANSWER", reason=d.reason or "not permitted")
 
     def _resume(self) -> Reply:
@@ -1410,6 +1451,154 @@ class CallEngine:
                 r = r + self._r("your_card_has_benefit", "ANSWER", card_type=card_label(mine))
         self.topic = card["category"]
         return r + self._r("anything_else", "ANSWER")
+
+    # ================================================================= specialists' playbooks
+    def _say_card(self, *ids: str) -> Reply | None:
+        """The first of these approved cards that the knowledge file has."""
+        card = next((c for i in ids if (c := self.kb.by_id(i))), None)
+        if not card:
+            return None
+        self._specialise(specialists.for_card(card))
+        self.misses, self.topic = 0, card["category"]
+        words = self.kb.render(card, self.lang)
+        return Reply(words, words, "ANSWER", self.lang, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
+
+    def _answer_playbook(self, text: str, p: Parse) -> Reply | None:
+        """The answer to a specialist's question. None when the caller moved on: the sentence is then taken as it comes."""
+        self.awaiting, pb = None, self._pb
+        if not pb or p.intent not in playbooks.MAY_BE_AN_ANSWER:
+            return None
+        facts = playbooks.read(pb["id"], text, pb["asked"][-1] if pb["asked"] else None)
+        if facts:
+            return self._play(facts)
+        if self.gate_consent(text) == "no" and len(text.split()) <= 5:
+            self._pb = None
+            return self._r("anything_else", "ANSWER")
+        if p.intent not in ("unknown", "digits", "thanks", "greeting") or self._kb_confident(text) or playbooks.start(text, p.intent):
+            return None
+        return self._play({"skip": True})              # not an answer we can use: say what we can, never ask it again
+
+    def _play(self, new: dict) -> Reply:
+        """One step of a playbook, the same for all: ask for the next missing fact (at most two questions), or finish."""
+        pb = self._pb
+        sid, facts, asked = pb["id"], {**pb["facts"], **new}, pb["asked"]
+        pb["facts"], book = facts, playbooks.PLAYBOOKS[sid]
+        self._specialise(sid)
+        self.misses, first = 0, None
+        if book.facts_first and not asked and not (sid != "business" and {"amount", "years"} <= set(facts)):
+            first = self._playbook_card(sid, pb["said"])
+            pb["card_said"] = first is not None
+        needs = () if facts.get("skip") or self._no_questions(sid, pb["said"]) else book.needs
+        for fact, question in needs:
+            if fact in facts or fact in asked:
+                continue
+            if fact in ("amount", "years") and sid in ("loans", "home_loan") and not {"amount", "years"} & (set(facts) | set(asked)):
+                question, taken = "loan_ask_terms", ["amount", "years"]       # one question for both
+            else:
+                taken = [fact]
+            if pb.get("questions", 0) >= 2:
+                break
+            pb["questions"] = pb.get("questions", 0) + 1
+            asked.extend(taken)
+            self.awaiting = "playbook"
+            q = self._r(question, "CLARIFY", **({"amount": _amt(facts["amount"], self.lang)} if question == "fd_quote_ask" else {}))
+            return first + q if first else q
+        self._pb = None
+        done = self._finish_playbook(sid, facts, pb["said"], spoken=pb.get("card_said", False))
+        return first + done if first else done
+
+    def _no_questions(self, sid: str, said: str) -> bool:
+        """A gold loan depends on the gold, not on years and a rate; money for a business is a loan card, not an account."""
+        return (sid == "loans" and bool(re.search(playbooks.LOAN_CARDS[0][0], said, re.I))) or (
+            sid == "business" and self._business_loan(said))
+
+    @staticmethod
+    def _business_loan(said: str) -> bool:
+        return bool(_LOAN_WORD.search(said.lower()) or _NEEDS_MONEY.search(said))
+
+    def _playbook_card(self, sid: str, said: str) -> Reply | None:
+        if sid == "home_loan":
+            return self._say_card("home_loan_rate")
+        if sid == "business":
+            return self._say_card("business_loan", "business_term_loan") if self._business_loan(said) else self._say_card("current_account")
+        return next((self._say_card(*ids) for pat, ids in playbooks.LOAN_CARDS if re.search(pat, said, re.I)), None)
+
+    def _finish_playbook(self, sid: str, f: dict, said: str, spoken: bool) -> Reply:
+        """What the specialist says once it has asked: a calculation by code, or an approved card. Never an approval."""
+        L, more = self.lang, self._r("anything_else", "ANSWER")
+        if sid in ("savings", "business"):
+            savings = sid == "savings"
+            cid = "savings_variants" if savings else "current_account"
+            card, keep = self.kb.by_id(cid), f.get("keep")
+            fit = playbooks.fits(card, playbooks.SAVINGS if savings else playbooks.CURRENT, keep) if card and keep else None
+            if fit:
+                r = self._r("account_fit" if savings else "business_fit", "ANSWER", name=word("account_" + fit[0], L), need=_amt(fit[1], L))
+                r.intent, r.citations, r.card, self.topic = "kb_question", [self.kb.citation(card)], cid, card["category"]
+            elif savings:
+                r = self._say_card("savings_zero_balance" if keep is not None else cid, cid)
+            elif keep is not None and card and isinstance(card["value"], dict) and card["value"].get("qr"):
+                r = self._r("business_zero", "ANSWER", qr=_amt(playbooks.rupees(card["value"]["qr"]), L))
+                r.intent, r.citations, r.card = "kb_question", [self.kb.citation(card)], cid
+            else:
+                r = None if spoken else self._playbook_card(sid, said)
+            if savings and r:
+                self.awaiting, self.offered_human = "offer_human", True
+                return r + self._r("offer_open", "ANSWER")
+            return r + more if r else more
+        if sid == "deposits":
+            r = self._fd_estimate(f["amount"], f["years"], f.get("senior", False)) if f.get("amount") and f.get("years") else None
+            return r or self._knowledge("senior citizen fd rate" if f.get("senior") else "fd rate", asked=True)
+        if sid in ("home_loan", "loans"):
+            if {"amount", "years", "rate"} <= set(f):
+                r = self._r("emi_quote", "ANSWER", amount=_amt(f["amount"], L), years=f"{f['years']:g}", rate=f"{f['rate']:g}",
+                            emi=_amt(emi_estimate(f["amount"], f["rate"], f["years"]), L))
+                r.intent, self.topic = "kb_question", "loans"
+                return r + more
+            # no rate known: the approved range, never a guess at an instalment
+            r = None if spoken else self._playbook_card(sid, said)
+            if playbooks.BY_WEIGHT.search(said):
+                note = self._r("gold_by_weight", "ANSWER")
+            else:
+                note = self._r("emi_needs_rate", "ANSWER") if "amount" in f and not self._no_questions(sid, said) else None
+            r = r + note if r and note else r or note
+            return r + more if r else more
+        if sid == "credit_card":
+            r = None if f.get("promise") else self._say_card("credit_card_fees", "credit_card_apply")
+            no_promise = self._r("credit_no_promise", "ANSWER")
+            return (r + no_promise if r else no_promise) + more
+        if sid == "insurance":
+            if f.get("cover") == "health":               # this card already says what to check first
+                return (self._say_card("health_insurance") or more) + more
+            r = self._say_card("life_insurance", "health_insurance")
+            return r + self._r("insurance_check", "ANSWER") + more if r else more
+        if sid == "investments":
+            r = self._say_card("three_in_one") if f.get("route") == "shares" else self._say_card("mutual_funds")
+            return r + more if r else more
+        return more
+
+    def _scam_pause(self, text: str) -> Reply:
+        """AnyDesk, a shared screen, secrecy, someone coaching the caller: every change stops, only a card block stays."""
+        self._gate("hold")
+        self.pending = self.token = self.clarify = self.queued = self.queued_offer = self._pb = self._next_card = None
+        self._specialise("safety")
+        self._audit("security_event", {"call_id": self.s.call_id, "type": "possible_scam"})
+        self.awaiting = "offer_block"
+        return self._r("scam_pause", "CLARIFY")
+
+    def _offer_channel(self, r: Reply) -> Reply:
+        """The caller's payment fails and that use is switched off: offer to switch it on. Off by choice may be on purpose."""
+        channel = self._wants_channel
+        if not channel or r.end_call or self.awaiting is not None or r.move != "ANSWER":
+            return r
+        card = self._gate("request", "get_debit_card", {}).data or {}
+        if card.get(channel) not in (False, "OFF", "off", "N", "disabled") or card.get("status") != "ACTIVE":
+            self._wants_channel = None
+            return r
+        self.awaiting = "channel_off"
+        tail = say("anything_else", self.lang)
+        if r.text.rstrip().endswith(tail) and r.speak.rstrip().endswith(tail):
+            r.text, r.speak = r.text.rstrip()[:-len(tail)].rstrip(), r.speak.rstrip()[:-len(tail)].rstrip()
+        return r + self._r("channel_offer", "CLARIFY")
 
     def _fd_estimate(self, amount: int, years: int, senior: bool) -> Reply | None:
         """A new deposit's estimated value, from the approved rate card for that tenure. None when no card covers it."""
