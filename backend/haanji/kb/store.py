@@ -178,7 +178,7 @@ def _crores(text: str, lang: str) -> str:
 
 
 # Not offered on any approved card: "crypto mein invest" must not be answered with mutual funds
-_NOT_SOLD = re.compile(r"crypto|bitcoin|क्रिप्टो|बिटकॉ?इन|ક્રિપ્ટો|બિટકો[ઇઈ]ન", re.I)
+NOT_SOLD = re.compile(r"crypto|bitcoin|क्रिप्टो|बिटकॉ?इन|ક્રિપ્ટો|બિટકો[ઇઈ]ન", re.I)
 
 
 # Questions with an answer of their own. Without a card about exactly this, the nearest card would answer something else:
@@ -248,7 +248,7 @@ class KnowledgeBase:
         return list(self._remembered(query, k))
 
     def _search(self, query: str, k: int) -> list[Hit]:
-        if _NOT_SOLD.search(query):
+        if NOT_SOLD.search(query):
             return []
         q = _norm(query)
         q_tokens = set(q.split())
