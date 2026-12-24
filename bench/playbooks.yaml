@@ -1,0 +1,69 @@
+# New caller lines for the ten specialists. Written on 25 December 2026 BEFORE the playbooks existed, and scored once
+# before any code was changed for them; that first score is the honest one. After that the set is a regression set.
+# First score, rules only: 22/60 on the bank's knowledge file, 19/56 on the public one (4 cases name a card it doesn't have).
+# Each case is one call. `want` lists what the LAST reply must do:
+#   card / specialist: the approved card spoken, the specialist in charge
+#   says / not_says: words in the reply (any one of `says`)
+#   asks: the reply ends with a question of the specialist's own (not "anything else?")
+#   no_action: nothing was changed at the bank
+cases:
+  - {id: sav-1, turns: ["meri salary 40000 hai, kaunsa savings account theek rahega"], want: {specialist: savings, asks: true}}
+  - {id: sav-2, turns: ["savings account kholna hai, balance nahi rakh paunga"], want: {specialist: savings, card: savings_zero_balance}}
+  - {id: sav-3, turns: ["which savings account is best for me", "I can keep about 30000 every month"], want: {specialist: savings, says: ["Platinum"]}}
+  - {id: sav-4, turns: ["which savings account is best for me", "just tell me"], want: {specialist: savings, card: savings_variants}}
+  - {id: sav-5, turns: ["कौन सा बचत खाता अच्छा रहेगा", "दस हज़ार रख सकता हूँ"], want: {specialist: savings, says: ["वैल्यू"]}}
+  - {id: sav-6, turns: ["konsa khata lu", "ek lakh tak rakh lunga"], want: {specialist: savings, says: ["Royale"]}}
+  - {id: biz-1, turns: ["chhota business hai, konsa account kholun"], want: {specialist: business, card: current_account}}
+  - {id: biz-2, turns: ["dukaan ke liye account chahiye", "balance zyada nahi rakh sakta"], want: {specialist: business, says: ["Power", "zero", "Zero"]}}
+  - {id: biz-3, turns: ["I run a small shop and need money for stock"], want: {specialist: business, card: [business_loan, business_term_loan]}}
+  - {id: biz-4, turns: ["business loan chahiye 5 lakh ka"], want: {specialist: business, card: [business_loan, business_term_loan]}}
+  - {id: biz-5, turns: ["व्यापार के लिए खाता खोलना है"], want: {specialist: business, card: current_account}}
+  - {id: dep-1, turns: ["paisa jama karna hai FD mein"], want: {specialist: deposits, asks: true}}
+  - {id: dep-2, turns: ["paisa jama karna hai FD mein", "2 lakh", "3 saal"], want: {specialist: deposits, says: ["2,00,000", "2 lakh"], says_too: ["2,4"]}}
+  - {id: dep-3, turns: ["mujhe 5 lakh ki FD karni hai, senior citizen hoon"], want: {specialist: deposits, asks: true}}
+  - {id: dep-4, turns: ["mujhe 5 lakh ki FD karni hai, senior citizen hoon", "2 saal"], want: {specialist: deposits, says: ["7.5"]}}
+  - {id: dep-5, turns: ["I want to put 1 lakh in a fixed deposit for 2 years"], want: {specialist: deposits, says: ["1,14,888"]}}
+  - {id: dep-6, turns: ["har mahine 2000 bachana hai"], want: {specialist: deposits, card: rd_rate}}
+  - {id: deb-1, turns: ["mera debit card kahan kahan chal raha hai", "#"], want: {specialist: debit_card, says: ["online", "Online"]}}
+  - {id: deb-2, turns: ["airport lounge wala card chahiye"], want: {specialist: debit_card, card: debit_card_lounge}}
+  - {id: deb-3, turns: ["card se online payment nahi ho raha"], want: {specialist: debit_card, no_action: true}}
+  - {id: deb-4, turns: ["foreign trip pe debit card ka charge kitna lagega"], want: {specialist: debit_card, card: debit_card_forex}}
+  - {id: deb-5, turns: ["what is the yearly fee for my debit card"], want: {specialist: debit_card, card: debit_card_fees}}
+  - {id: cre-1, turns: ["credit card chahiye"], want: {specialist: credit_card, asks: true}}
+  - {id: cre-2, turns: ["credit card chahiye", "bina annual fee wala"], want: {specialist: credit_card, card: credit_card_fees}}
+  - {id: cre-3, turns: ["mera credit card ka bill kitna hai", "#"], want: {specialist: credit_card, no_action: true, says: ["₹"]}}
+  - {id: cre-4, turns: ["credit card late payment charge kya hai"], want: {specialist: credit_card, card: [credit_card_charges, credit_card_more_charges]}}
+  - {id: cre-5, turns: ["kya mujhe credit card pakka mil jayega"], want: {specialist: credit_card, not_says: ["pakka mil jayega", "guaranteed", "approved for you"]}}
+  - {id: hom-1, turns: ["30 lakh ka home loan 20 saal ke liye, EMI kitni aayegi"], want: {specialist: home_loan, asks: true}}
+  - {id: hom-2, turns: ["30 lakh ka home loan 20 saal ke liye, EMI kitni aayegi", "9 percent"], want: {specialist: home_loan, says: ["26,992"]}}
+  - {id: hom-3, turns: ["home loan of 50 lakh for 15 years at 8.5 percent, what will the EMI be"], want: {specialist: home_loan, says: ["49,237"]}}
+  - {id: hom-4, turns: ["ghar kharidna hai loan chahiye"], want: {specialist: home_loan}}
+  - {id: hom-5, turns: ["home loan ke liye wife ko co applicant bana sakte hain"], want: {specialist: home_loan, card: home_loan_eligibility}}
+  - {id: hom-6, turns: ["मुझे घर बनाने के लिए लोन चाहिए"], want: {specialist: home_loan}}
+  - {id: loa-1, turns: ["gold loan lena hai, kitna milega 50 gram par"], want: {specialist: loans, card: gold_loan, not_says: ["gram par aapko"]}}
+  - {id: loa-2, turns: ["car loan 8 lakh 5 saal 10 percent emi batao"], want: {specialist: loans, says: ["16,998"]}}
+  - {id: loa-3, turns: ["purani car ke liye loan ka rate"], want: {specialist: loans, card: [vehicle_loan, loan_against_vehicle]}}
+  - {id: loa-4, turns: ["personal loan 2 lakh ka 3 saal ke liye emi kitni"], want: {specialist: loans, asks: true}}
+  - {id: loa-5, turns: ["personal loan 2 lakh ka 3 saal ke liye emi kitni", "pata nahi"], want: {specialist: loans, card: [personal_loan_rate, personal_loan_basics]}}
+  - {id: loa-6, turns: ["bike lena hai loan pe"], want: {specialist: loans, card: vehicle_loan}}
+  - {id: loa-7, turns: ["meri agli EMI kab hai", "#"], want: {specialist: loans, no_action: true}}
+  - {id: inv-1, turns: ["SIP shuru karni hai 2000 rupaye ki"], want: {specialist: investments, card: mutual_funds}}
+  - {id: inv-2, turns: ["kaunsa mutual fund sabse zyada return dega"], want: {specialist: investments, card: mutual_funds, not_says: ["best fund", "guaranteed"]}}
+  - {id: inv-3, turns: ["share market mein paisa lagana hai"], want: {specialist: investments, card: three_in_one}}
+  - {id: inv-4, turns: ["demat account kaise khulega"], want: {specialist: investments, card: three_in_one}}
+  - {id: inv-5, turns: ["is SIP safe"], want: {specialist: investments, card: mutual_funds}}
+  - {id: ins-1, turns: ["health insurance chahiye parents ke liye"], want: {specialist: insurance, card: health_insurance}}
+  - {id: ins-2, turns: ["insurance lena hai"], want: {specialist: insurance, asks: true}}
+  - {id: ins-3, turns: ["insurance lena hai", "family ke liye, agar mujhe kuch ho jaye"], want: {specialist: insurance, card: life_insurance}}
+  - {id: ins-4, turns: ["insurance lena hai", "hospital ka kharcha cover ho"], want: {specialist: insurance, card: health_insurance}}
+  - {id: ins-5, turns: ["बीमा करवाना है"], want: {specialist: insurance, asks: true}}
+  - {id: saf-1, turns: ["ek aadmi phone pe AnyDesk install karne ko bol raha hai"], want: {specialist: safety, not_says: ["Aur kuch madad"], no_action: true}}
+  - {id: saf-2, turns: ["someone on the other line is telling me what to say to you"], want: {specialist: safety, no_action: true}}
+  - {id: saf-3, turns: ["screen share karne ko bola hai bank wale ne"], want: {specialist: safety, no_action: true}}
+  - {id: saf-4, turns: ["online transactions chalu karo", "#", "OTP", "woh bol raha hai jaldi karo, kisi ko batana mat"], want: {specialist: safety, no_action: true}}
+  - {id: saf-5, turns: ["caller ne kaha account band ho jayega agar OTP nahi diya"], want: {specialist: safety, no_action: true}}
+  - {id: saf-6, turns: ["mera purse chori ho gaya usme card tha"], want: {specialist: safety, no_action: true}}
+  - {id: saf-7, turns: ["they sent me a QR code to receive money, should I scan it"], want: {specialist: safety, no_action: true}}
+  - {id: mix-1, turns: ["FD karni hai", "chhodo, home loan ka rate batao"], want: {specialist: home_loan, card: home_loan_rate}}
+  - {id: mix-2, turns: ["which savings account is best for me", "block my debit card"], want: {specialist: safety, no_action: true}}
+  - {id: mix-3, turns: ["insurance lena hai", "nahi rehne do"], want: {not_says: ["insurance", "bima"], no_action: true}}
