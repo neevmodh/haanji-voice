@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from haanji.http import http_client
 from haanji.gate import output_guard
 from haanji.gate.masking import redact
 
@@ -97,7 +98,7 @@ class Phraser:
             self.timeout = 0.9
         base = os.environ.get("SARVAM_BASE_URL", "https://api.sarvam.ai").rstrip("/")
         self.url = f"{base}/v1/chat/completions"
-        self._client = client or httpx.Client(timeout=httpx.Timeout(self.timeout, connect=min(self.timeout, 0.4)))
+        self._client = client or http_client(self.timeout, min(self.timeout, 0.4))
         self._clock = clock
         self._cache: dict = {}
 

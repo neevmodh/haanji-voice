@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+from functools import lru_cache
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -38,6 +39,9 @@ def _norm(text: str) -> str:
     text = text.lower().translate(_VOWEL_FOLD)
     text = re.sub(r"[^\w\u0900-\u0DFF\s]", " ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+_norm_alias = lru_cache(maxsize=8192)(_norm)        # the cards' own words, the same on every search
 
 
 def _tenure_months(query: str) -> int | None:
@@ -215,6 +219,7 @@ class KnowledgeBase:
         self.cards: list[dict] = doc["cards"]
         self._merge_regional()
         validate(self.cards, self.meta.get("effective_date"))
+        self._remembered = lru_cache(maxsize=64)(self._search)
 
     def _merge_regional(self) -> None:
         """Add each regional pack's aliases and spoken text to the matching cards.
@@ -235,6 +240,10 @@ class KnowledgeBase:
                     card["say"] = {**card["say"], code: extra["say"]}
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
+        """One turn asks for the same sentence several times (routing, specialist, answer): the last few are remembered."""
+        return list(self._remembered(query, k))
+
+    def _search(self, query: str, k: int) -> list[Hit]:
         if _NOT_SOLD.search(query):
             return []
         q = _norm(query)
@@ -250,7 +259,7 @@ class KnowledgeBase:
                 continue
             best = 0.0
             for alias in card["aliases"]:
-                a = _norm(alias)
+                a = _norm_alias(alias)
                 if a and (f" {a} " in f" {q} " or f" {a} " in f" {compact} "):  # whole words: "rd" must not match inside "card"
                     s = 1.0 + len(a) / 200
                 else:

@@ -17,6 +17,7 @@ from collections import OrderedDict
 
 import httpx
 
+from haanji.http import http_client
 from haanji.lang.registry import sarvam_code
 
 BASE = "https://api.sarvam.ai"
@@ -31,7 +32,7 @@ def numbers(text: str) -> list[str]:
 class Translator:
     def __init__(self, api_key: str | None = None, client: httpx.Client | None = None, cache_size: int = 512):
         self.key = api_key if api_key is not None else os.environ.get("SARVAM_API_KEY", "")
-        self._client = client or httpx.Client(base_url=BASE, timeout=httpx.Timeout(6.0, connect=3.0))
+        self._client = client or http_client(6.0, 3.0, BASE)
         self._cache: OrderedDict[tuple[str, str, str], str | None] = OrderedDict()
         self._size = cache_size
 
