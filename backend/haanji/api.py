@@ -711,6 +711,14 @@ def desk_act(request: Request, call_id: str, action: str, body: DeskAction):
         raise HTTPException(409, str(err)) from err
 
 
+@app.get("/api/desk/leads")
+def desk_leads(request: Request):
+    """Consented leads: product, language, preferred time and a masked reference. Staff only."""
+    from haanji import desk
+    _admin(request)
+    return {"leads": desk.leads(rt.ledger.events())}
+
+
 @app.get("/api/desk/live")
 def desk_live(request: Request):
     """Calls in progress right now on this server (supervisor view): no personal data."""

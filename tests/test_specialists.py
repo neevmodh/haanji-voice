@@ -6,7 +6,7 @@ import pytest
 from haanji.dialogue import specialists
 from haanji.dialogue.engine import INTENT_TOOL
 from haanji.dialogue.specialists import SPECIALISTS, for_card, for_intent
-from haanji.gate.policy import TOOLS
+from haanji.gate.policy import LEAD_PRODUCTS, TOOLS
 from haanji.runtime import Runtime
 
 
@@ -28,7 +28,9 @@ def test_there_are_ten_and_every_owner_is_unique():
     owned = [i for s in SPECIALISTS.values() for i in s.intents]
     assert len(owned) == len(set(owned)) and set(INTENT_TOOL) <= set(owned)
     actions = [a for s in SPECIALISTS.values() for a in s.actions]
-    assert sorted(actions) == sorted(t.name for t in TOOLS.values() if t.action and t.name in INTENT_TOOL.values())
+    assert sorted(a for a in actions if a != "create_lead") == sorted(
+        t.name for t in TOOLS.values() if t.action and t.name in INTENT_TOOL.values())
+    assert {s.id for s in SPECIALISTS.values() if "create_lead" in s.actions} == set(LEAD_PRODUCTS)
 
 
 def test_each_action_belongs_to_the_specialist_of_its_request():

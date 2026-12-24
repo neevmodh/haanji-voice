@@ -53,6 +53,10 @@
     </div>
     <section class="kpis" id="top" aria-label="Queue"></section>
     <div id="list" aria-live="polite"></div>
+    <section class="panel" aria-labelledby="leads-h">
+      <div class="panel-head"><h2 id="leads-h">Leads</h2><span class="muted">Callers who said yes to a contact</span></div>
+      <div class="panel-body" id="leads"><p class="muted">No leads yet.</p></div>
+    </section>
   </main>
 
   <footer class="site-foot">
@@ -115,6 +119,10 @@
       document.getElementById("top").innerHTML =
         `<div class="kpi"><div class="v">${d.stats.queued}</div><div class="l">waiting</div></div><div class="kpi"><div class="v">${d.stats.accepted}</div><div class="l">with an agent</div></div><div class="kpi"><div class="v">${d.stats.resolved}</div><div class="l">resolved</div></div><div class="kpi"><div class="v">${mmss(d.stats.longest_wait_s)}</div><div class="l">longest wait</div></div>`;
       document.getElementById("list").innerHTML = d.items.map(card).join("") || `<p class="panel empty-box">No transfers yet. <a href="/call">Make a call</a> and ask for a human.</p>`;
+      const { leads } = await (await fetch("/api/desk/leads", { headers: H })).json();
+      document.getElementById("leads").innerHTML = leads.length ? `<ul class="said">${leads.map((l) =>
+        `<li><b>${esc(l.product.replace("_", " "))}</b> · ${esc(l.customer_ref)} · ${esc(l.language)} · time: ${esc(l.preferred_time)} · ${esc(l.ref_id)}</li>`).join("")}</ul>`
+        : `<p class="muted">No leads yet.</p>`;
       const live = await (await fetch("/api/desk/live", { headers: H })).json();
       document.getElementById("live").textContent = `${live.live.length} call(s) in progress on this server`;
     }

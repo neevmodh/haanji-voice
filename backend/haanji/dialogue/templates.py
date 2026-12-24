@@ -535,6 +535,26 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Kya main aapko hamari team se jod doon, jo yeh khulwane mein madad karegi?",
         "hi": "क्या मैं आपको हमारी टीम से जोड़ दूँ, जो इसे खुलवाने में मदद करेगी?",
     },
+    "lead_offer": {
+        "en": "If you like, our team can contact you about {what}. I would share only your language and the last digits of your mobile number with them. Shall I note that?",
+        "hinglish": "Agar aap chahein, to hamari team {what} ke baare mein aapse baat kar sakti hai. Main unhe sirf aapki bhasha aur mobile number ke aakhri ank doongi. Kya main yeh note kar loon?",
+        "hi": "अगर आप चाहें, तो हमारी टीम {what} के बारे में आपसे बात कर सकती है। मैं उन्हें सिर्फ़ आपकी भाषा और मोबाइल नंबर के आख़िरी अंक दूँगी। क्या मैं यह नोट कर लूँ?",
+    },
+    "lead_saved": {
+        "en": "Noted. This is only a request for a talk, not an application or an approval. What time suits you: morning, afternoon or evening?",
+        "hinglish": "Note kar liya. Yeh sirf baat karne ki request hai, application ya approval nahi. Aapko kaunsa samay theek rahega: subah, dopahar ya shaam?",
+        "hi": "नोट कर लिया। यह सिर्फ़ बात करने का अनुरोध है, आवेदन या मंज़ूरी नहीं। आपको कौन सा समय ठीक रहेगा: सुबह, दोपहर या शाम?",
+    },
+    "lead_time_ok": {
+        "en": "Thank you, I have noted the time.",
+        "hinglish": "Dhanyavaad, samay note kar liya.",
+        "hi": "धन्यवाद, समय नोट कर लिया।",
+    },
+    "lead_declined": {
+        "en": "No problem, I have not noted anything.",
+        "hinglish": "Koi baat nahi, maine kuch note nahi kiya.",
+        "hi": "कोई बात नहीं, मैंने कुछ नोट नहीं किया।",
+    },
     "anything_else_yes": {
         "en": "Sure, go ahead. What can I help you with?",
         "hinglish": "Ji, bataiye. Kya madad karoon?",
@@ -634,6 +654,13 @@ T: dict[str, dict[str, str]] = {
 }
 
 WORDS = {
+    "lead_business": {"en": "business banking", "hinglish": "business banking", "hi": "बिज़नेस बैंकिंग"},
+    "lead_deposits": {"en": "a fixed deposit", "hinglish": "fixed deposit", "hi": "फिक्स्ड डिपॉज़िट"},
+    "lead_credit_card": {"en": "a credit card", "hinglish": "credit card", "hi": "क्रेडिट कार्ड"},
+    "lead_home_loan": {"en": "a home or property loan", "hinglish": "home ya property loan", "hi": "होम या प्रॉपर्टी लोन"},
+    "lead_loans": {"en": "a loan", "hinglish": "loan", "hi": "लोन"},
+    "lead_investments": {"en": "investments", "hinglish": "investment", "hi": "निवेश"},
+    "lead_insurance": {"en": "insurance", "hinglish": "insurance", "hi": "बीमा"},
     "queued_balance": {"en": 'check your balance', "hinglish": 'balance batana', "hi": 'बैलेंस बताना'},
     "queued_transactions": {"en": 'show your recent transactions', "hinglish": 'recent transactions dikhana', "hi": 'हाल के लेनदेन दिखाना'},
     "queued_fd_info": {"en": 'tell you about your fixed deposit', "hinglish": 'aapki FD ki jaankari dena', "hi": 'आपकी एफडी की जानकारी देना'},

@@ -101,8 +101,14 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
     _tool("get_relationship_summary", Tier.VERIFIED, False, "days"),
     _tool("block_card", Tier.STRONG, True, "card", "last4", "mode"),
     _tool("unblock_card", Tier.STRONG, True, "card", "last4", "inquiry"),
+    # no money and no change to an account, so the short check is enough; the caller's clear yes is still required
+    _tool("create_lead", Tier.VERIFIED, True, "product", "language"),
     _tool("set_card_channel", Tier.STRONG, True, "channel", "enabled", "restricted_scope"),
 ]}
+
+
+# the only products a lead may name (one per selling specialist, see dialogue/specialists.py)
+LEAD_PRODUCTS = ("business", "deposits", "credit_card", "home_loan", "loans", "investments", "insurance")
 
 
 AuditSink = Callable[[str, dict], None]
@@ -243,6 +249,9 @@ class PolicyGate:
             return self._deny(s, p.tool, "authentication no longer sufficient")
         result = self._execute(s.cif, p)
         kind = "EXECUTED" if result.ok else "FAILED"
+        if p.tool == "create_lead" and result.ok:
+            # the only place a lead is ever written: after the caller's own yes, with no name, balance or full number
+            self._emit(s, "lead", {"ref_id": result.ref_id, **p.params, "preferred_time": "any", "consent": "spoken yes"})
         return self._decide(s, Decision(kind, p.tool, {
             "ok": result.ok, "ref_id": result.ref_id, "detail": result.detail, "error": result.error,
             "source": result.source}))
@@ -398,6 +407,11 @@ class PolicyGate:
                 if args.get("mode") not in BLOCK_MODES:
                     raise _Clarify({"field": "mode", "options": list(BLOCK_MODES), **params})
                 params["mode"] = args["mode"]
+        elif tool.name == "create_lead":
+            if args.get("product") not in LEAD_PRODUCTS:
+                raise BankError("not a product a lead can name")
+            params = {"product": args["product"], "language": str(args.get("language") or "")[:12],
+                      "customer_ref": f"mobile ending {last4(c['mobile'])}"}
         else:  # set_card_channel
             if not c["debit_card"]:
                 raise BankError("no debit card on this customer's profile")
@@ -421,6 +435,8 @@ class PolicyGate:
             return self._bank.block_card(cif, prm["card"], prm["last4"], prm["mode"])
         if p.tool == "unblock_card":
             return self._bank.unblock_card(cif, prm["card"], prm["last4"])
+        if p.tool == "create_lead":
+            return self._bank.create_lead(cif, prm["product"])
         return self._bank.set_channel(cif, prm["last4"], prm["channel"], prm["enabled"])
 
     # ------------------------------------------------------------------ helpers

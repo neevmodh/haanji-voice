@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 CARD_BLOCKS = frozenset({"block_card", "unblock_card"})
+LEAD = frozenset({"create_lead"})                # the specialists that sell something
 
 
 @dataclass(frozen=True)
@@ -25,15 +26,15 @@ class Specialist:
 
 SPECIALISTS: dict[str, Specialist] = {s.id: s for s in [
     Specialist("savings", "Savings accounts", "DEPOSITS", frozenset({"balance", "transactions", "relationship_summary"})),
-    Specialist("business", "Current accounts and business", "DEPOSITS"),
-    Specialist("deposits", "Fixed deposits", "DEPOSITS", frozenset({"fd_info", "fd_maturity_amount"})),
+    Specialist("business", "Current accounts and business", "DEPOSITS", actions=LEAD),
+    Specialist("deposits", "Fixed deposits", "DEPOSITS", frozenset({"fd_info", "fd_maturity_amount"}), LEAD),
     Specialist("debit_card", "Debit cards", "CARDS", frozenset({"debit_card_status", "card_channel"}),
                frozenset({"set_card_channel"})),
-    Specialist("credit_card", "Credit cards", "CARDS", frozenset({"credit_card_info"})),
-    Specialist("home_loan", "Home and property loans", "LOANS"),
-    Specialist("loans", "Vehicle, gold and personal loans", "LOANS", frozenset({"loan_info"})),
-    Specialist("investments", "Mutual funds and 3-in-1", "GRIEVANCE"),
-    Specialist("insurance", "Insurance", "GRIEVANCE"),
+    Specialist("credit_card", "Credit cards", "CARDS", frozenset({"credit_card_info"}), LEAD),
+    Specialist("home_loan", "Home and property loans", "LOANS", actions=LEAD),
+    Specialist("loans", "Vehicle, gold and personal loans", "LOANS", frozenset({"loan_info"}), LEAD),
+    Specialist("investments", "Mutual funds and 3-in-1", "GRIEVANCE", actions=LEAD),
+    Specialist("insurance", "Insurance", "GRIEVANCE", actions=LEAD),
     # a lost card is a safety matter for any card, so blocking has one owner
     Specialist("safety", "Fraud and safety", "FRAUD",
                frozenset({"block_card", "unblock_card", "fraud_report", "social_engineering"}), CARD_BLOCKS),

@@ -222,6 +222,14 @@ _RULES: list[tuple[str, list[str]]] = [
         r"unauthori[sz]ed", r"fraud", r"dhokha", r"scam", r"didn'?t (make|do) (this|that|it)", r"धोखा", r"फ्रॉड",
         r"(don'?t|do not|didn'?t) recogni[sz]e", r"\bnever (made|did|done|authori[sz]ed)\b", r"recogni[sz]e (nahi|nahin)", r"(don'?t|do not) remember (making|doing)",
         r"मैंने नहीं किया", r"मैंने नहीं की", r"transaction याद नहीं",
+        # an unknown person used the card or took money: a report, not a balance or transaction question
+        r"(?<!can )(?<!could )(?<!if )\b(someone|some one|somebody|a stranger|unknown person)( else)? (has |have |had |is |was |just )*"
+        r"(used|using|misus\w+|withdrew|withdrawn|took|taken|spent|shopped|hacked)\b.*\b(card|account|money|cash|amount)",
+        r"\b(kisi ?ne|kisi aur ne)\b.*\b(use ki(ya|e)|istemal ki(ya|e)|nikal(e|a| li\w*| diy\w*)|shopping|kharch|khar[ie]+d\w*|uda (li|di)\w*)\b",
+        r"किसी\s?(और )?ने.*(निकाल|इस्तेमाल|यूज़|यूज|शॉपिंग|खर्च|ख़रीद|खरीद|उड़ा)",
+        r"(कोणी|कुणी)(तरी)?.*(काढल|काढून घेत|वापरल|खर्च|खरेदी)", r"કો[ઈઇ]એ.*(કાઢ|ઉપાડ|વાપર|ખર્ચ|ખરીદ)",
+        r"\b(money|cash|paise|paisa|balance)\b.{0,15}\b(gone|missing from|vanished|disappeared|gayab)\b", r"(पैसे|पैसा).*गायब", r"પૈસા.*ગાયબ",
+        r"\b(transaction|purchase|charge|debit)s?\b.{0,20}\b(i|we) (did not|didn'?t|never) (make|do|authori[sz]e)\b",
     ]),
     ("human", [
         r"(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
