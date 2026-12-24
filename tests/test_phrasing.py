@@ -84,6 +84,9 @@ def test_the_request_goes_to_sarvam_with_the_key_in_the_right_header_and_no_cust
     ("Aapke {acc_type} account (ending {digits}) mein {amount} aur {extra} hain.", "unknown placeholder"),
     ("Aapke {acc_type} account (ending {digits}) mein abhi hain.", "missing placeholder"),
     ("", "empty"),
+    ("Main aapke {acc_type} account ending {digits} mein {amount} check kar sakti hoon, mein abhi.", "offer"),      # heard on the live site
+    ("मैं आपके {acc_type} खाते {digits} में {amount} बता सकती हूँ, mein abhi.", "offer"),
+    ("I can see {amount} in your {acc_type} account {digits}, mein abhi.", "offer"),
 ])
 def test_a_bad_rewrite_is_dropped_and_the_template_is_spoken(monkeypatch, candidate, why):
     prov = Provider(candidate)
