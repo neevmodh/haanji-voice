@@ -360,6 +360,35 @@ async def stream_call(ws: WebSocket, call_id: str):
         ws_release(ip)
 
 
+STREAM_GRACE_S = 45.0           # a dropped stream leaves the call open this long, so the page can go on without it
+_grace: set = set()
+
+
+def _hang_up_if_nobody_returns(call_id: str) -> None:
+    import asyncio
+    left_at = call_seen[call_id] = time.time()
+
+    async def later():
+        await asyncio.sleep(STREAM_GRACE_S)
+        e = calls.get(call_id)
+        if e and not e.ended and call_seen.get(call_id) == left_at:
+            with call_lock(call_id):
+                e.hangup()
+    task = asyncio.create_task(later())
+    _grace.add(task)
+    task.add_done_callback(_grace.discard)
+
+
+def _with_spare(speech, call_id: str):
+    """ElevenLabs, when it is configured, says what Sarvam cannot, so a streaming call never goes silent."""
+    from haanji.voice.elevenlabs import ElevenLabsVoice, SpareVoice
+    spare = ElevenLabsVoice()
+    if not spare.enabled:
+        return speech
+    return SpareVoice(speech, spare, lambda: rt.ledger.append(
+        "voice_metric", {"call_id": call_id, "name": "tts_spare_used", "value": 1}))
+
+
 async def _stream(ws: WebSocket, call_id: str):
     import asyncio
 
@@ -380,13 +409,18 @@ async def _stream(ws: WebSocket, call_id: str):
         return
     call_seen[call_id] = time.time()
     holder: dict = {}
-    speech = for_call(voice)                    # the text-to-speech socket when HAANJI_TTS=ws, else the plain requests
+    speech = _with_spare(for_call(voice), call_id)                    # the text-to-speech socket when HAANJI_TTS=ws, else the plain requests
     session = StreamSession(e, speech, ws.send_json, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
                             on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)))
     # reopened if Sarvam closes it; the caller's language so far is used each time
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
                                                   **VAD_WEB), session)
     holder["ear"] = ear
+    goodbye = False                             # True once the caller hung up; a dropped line is not a goodbye
+
+    async def go_on_turn_by_turn():
+        await ws.send_json({"type": "switch", "reason": "speech recognition unavailable"})
+    session.on_stt_down = go_on_turn_by_turn
     try:
         await session.greet()
         listener = asyncio.create_task(ear.run())
@@ -406,6 +440,7 @@ async def _stream(ws: WebSocket, call_id: str):
                     elif ctl.get("type") == "played":      # the browser finished playing a sentence
                         session.on_played(ctl.get("seq"))
                     elif ctl.get("type") == "hangup":
+                        goodbye = True
                         break
                 if listener.done() or watcher.done():      # handed over or released: the call is over
                     break
@@ -422,8 +457,11 @@ async def _stream(ws: WebSocket, call_id: str):
     except WebSocketDisconnect:
         pass
     finally:
-        with call_lock(call_id):
-            e.hangup()
+        if goodbye or e.ended:
+            with call_lock(call_id):
+                e.hangup()
+        else:
+            _hang_up_if_nobody_returns(call_id)
 
 
 @app.post("/telephony/twilio/voice")
@@ -562,7 +600,7 @@ async def _twilio(ws: WebSocket):
         if re.fullmatch(r"\+\d{8,15}", reach):
             rt.sms_route[e.s.call_id] = reach        # the one-time code is texted to the phone on the line
             rt.sms_sender = rt.sms_sender or _phone_sms_sender()
-        speech = for_call(voice)
+        speech = _with_spare(for_call(voice), e.s.call_id)
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
                                 lock=call_lock(e.s.call_id), turn_model=_turn_model())
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=32000)

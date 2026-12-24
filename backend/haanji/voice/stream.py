@@ -166,6 +166,7 @@ class StreamSession:
         self.hold = hold                       # wait briefly after a final that ends mid-thought (voice/turns.is_unfinished)
         self.turn_model = turn_model           # optional Smart Turn model; None by default
         self.pcm = b""                         # the last seconds of caller audio, for the turn model
+        self.on_stt_down: Callable[[], Any] | None = None   # the web page can go on turn by turn; a phone line cannot
         self._held: tuple[str, str | None] | None = None
         self._hold_task: asyncio.Task | None = None
 
@@ -377,6 +378,9 @@ class StreamSession:
     async def stt_failed(self, code) -> None:
         """Speech-to-text is gone for good: tell the caller and hand over to a person."""
         self._log("voice_error", {"component": "stt", "code": code})
+        if self.on_stt_down is not None and not self.e.ended:
+            await self.on_stt_down()
+            return
         if not self.e.ended:
             await self._deliver(self.e.stt_unavailable(), self.clock(), measure=False)
 

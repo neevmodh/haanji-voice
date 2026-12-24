@@ -54,8 +54,13 @@ window.StreamVoice = (() => {
 
   function keypad(digits) { ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: "keypad", digits })); }
 
-  function stop() {
-    try { ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: "hangup" })); ws && ws.close(); } catch (_) {}
+  // stop(true): the call goes on without the stream, so the server is not told to hang up
+  function stop(keepCall = false) {
+    try {
+      if (ws) ws.onclose = null;
+      if (ws && ws.readyState === 1 && !keepCall) ws.send(JSON.stringify({ type: "hangup" }));
+      ws && ws.close();
+    } catch (_) {}
     try { proc && (proc.port.onmessage = null); proc && proc.disconnect(); mute && mute.disconnect(); src && src.disconnect(); ctx && ctx.close(); } catch (_) {}
     stream && stream.getTracks().forEach((t) => t.stop());
     cut();
