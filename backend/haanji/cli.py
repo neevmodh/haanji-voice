@@ -74,6 +74,12 @@ def main(argv: list[str] | None = None) -> None:
     ck.add_argument("--prev", help="last hash of the file before this one")
     nu = sub.add_parser("numbers", help="the last minutes in counts and milliseconds, for monitoring")
     nu.add_argument("--minutes", type=int, default=1)
+    sub.add_parser("record", help="a page on this computer to record the lines of bench/voice_lines.yaml")
+    bv = sub.add_parser("bench-voices", help="score real recordings (needs SARVAM_API_KEY); writes bench/voices_report.md")
+    bv.add_argument("--text", action="store_true", help="score the written lines alone: no recordings, no network")
+    sp = sub.add_parser("speedtest", help="from the caller's last sound to HaanJi's first word, on a running server (a few speech credits)")
+    sp.add_argument("--url", default="http://127.0.0.1:8000")
+    sp.add_argument("--calls", type=int, default=2)
     lt = sub.add_parser("loadtest", help="many text calls at once against a running server (no speech credits)")
     lt.add_argument("--url", default="http://127.0.0.1:8000")
     lt.add_argument("--calls", type=int, default=50)
@@ -132,8 +138,21 @@ def main(argv: list[str] | None = None) -> None:
         if res["errors"] or res["finished"] != res["calls"]:
             raise SystemExit(1)
         return
+    if args.cmd == "record":
+        from haanji.record import serve
+        serve()
+        return
+    if args.cmd == "bench-voices":
+        _bench_voices(args.text)
+        return
     from haanji.config import load_env
     load_env()
+    if args.cmd == "speedtest":
+        import json
+
+        from haanji.speedtest import run as speed
+        print(json.dumps(speed(args.url, args.calls), ensure_ascii=False, indent=1))
+        return
     if args.cmd in ("audit-export", "numbers"):
         import json
         import os
@@ -408,6 +427,32 @@ def _phrase_ab() -> None:
     out.write_text("\n".join(lines))
     print(summary)
     print(f"transcripts: {out}")
+
+
+def _bench_voices(text_only: bool) -> None:
+    import os
+
+    from haanji import bench_voices
+    from haanji.config import load_env
+    if not text_only:
+        load_env()
+    # rules only, like the other benchmarks: a model must not hide what the rules miss, and the score must repeat
+    os.environ.update(HAANJI_NLU="rules", HAANJI_PHRASING="template", HAANJI_KB_SELECT="off", HAANJI_SAMAJH="0", HAANJI_LEADS="0",
+                      HAANJI_TRANSLATE="0")
+    res = bench_voices.score_text() if text_only else bench_voices.score_recordings()
+    if not res["n"]:
+        raise SystemExit("No recordings yet. Run `haanji record` first.")
+    for lang, b in res["by_language"].items():
+        print(f"{lang}: understood {b['understood']}/{b['n']}" + (
+            f", language detected {b['language_right']}/{b['n']}, wrong words {b['word_error_pct']}%" if "language_right" in b else ""))
+    for r in res["rows"]:
+        if not r["ok"]:
+            print(f"  [{r['lang']}] {r['said']}" + (f" -> heard: {r['heard']}" if "heard" in r else "") + f" -> {r['got']} (wanted {r['want']})")
+    print(f"understood {res['understood']}/{res['n']}")
+    if not text_only:
+        out = bench_voices.ROOT / "bench" / "voices_report.md"
+        out.write_text(bench_voices.report(res), encoding="utf-8")
+        print("report: bench/voices_report.md")
 
 
 def _bench_hybrid() -> None:

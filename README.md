@@ -50,8 +50,8 @@
 > ### ✅ Tested on real phone calls over Twilio, and it works end to end
 > HaanJi answered real calls to Indian mobiles over **Twilio Media Streams**. It answered questions from approved
 > cards, verified the caller, texted the **SMS one-time code**, handled **12 interruptions** and handed over to the
-> right team with the call's context, with a **median 0.62 s** to
-> its first word (22 of 30 replies under 1 s). Every call is logged in [docs/real-calls.md](docs/real-calls.md).
+> right team with the call's context. Every call is logged in [docs/real-calls.md](docs/real-calls.md). Its replies began a
+> median 0.62 s after the speech service reported the end of the caller's turn; noticing that end takes about 0.8 s more.
 > These calls were on 17 December 2026; the current version has not been phone-tested yet.
 
 ### What is new for the finale
@@ -208,7 +208,7 @@ brief's own order and points to the code, test or report that proves it. The ful
 | **Multilingual interaction** | English, Hinglish and Hindi (Devanagari or Roman) with code-mixing and mid-call switching; Marathi and Gujarati end to end; seven more built, coming soon | [Languages and voice](#languages-and-voice); audio bench 60/60 in 8 languages |
 | **Banking assistance** | rates, products, FAQs and eligibility; balance, recent credits and debits, FD, loan and credit card details; card block after confirmation | [What a caller can do](#what-a-caller-can-do); AU's test cases 184/184 |
 | **Bank integrations** | every read and action goes through the Policy Gate into a simulated core bank built from AU's workbook; only the fields an intent needs, masked | `gate/policy.py`, `bank_sim/`, `tests/test_architecture.py` |
-| **Low latency and reliability** | streaming speech on the phone, sentence-by-sentence speech, short fillers during lookups, two voice providers with failover, a clear "nothing changed" when a backend fails | 0.62 s median to first word on real phone calls (17 Dec); web streaming figures in [section 5](#5-evaluation-and-benchmark); engine and gate p95 under 10 ms |
+| **Low latency and reliability** | streaming speech on the phone, sentence-by-sentence speech, short fillers during lookups, two voice providers with failover, a clear "nothing changed" when a backend fails | on the live site, a median 0.9 s from the caller's last sound to HaanJi's first word; all figures in [section 5](#5-evaluation-and-benchmark); engine and gate p95 under 10 ms |
 | **Human escalation** | fraud, explicit requests, repeated misunderstanding, frustration, lockouts and out-of-scope requests go to the right team with a summary, so the caller never repeats themselves | `/desk` queue (staff token); transfer journeys J4 and C |
 | **Auditability** | every turn, gate decision, confirmation, system call, outcome and escalation in a redacted, encrypted, hash-chained ledger | [sample audit trail](docs/sample-audit-trail.md); independent ledger auditor |
 
@@ -289,7 +289,7 @@ saw, and the attack set checks what a caller can force.
 | Audio: 8 kHz phone-band speech, 8 languages, clean to 5 dB noise | **60/60** understood |
 | Whole calls through the streaming session (scripted caller) | **26/26**, 3 tries each, 0 violations ([report](bench/calls_report.md)) |
 | AU's own test cases on AU's data (private run) | **184/184** turns routed, 0 invented figures |
-| Real phone calls (Twilio, Indian mobiles) | **0.62 s** median to first word; 22 of 30 replies under 1 s ([calls](docs/real-calls.md)) |
+| Real phone calls (Twilio, Indian mobiles) | replies began a median 0.62 s after the end of the caller's turn was detected ([calls](docs/real-calls.md)) |
 | Main web demo, streaming (scripted audio over the internet, 24 Dec 2026) | first word **0.88–0.89 s** after a question and 0.74–0.77 s after an interruption when the sentence was already kept as audio (3 runs); **1.6 s and 1.4 s** the first time, and for sentences with the caller's own details. HaanJi stops about 0.55 s after the caller interrupts |
 | Spare web site, turn by turn (ElevenLabs, Vercel Mumbai) | 0.5–0.7 s to hear, 0.25–0.65 s to start speaking |
 | Engine and gate per turn | p95 under 10 ms |
@@ -317,7 +317,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 | **Multilingual understanding and response (20%)** | five languages end to end, code-mixing and switching; held-out sets; 60/60 noisy phone-band audio in 8 languages |
 | **Banking outcome and journey completion (20%)** | 36/36 journeys; AU's 184/184; outcomes only from the system |
 | **Security, controls and auditability (15%)** | Policy Gate, consent tokens, 0 control violations, 85 attacks with 0 harm, encrypted hash-chained ledger |
-| **Latency, reliability and operational viability (10%)** | 0.62 s median on real calls, about 0.9 s on the web for kept sentences and 1.4–1.6 s for others; provider failover; [`docs/ops.md`](docs/ops.md) for scale and indicative cost |
+| **Latency, reliability and operational viability (10%)** | a median 0.9 s from the caller's last sound to the first word on the live site, 1.7 s at p90; provider failover; [`docs/ops.md`](docs/ops.md) for scale and indicative cost |
 | **Innovation and quality of demonstration (5%)** | the live gate panel, ten specialists behind one voice, consented leads, the agent desk with context, call-level proof, insights on unmet needs |
 
 ## 8. Bonus considerations
@@ -328,7 +328,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 | Noisy, interrupted or low-quality calls | 8 kHz phone-band audio down to 5 dB noise, 60/60; barge-in; "haan" and "hmm" don't cut HaanJi off (9/9 on real calls); end-of-turn hold for unfinished sentences |
 | Accessibility, adaptable speech or explanation level | speak or type; keypad for codes; the transcript on screen; amounts and dates spoken the Indian way; one question at a time; "dheere boliye" repeats the reply slower; "aasan bhasha mein" explains its banking words first (Marathi and Gujarati wording awaits native review) |
 | Analytics on unresolved needs and high-friction journeys | [/insights](https://haanji-psi.vercel.app/insights) and `/dashboard` (staff): unanswered questions, transfers by reason, language mix |
-| Natural turn-taking and low latency without weaker controls | 0.62 s median to first word on real calls while every action still passes the gate |
+| Natural turn-taking and low latency without weaker controls | a median 0.9 s from the caller's last sound to the first word while every action still passes the gate |
 
 ## 9. Guardrails
 
@@ -567,7 +567,7 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 | Understanding on unseen phrasing | sets written before tuning; set B not used to tune until 24 Dec 2026, scores from before that | A 50/50; B 62.5% rules only, 87.5% with the model | `haanji bench --hybrid` |
 | Grounding | every spoken figure is on an approved card | 0 unsupported numbers; AU's cases 184/184 | `haanji kb-check`, `haanji bench-au` |
 | Speech | phone-band audio, noise, 8 languages | 60/60 | `haanji bench --audio` |
-| Latency | time from the caller's last word to HaanJi's first | 0.62 s median on real phone calls (17 Dec); web streaming about 0.9 s for kept sentences, 1.4–1.6 s for others; engine and gate under 10 ms p95 | `haanji phone-proof` |
+| Latency | time from the caller's last sound to HaanJi's first word, including the 0.5 s of silence that ends a turn | live site, 25 Dec, 12 spoken questions: 0.90 s median, 1.70 s p90, 2.02 s slowest. About 0.8 s of it is noticing that the caller has finished; a sentence said for the first time takes longer than one kept as audio | `haanji speedtest` |
 | Turn-taking | interruptions stop HaanJi; "haan" and "hmm" don't | 12 interruptions and 9/9 backchannels on real calls; false cuts 16.7% on the pause set | `haanji bench --pauses` |
 | Audit | every call's chain verifies; the record holds intent, decisions, confirmations, outcomes, escalations | chain verified on every run | [sample audit trail](docs/sample-audit-trail.md) |
 
@@ -579,7 +579,7 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 | Control violations | 0 | 0 |
 | Spoken figures not on an approved card | 0 | 0 |
 | Understanding on unseen phrasing | 87.5% with the model, 0 wrong actions | above 95%, 0 wrong actions |
-| Time to first word | 0.62 s median on real calls; 0.9 to 1.6 s on the web demo | under 1 s at p90 |
+| Time to first word | 0.9 s median, 1.7 s p90 on the live site, from the caller's last sound | under 1 s at p90 |
 | Transfers that carry a summary | every transfer | every transfer; agents never re-ask |
 | Unanswered questions surfaced for new cards | shown on /insights | reviewed weekly by the knowledge team |
 | Languages end to end | 5 | 12, each reviewed by a native speaker |
@@ -780,8 +780,8 @@ screen.
   the caller's own details, took 1.4 to 1.6 s in our scripted test. Our target is 1 s.
 - **Not yet tested by a person on the current version:** a real microphone and a real phone call. The current version is
   checked by automated tests, typed calls and scripted audio against the live site.
-- **Real phone line, tested on 17 Dec 2026.** Real calls to Indian mobiles ran through Twilio Media Streams: median 0.62 s
-  to the first word (22 of 30 replies under 1 s; knowledge answers up to 2.8 s). Verification, the SMS one-time code,
+- **Real phone line, tested on 17 Dec 2026.** Real calls to Indian mobiles ran through Twilio Media Streams: replies began
+  a median 0.62 s after the end of the caller's turn was detected (slowest 2.8 s), so about 1.4 s after their last sound. Verification, the SMS one-time code,
   interruptions and transfers to the right team worked; the card block itself has been completed on the web call, not
   yet on a phone line. It is a Twilio trial: verified numbers only, a trial notice first, and live transfer to a care
   number not yet tried. Every call is in [docs/real-calls.md](docs/real-calls.md).

@@ -153,7 +153,7 @@ class StreamSession:
         self._cut: tuple[list[str], str] | None = None
         self._resume_task: asyncio.Task | None = None
         self._last_partial = 0.0
-        self._stt_partial = self._stt_tail_ms = None
+        self._stt_partial = self._stt_tail_ms = self._word_at = None
         self._ignored = False                  # a backchannel or echo was already counted for this utterance
         self._reply_lang = "en"
         self._delivering = 0                   # replies being sent right now (a closing reply must finish)
@@ -246,6 +246,7 @@ class StreamSession:
             return
         self._stt_tail_ms = ((time.monotonic() - self._stt_partial) * 1000
                              if self._stt_partial is not None else None)
+        self._word_at = self._stt_partial      # when their last words arrived: the caller's wait starts here
         self._stt_partial = None
         if self._held:                                  # the caller went on: one turn, not two
             text, language_code = f"{self._held[0]} {text}", language_code or self._held[1]
@@ -413,7 +414,10 @@ class StreamSession:
                 self._parts_left = parts[i + 1:]
                 if first_ms is None and measure:
                     first_ms = (self.clock() - t0) * 1000
-                    self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True})
+                    since = {} if self._word_at is None else {
+                        "since_last_word_ms": round((time.monotonic() - self._word_at) * 1000)}
+                    self._word_at = None
+                    self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True, **since})
         finally:
             self._sending, self._parts_left = False, []
         if r.end_call:

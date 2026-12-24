@@ -63,7 +63,11 @@ _PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_statu
 # the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
 _OWN = re.compile(r"\b(my|mera|meri|mere|apna|apni|apne)\s+(\w+\s+){0,2}(loan|fd|fixed deposit|deposit|emi|card|account|khata|"
                   r"kist|policy)s?\b|(मेरा|मेरी|मेरे|माझे|माझी|माझा|મારી|મારું|મારા)\s+(\S+\s+){0,2}"
-                  r"(लोन|कर्ज|एफडी|ईएमआई|कार्ड|खाता|લોન|એફડી|કાર્ડ|ખાતું)")
+                  r"(लोन|कर्ज|एफडी|ईएमआई|कार्ड|खाता|લોન|એફડી|કાર્ડ|ખાતું|fd|loan|emi|card)")
+
+# an FD the caller is asking about, not one they hold: it comes with a length of time or with the word for interest
+_NEW_FD = re.compile(r"^(?!.*(matur|मैच्योर|परिपक्व|પાકતી))(?=.*(\bfds?\b|fixed deposit|एफ ?डी|એફ ?ડી))(?=.*(\b(saal|sal|years?|months?|mahin\w*|bya+j|interest|rates?)\b|"
+                     r"साल|महीन|ब्याज|वर्ष|महिन|व्याज|વર્ષ|મહિન|વ્યાજ))")
 
 # words that only make sense about the caller's own product ("credit card ka outstanding",
 # "debit card status"), as long as the sentence isn't about fees, rates or benefits
@@ -248,8 +252,8 @@ WAIT_KINDS = ("cant_verify", "verify_help", "resend_code", "ack")
 _BUSINESS = re.compile(r"\b(business|vyapar|vyapaar|karobar|dhandha|dukaan|dukan|shop|firm|company|traders?)\b|व्यापार|व्यवसाय|बिज़नेस|बिजनेस|दुकान|धंधा|ધંધો|વ્યવસાય|બિઝનેસ|દુકાન", re.I)
 _BOTH_CARDS = re.compile(r"\b(both|dono|donon)\b|दोनों|दोन्ही|બંને|બન્ને", re.I)
 # "anything else?" answered with nothing more: every word is from the first set and at least one from the second
-_CHANNEL_WORDS = (("ecom", r"online|e-?com|website|app pe|ऑनलाइन|ઓનલાઇન|ऑनलाईन"), ("atm", r"\batm\b|एटीएम|એટીએમ"), ("pos", r"."))
-_CARD_FAILS = re.compile(r"^(?=.*(\bcard\b|कार्ड|કાર્ડ))(?=.*((\b(online|shop|dukaan|swipe|atm|website|payment)\b|ऑनलाइन|दुकान|एटीएम|पेमेंट|ઓનલાઇન|એટીએમ).*(nahi (ho|chal|hua)|not work\w*|fail\w*|declin\w*|नहीं (हो|चल)|होत नाही|चालत नाही|નથી (થ|ચાલ)))).*$", re.I)
+_CHANNEL_WORDS = (("ecom", r"online|e-?com|website|app pe|ऑनला[इई]न|ઓનલા[ઇઈ]ન"), ("atm", r"\batm\b|एटीएम|એટીએમ"), ("pos", r"."))
+_CARD_FAILS = re.compile(r"^(?=.*(\bcard\b|कार्ड|કાર્ડ))(?=.*((\b(online|shop|dukaan|swipe|atm|website|payment)\b|ऑनला[इई]न|दुकान|एटीएम|पेमेंट|ઓનલા[ઇઈ]ન|એટીએમ).*(nahi (ho|chal|hua)|not work\w*|fail\w*|declin\w*|नहीं (हो|चल)|होत नाही|चालत नाही|નથી (થ|ચાલ)))).*$", re.I)
 _NEEDS_MONEY = re.compile(r"\b(money|funds?|paisa|paise|capital) (for|chahiye|ki zaroorat|for my)\b|\bneed (some )?(money|funds|capital)\b|पैसे? (चाहिए|की ज़रूरत)|પૈસા જોઈએ", re.I)
 _APPLIES = re.compile(r"\bapply\b|\bapplication\b|आवेदन|अप्लाई|अर्ज|અરજી", re.I)
 _NO_MORE = set("no nope nahi nahin nai na nothing bas that's thats done नहीं बस नको नाही इतकंच इतकेच ના બસ નહીં નથી".split())
@@ -966,6 +970,8 @@ class CallEngine:
         ) and re.search(r"break|तोड़|early withdrawal", low) and re.search(r"receive|मिलेंगे|payout", low):
             self._detail_note = ("fd_info", "early_quote")
             return self._run("fd_info", self._args_for("fd_info", p.slots))
+        if intent == "fd_maturity_amount" and _NEW_FD.search(low) and not _OWN.search(low):
+            return self._knowledge(text, asked=True)      # "ek saal ki FD pe kitna milega": the rate, not a deposit they hold
         if intent == "fd_maturity_amount" or (intent == "unknown" and self.topic == "fd" and _refers_back(text)):
             if re.search(r"fds\b|multiple|more than one|एक से ज्यादा", low):
                 self._summary_focus = "multiple"
@@ -1044,7 +1050,7 @@ class CallEngine:
                     self.awaiting, self.offered_human = "offer_human", True
                     # one switch the bank doesn't have ("international") is named; several at once are a combination
                     one_unsupported = _RESTRICTED_CHANNEL.search(self._said.lower()) and not re.search(
-                        r"online|e-?com|internet|ऑनलाइन|\bpos\b|swipe|\batm\b|एटीएम", self._said.lower())
+                        r"online|e-?com|internet|ऑनला[इई]न|\bpos\b|swipe|\batm\b|एटीएम", self._said.lower())
                     return self._r("channel_unsupported" if one_unsupported else "scope_help", "CLARIFY")
                 if d.data["field"] == "inquiry":
                     return self._r("unblock_info", "CLARIFY")
@@ -1699,7 +1705,7 @@ class CallEngine:
         if intent == "card_channel":
             args = {"channel": slots.get("channel"), "enabled": slots.get("enabled")}
             text = self._said.lower()
-            channels = (r"online|e-?com|internet|ऑनलाइन", r"\bpos\b|swipe", r"\batm\b|एटीएम")
+            channels = (r"online|e-?com|internet|ऑनला[इई]न", r"\bpos\b|swipe", r"\batm\b|एटीएम")
             if _RESTRICTED_CHANNEL.search(text) or sum(
                 bool(re.search(pattern, text)) for pattern in channels
             ) > 1:
