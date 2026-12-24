@@ -85,7 +85,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-models-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
-  <img alt="pytest" src="https://img.shields.io/badge/pytest-1666%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-1667%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
   <br>
   <img alt="AWS" src="https://img.shields.io/badge/AWS-EC2%20Mumbai-FF9900?style=for-the-badge">
   <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Mumbai%20bom1-000000?style=for-the-badge&logo=vercel&logoColor=white">
@@ -115,7 +115,7 @@
 | 🗄️ **Data** | Neon Postgres (Singapore) or SQLite for the ledger; simulated core bank from AU's workbook |
 | 🖥️ **Frontend** | plain HTML, CSS and JavaScript; Web Audio voice activity detection, barge-in and echo handling |
 | ☁️ **Hosting** | AWS EC2 in Mumbai (Docker, Caddy, HTTPS) for streaming; Vercel serverless in Mumbai (`bom1`) as the spare |
-| 🧪 **Quality** | pytest (1,666 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
+| 🧪 **Quality** | pytest (1,667 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
   <a href="https://haanji-psi.vercel.app/call"><img src="docs/media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation, the agent's current move, authentication tiers, the verified call ledger and every Policy Gate decision"></a><br>
@@ -617,7 +617,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1,666 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1,667 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 uv run python scripts/sample_audit_trail.py   # → docs/sample-audit-trail.md

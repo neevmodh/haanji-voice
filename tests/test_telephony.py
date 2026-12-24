@@ -1,3 +1,4 @@
+import pytest
 import asyncio
 import base64
 import hashlib
@@ -92,3 +93,18 @@ def test_a_phone_stream_without_a_valid_token_is_refused_4401(monkeypatch):
             raise AssertionError("expected the socket to close")
         except Exception as err:
             assert "4401" in repr(err) or getattr(err, "code", None) == 4401
+
+
+def test_a_hosted_site_without_the_twilio_key_has_no_phone_line(monkeypatch):
+    """The second site answered unsigned requests: a stranger could have opened a phone stream and spent speech credits."""
+    from starlette.websockets import WebSocketDisconnect
+    from haanji.api import app
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("TWILIO_AUTH_TOKEN", raising=False)
+    c = TestClient(app)
+    assert c.post("/telephony/twilio/voice", data={"From": "+919876543210"}).status_code == 503
+    with c.websocket_connect("/telephony/twilio/stream") as ws, pytest.raises(WebSocketDisconnect) as closed:
+        ws.receive_json()
+    assert closed.value.code == 4401
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "tok")
+    assert c.post("/telephony/twilio/voice", data={"From": "+919876543210"}).status_code == 403      # with a key: signed requests only

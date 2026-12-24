@@ -520,12 +520,19 @@ async def _stream(ws: WebSocket, call_id: str):
             _hang_up_if_nobody_returns(call_id)
 
 
+def _phone_line_off() -> bool:
+    """On the hosted site, no Twilio key means no phone line: nothing could tell Twilio from a stranger spending our speech credits."""
+    return bool(os.environ.get("VERCEL")) and not os.environ.get("TWILIO_AUTH_TOKEN")
+
+
 @app.post("/telephony/twilio/voice")
 async def twilio_voice(request: Request):
     """Twilio webhook for an inbound call: answer with TwiML that streams the audio to us."""
     from fastapi.responses import Response
 
     from haanji.voice.telephony import twiml, valid_signature
+    if _phone_line_off():
+        raise HTTPException(503, "no phone line on this site")
     form = {k: str(v) for k, v in (await request.form()).items()}
     token = os.environ.get("TWILIO_AUTH_TOKEN", "")
     if token:
@@ -598,6 +605,9 @@ async def twilio_stream(ws: WebSocket):
     from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
     await ws.accept()
+    if _phone_line_off():
+        await ws.close(code=4401)
+        return
     ip = _ws_ip(ws)
     if not ws_admit(ip):
         await ws.close(code=4429)
