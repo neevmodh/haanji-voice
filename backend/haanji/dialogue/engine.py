@@ -249,6 +249,22 @@ _OPEN_ACCOUNT = re.compile(
     r"(खाता|अकाउंट|एफडी).{0,20}(खोल|खुलवा)", re.I)
 
 
+_SLOWER = re.compile(
+    r"\b(speak|talk|say (it|that)|go)\b.{0,15}\b(slow|slowly|slower)\b|\bslow(er)? (down|please)\b|^\W*(slower|slowly)\W*$|"
+    r"\b(speaking|talking|going)\b.{0,8}\btoo fast\b|\bdh?ee?re\b.{0,12}\b(bol|bata|kah)\w*|\btez (bol|bata) rah[ei]|"
+    r"धीरे.{0,12}(बोल|बता|कह)|तेज.{0,3}(बोल|बता) रह|हळू.{0,12}(बोल|सांग)|(ધીમે|ધીરે).{0,12}(બોલ|કહ)", re.I)
+_NORMAL_SPEED = re.compile(r"\b(normal|usual) speed\b|\b(speak|talk)\b.{0,8}\b(faster|normally)\b|\b(thoda )?tez (bol|bata)(o|iye|na)\b|"
+                           r"तेज़? (बोलो|बोलिए|बताओ)|नॉर्मल स्पीड", re.I)
+
+
+def wants_slower(text: str) -> bool | None:
+    """True for "dheere boliye", False for "normal speed", None for anything else. Only short, separate requests count:
+    "speak slowly and block my card" stays a request about the card."""
+    if len(text.split()) > 9 or parse(text).intent not in ("unknown", "repeat", "kb_question"):
+        return None
+    return True if _SLOWER.search(text) else False if _NORMAL_SPEED.search(text) else None
+
+
 _PLAIN_YES = re.compile(r"\b(yes|yeah|sure|haa+n?|han|zaroor)\b|हाँ|हां|होय|હા", re.I)
 _TIMES = [
     ("morning", re.compile(r"\bmorning\b|\bsubah\b|\bsakal|सुबह|सकाळ|સવાર", re.I)),
@@ -261,6 +277,7 @@ class CallEngine:
     _summary_focus = None
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
+    slow = False                          # the caller asked HaanJi to speak slower
     lead_offered = False                  # at most one offer in a call
     _lead_ref: str | None = None
     specialist: str | None = None         # who is speaking (see specialists.py)
@@ -327,6 +344,9 @@ class CallEngine:
         self.guard_hit = input_guard.check(text)
         if self.guard_hit:
             p = Parse("social_engineering", {}, 1.0, p.lang)
+        if not self.guard_hit and wants_slower(text) is not None:
+            self.slow = bool(wants_slower(text))
+            return self._repeat(text, "slower" if self.slow else "normal_speed")
         if p.intent == "repeat":
             return self._repeat(text)
         # The language model is the last resort: only when neither the rules nor the approved
@@ -378,14 +398,14 @@ class CallEngine:
             r = r + self._r("offer_human", "CLARIFY")
         return self._finish(r)
 
-    def _repeat(self, text: str) -> Reply:
+    def _repeat(self, text: str, intent: str = "repeat") -> Reply:
         """The last reply again, word for word. Nothing else moves: a pending question stays pending."""
         said = next((t for role, t in reversed(self.history) if role == "agent"), "")
         self.history.append(("caller", redact(text)))
         self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": redact(text), "lang": self.caller_lang,
-                             "intent": "repeat", "slots": {}})
+                             "intent": intent, "slots": {}})
         lang = self.caller_lang if self._translates() else self.lang
-        r = Reply(said, getattr(self, "last_spoken", "") or said, self._last_move or "ANSWER", lang, "repeat")
+        r = Reply(said, getattr(self, "last_spoken", "") or said, self._last_move or "ANSWER", lang, intent)
         keys, tries = self._last_keys, self._wait_tries
         self._log_reply(r)
         self._last_keys, self._wait_tries = keys, tries
@@ -462,6 +482,8 @@ class CallEngine:
         if self.awaiting != "confirm" and is_hesitation(text):
             return False
         if self.awaiting != "otp" or self._wait_tries < 1:
+            return True
+        if wants_slower(text) is not None:
             return True
         p = parse(text)
         if p.intent in ("human", "goodbye", "repeat") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):

@@ -205,6 +205,7 @@ $("typeForm").onsubmit = async (e) => {
 function render(r) {
   if (state.ended && !r.ended) return;   // a reply that arrives after hang-up stays silent
   if (r.state) state.token = r.state;
+  state.slow = !!r.slow;
   const t = r.timings_ms ? ` · stt ${r.timings_ms.stt} ms, engine ${r.timings_ms.engine} ms, tts ${r.timings_ms.tts ?? "–"} ms` : "";
   bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}${t}`);
   document.querySelectorAll("#moves li").forEach((li) => {
@@ -220,7 +221,7 @@ function render(r) {
   const done = () => { if (r.ended) finish(); else if (!state.ended) setMic("listening", "Listening… just talk"); };
   if (r.audio_b64) {
     setMic("speaking", "HaanJi is speaking… interrupt any time");
-    const rest = r.speak_rest ? fetch(`/api/tts?lang=${r.lang}`, { method: "POST", headers: { "Content-Type": "application/json" },
+    const rest = r.speak_rest ? fetch(`/api/tts?lang=${r.lang}${r.slow ? "&slow=true" : ""}`, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: r.speak_rest }) }).then((x) => (x.ok ? x.json() : null)) : null;
     ServerVoice.play(r.audio_b64, r.audio_codec, done, rest);
   }
@@ -309,7 +310,7 @@ function pickVoice(lang) {
 async function speak(text, lang, done) {
   if (useSarvam()) {
     try {
-      const res = await fetch(`/api/tts?lang=${lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const res = await fetch(`/api/tts?lang=${lang}${state.slow ? "&slow=true" : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       if (res.ok) {
         const a = await res.json();
         if (state.ended) return;
@@ -324,7 +325,7 @@ async function speak(text, lang, done) {
   const u = new SpeechSynthesisUtterance(text);
   const v = pickVoice(lang);
   if (v) { u.voice = v; u.lang = v.lang; }
-  u.rate = 1.02;
+  u.rate = state.slow ? 0.8 : 1.02;
   u.onstart = () => { state.speaking = true; setMic("speaking", "HaanJi is speaking… interrupt any time"); };
   u.onend = u.onerror = () => {
     state.speaking = false;

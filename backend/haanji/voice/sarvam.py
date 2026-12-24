@@ -47,6 +47,13 @@ def voice_settings(lang: str) -> dict:
     """pace and pitch for a language (its own value, else the default)."""
     v = VOICES.get(lang, VOICES["hi"])
     return {"pace": v.get("pace", VOICE_DEFAULT.get("pace", 1.0)), "pitch": v.get("pitch", VOICE_DEFAULT.get("pitch", 0.0))}
+
+
+def slow_pace(lang: str) -> float:
+    """The pace after "dheere boliye": a fifth slower than the language's usual pace."""
+    return round(voice_settings(lang)["pace"] * 0.8, 2)
+
+
 KEYTERMS = ["AU Bank", "HaanJi", "FD", "EMI", "debit card", "credit card", "RuPay", "Royale", "Vikaas",
             "BSBDA", "Platinum", "OTP", "ATM", "POS", "online"]
 

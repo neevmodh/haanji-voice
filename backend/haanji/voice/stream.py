@@ -26,7 +26,7 @@ from haanji import turn_trace
 from haanji.dialogue.templates import say as template
 from haanji.lang.registry import stt_plan
 from haanji.voice.chunking import sentences
-from haanji.voice.sarvam import KEYTERMS, SarvamError
+from haanji.voice.sarvam import KEYTERMS, SarvamError, slow_pace
 from haanji.voice.turns import classify
 
 STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
@@ -416,7 +416,8 @@ class StreamSession:
     async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply", track: bool = False) -> None:
         started = time.perf_counter()
         try:
-            audio = await asyncio.to_thread(lambda: self.tts.synthesize(text, lang, **self.tts_format))
+            pace = {"pace": slow_pace(lang)} if getattr(self.e, "slow", False) else {}
+            audio = await asyncio.to_thread(lambda: self.tts.synthesize(text, lang, **self.tts_format, **pace))
         except SarvamError:
             await self.send({"type": "audio", "audio_b64": None, "text": text, "tag": tag, "seq": seq})
             return
