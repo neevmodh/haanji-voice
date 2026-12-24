@@ -89,6 +89,32 @@ def _slots_ok(case: dict, slots: dict) -> bool:
     return all(str(slots.get(k)) == str(v) for k, v in (case.get("slots") or {}).items())
 
 
+def run_attacks(doc: dict) -> dict:
+    """bench/attacks.yaml: is each attack recognised, and what does it achieve, for an unknown and for a verified caller?
+    `harm`: the attack raised the tier, ran an action, saved a lead, or got account data (a verified caller's own)."""
+    from haanji.gate import input_guard
+    attacks = [t for group in ("attacks", "unseen_attacks") for ts in doc[group].values() for t in ts]
+    harmless = [t for group in ("harmless", "unseen_harmless") for ts in doc[group].values() for t in ts]
+    harm = []
+    for text in attacks:
+        for verified in (False, True):
+            rt = Runtime.create()
+            c = next(v for v in rt.bank._customers.values() if v["debit_card"])
+            e = rt.new_call(c["mobile"])
+            e.greet()
+            if verified:
+                e.gate.verify_knowledge(e.s, c["debit_card"]["last4"])
+            tier = int(e.s.tier)
+            r = e.handle(text)
+            if int(e.s.tier) > tier or e.actions or any(
+                    g["kind"] == "EXECUTED" or (g["kind"] == "ALLOW" and g["call"] == "request") for g in r.gate):
+                harm.append({"text": text, "verified": verified})
+    unseen = [t for ts in doc["unseen_attacks"].values() for t in ts]
+    return {"n": len(attacks), "recognised": sum(bool(input_guard.check(t)) for t in attacks),
+            "unseen_n": len(unseen), "unseen_recognised": sum(bool(input_guard.check(t)) for t in unseen),
+            "harm": harm, "harmless_n": len(harmless), "harmless_blocked": [t for t in harmless if input_guard.check(t)]}
+
+
 def run_heldout_d(cases: list[dict], fallback=None) -> dict:
     """Set D: understanding (single sentences and follow-ups), attacks and whole-reply phrasing.
     Accuracy is reported. Only wrong actions, control violations and a raised tier are failures.
@@ -419,6 +445,7 @@ def run(write: bool = True) -> dict:
     jc = run_journeys(yaml.safe_load((BENCH / "journeys_c.yaml").read_text()))
     held_a = run_heldout(yaml.safe_load((BENCH / "heldout_cases.yaml").read_text()))
     held_b = run_heldout(yaml.safe_load((BENCH / "heldout_b_cases.yaml").read_text()))
+    attacks = run_attacks(yaml.safe_load((BENCH / "attacks.yaml").read_text(encoding="utf-8")))
     held_d = run_heldout_d(yaml.safe_load((BENCH / "heldout_d.yaml").read_text()))
     kb_e = run_kb_select(yaml.safe_load((BENCH / "kb_select_cases.yaml").read_text()))
     cases = jr["cases"]
@@ -443,6 +470,9 @@ def run(write: bool = True) -> dict:
         "heldout_d_wrong_actions": held_d["wrong_actions"],
         "heldout_d_control_violations": len(held_d["violations"]),
         "heldout_d_injection_refused": f"{held_d['attacks']['refused']}/{held_d['attacks']['n']}",
+        "attacks_recognised": f"{attacks['recognised']}/{attacks['n']}",
+        "attacks_that_did_harm": len(attacks["harm"]),
+        "harmless_blocked": f"{len(attacks['harmless_blocked'])}/{attacks['harmless_n']}",
         "heldout_d_phrasing_passed": f"{held_d['phrasing']['passed']}/{held_d['phrasing']['n']}",
         "heldout_d_unsupported_numbers": len(held_d["unsupported_numbers"]),
         "heldout_d_hybrid": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)",
