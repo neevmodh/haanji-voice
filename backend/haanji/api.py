@@ -747,18 +747,36 @@ def dashboard(request: Request):
     return FileResponse(FRONTEND / "dashboard.html")
 
 
-@app.get("/api/calls/{call_id}/ledger")
-def ledger(call_id: str, x_haanji_state: str | None = Header(None)):
-    """A call's own audit trail. Readable only by someone holding that call's encrypted state,
-    so knowing (or guessing) a call id is not enough."""
-    if not x_haanji_state:
+def _own_call(call_id: str, state: str | None) -> None:
+    """Only someone holding a call's encrypted state may read its record: knowing (or guessing) a call id is not enough."""
+    if not state:
         raise HTTPException(401, "call state required")
     try:
-        load_state(rt, x_haanji_state, call_id)
+        load_state(rt, state, call_id)
     except StateError as err:
         raise HTTPException(403, str(err)) from err
+
+
+@app.get("/api/calls/{call_id}/ledger")
+def ledger(call_id: str, x_haanji_state: str | None = Header(None)):
+    """A call's own audit trail."""
+    _own_call(call_id, x_haanji_state)
     return {"events": rt.ledger.events(call_id), "chain_ok": rt.ledger.verify()[0],
             "encrypted_at_rest": rt.ledger.encrypted}
+
+
+@app.get("/api/calls/{call_id}/receipt")
+def receipt(call_id: str, x_haanji_state: str | None = Header(None)):
+    """What happened in this call, read from its ledger."""
+    from haanji.receipt import build
+    _own_call(call_id, x_haanji_state)
+    return build(rt.ledger.events(call_id), rt.ledger.verify()[0])
+
+
+@app.get("/api/specialists")
+def specialist_list():
+    from haanji.dialogue.specialists import directory
+    return directory()
 
 
 def _admin(request: Request) -> None:

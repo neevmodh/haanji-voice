@@ -24,6 +24,21 @@ class Specialist:
     actions: frozenset = frozenset()
 
 
+# what each one handles, and a question to try: shown on the call page
+ABOUT: dict[str, tuple[str, str]] = {
+    "savings": ("Balance, recent transactions, savings interest and account types", "savings account ka interest rate kya hai"),
+    "business": ("Current accounts and business loans", "current account ke baare mein batao"),
+    "deposits": ("FD and recurring deposit rates, your own FD and its maturity", "2 saal ki FD par kitna byaj milega"),
+    "debit_card": ("Debit card fees, benefits and status; online, shop and ATM use on or off", "debit card ki annual fee kitni hai"),
+    "credit_card": ("Credit card fees, charges and your own dues", "credit card annual fee kitni hai"),
+    "home_loan": ("Home loans and loans against property", "home loan ka interest rate kya hai"),
+    "loans": ("Gold, vehicle and personal loans, and your own loan's EMI", "gold loan ka rate kya hai"),
+    "investments": ("Mutual funds and the 3-in-1 account", "3 in 1 account kya hai"),
+    "insurance": ("Health, life and term insurance", "health insurance ke baare mein batao"),
+    "safety": ("Lost cards, shared codes and unknown payments; blocking and unblocking a card", "maine kisi ko OTP bata diya"),
+}
+
+
 SPECIALISTS: dict[str, Specialist] = {s.id: s for s in [
     Specialist("savings", "Savings accounts", "DEPOSITS", frozenset({"balance", "transactions", "relationship_summary"})),
     Specialist("business", "Current accounts and business", "DEPOSITS", actions=LEAD),
@@ -63,3 +78,9 @@ def for_card(card: dict) -> str | None:
     if category == "cards":
         return "credit_card" if cid.startswith("credit_card") else "debit_card" if cid.startswith("debit_card") else None
     return _BY_CATEGORY.get(category)
+
+
+def directory() -> list[dict]:
+    """The ten as the call page shows them. The allowed actions are the ones the Policy Gate enforces."""
+    return [{"id": s.id, "name": s.name, "handles": ABOUT[s.id][0], "try": ABOUT[s.id][1], "team": s.department,
+             "actions": sorted(s.actions)} for s in SPECIALISTS.values()]

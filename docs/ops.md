@@ -460,3 +460,4 @@ Measured on the AWS site on 24 December 2026, scripted audio over the internet, 
 - "OTP share kar diya", a bad link already opened and an unknown transaction are fraud reports.
 - "Explain simply" (`dialogue/glossary.py`) puts the plain meaning of up to two banking words before the whole last reply. The reply is never cut, because a shorter one could lose a condition. The meanings are general and hold no figures.
 - `/attack` runs real calls through the normal API. Its verdict comes from the gate decisions and the tier of that turn. The plain bot is a script in `site/assets/attack.js` with invented data, and the page says so.
+- `GET /api/calls/{id}/receipt` (`receipt.py`) builds the call receipt from the ledger. Like the ledger, it opens only with that call's encrypted state. `GET /api/specialists` lists the ten with the actions the gate enforces.

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="/assets/site.css?v=20261224">
-  <link rel="stylesheet" href="/static/styles.css?v=20261230">
+  <link rel="stylesheet" href="/static/styles.css?v=20261231">
 </head>
 <body>
   <div class="strip"><div class="wrap">
@@ -129,17 +129,27 @@
           </ol>
           <h3 class="team-title">Ten specialists, one voice</h3>
           <ol id="team" class="team">
-            <li data-specialist="savings">Savings accounts</li>
-            <li data-specialist="business">Current accounts and business</li>
-            <li data-specialist="deposits">Fixed deposits</li>
-            <li data-specialist="debit_card">Debit cards</li>
-            <li data-specialist="credit_card">Credit cards</li>
-            <li data-specialist="home_loan">Home and property loans</li>
-            <li data-specialist="loans">Vehicle, gold and personal loans</li>
-            <li data-specialist="investments">Mutual funds and 3-in-1</li>
-            <li data-specialist="insurance">Insurance</li>
-            <li data-specialist="safety">Fraud and safety</li>
+            <li data-specialist="savings"><button type="button">Savings accounts</button></li>
+            <li data-specialist="business"><button type="button">Current accounts and business</button></li>
+            <li data-specialist="deposits"><button type="button">Fixed deposits</button></li>
+            <li data-specialist="debit_card"><button type="button">Debit cards</button></li>
+            <li data-specialist="credit_card"><button type="button">Credit cards</button></li>
+            <li data-specialist="home_loan"><button type="button">Home and property loans</button></li>
+            <li data-specialist="loans"><button type="button">Vehicle, gold and personal loans</button></li>
+            <li data-specialist="investments"><button type="button">Mutual funds and 3-in-1</button></li>
+            <li data-specialist="insurance"><button type="button">Insurance</button></li>
+            <li data-specialist="safety"><button type="button">Fraud and safety</button></li>
           </ol>
+          <div id="teamCard" class="team-card" aria-live="polite" hidden>
+            <p id="teamHandles"></p>
+            <p id="teamActions" class="muted small"></p>
+            <button id="teamTry" class="btn secondary sm" type="button"></button>
+          </div>
+        </div>
+
+        <div id="receiptCard" class="panel hidden">
+          <div class="panel-head"><h2>Call receipt</h2><span class="muted">Built from the call record</span></div>
+          <dl id="receipt" class="panel-body"></dl>
         </div>
 
         <div class="cols-2 tight">
@@ -200,6 +210,6 @@
 
   <script src="/static/server-voice.js?v=20261229"></script>
   <script src="/static/stream-voice.js"></script>
-  <script src="/static/app.js?v=20261230"></script>
+  <script src="/static/app.js?v=20261231"></script>
 </body>
 </html>
