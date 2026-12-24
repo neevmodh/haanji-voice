@@ -96,7 +96,7 @@ def _fuzzy_hit(token: str, word: str) -> bool:
 
 # Product names that contain concept words but are questions about a product, not the caller's
 # own money: "zero balance account", "minimum balance", "credit card benefits".
-_PRODUCT_PHRASES = re.compile(r"(zero|minimum|min|no minimum|न्यूनतम|शून्य|झिरो|ઝીરો|મિનિમમ|किमान)\s*(bal\w*|बैलेंस|बॅलन्स|શિલ્લક|બેલેન્સ|शिल्लक)")
+_PRODUCT_PHRASES = re.compile(r"(zero|minimum|min|no minimum|न्यूनतम|मिनिमम|शून्य|\S*ीरो|झिरो|ઝીરો|મિનિમમ|ન્યૂનતમ|किमान)\s*(bal\w*|बैलेंस|बॅलन्स|શિલ્લક|બેલેન્સ|शिल्लक)")
 
 
 def concepts_in(text: str) -> set[str]:
