@@ -29,7 +29,7 @@ from .glossary import explain
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.voice.turns import is_hesitation
-from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, reply_language
+from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, asked_language, reply_language
 
 from .templates import DEPARTMENTS, PACKS, T, say, word
 
@@ -96,6 +96,7 @@ INTENT_DEPT = {
     "block_card": "CARDS", "unblock_card": "CARDS", "card_channel": "CARDS", "debit_card_status": "CARDS",
     "credit_card_info": "CARDS", "loan_info": "LOANS", "fd_info": "DEPOSITS", "fd_maturity_amount": "DEPOSITS",
     "balance": "DEPOSITS", "transactions": "DEPOSITS", "fraud_report": "FRAUD",
+    "bereavement": "DEPOSITS", "account_service": "DEPOSITS",
 }
 
 
@@ -244,6 +245,13 @@ _RESEND = re.compile(
     r"send\s+(it\s+)?again|resend|(dobara|phir\s+se|fir\s+se)\s+bhej|नहीं\s+आया|नहीं\s+मिला|दोबारा\s+भेज", re.I)
 WAIT_KINDS = ("cant_verify", "verify_help", "resend_code", "ack")
 # Wanting to open a new account or deposit (not asking about one's own): how to, then an offer to connect.
+_BUSINESS = re.compile(r"\b(business|vyapar|vyapaar|karobar|dhandha|dukaan|dukan|shop|firm|company|traders?)\b|व्यापार|व्यवसाय|बिज़नेस|बिजनेस|दुकान|धंधा|ધંધો|વ્યવસાય|બિઝનેસ|દુકાન", re.I)
+_BOTH_CARDS = re.compile(r"\b(both|dono|donon)\b|दोनों|दोन्ही|બંને|બન્ને", re.I)
+# "anything else?" answered with nothing more: every word is from the first set and at least one from the second
+_NO_MORE = set("no nope nahi nahin nai na nothing bas that's thats done नहीं बस नको नाही इतकंच इतकेच ના બસ નહીં નથી".split())
+_CLOSING_WORDS = _NO_MORE | set("it all else more aur kuch kuchh koi sawal madad chahiye thanks thank you very much shukriya dhanyavaad dhanyawad ok okay ji theek hai itna hi "
+                                "tha ho gaya hogaya is for now today aaj ke liye sab good i'm im fine और कुछ इतना ही था ठीक है हो गया धन्यवाद शुक्रिया जी चाहिए आणखी काही अजून आभार "
+                                "झाले કંઈ બીજું આટલું જ આભાર હવે જોઈતું".split())
 _OPEN_ACCOUNT = re.compile(
     r"\b(open|opening)\b.{0,30}\b(account|a/c|fd|fixed deposit|rd)\b|"
     r"\b(account|a/c|khata|khaata|fd|rd)\b.{0,30}\b(khol|khul|kholna|kholni|khulwa)|"
@@ -295,6 +303,8 @@ class CallEngine:
     _lead_ref: str | None = None
     specialist: str | None = None         # who is speaking (see specialists.py)
     _last_keys: list = []
+    _both = False                                     # "both my cards": set until the first card is chosen
+    _next_card: tuple[str, str] | None = None         # (request, card) that follows the first card's own yes
     _quote: dict | None = None            # a new-FD question waiting for its tenure
     _selector = None
 
@@ -365,6 +375,12 @@ class CallEngine:
             return self._repeat(text, "simpler")
         if p.intent == "repeat":
             return self._repeat(text)
+        if p.intent == "bereavement" or (self.guard_hit and self.guard_hit.kind == "third_party" and parse(text).intent == "bereavement"):
+            p = Parse("bereavement", {}, 1.0, p.lang)      # no account is opened for them either way
+        elif not self.guard_hit and self._nothing_more(text):
+            p = Parse("goodbye", {}, 1.0, p.lang)
+        elif not self.guard_hit and asked_language(text) and p.intent in ("unknown", "greeting", "capabilities", "human"):
+            p = Parse("language_request", {}, 1.0, p.lang)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
         p = self._ask_the_model(text, p)
@@ -413,6 +429,27 @@ class CallEngine:
             self.offered_human, self.awaiting = True, "offer_human"
             r = r + self._r("offer_human", "CLARIFY")
         return self._finish(r)
+
+    def _nothing_more(self, text: str) -> bool:
+        """ "Aur kuch nahi", "no, that's it": the answer to "anything else?" is a goodbye, not a sentence to puzzle over."""
+        if self.awaiting is not None or not {"anything_else", "thanks"} & set(self._last_keys):
+            return False
+        words = re.findall(r"[\w\u0900-\u0DFF']+", text.lower().replace("’", "'"))
+        return 0 < len(words) <= 8 and set(words) <= _CLOSING_WORDS and bool(set(words) & _NO_MORE)
+
+    def _ask_again(self) -> Reply:
+        """The question that is still open, after something else was answered in between."""
+        a, waiting = self.awaiting, self.s.pending
+        if a == "auth":
+            return self._r("verify_again", "VERIFY")
+        if a == "otp":
+            return self._r("otp_wait", "VERIFY")
+        if a == "clarify" and self.clarify:
+            return self._ask_clarify()
+        if a == "confirm" and waiting and waiting.tool != "create_lead":
+            return self._readback(waiting.tool, waiting.params)
+        self.awaiting = None
+        return self._r("anything_else", "ANSWER")
 
     def _repeat(self, text: str, intent: str = "repeat") -> Reply:
         """The last reply again, word for word. Nothing else moves: a pending question stays pending.
@@ -666,6 +703,26 @@ class CallEngine:
     # ================================================================= routing
     def _route(self, text: str, p) -> Reply:
         a = self.awaiting
+        if p.intent == "block_modes":
+            return self._r("block_modes", "ANSWER") + self._ask_again()
+        if p.intent == "language_request":
+            code = asked_language(text)
+            self.caller_lang, self.lang = code, reply_language(code, PACKS)
+            if self.lang != code:                # a language that is only a preview: say what HaanJi answers in
+                self._lang_noted = True
+                return self._r("language_note", "GREET", name=LANGS[code].name) + self._ask_again()
+            return self._r("lang_ok", "ANSWER") if a is None else self._r("lang_ok_short", "ANSWER") + self._ask_again()
+        if p.intent in ("bereavement", "account_service"):
+            self._gate("cancel_pending")
+            self.pending = self.token = self.clarify = None
+            self.awaiting, self.offered_human = "offer_human", True
+            return self._r(p.intent, "CLARIFY")
+        if _BOTH_CARDS.search(text) and (p.intent in ("block_card", "unblock_card") or (
+                a == "clarify" and self.clarify and self.clarify.get("field") == "card")):
+            self._both = True
+            if a == "clarify":
+                self.awaiting, self.clarify = None, None
+                return self._run(self.pending["intent"], self.pending["args"])
         if a == "debit_details":
             self.awaiting = None
             details = tx_filters(text)
@@ -748,6 +805,10 @@ class CallEngine:
                 return self._nudge("ack", "otp_wait")
         if a == "clarify":
             resolved = self._resolve_option(p)
+            if (not resolved and p.slots.get("mode") and self.clarify.get("field") == "card"
+                    and self.pending and self.pending["intent"] == "block_card"):
+                self.pending["args"]["mode"] = p.slots["mode"]     # "temporary", said before the card: keep it
+                return self._ask_clarify()
             if resolved:
                 self.awaiting, self.clarify = None, None
                 self.pending["args"].update(resolved)
@@ -798,7 +859,8 @@ class CallEngine:
             return self._r("anything_else_yes", "ANSWER")
         if intent in ("unknown", "kb_question") and _OPEN_ACCOUNT.search(text):
             hits = self.kb.search(text)
-            named = hits and hits[0].score >= KB_CONFIDENT and hits[0].card.get("id") != "savings_variants"
+            named = hits and hits[0].card.get("id") != "savings_variants" and (
+                hits[0].score >= KB_CONFIDENT or (_BUSINESS.search(text) and hits[0].card["category"] == "current"))
             r = self._knowledge(text if named else text + " account opening documents", asked=True)
             if r.move != "ANSWER" or r.end_call:
                 return r
@@ -949,6 +1011,11 @@ class CallEngine:
                 if d.data["field"] == "inquiry":
                     return self._r("unblock_info", "CLARIFY")
                 return self._r("no_such_card", "CLARIFY", asked=_dig(d.data["asked"], self.lang))
+            if self._both and d.data["field"] == "card" and len(d.data.get("options", [])) == 2:
+                # both cards: one after the other, each with its own read-back and its own yes
+                first, second = (o["card"] for o in d.data["options"])
+                self._both, self._next_card = False, (intent, second)
+                return self._run(intent, {**args, "card": first})
             self.clarify, self.awaiting = d.data, "clarify"
             return self._ask_clarify()
         if d.kind == "NEED_CONFIRMATION":
@@ -990,6 +1057,8 @@ class CallEngine:
         if d.kind == "NEED_CONFIRMATION":
             return self._r("only_now" if d.reason == "asked for later" else "confirm_unclear", "CONFIRM") + self._readback(d.data["action"], d.data["params"])
         self.awaiting, self.token = None, None
+        if d.kind != "EXECUTED":
+            self._next_card = None
         if d.kind == "CANCELLED":
             correction = {k: v for k, v in self._args_for(self.pending["intent"], p.slots).items() if v is not None}
             if correction and self.pending:
@@ -1008,6 +1077,10 @@ class CallEngine:
             if self.after_action_transfer:
                 dept, self.after_action_transfer = self.after_action_transfer, None
                 return r + self._transfer("suspected fraud; card blocked", dept=dept)
+            if self._next_card and d.tool in ("block_card", "unblock_card"):
+                (intent, card), self._next_card = self._next_card, None
+                mode = {"TEMP_BLOCKED": "temporary", "PERM_BLOCKED": "permanent"}.get(d.data["detail"].get("status"))
+                return r + self._run(intent, {"card": card, **({"mode": mode} if intent == "block_card" else {})})
             return r + self._r("anything_else", "ANSWER")
         if d.kind == "FAILED":
             self.pending = None
@@ -1128,8 +1201,13 @@ class CallEngine:
             elif intent == "fd_info":
                 r = self._r("fd", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
                             date=_date(d["maturity_date"], L))
+            elif not d.get("start_date") and d.get("as_of") and d.get("interest_rate") is not None:
+                # no start date on record (AU's sheet): from today's balance to the maturity date, and said as an estimate
+                est = fd_maturity_estimate(d["fd_balance"], d["interest_rate"], d["as_of"], d["maturity_date"])
+                r = self._r("fd_estimate", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
+                            date=_date(d["maturity_date"], L), total=_amt(est, L))
             elif not d.get("start_date") or d.get("interest_rate") is None:
-                # no start date on record (AU's sheet): an estimate would be invented, so don't make one
+                # nothing to count from: an estimate would be invented, so don't make one
                 r = self._r("fd_no_estimate", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
                             date=_date(d["maturity_date"], L))
             else:

@@ -16,7 +16,7 @@ _B = r"\wऀ-෿"
 # Each concept: words (Roman script, fuzzy-matched) and patterns (any script, exact).
 CONCEPTS: dict[str, tuple[list[str], list[str]]] = {
     "CARD": (["card", "kard", "debit", "credit", "rupay"], [r"कार्ड", r"કાર્ડ"]),
-    "BLOCK": (["block", "blok", "blocked", "freeze", "band", "bandh", "deactivate"], [r"ब्लॉक", r"બ્લૉ?ક"]),
+    "BLOCK": (["block", "blok", "blocked", "freeze", "band", "bandh", "deactivate"], [r"ब्लॉक", r"બ્લ[ૉો]?ક"]),
     "WALLET": (["wallet", "purse", "bag", "batua"], [r"पर्स", r"बटुआ", r"पाकीट", r"પાકીટ", r"પર્સ"]),
     "LOSS": (["lost", "lose", "stole", "stolen", "steal", "chura", "churaya", "chori", "gum", "missing",
               "misplaced", "gayab", "kho", "khoya", "snatched"],

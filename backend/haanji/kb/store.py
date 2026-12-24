@@ -19,7 +19,7 @@ SAMPLE_KB = Path(__file__).resolve().parents[3] / "data" / "kb" / "sample_fact_c
 DEFAULT_KB = SAMPLE_KB  # kept for older imports
 MIN_SCORE = 0.55
 _STOP = {"a", "an", "the", "is", "what", "of", "for", "to", "in", "on", "ka", "ki", "ke", "kya", "hai", "me", "mein", "my", "i"}
-_FILLER = {"chahiye", "nahi", "se", "चाहिए", "नहीं", "से"}   # shared by any two sentences: not a match on their own
+_FILLER = {"chahiye", "nahi", "se", "चाहिए", "नहीं", "से", "account", "accounts", "khata", "खाता", "खाते", "ખાતું", "his", "her", "do", "how", "about", "mera", "mere"}   # shared by any two sentences: not a match on their own
 
 _YEAR = r"year|years|yr|saal|sal|साल|वर्ष\w*|વર્ષ\w*"
 _TENURE = re.compile(rf"(\d+)\s*({_YEAR}|month|months|mahine|mahina|महीने|महिने|મહિના)")
@@ -115,16 +115,17 @@ def validate(cards: list[dict], effective_date: str | None = None) -> None:
 
 
 _LOAN_TYPES = {
-    "gold": "गोल्ड", "personal": "पर्सनल", "car": "कार", "home": "होम", "business": "बिज़नेस",
-    "education": "एजुकेशन", "consumer durable": "कंज्यूमर ड्यूरेबल",
+    "gold": ("गोल्ड लोन", "ગોલ્ડ લોન"), "personal": ("पर्सनल लोन", "પર્સનલ લોન"), "car": ("कार लोन", "કાર લોન"), "home": ("होम लोन", "હોમ લોન"),
+    "business": ("बिज़नेस लोन", "बिझनेस लोन", "બિઝનેસ લોન"), "education": ("एजुकेशन लोन", "એજ્યુકેશન લોન"),
+    "consumer durable": ("कंज्यूमर ड्यूरेबल लोन",),
 }
 
 
 def _product_cards(query: str, cards: list[dict]) -> list[dict]:
     """A shared phrase like 'loan eligibility' cannot establish a different product."""
     q = f" {_norm(query)} "
-    for name, hindi in _LOAN_TYPES.items():
-        terms = (f" {name} loan ", f" {_norm(hindi)} लोन ")
+    for name, own_words in _LOAN_TYPES.items():
+        terms = (f" {name} loan ", *(f" {_norm(w)}" for w in own_words))      # Marathi and Gujarati add endings: "लोनची"
         if any(term in q for term in terms):
             prefix = name.replace(" ", "_") + "_loan"
             return [c for c in cards if c["id"].startswith(prefix) or any(
@@ -145,6 +146,18 @@ def _only_the_rate_differs(card: dict, sentence: str) -> bool:
 
 _LAKH = re.compile(r"(?<![\d.,])(\d+)(\s*)(lakh|लाख|લાખ)", re.I)
 _CRORE = {"lakh": "crore", "लाख": "करोड़", "લાખ": "કરોડ"}
+
+
+def _own_script(text: str, sentence: str) -> str:
+    """A value such as "15 lakh" is stored in Roman letters; inside a Hindi, Marathi or Gujarati sentence it is written
+    (and so spoken) in that sentence's own script."""
+    if re.search(r"[\u0A80-\u0AFF]", sentence):
+        words = {"lakh": "લાખ", "crore": "કરોડ"}
+    elif re.search(r"[\u0900-\u097F]", sentence):
+        words = {"lakh": "लाख", "crore": "कोटी" if re.search(r"आहे|ळ", sentence) else "करोड़"}
+    else:
+        return text
+    return re.sub(r"(?<=\d )(lakh|crore)\b", lambda m: words[m.group(1).lower()], text, flags=re.I)
 
 
 def _crores(text: str, lang: str) -> str:
@@ -293,7 +306,7 @@ class KnowledgeBase:
         fields = {**v, "value": v} if isinstance(v, dict) else {"value": v}
         # Marathi and Gujarati callers get Hindi before English when a card has no sentence of their own
         text = say.get(lang) or (say.get("hi") if lang in ("mr", "gu") else None) or say["en"]
-        return _crores(text.format(**fields), lang)
+        return _own_script(_crores(text.format(**fields), lang), text)
 
     @staticmethod
     def citation(card: dict) -> str:

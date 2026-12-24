@@ -112,6 +112,17 @@ def reply_language(caller_lang: str, packs: set[str]) -> str:
     return fb if fb in packs else "en"
 
 
+_NAMES = {"mr": r"marathi|मराठी|મરાઠી", "gu": r"gujarati|गुजराती|ગુજરાતી", "hi": r"hindi|हिंदी|हिन्दी|હિન્દી|હિંદી", "en": r"english|angrez\w*|अंग्रेज़ी|अंग्रेजी|इंग्रजी|इंग्लिश|અંગ્રેજી",
+          "ta": r"tamil|तमिल", "te": r"telugu|तेलुगु", "bn": r"bengali|bangla|बंगाली|बांग्ला", "pa": r"punjabi|पंजाबी", "kn": r"kannada|कन्नड़", "ml": r"malayalam|मलयालम", "or": r"odia|oriya|ओड़िया"}
+_ASKS_LANGUAGE = re.compile(r"\b(speak|talk|reply|answer|baat|bol\w*|bola|bolu|jawab|vaat|switch|change)\b|\b(in|mein|me|ma|madhe) *(please|bolo|boliye)?\W*$|please\W*$|बोल|बात|बोला|जवाब|વાત|બોલ", re.I)
+
+
+def asked_language(text: str) -> str | None:
+    """The language a caller asks HaanJi to speak ("marathi mein baat karo"); None when the sentence is about something else."""
+    named = [code for code, names in _NAMES.items() if re.search(names, text, re.I)]
+    return named[-1] if named and len(text.split()) <= 8 and _ASKS_LANGUAGE.search(text) else None
+
+
 # Languages whose own words the understanding rules read. Everything else is heard through
 # Saaras 'translate' mode (speech -> English text) and answered from the fallback pack.
 NATIVE_UNDERSTANDING = {"en", "hinglish", "hi", "mr", "gu"}
