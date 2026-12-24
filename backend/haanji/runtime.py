@@ -7,11 +7,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from haanji.bank_sim import SimulatedCoreBanking
+from haanji.bank_sim import CallBank, SimulatedCoreBanking
 from haanji.dialogue.engine import CallEngine
 from haanji.gate import PolicyGate
 from haanji.kb import KnowledgeBase
 from haanji.ledger import CallLedger
+
+
+MAX_VISITORS = 500          # copies of the demo records kept in memory; the oldest goes first
 
 
 @dataclass
@@ -23,6 +26,18 @@ class Runtime:
     # real SMS for phone calls: call_id -> the phone on the line, and a sender (to, body) -> None, e.g. Twilio
     sms_route: dict = field(default_factory=dict)
     sms_sender: Callable[[str, str], None] | None = None
+    visitor_banks: dict = field(default_factory=dict)   # demo visitor -> their own copy of the simulated records
+
+    def bank_for(self, visitor: str | None) -> CallBank:
+        """A demo caller's own copy of the simulated bank. The same visitor (one open page, or one phone number) finds
+        their changes again on the next call; nobody else sees them."""
+        if not visitor:
+            return CallBank(self.bank)
+        if visitor not in self.visitor_banks:
+            while len(self.visitor_banks) >= MAX_VISITORS:
+                self.visitor_banks.pop(next(iter(self.visitor_banks)))
+            self.visitor_banks[visitor] = CallBank(self.bank)
+        return self.visitor_banks[visitor]
 
     def _deliver_otp(self, s, code: str) -> None:
         """Keep the code for the simulated inbox and, on a phone call, text it to the phone on the line. The code and
@@ -48,8 +63,8 @@ class Runtime:
                kb: KnowledgeBase | None = None) -> "Runtime":
         return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
 
-    def new_call(self, caller_mobile: str | None, fallback=None, translator=None) -> CallEngine:
-        gate = PolicyGate(self.bank, audit=self.ledger,
+    def new_call(self, caller_mobile: str | None, fallback=None, translator=None, bank=None) -> CallEngine:
+        gate = PolicyGate(bank or self.bank, audit=self.ledger,
                           otp_delivery=self._deliver_otp)
         if fallback is None:
             from haanji.dialogue.fallback import build

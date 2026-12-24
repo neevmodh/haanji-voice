@@ -4,9 +4,10 @@
 
 window.StreamVoice = (() => {
   const RATE = 16000;
-  let ws, ctx, src, proc, mute, stream, queue = [], player = null, generation = 0, stopSentAt = 0, onStopTimed = null;
+  let ws, ctx, src, proc, mute, stream, queue = [], player = null, generation = 0, spoken = 0, quiet = null;
 
   async function start(callId, h) {
+    spoken = 0; quiet = null;
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/api/calls/${callId}/stream`);
     ws.binaryType = "arraybuffer";
@@ -31,15 +32,27 @@ window.StreamVoice = (() => {
   }
 
   function enqueue(ev, h) {
-    if (!ev.audio_b64) { h.onEvent && h.onEvent({ type: "text_only", text: ev.text }); return; }
+    if (!ev.audio_b64 && !ev.text) return;
+    if (!ev.audio_b64) { queue.push({ gen: generation, text: ev.text }); if (!player) next(h); return; }
     queue.push({ gen: generation, mark: ev.mark, src: `data:audio/${ev.codec === "mp3" ? "mpeg" : ev.codec};base64,${ev.audio_b64}` });
     if (!player) next(h);
   }
 
   function next(h) {
     const item = queue.shift();
-    if (!item) { player = null; ack("all"); h.onIdle && h.onIdle(); return; }
+    if (!item) {
+      player = null; ack("all");
+      if (quiet) { const f = quiet; quiet = null; f(); return; }
+      h.onIdle && h.onIdle(); return;
+    }
     if (item.gen !== generation) return next(h);
+    spoken++;
+    if (item.text) {                   // no server audio for this sentence: the browser voice says it, in its place
+      const turn = generation;
+      player = { pause: () => window.speechSynthesis && speechSynthesis.cancel() };
+      if (h.onText) h.onText(item.text, () => { if (turn === generation) next(h); }); else next(h);
+      return;
+    }
     player = new Audio(item.src);
     const done = () => { ack(item.mark); next(h); };   // tell the server this sentence has played
     player.onended = done;
@@ -52,7 +65,11 @@ window.StreamVoice = (() => {
 
   function cut() { generation++; queue = []; if (player) { player.pause(); player = null; } }
 
-  function keypad(digits) { ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: "keypad", digits })); }
+  const isOpen = () => !!ws && ws.readyState === 1;
+  function keypad(digits) { cut(); if (isOpen()) ws.send(JSON.stringify({ type: "keypad", digits })); }
+  function say(text) { cut(); if (isOpen()) ws.send(JSON.stringify({ type: "say", text })); }       // typed words
+  // runs once everything queued has been played (at once if nothing is playing)
+  function whenQuiet(f) { if (player || queue.length) quiet = f; else f(); }
 
   // stop(true): the call goes on without the stream, so the server is not told to hang up
   function stop(keepCall = false) {
@@ -66,5 +83,5 @@ window.StreamVoice = (() => {
     cut();
   }
 
-  return { start, stop, keypad, isPlaying: () => !!player };
+  return { start, stop, keypad, say, isOpen, whenQuiet, heard: () => spoken > 0, isPlaying: () => !!player };
 })();

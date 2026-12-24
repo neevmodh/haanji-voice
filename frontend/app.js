@@ -6,6 +6,9 @@
 const $ = (id) => document.getElementById(id);
 const state = { call: null, rec: null, listening: false, speaking: false, ended: true, busy: false };
 const useSarvam = () => $("engine").value === "sarvam";
+const streaming = () => $("engine").value === "stream";     // the stream speaks its own replies: the page must not speak them too
+// One open page is one demo visitor: its calls share one private copy of the demo records. Refreshing starts afresh.
+const visitor = crypto.randomUUID ? crypto.randomUUID() : `v-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 // The server returns an encrypted snapshot of the call with every reply; sending it back lets
 // any server instance continue the call (needed on serverless hosting such as Vercel).
@@ -69,16 +72,17 @@ async function startCall() {
   const v = $("customer").value;
   const body = v === "unknown" ? { caller_mobile: "9000000000" } : { customer_index: Number(v) };
   const code = $("recLang").value.slice(0, 2);
+  body.visitor = visitor;
   body.lang = code === "en" ? "hinglish" : code;   // HaanJi greets and answers in the language picked
   const r = await post("/api/calls", body);
   state.call = r.call_id;
-  state.ended = false;
+  state.ended = state.ending = false;
   $("callBtn").textContent = "Hang up";
   $("callBtn").classList.add("end");
   $("ledgerBtn").disabled = false;
   render(r);
   state.greeted = state.call;
-  if ($("engine").value === "stream") startStreamVoice(); else if (useSarvam()) startServerVoice(); else startListening();
+  if (streaming()) startStreamVoice(); else if (useSarvam()) startServerVoice(); else startListening();
 }
 
 async function startStreamVoice() {
@@ -88,6 +92,7 @@ async function startStreamVoice() {
       onBargeIn: () => setMic("listening", "Interrupted, listening…"),
       onIdle: () => setMic("listening", "Listening… just talk (streaming)"),
       onClose: () => leaveStream(),
+      onText: (text, done) => browserSay(text, state.lang, done),   // both server voices failed for this sentence
       onEvent: (ev) => {
         if (ev.type === "heard") bubble("caller", ev.text);
         else if (ev.type === "reply") {
@@ -95,7 +100,7 @@ async function startStreamVoice() {
           if (ev.move === "GREET" && state.greeted === state.call) return;   // the greeting is already on screen
           render(ev);
         }
-        else if (ev.type === "ended") finish();
+        else if (ev.type === "ended") { state.ending = true; StreamVoice.whenQuiet(finish); }   // let the last words play out
         else if (ev.type === "switch" || ev.type === "error") leaveStream();
       },
     });
@@ -107,9 +112,11 @@ async function startStreamVoice() {
 
 // The stream dropped or lost its ears: the same call goes on turn by turn, then with browser speech or typing.
 function leaveStream() {
-  if (state.ended || $("engine").value !== "stream") return;
+  if (state.ended || state.ending || !streaming()) return;
   $("engine").value = "sarvam";
+  const silent = !StreamVoice.heard();
   StreamVoice.stop(true);
+  if (silent && state.last) speak(state.last.speak, state.last.lang);     // the stream never said a word: say it now
   setMic("listening", "Live voice dropped. Same call, just keep talking");
   startServerVoice();
 }
@@ -185,6 +192,7 @@ function finish() {
 // ------------------------------------------------------------------ talking
 async function send(text) {
   if (!state.call || state.ended || !text.trim() || state.busy) return;
+  if (streaming() && StreamVoice.isOpen()) { StreamVoice.say(text); return; }   // same voice and same "stop" as speech
   state.busy = true;
   bubble("caller", text);
   try {
@@ -207,6 +215,8 @@ function render(r) {
   if (state.ended && !r.ended) return;   // a reply that arrives after hang-up stays silent
   if (r.state) state.token = r.state;
   state.slow = !!r.slow;
+  state.lang = r.lang;
+  state.last = r;
   const t = r.timings_ms ? ` · stt ${r.timings_ms.stt} ms, engine ${r.timings_ms.engine} ms, tts ${r.timings_ms.tts ?? "–"} ms` : "";
   bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}${t}`);
   document.querySelectorAll("#moves li").forEach((li) => {
@@ -224,6 +234,8 @@ function render(r) {
   $("keypad").classList.toggle("hidden", r.awaiting !== "otp" && r.awaiting !== "csat");   // code, or the 1-5 rating
   if (r.awaiting === "otp") pollSms();
   if (r.handoff) showHandoff(r.handoff);
+  refreshLedger();
+  if (streaming()) return;            // spoken by the stream itself; the browser voice on top would say it twice
   const done = () => { if (r.ended) finish(); else if (!state.ended) setMic("listening", "Listening… just talk"); };
   if (r.audio_b64) {
     setMic("speaking", "HaanJi is speaking… interrupt any time");
@@ -232,7 +244,6 @@ function render(r) {
     ServerVoice.play(r.audio_b64, r.audio_codec, done, rest);
   }
   else speak(r.speak, r.lang, done);
-  refreshLedger();
 }
 
 // ------------------------------------------------------------------ keypad (DTMF) + simulated SMS
@@ -249,6 +260,7 @@ $("keypad").querySelector(".keys").onclick = async (e) => {
     inp.value = "";
     if (!digits) return;
     bubble("caller", "•".repeat(digits.length) + "  (keypad)");
+    if (streaming() && StreamVoice.isOpen()) { StreamVoice.keypad(digits); return; }
     render(await post(`/api/calls/${state.call}/keypad`, { digits }));
   } else if (inp.value.length < 8) inp.value += k;
 };
@@ -326,6 +338,10 @@ async function speak(text, lang, done) {
       }
     } catch (_) {}
   }
+  browserSay(text, lang, done);
+}
+
+function browserSay(text, lang, done) {
   if (!("speechSynthesis" in window)) { done && done(); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);

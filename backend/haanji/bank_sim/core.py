@@ -39,6 +39,18 @@ class BankError(Exception):
     pass
 
 
+class _OwnRecords(dict):
+    """Customer records, copied from the shared bank the first time they are touched."""
+
+    def __init__(self, shared: dict):
+        super().__init__()
+        self.shared = shared
+
+    def __missing__(self, cif: str) -> dict:
+        self[cif] = copy.deepcopy(self.shared[cif])
+        return self[cif]
+
+
 class SimulatedCoreBanking:
     def __init__(self, data: dict):
         # The date the data is treated as current (AU's sheet: due dates on both sides of any real
@@ -149,3 +161,22 @@ class SimulatedCoreBanking:
         card[channel] = enabled
         return ActionResult(ok=True, action="set_channel", ref_id=f"CHN-{next(self._ref)}",
                             detail={"last4": last4, "channel": channel, "enabled": enabled})
+
+
+class CallBank(SimulatedCoreBanking):
+    """The same simulated bank with its own copy of the customer records, so what one demo caller changes (a blocked
+    card) never reaches another. Transactions and reference numbers stay shared: they are only read, or only counted."""
+
+    def __init__(self, shared: SimulatedCoreBanking):
+        self.shared = shared
+        self.as_of, self._by_mobile = shared.as_of, shared._by_mobile
+        self._txns, self._ref = shared._txns, shared._ref
+        self._customers = _OwnRecords(shared._customers)
+
+    @property
+    def fail_next_action(self) -> bool:
+        return self.shared.fail_next_action
+
+    @fail_next_action.setter
+    def fail_next_action(self, value: bool) -> None:
+        self.shared.fail_next_action = value

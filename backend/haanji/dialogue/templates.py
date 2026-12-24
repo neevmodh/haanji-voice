@@ -169,6 +169,16 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Yeh abhi nahi ho sakta: {reason}.",
         "hi": "यह अभी नहीं हो सकता: {reason}।",
     },
+    "changed": {
+        "en": "Okay, let me read that back again.",
+        "hinglish": "Theek hai, dobara confirm kar loon.",
+        "hi": "ठीक है, दोबारा पुष्टि कर लूँ।",
+    },
+    "only_now": {
+        "en": "I can only do this right now; I can't keep it for later.",
+        "hinglish": "Yeh main sirf abhi kar sakti hoon, baad ke liye nahi rakh sakti.",
+        "hi": "यह मैं सिर्फ़ अभी कर सकती हूँ, बाद के लिए नहीं रख सकती।",
+    },
     "cancelled": {
         "en": "Okay, I haven't changed anything.",
         "hinglish": "Theek hai, maine kuch nahi badla.",
