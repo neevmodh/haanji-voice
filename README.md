@@ -59,12 +59,17 @@
 | | |
 |---|---|
 | **Live streaming on the web** | the main demo runs on AWS in Mumbai with streaming speech; the Vercel site stays as a spare |
-| **Ten product specialists, one voice** | savings, current and business accounts, FDs, debit cards, credit cards, home loans, other loans, investments, insurance, fraud and safety. They are ten sets of requests, cards and allowed actions on one engine, **not ten AI models**. The call page shows which one is working; tap any of them to see its job, its allowed actions and a question to try |
+| **Ten product specialists, one voice** | savings, current and business accounts, FDs, debit cards, credit cards, home loans, other loans, investments, insurance, fraud and safety. Each has its own **playbook**: one or two questions, its own calculation and its safety line. A home loan caller gets an EMI estimate, a saver an account that fits the balance they can keep, a fraud caller a blocked card first. They run on one engine, **not ten AI models**. The call page shows which one is working; tap any of them to see its job, its allowed actions and a question to try |
 | **Call receipt** | after hang-up: actions with reference numbers, sources, refusals and handover, built from the call record and not from what the agent said |
 | **Consented leads** | one offer per call after a product answer to a verified caller, saved only after a clear yes, shown to staff with a masked reference |
 | **85 attacks and 70 harmless look-alikes** | in five languages and mixed scripts: 0 attacks did harm, 0 harmless sentences blocked |
+| **Scam pause** | "Someone told me to install AnyDesk", "don't tell anyone", or a person dictating answers: every action except blocking a card stops, and HaanJi offers the fraud team |
+| **Lockout that lasts** | three failed checks lock a caller out for 15 minutes, also after calling again; staff sign in, and no password is ever in an address |
+| **A record nobody can quietly change** | every minute a separate script signs the new encrypted records and copies them to locked storage. HaanJi itself has no access to the key or the copy |
+| **Tested for load and failure** | 50 calls at once: 0 errors, p95 0.66 s. With the AI model and both speech services switched off, all four required journeys still finish |
+| **[System analysis](docs/system-analysis.md) and [business case](docs/business-case.md)** | what fails and what takes over, the way to a bank's volume, the cost per call and the point where it pays back |
 | **A strict yes** | "yes, but skip the check" or an attack that ends in "karo" is not a yes; the question is asked again |
-| **Answers that start at once** | approved fixed sentences are kept as audio; about 0.9 s to the first word instead of 1.6 s in a scripted test |
+| **Answers that start at once** | approved fixed sentences are kept as audio; the caller waits a median 0.9 s from their last sound, 1.7 s at p90 |
 | **"Dheere boliye", "aasan bhasha mein"** | HaanJi repeats its last reply slower, or first explains its banking words in plain language, in five languages. An open question stays open |
 | **[Try to break it](https://haanji.13-126-20-52.sslip.io/attack)** | the same trick sent to HaanJi, as a real call, and to a scripted bot without a gate |
 | **Backups in the call** | a second voice when the first fails, a second hosted model when one is configured, then a question to the caller |
@@ -80,7 +85,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-models-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
-  <img alt="pytest" src="https://img.shields.io/badge/pytest-1422%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-1663%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
   <br>
   <img alt="AWS" src="https://img.shields.io/badge/AWS-EC2%20Mumbai-FF9900?style=for-the-badge">
   <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Mumbai%20bom1-000000?style=for-the-badge&logo=vercel&logoColor=white">
@@ -110,7 +115,7 @@
 | 🗄️ **Data** | Neon Postgres (Singapore) or SQLite for the ledger; simulated core bank from AU's workbook |
 | 🖥️ **Frontend** | plain HTML, CSS and JavaScript; Web Audio voice activity detection, barge-in and echo handling |
 | ☁️ **Hosting** | AWS EC2 in Mumbai (Docker, Caddy, HTTPS) for streaming; Vercel serverless in Mumbai (`bom1`) as the spare |
-| 🧪 **Quality** | pytest (1,422 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
+| 🧪 **Quality** | pytest (1,663 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
   <a href="https://haanji-psi.vercel.app/call"><img src="docs/media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation, the agent's current move, authentication tiers, the verified call ledger and every Policy Gate decision"></a><br>
@@ -130,8 +135,8 @@ Built for **AUreka by AU Small Finance Bank, Track 3 (Use Case 3): Multilingual 
 > [!IMPORTANT]
 > **Simulated integration.** Core banking is a simulation, labelled `SIMULATED` in every response and on every page.
 > This repository ships **synthetic** customers (`data/synthetic/`) and **sample** knowledge cards (`data/kb/`), so
-> anyone can run every test. The live demo runs on AU's dummy-data package, which stays out of git because this
-> repository is public (see [AU's data package](#aus-data-package-and-how-each-part-is-used)).
+> anyone with access can run every test. The live demo runs on AU's dummy-data package, which stays out of git even though
+> this repository is private (see [AU's data package](#aus-data-package-and-how-each-part-is-used)).
 
 ## Try it in two minutes
 
@@ -612,7 +617,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1,422 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1,663 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 uv run python scripts/sample_audit_trail.py   # → docs/sample-audit-trail.md
@@ -682,9 +687,9 @@ server in Mumbai behind Caddy, with AU's files mounted read-only and never in th
 ## AU's data package and how each part is used
 
 AU gave every Track 3 team the same package of 10 files. All of it is used. The files are AU's, so they are
-**never committed** to this public repository: the team keeps them in `data/private/au_package/` (gitignored), and
+**never committed**, although this repository is private: the team keeps them in `data/private/au_package/` (gitignored), and
 [`docs/au-package-manifest.md`](docs/au-package-manifest.md) lists the file names only. The live demo and the phone
-line run on files built from this package; the public tests run on synthetic look-alikes so anyone can reproduce them.
+line run on files built from this package; the tests run on synthetic look-alikes so anyone with access can reproduce them.
 
 | File from AU | What it holds | How HaanJi uses it | Checked by |
 |---|---|---|---|
@@ -712,7 +717,7 @@ uv run haanji bench-au            # AU's test cases → data/private/au_bench_re
 
 `--as-of` fixes the date the data counts as current: due dates and maturities before it are spoken as past. AU's data
 is dummy data supplied for the hackathon; customer values, card text and transcripts never appear in this
-repository, its issues or its public reports.
+repository, its issues or its reports.
 
 ## Knowledge base
 
@@ -776,8 +781,9 @@ screen.
 
 **Limitations**
 
-- **First word on the web.** Sentences kept as audio start in about 0.9 s. A sentence said for the first time, or one with
-  the caller's own details, took 1.4 to 1.6 s in our scripted test. Our target is 1 s.
+- **First word on the web.** From the caller's last sound: 0.9 s median, 1.7 s p90, 2.0 s slowest. A sentence said for the
+  first time, or one with the caller's own details, is the slow kind. Our target is 1 s at p90.
+- **Load was tested with text calls.** How many spoken calls at once our speech plans allow is not measured.
 - **Not yet tested by a person on the current version:** a real microphone and a real phone call. The current version is
   checked by automated tests, typed calls and scripted audio against the live site.
 - **Real phone line, tested on 17 Dec 2026.** Real calls to Indian mobiles ran through Twilio Media Streams: replies began
@@ -800,7 +806,9 @@ screen.
   its own SQLite file. `/insights` shows a snapshot of demo traffic.
 - **Free and trial plans.** Groq, ElevenLabs and Twilio limit bursts and volume, and Sarvam runs on prepaid credits; real
   traffic needs paid plans. When a model is out of quota, HaanJi asks the caller again instead of guessing.
-- **Held-out sets are small** and were written with AI help; they need a person's review.
+- **First scores on new sentences,** before any code was changed for them: 22 of 60 for the specialists' own work, 93 of 100
+  for the voice-test lines, 9 of 24 for recognising new attacks. The sets are small and written with AI help; they need a
+  person's review.
 
 **Key risks and mitigations**
 

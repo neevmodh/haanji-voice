@@ -10,7 +10,7 @@ def test_landing_shows_twilio_proof_banner_before_the_hero():
     assert 'class="call-proof"' in INDEX
     assert INDEX.index('class="call-proof"') < INDEX.index('class="hero-card"')
     banner = INDEX[INDEX.index('class="call-proof"'):INDEX.index('class="hero-card"')]
-    assert "Twilio" in banner and "real phone calls" in banner and "real-calls.md" in banner
+    assert "Twilio" in banner and "real phone calls" in banner and "/trust#checklist" in banner
 
 
 def test_landing_lists_the_tech_stack():
@@ -33,3 +33,9 @@ def test_readme_top_has_call_proof_and_tech_badges():
     assert "Tested on real phone calls" in top and "Twilio" in top
     for logo in ("logo=twilio", "logo=python", "logo=fastapi", "logo=vercel", "logo=elevenlabs", "logo=postgresql"):
         assert logo in top, logo
+
+
+def test_no_page_links_into_the_private_repository():
+    """Judges cannot open it: every such link was a "page not found" for them."""
+    pages = [*Path("site").glob("*.html"), *Path("frontend").glob("*.html")]
+    assert pages and not [p.name for p in pages if "github.com/neevmodh" in p.read_text()]
