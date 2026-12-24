@@ -150,7 +150,8 @@ class CallLedger:
         return "postgres" if self._pg else "sqlite"
 
     def begin_batch(self) -> None:
-        """Hold database writes until the matching end_batch, so a request costs one write, not one per event.
+        """Hold database writes until a request ends, so it costs about one write, not one per event. Rows of other
+        requests in flight may be written with it.
         Reads write the held rows first, so they always see everything appended so far."""
         with self._lock:
             self._deferring += 1
@@ -158,9 +159,7 @@ class CallLedger:
     def end_batch(self) -> None:
         with self._lock:
             self._deferring = max(0, self._deferring - 1)
-            if self._deferring:
-                return
-        self.flush()
+        self.flush()       # even while other requests are in flight: the next turn of this call may reach another server
 
     def flush(self) -> None:
         if not self._pg:
