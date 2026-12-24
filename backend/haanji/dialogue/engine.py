@@ -604,9 +604,11 @@ class CallEngine:
         return self._finish(self._r("stt_unavailable", "TRANSFER") + self._transfer("stt_unavailable"))
 
     def are_you_there(self) -> Reply:
+        self._turn_gate = []               # nothing was decided: do not show the last turn's decisions again
         return self._finish(self._r("still_there", "ANSWER"))
 
     def caller_away(self) -> Reply:
+        self._turn_gate = []
         r = self._r("away_close", "CLOSE", end=True)
         self._close("caller_away")
         return self._finish(r)

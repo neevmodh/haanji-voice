@@ -156,6 +156,10 @@ def _crores(text: str, lang: str) -> str:
     return _LAKH.sub(fix, text)
 
 
+# Not offered on any approved card: "crypto mein invest" must not be answered with mutual funds
+_NOT_SOLD = re.compile(r"crypto|bitcoin|क्रिप्टो|बिटकॉ?इन|ક્રિપ્ટો|બિટકો[ઇઈ]ન", re.I)
+
+
 class KnowledgeBase:
     def __init__(self, path: Path | str | None = None):
         """path, else HAANJI_KB (e.g. AU's cards in data/private/), else the sample cards."""
@@ -185,6 +189,8 @@ class KnowledgeBase:
                     card["say"] = {**card["say"], code: extra["say"]}
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
+        if _NOT_SOLD.search(query):
+            return []
         q = _norm(query)
         q_tokens = set(q.split())
         # Keep exact aliases, but also match product and attribute across possessives.
@@ -222,7 +228,9 @@ class KnowledgeBase:
             elif tenure is not None and card["category"] == "deposits":
                 best -= 0.1  # "FD options for three years": the 3-year rate, not the general FD card
             if card.get("audience") == "senior_citizen":
-                best += 0.3 if senior else -0.2
+                # a senior who names another tenure needs that tenure's card, not the one-year senior card
+                other_tenure = tenure is not None and "tenure_months" in card and not in_band
+                best += (0.0 if other_tenure else 0.3) if senior else -0.2
             elif card.get("audience") == "general" and senior:
                 best -= 0.3
             hits.append(Hit(card, round(best, 3)))

@@ -68,7 +68,7 @@ def test_an_invalid_card_id_is_ignored_and_the_lexical_answer_stands_if_it_is_st
 def test_an_invalid_card_id_with_only_a_weak_lexical_match_clarifies():
     sel = FakeSelector("no_such_card")
     rt, e = call(sel)
-    q = "bitcoin kharidne ke liye loan milega kya"                          # lexical 0.68: a guess
+    q = "helicopter kharidne ke liye loan milega kya"                          # lexical 0.68: a guess
     assert 0.55 <= bench_kb().search(q)[0].score < 0.8
     r = e.handle(q)
     assert "%" not in r.text and "home loan" not in r.text.lower()
