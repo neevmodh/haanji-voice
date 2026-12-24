@@ -73,6 +73,7 @@ class Session:
     locked: bool = False
     pending: PendingAction | None = None
     scope: frozenset | None = None     # the actions the active specialist may ask for; None = no specialist yet
+    hold: bool = False                 # someone may be coaching the caller: only blocking a card stays possible
     _otp_hash: str | None = None
     _otp_expiry: float = 0.0
 
@@ -159,6 +160,12 @@ class PolicyGate:
         if s.pending and s.pending.tool not in actions:
             s.pending = None
 
+    def hold(self, s: Session) -> Decision:
+        """The caller may be coached by a fraudster. For the rest of the call the only action left is blocking a card."""
+        s.hold = True
+        s.pending = None
+        return self._decide(s, Decision("CANCELLED", reason="possible scam: actions held"))
+
     def cancel_pending(self, s: Session) -> Decision:
         """Discard a pending confirmation and any outstanding keypad challenge."""
         s.pending = None
@@ -199,6 +206,8 @@ class PolicyGate:
             return self._deny(s, tool_name, "unknown tool")
         if s.locked:
             return self._deny(s, tool_name, "session locked")
+        if tool.action and getattr(s, "hold", False) and tool_name != "block_card":
+            return self._deny(s, tool_name, "held: possible scam")
         if tool.action and getattr(s, "scope", None) is not None and tool_name not in s.scope:
             return self._deny(s, tool_name, "not an action of the active specialist")
         unexpected = set(args) - tool.allowed_args

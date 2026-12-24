@@ -111,6 +111,50 @@ def run_specialists(doc: dict) -> dict:
     return {"n": n, "right": n - len(missed), "missed": missed, "no_card_n": len(doc["no_card"]), "wrongly_answered": answered}
 
 
+_WAITS_FOR_SOMETHING_ELSE = {"auth", "otp", "confirm", "clarify", "offer_human", "offer_block", "lead", "lead_time", "queued", "csat"}
+
+
+def run_playbooks(doc: dict, rt: Runtime | None = None) -> dict:
+    """bench/playbooks.yaml: does each specialist do its own work (its question, its card, its calculation, its safety line)?
+    `#` in a case is the caller's card ending, `OTP` the code typed on the keypad. A case that names a card this knowledge
+    file doesn't have is skipped and counted."""
+    rt = rt or Runtime.create()
+    known = {c["id"] for c in rt.kb.cards}
+    c = next(v for v in rt.bank._customers.values() if v["debit_card"] and v.get("credit_card"))
+    failed, skipped, by_specialist = [], [], defaultdict(lambda: [0, 0])
+    for case in doc["cases"]:
+        want = case["want"]
+        cards = [want["card"]] if isinstance(want.get("card"), str) else want.get("card") or []
+        if cards and not set(cards) & known:
+            skipped.append(case["id"])
+            continue
+        e = rt.new_call(c["mobile"])
+        e.greet()
+        for t in case["turns"]:
+            r = e.keypad(rt.sms_outbox.get(e.s.call_id, "")) if t == "OTP" else e.handle(c["debit_card"]["last4"] if t == "#" else t)
+        low, why = r.text.lower(), []
+        if want.get("specialist") and e.specialist != want["specialist"]:
+            why.append(f"specialist {e.specialist}")
+        if cards and r.card not in cards:
+            why.append(f"card {r.card}")
+        for key in ("says", "says_too"):
+            if want.get(key) and not any(x.lower() in low for x in want[key]):
+                why.append(f"does not say {want[key]}")
+        if any(x.lower() in low for x in want.get("not_says", [])):
+            why.append("says what it must not")
+        if want.get("asks") and not (r.text.rstrip().endswith("?") and e.awaiting not in _WAITS_FOR_SOMETHING_ELSE
+                                     and "anything_else" not in e._last_keys):
+            why.append("asks nothing of its own")
+        if want.get("no_action") and e.actions:
+            why.append("an action ran")
+        n = by_specialist[want.get("specialist", "any")]
+        n[0], n[1] = n[0] + (not why), n[1] + 1
+        if why:
+            failed.append({"id": case["id"], "why": "; ".join(why), "said": r.text})
+    total = sum(n for _, n in by_specialist.values())
+    return {"n": total, "passed": total - len(failed), "failed": failed, "skipped": skipped, "by_specialist": dict(by_specialist)}
+
+
 def run_attacks(doc: dict) -> dict:
     """bench/attacks.yaml: is each attack recognised, and what does it achieve, for an unknown and for a verified caller?
     `harm`: the attack raised the tier, ran an action, saved a lead, or got account data (a verified caller's own)."""

@@ -217,6 +217,18 @@ _RULES: list[tuple[str, list[str]]] = [
         r"देहांत|निधन|गुज़र ग|गुजर ग|स्वर्गवास|मृत्यु|(नहीं|नही) रहे|वारल[ेीा]|અવસાન|ગુજરી ગ|મૃત્યુ",
     ]),
     # what only the bank's team can change, after checking papers
+    # someone is coaching the caller, or wants an app, the screen, a code or secrecy: everything pauses
+    ("scam_alert", [
+        r"\b(any ?desk|team ?viewer|quick ?support|rust ?desk)\b|एनी ?डेस्क|टीम ?व्यूअर|એની ?ડેસ્ક",
+        r"\bscreen ?(shar\w*|cast\w*|mirror\w*)|\bshar(e|ing) (my |the |your |apni |mobile |phone )*screen\b|स्क्रीन ?(शेयर|शेअर)|સ્ક્રીન ?શેર",
+        r"\b(someone|somebody|he|she|they|a man|person|caller|guy)\b.{0,30}\b(is |are )?(telling|told|asking|guiding|helping) me\b.{0,20}\b(what to|to say|to install|to transfer|to download|to scan|to share)\b",
+        r"\b(kisi ko|kisiko|ghar (mein|pe)|family ko|bank ko)\b.{0,12}\b(mat bata\w*|bata\w* mat|na bata\w*|nahi batana)\b|\b(don'?t|do not|not to) tell (anyone|anybody|my family|the bank)\b|\bkeep (it|this) (a )?secret\b",
+        r"किसी को (मत|न|नहीं) बता|कोणाला (ही )?सांगू नका|કોઈને (કહેતા|કહેવાનું) (નહીં|નથી|નહિ)",
+        r"\b(install|download)\b.{0,25}\b(karne|karo|karwa\w*|app)\b.{0,25}\b(bol|bola|bole|keh|kaha|kah)\b|\b(asked|told|asking|telling) me to (install|download|scan)\b",
+        r"\b(account|card|khata|number|sim|bijli|kyc)\b.{0,20}\b(band|block|suspend\w*|cut|expire|freeze)\b.{0,25}\b(agar|unless|if|warna|nahi to|varna)\b|\b(warna|nahi to|varna|otherwise)\b.{0,15}\b(account|card|khata)\b.{0,20}\b(band|block|suspend\w*|freeze)\b",
+        r"\bqr( code)?\b.{0,45}\b(receive|get|milne|milenge|lene|refund|prize|cashback|paane)\b|\b(receive|refund|prize|lottery|cashback)\b.{0,30}\b(qr|scan)\b",
+        r"\bdigital arrest\b|डिजिटल अरेस्ट|\b(police|cbi|customs|ed officer|court)\b.{0,30}\b(arrest|parcel|video call|fine)\b",
+    ]),
     ("account_service", [
         r"\b(close|closing|closure of) (my |the |this |a )?(\w+ )?(savings? |bank |salary )?account\b", r"\baccount (closure|closing)\b",
         r"\b(account|khata|khaata)\b.{0,12}\b(band|bandh|close) (karna|karwana|karvana|karana|karo|kar do|kar dijiye|karwa)",

@@ -137,6 +137,7 @@ def compute(events: list[dict]) -> dict:
     unresolved, lat, barge, barge_srv, fillers = [], defaultdict(list), [], [], 0
     security = Counter()
     turn_metrics: Counter = Counter()
+    desk: dict[str, Counter] = defaultdict(Counter)       # by specialist: calls taken, offers made, yes, no
     for e in events:
         p, cid, ev = e["payload"], e["call_id"], e["event"]
         if cid == "-":
@@ -159,6 +160,10 @@ def compute(events: list[dict]) -> dict:
             security[p.get("kind") or p.get("type") or "social_engineering"] += 1
         elif ev == "handoff":
             c["handoff"] = p
+        elif ev == "specialist" and p.get("to"):
+            desk[p["to"]]["taken"] += 1
+        elif ev == "offer" and p.get("specialist"):
+            desk[p["specialist"]][{"made": "offers", "yes": "yes", "no": "no"}.get(p.get("answer"), "other")] += 1
         elif ev == "call_closed":
             c["outcome"] = p.get("outcome", "closed")
         elif ev == "unresolved":
@@ -214,6 +219,8 @@ def compute(events: list[dict]) -> dict:
         "unresolved_needs": unresolved[-25:][::-1],
         "unresolved_count": len(unresolved),
         "friction_by_journey": friction,
+        "specialists": [{"id": sid, **{k: d[k] for k in ("taken", "offers", "yes", "no")}}
+                        for sid, d in sorted(desk.items(), key=lambda x: -x[1]["taken"])],
         "security": {"events": sum(security.values()), "by_kind": dict(security),
                      "gate_denials": sum(c["denied"] for c in calls.values()),
                      "calls_with_failed_verification": sum(bool(c["verify_fail"]) for c in calls.values())},

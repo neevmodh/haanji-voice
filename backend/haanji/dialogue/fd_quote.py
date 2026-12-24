@@ -8,8 +8,6 @@ from __future__ import annotations
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
-from haanji.gate.output_guard import numbers
-
 _FD = re.compile(r"\bfds?\b|fixed deposit|एफ ?डी|मुदत ठेव|फिक्स्ड डिपॉजिट|એફ ?ડી|ફિક્સ્ડ ડિપોઝિટ")
 _GROW = re.compile(r"\b(milega|milenge|milegi|get|receive|grow|become|banega|banenge|maturity)\b|मिलेगा|मिलेंगे|मिळ|મળશે")
 # a deposit the caller already has is their own data, and stays behind verification
@@ -23,6 +21,15 @@ _SCALE = {"k": 1_000, "thousand": 1_000, "hazaar": 1_000, "hazar": 1_000, "ह�
           "crore": 10_000_000, "crores": 10_000_000, "करोड़": 10_000_000, "कोटी": 10_000_000, "કરોડ": 10_000_000}
 # Marathi and Gujarati join the case ending to the scale word: "लाखाची", "લાખની"
 _DIGITS = re.compile(rf"(\d[\d,]*(?:\.\d+)?)\s*(?:({'|'.join(sorted(_SCALE, key=len, reverse=True))})[\u0900-\u0AFF]*)?(?![\w\u0900-\u0AFF])")
+# number words as callers say them, before lakh, hazaar or crore
+UNITS: dict[str, float] = {w: v for words, v in (
+    ("ek one एक એક", 1), ("do two दो दोन બે", 2), ("teen tin three तीन ત્રણ", 3), ("chaar char four चार ચાર", 4), ("paanch panch five पाँच पांच पाच પાંચ", 5),
+    ("chhe chhah che six छह छः छे सहा છ", 6), ("saat sat seven सात સાત", 7), ("aath eight आठ આઠ", 8), ("nau nine नौ नऊ નવ", 9), ("das dus ten दस दहा દસ", 10),
+    ("gyarah eleven ग्यारह अकरा અગિયાર", 11), ("barah baarah twelve बारह बारा બાર", 12), ("pandrah fifteen पंद्रह पन्द्रह पंधरा પંદર", 15), ("bees twenty बीस वीस વીસ", 20),
+    ("pachees pachis पच्चीस पंचवीस પચ્ચીસ", 25), ("tees thirty तीस ત્રીસ", 30), ("paintees पैंतीस पस्तीस પાંત્રીસ", 35), ("chalis chaalees forty चालीस चाळीस ચાલીસ", 40),
+    ("pachaas pachas fifty पचास पन्नास પચાસ", 50), ("saath sixty साठ સાઠ", 60), ("sattar seventy सत्तर સિત્તેર", 70), ("assi eighty अस्सी ऐंशी એંસી", 80),
+    ("nabbe ninety नब्बे नव्वद નેવું", 90), ("dedh डेढ़ डेढ दीड દોઢ", 1.5), ("dhai dhaai ढाई अडीच અઢી", 2.5)) for w in words.split()}
+_WORD_AMOUNT = re.compile(rf"(?:(sadhe|saadhe|साढ़े|साडे|સાડા)\s+)?([a-z\u0900-\u0AFF.]+)\s+({'|'.join(sorted(_SCALE, key=len, reverse=True))})[\u0900-\u0AFF]*(?![a-z])")
 _SENIOR = re.compile(r"senior|वरिष्ठ|सीनियर|सिनियर|બુઝુર્ગ|સિનિયર|સીનિયર|buzurg")
 MIN_AMOUNT, MAX_AMOUNT = 1_000, 10_000_000
 
@@ -31,10 +38,17 @@ def amount_in(text: str) -> int | None:
     """The largest rupee amount in the sentence, in digits ("50,000", "2.5 lakh") or in words ("pachaas hazaar")."""
     t = text.lower()
     found = [Decimal(n.replace(",", "")) * _SCALE.get(s, 1) for n, s in _DIGITS.findall(t)]
-    if not found:
-        found = [Decimal(n) for n in numbers(t)]
     found = [n for n in found if n >= MIN_AMOUNT]
-    return int(max(found)) if found else None
+    if found:
+        return int(max(found))
+    total, last = Decimal(0), None
+    for half, word, scale in _WORD_AMOUNT.findall(t):
+        if word not in UNITS:
+            continue                             # "kuch lakh": how many was not said, so it is asked, never guessed
+        if last is not None and _SCALE[scale] >= last:
+            break                                # "ek lakh ... do lakh": two amounts, not one sum
+        total, last = total + (Decimal(str(UNITS[word])) + (Decimal("0.5") if half else 0)) * _SCALE[scale], _SCALE[scale]
+    return int(total) if total >= MIN_AMOUNT else None
 
 
 def years_in(text: str) -> int | None:
