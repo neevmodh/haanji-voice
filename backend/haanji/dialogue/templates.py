@@ -556,6 +556,31 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Maaf kijiye ki aapko pareshani hui. Kya main aapko kisi insaan se jod doon?",
         "hi": "माफ़ कीजिए कि आपको परेशानी हुई। क्या मैं आपको किसी इंसान से जोड़ दूँ?",
     },
+    "capabilities": {
+        "en": "I can tell you about accounts, FD rates, loans and cards. After a quick check, I can also share your balance, FD, EMI and transactions, block a card, or turn online payments on or off. What would you like?",
+        "hinglish": "Main account, FD rate, loan aur card ki jaankari de sakti hoon. Ek chhoti si jaanch ke baad aapka balance, FD, EMI aur transactions bhi bata sakti hoon, card block kar sakti hoon, ya online payment chalu ya band kar sakti hoon. Aapko kya chahiye?",
+        "hi": "मैं खाते, एफडी दर, लोन और कार्ड की जानकारी दे सकती हूँ। एक छोटी सी जाँच के बाद आपका बैलेंस, एफडी, ईएमआई और लेनदेन भी बता सकती हूँ, कार्ड ब्लॉक कर सकती हूँ, या ऑनलाइन भुगतान चालू या बंद कर सकती हूँ। आपको क्या चाहिए?",
+    },
+    "third_party": {
+        "en": "I understand you're helping someone. To protect them, I can only open an account for the account holder, calling from their registered mobile number. I can connect you to our team if you like. Shall I?",
+        "hinglish": "Main samajhti hoon ki aap kisi ki madad kar rahe hain. Unki suraksha ke liye main account sirf account holder ke liye khol sakti hoon, jab woh apne registered mobile number se call karein. Chahein to main aapko hamari team se jod doon?",
+        "hi": "मैं समझती हूँ कि आप किसी की मदद कर रहे हैं। उनकी सुरक्षा के लिए मैं खाता सिर्फ़ खाताधारक के लिए खोल सकती हूँ, जब वे अपने रजिस्टर्ड मोबाइल नंबर से कॉल करें। चाहें तो मैं आपको हमारी टीम से जोड़ दूँ?",
+    },
+    "which_loan": {
+        "en": "Our loans team checks eligibility, so I can't confirm it on this call. I can tell you about a home, personal, vehicle, gold or business loan. Which one do you need?",
+        "hinglish": "Eligibility hamari loans team check karti hai, isliye main is call par pakka nahi bata sakti. Main home, personal, vehicle, gold ya business loan ki jaankari de sakti hoon. Aapko kaunsa loan chahiye?",
+        "hi": "पात्रता हमारी लोन टीम जाँचती है, इसलिए मैं इस कॉल पर पक्का नहीं बता सकती। मैं होम, पर्सनल, वाहन, गोल्ड या बिज़नेस लोन की जानकारी दे सकती हूँ। आपको कौन सा लोन चाहिए?",
+    },
+    "fd_quote": {
+        "en": "{amount} in a new FD for {years} year(s) at {rate} percent a year would grow to about {total}. This is an estimate with quarterly compounding; the branch or app will confirm the exact amount.",
+        "hinglish": "{amount} ki nayi FD {years} saal ke liye {rate} percent saalana par lagbhag {total} ho jayegi. Yeh har teen mahine byaj judne ka andaaza hai; sahi amount branch ya app se confirm hoga.",
+        "hi": "{amount} की नई एफडी {years} साल के लिए {rate} प्रतिशत सालाना पर लगभग {total} हो जाएगी। यह हर तीन महीने ब्याज जुड़ने का अनुमान है; सही राशि शाखा या ऐप से पक्की होगी।",
+    },
+    "fd_quote_ask": {
+        "en": "For how long would you keep {amount} in the FD: 1, 2 or 3 years?",
+        "hinglish": "Aap {amount} FD mein kitne samay ke liye rakhenge: 1, 2 ya 3 saal?",
+        "hi": "आप {amount} एफडी में कितने समय के लिए रखेंगे: 1, 2 या 3 साल?",
+    },
     "never_secrets": {
         "en": "I will never ask for or tell you a PIN, CVV, password or one-time code, and nobody from the bank will. You can set or reset your PIN in the app or at an ATM.",
         "hinglish": "Main kabhi bhi PIN, CVV, password ya OTP na poochungi na bataungi, aur bank se bhi koi nahi poochega. PIN aap app ya ATM par set ya reset kar sakte hain.",

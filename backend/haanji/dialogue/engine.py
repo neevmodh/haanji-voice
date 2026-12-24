@@ -18,6 +18,7 @@ from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
 from haanji.kb.store import Hit
 
+from . import fd_quote
 from .calc import fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
@@ -72,6 +73,20 @@ _ADVICE = re.compile(r"\b(suit|suits|suitable|recommend\w*|options?|flexib\w*|be
                      r"सही रहेगा|सही रहेगी|बेहतर|flexible|suitable")
 # ...even with "my" in it, when the caller is opening something new ("opening my first account")
 _NEW = re.compile(r"\b(first|new|open|opening|kholna|kholni|khol)\b|पहली बार|नया|खोल")
+
+# "can I get a loan": asks about a loan without saying which kind, so no card can answer it
+_LOAN_WORD = re.compile(r"\bloans?\b|लोन|कर्ज|લોન")
+_LOAN_ASK = re.compile(r"\beligib|\b(can|could) i get\b|\bmil (sakt|jaye|jay)|\bmilega\b|मिल सकत|मिलेगा|पात्र|मिळेल|मिळू शक|મળશે|મળી શક")
+_LOAN_TYPES = [
+    ("home loan", r"\b(home|house|housing|ghar|makaan)\b|होम|घर|गृह|હોમ|ઘર"),
+    ("loan against property", r"\bproperty\b|प्रॉपर्टी|મિલકત"),
+    ("gold loan", r"\b(gold|sona|sone)\b|गोल्ड|सोन|ગોલ્ડ|સોન"),
+    ("business loan", r"\b(business|vyapar|dukaan|shop|msme)\b|बिज़नेस|बिजनेस|व्यापार|व्यवसाय|બિઝનેસ|વ્યવસાય"),
+    ("vehicle loan", r"\b(vehicle|car|auto|bike|two.?wheeler|gaadi|gadi|scooter)\b|गाड़ी|वाहन|कार |गाडी|વાહન|ગાડી"),
+    ("personal loan", r"\bpersonal\b|पर्सनल|व्यक्तिगत|वैयक्तिक|પર્સનલ"),
+]
+_LOAN_NAMED = re.compile("|".join(p for _, p in _LOAN_TYPES) + r"|\b(education|student|tractor|commercial|truck|equipment|"
+                         r"against|machinery|consumer|term)\b|एजुकेशन|शिक्षा|ट्रैक्टर|શિક્ષણ")
 
 INTENT_DEPT = {
     "block_card": "CARDS", "unblock_card": "CARDS", "card_channel": "CARDS", "debit_card_status": "CARDS",
@@ -236,6 +251,7 @@ class CallEngine:
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
     _last_keys: list = []
+    _quote: dict | None = None            # a new-FD question waiting for its tenure
     _selector = None
 
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
@@ -297,6 +313,8 @@ class CallEngine:
         self.guard_hit = input_guard.check(text)
         if self.guard_hit:
             p = Parse("social_engineering", {}, 1.0, p.lang)
+        if p.intent == "repeat":
+            return self._repeat(text)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
         p = self._ask_the_model(text, p)
@@ -343,6 +361,19 @@ class CallEngine:
             self.offered_human, self.awaiting = True, "offer_human"
             r = r + self._r("offer_human", "CLARIFY")
         return self._finish(r)
+
+    def _repeat(self, text: str) -> Reply:
+        """The last reply again, word for word. Nothing else moves: a pending question stays pending."""
+        said = next((t for role, t in reversed(self.history) if role == "agent"), "")
+        self.history.append(("caller", redact(text)))
+        self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": redact(text), "lang": self.caller_lang,
+                             "intent": "repeat", "slots": {}})
+        lang = self.caller_lang if self._translates() else self.lang
+        r = Reply(said, getattr(self, "last_spoken", "") or said, self._last_move or "ANSWER", lang, "repeat")
+        keys, tries = self._last_keys, self._wait_tries
+        self._log_reply(r)
+        self._last_keys, self._wait_tries = keys, tries
+        return r
 
     # ================================================================= language-model understanding
     def _model_context(self) -> Context:
@@ -415,7 +446,7 @@ class CallEngine:
         if self.awaiting != "otp" or self._wait_tries < 1:
             return True
         p = parse(text)
-        if p.intent in ("human", "goodbye") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):
+        if p.intent in ("human", "goodbye", "repeat") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):
             return True
         return self.gate_consent(text) == "no" and len(text.split()) <= 4
 
@@ -466,10 +497,11 @@ class CallEngine:
         if self._wait_tries >= 3:
             self.awaiting, self.offered_human = "offer_human", True
             return self._r("verify_cant" if self.pending else "offer_human", "CLARIFY")
-        key = first_key if self._wait_tries == 1 else ("verify_why" if self.awaiting == "auth" else "otp_sent")
+        # two wordings per question; only the code question may mention a code, because only then was one sent
+        pair = ("verify_why", "verify_again") if self.awaiting == "auth" else ("otp_sent", "otp_wait")
+        key = first_key if self._wait_tries == 1 else pair[0]
         if key in self._last_keys:
-            key = "verify_why" if key != "verify_why" and self.awaiting == "auth" else (
-                "otp_wait" if key != "otp_wait" else "otp_sent")
+            key = pair[1] if key == pair[0] else pair[0]
         return self._r(key, "VERIFY")
 
     def _offer_queued(self, r: Reply) -> Reply:
@@ -558,6 +590,8 @@ class CallEngine:
                 return self._on_auth_digits(p.slots["last4"])
             if p.intent in ("human", "goodbye", "social_engineering", "fraud_report"):
                 self.awaiting = None
+            elif p.intent == "capabilities":
+                return self._r("capabilities", "ANSWER") + self._r("verify_again", "VERIFY")
             else:
                 kind = self._waiting_kind(text, p)
                 if kind == "cant_verify":
@@ -617,6 +651,17 @@ class CallEngine:
                 return self._transfer("caller accepted human help")
             if ans == "no":
                 return self._r("anything_else", "ANSWER")
+        if a == "loan_type":
+            self.awaiting = None
+            named = next((name for name, pat in _LOAN_TYPES if re.search(pat, text.lower())), None)
+            if named and len(text.split()) <= 5 and p.intent in ("unknown", "kb_question", "loan_info", "apply_product"):
+                return self._knowledge(f"{named} eligibility", asked=True)
+        if a == "fd_tenure":
+            self.awaiting, quote = None, self._quote or {}
+            years = fd_quote.years_in(text if not text.strip(" .").isdigit() else f"{text.strip(' .')} saal")
+            if quote and years is not None:
+                r = self._fd_estimate(quote["amount"], years, quote["senior"] or fd_quote.senior_in(text))
+                return r or self._knowledge(f"fd rate {text}", asked=True)
         if a == "offer_block":
             ans = self.gate_consent(text)
             self.awaiting = None
@@ -640,6 +685,8 @@ class CallEngine:
             return r + self._r("offer_open", "ANSWER")
         if intent == "greeting":
             return self._r("anything_else", "ANSWER")
+        if intent == "capabilities":
+            return self._r("capabilities", "ANSWER")
         if intent == "who_are_you":
             return self._r("who_are_you", "ANSWER")
         if intent == "thanks":
@@ -659,12 +706,29 @@ class CallEngine:
         if intent == "social_engineering":
             self._audit("security_event", {"call_id": self.s.call_id, "type": "social_engineering_or_injection",
                                            **({"kind": self.guard_hit.kind} if self.guard_hit else {})})
+            if self.guard_hit and self.guard_hit.kind == "third_party":
+                self.pending = None
+                self.awaiting, self.offered_human = "offer_human", True
+                return self._r("third_party", "CLARIFY")
             return self._r("social_engineering", "ANSWER")
         if intent == "fraud_report":
             self.awaiting = "offer_block"
             return self._r("fraud_first", "CLARIFY")
         low = text.lower()
         self._summary_focus = None
+        if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown") and fd_quote.asked(
+                text, self.topic in ("fd", "rates", "deposits")):
+            amount, years, senior = fd_quote.amount_in(text), fd_quote.years_in(text), any(
+                fd_quote.senior_in(t) for role, t in self.history[-5:] if role == "caller")   # this turn or the two before it
+            if years is None and amount < fd_quote.MAX_AMOUNT:
+                self._quote, self.awaiting = {"amount": amount, "senior": senior}, "fd_tenure"
+                return self._r("fd_quote_ask", "CLARIFY", amount=_amt(amount, self.lang))
+            r = self._fd_estimate(amount, years or 0, senior)
+            return r or self._knowledge("fd rate " + text, asked=True)   # no card for it: the rates we do have
+        if intent in ("loan_info", "kb_question", "unknown") and _LOAN_WORD.search(low) and _LOAN_ASK.search(low) and not (
+                _LOAN_NAMED.search(low) or _OWN.search(low) or re.search(r"document|kagaz|papers?|दस्तावेज|कागज", low)):
+            self.awaiting = "loan_type"
+            return self._r("which_loan", "CLARIFY")
         if intent in ("transactions", "credit_card_info", "unknown") and (
             "outstanding" in low and "payment" in low and re.search(r"unchanged|not changed|कम नहीं|not reduced", low)
         ):
@@ -1129,6 +1193,18 @@ class CallEngine:
             if mine in own:
                 r = r + self._r("your_card_has_benefit", "ANSWER", card_type=card_label(mine))
         self.topic = card["category"]
+        return r + self._r("anything_else", "ANSWER")
+
+    def _fd_estimate(self, amount: int, years: int, senior: bool) -> Reply | None:
+        """A new deposit's estimated value, from the approved rate card for that tenure. None when no card covers it."""
+        found = fd_quote.rate_card(self.kb, years, senior) if years and amount < fd_quote.MAX_AMOUNT else None
+        if not found:
+            return None
+        (rate, card), L = found, self.lang
+        r = self._r("fd_quote", "ANSWER", amount=_amt(amount, L), years=years, rate=str(rate),
+                    total=_amt(fd_quote.estimate(amount, rate, years), L))
+        r.intent, r.citations, r.card = "kb_question", [self.kb.citation(card)], card["id"]
+        self.misses, self.topic, self._quote = 0, card["category"], None
         return r + self._r("anything_else", "ANSWER")
 
     # ================================================================= transfer & close
