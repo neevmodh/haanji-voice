@@ -19,6 +19,7 @@ SAMPLE_KB = Path(__file__).resolve().parents[3] / "data" / "kb" / "sample_fact_c
 DEFAULT_KB = SAMPLE_KB  # kept for older imports
 MIN_SCORE = 0.55
 _STOP = {"a", "an", "the", "is", "what", "of", "for", "to", "in", "on", "ka", "ki", "ke", "kya", "hai", "me", "mein", "my", "i"}
+_FILLER = {"chahiye", "nahi", "se", "चाहिए", "नहीं", "से"}   # shared by any two sentences: not a match on their own
 
 _YEAR = r"year|years|yr|saal|sal|साल|वर्ष\w*|વર્ષ\w*"
 _TENURE = re.compile(rf"(\d+)\s*({_YEAR}|month|months|mahine|mahina|महीने|महिने|મહિના)")
@@ -132,6 +133,29 @@ def _product_cards(query: str, cards: list[dict]) -> list[dict]:
     return cards
 
 
+def _only_the_rate_differs(card: dict, sentence: str) -> bool:
+    """A regional sentence is safe for other values when the rate is its only fact: a plain fixed deposit rate card
+    (one value, one tenure) and a sentence that fills the rate in and types no other number than the tenure."""
+    if "tenure_months" not in card or isinstance(card["value"], dict) or not card["id"].startswith("fd_rate_"):
+        return False
+    tenure = {str(card["tenure_months"]), str(card["tenure_months"] // 12)}
+    bare = re.sub(r"\{value\}", "", sentence).translate(_NATIVE)
+    return "{value}" in sentence and "{" not in bare and set(_DIGITS.findall(bare)) <= tenure
+
+
+_LAKH = re.compile(r"(?<![\d.,])(\d+)(\s*)(lakh|लाख|લાખ)", re.I)
+_CRORE = {"lakh": "crore", "लाख": "करोड़", "લાખ": "કરોડ"}
+
+
+def _crores(text: str, lang: str) -> str:
+    """Nobody says "500 lakh": whole crores are said as crores. The amount is the same."""
+    def fix(m: re.Match) -> str:
+        n = int(m.group(1))
+        unit = "कोटी" if lang == "mr" and m.group(3) == "लाख" else _CRORE[m.group(3).lower()]
+        return f"{n // 100}{m.group(2)}{unit}" if n >= 100 and n % 100 == 0 else m.group(0)
+    return _LAKH.sub(fix, text)
+
+
 class KnowledgeBase:
     def __init__(self, path: Path | str | None = None):
         """path, else HAANJI_KB (e.g. AU's cards in data/private/), else the sample cards."""
@@ -157,7 +181,7 @@ class KnowledgeBase:
                 if card is None:
                     continue
                 card["aliases"] = list(card["aliases"]) + list(extra.get("aliases", []))
-                if take_say and code not in card["say"]:
+                if code not in card["say"] and (take_say or _only_the_rate_differs(card, extra["say"])):
                     card["say"] = {**card["say"], code: extra["say"]}
 
     def search(self, query: str, k: int = 3) -> list[Hit]:
@@ -181,6 +205,10 @@ class KnowledgeBase:
                     overlap = len(a_tokens & q_tokens) / max(1, len(a_tokens))
                     fuzzy = max((SequenceMatcher(None, a, q[i:i + len(a)]).ratio()
                                  for i in range(0, max(1, len(q) - len(a) + 1), 2)), default=0)
+                    if not (a_tokens & q_tokens) - _STOP - _FILLER and not any(
+                            len(x) >= 4 and SequenceMatcher(None, x, y).ratio() >= 0.8
+                            for x in a_tokens - _STOP - _FILLER for y in q_tokens - _STOP - _FILLER):
+                        continue  # only "chahiye" in common, and no misspelt product word ("persnal"): background talk
                     s = max(overlap * 0.9, fuzzy * 0.85)
                 best = max(best, s)
             in_band = tenure is not None and (card.get("tenure_months") == tenure or any(
@@ -221,7 +249,7 @@ class KnowledgeBase:
         fields = {**v, "value": v} if isinstance(v, dict) else {"value": v}
         # Marathi and Gujarati callers get Hindi before English when a card has no sentence of their own
         text = say.get(lang) or (say.get("hi") if lang in ("mr", "gu") else None) or say["en"]
-        return text.format(**fields)
+        return _crores(text.format(**fields), lang)
 
     @staticmethod
     def citation(card: dict) -> str:

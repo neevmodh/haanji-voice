@@ -75,6 +75,16 @@ def classify(partial: str, spoken: str = "", min_words: int = 1) -> str:
     return "interrupt" if len(content) >= min_words and content else "backchannel"
 
 
+_HESITATION = re.compile(r"(h+m+|m+h*m*|u+h+m*|u+m+|a+h+|e+r+m*|हं|हम्+म?|હં|હમ્+મ?)")
+
+
+def is_hesitation(text: str) -> bool:
+    """Only "hmm", "uh", "umm": the caller is thinking. It is not a request and not an answer."""
+    words = [w.lower().strip(_TRIM) for w in text.split()]
+    words = [w for w in words if w]
+    return bool(words) and all(_HESITATION.fullmatch(w) for w in words)
+
+
 def is_interruption(partial: str, spoken: str = "", min_words: int = 1) -> bool:
     return classify(partial, spoken, min_words) == "interrupt"
 
