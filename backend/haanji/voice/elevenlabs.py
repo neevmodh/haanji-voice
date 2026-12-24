@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import io
 import os
+import threading
 import time
 import wave
 
@@ -52,6 +53,12 @@ def _wav(pcm: bytes, rate: int) -> bytes:
     return buf.getvalue()
 
 
+# The plan allows two requests at once; the others get "429 concurrent_limit_exceeded". One sentence takes about 0.4 s,
+# so waiting a moment is far better for a caller than hearing the browser's voice.
+_SLOTS = threading.BoundedSemaphore(max(1, int(os.environ.get("ELEVENLABS_CONCURRENCY", "2"))))
+RETRY_AFTER_S = (0.25, 0.5, 0.8)        # another server may hold the slots, so a refused request is tried again
+
+
 class ElevenLabsVoice:
     name = "elevenlabs"
 
@@ -74,6 +81,17 @@ class ElevenLabsVoice:
     def _headers(self) -> dict:
         return {"xi-api-key": self.key}
 
+    def _post(self, path: str, **kw) -> httpx.Response:
+        for wait in (*RETRY_AFTER_S, None):
+            with _SLOTS:
+                try:
+                    r = self._client.post(path, headers=self._headers(), **kw)
+                except httpx.HTTPError as err:
+                    raise SarvamError(f"elevenlabs: {type(err).__name__}") from err
+            if r.status_code != 429 or wait is None:
+                return r
+            time.sleep(wait)
+
     def transcribe(self, audio: bytes, filename: str = "turn.wav", content_type: str = "audio/wav",
                    mode: str | None = None, language_code: str = "unknown") -> SttResult:
         if not self.enabled:
@@ -82,8 +100,7 @@ class ElevenLabsVoice:
         data = {"model_id": self.stt_model, "tag_audio_events": "false"}
         if language_code and language_code != "unknown":
             data["language_code"] = language_code.split("-")[0]
-        r = self._client.post("/v1/speech-to-text", headers=self._headers(), data=data,
-                              files={"file": (filename, audio, content_type)})
+        r = self._post("/v1/speech-to-text", data=data, files={"file": (filename, audio, content_type)})
         if r.status_code != 200:
             raise SarvamError(f"elevenlabs speech-to-text {r.status_code}: {r.text[:200]}")
         body = r.json()
@@ -102,8 +119,7 @@ class ElevenLabsVoice:
         code = tts_language(lang)
         if code and self.tts_model not in ("eleven_multilingual_v2",):   # v2 picks the language itself
             body["language_code"] = code
-        r = self._client.post(f"/v1/text-to-speech/{self.voice_id}", params={"output_format": fmt},
-                              headers=self._headers(), json=body)
+        r = self._post(f"/v1/text-to-speech/{self.voice_id}", params={"output_format": fmt}, json=body)
         if r.status_code != 200:
             raise SarvamError(f"elevenlabs text-to-speech {r.status_code}: {r.text[:200]}")
         audio = r.content if codec in ("mp3", "mulaw") else _wav(r.content, rate)

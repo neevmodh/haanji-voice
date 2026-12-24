@@ -6,7 +6,7 @@ export AWS_PAGER="" AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-ap-south-1}"
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 BUCKET="haanji-audit-$ACCOUNT"; ROLE="${ROLE:-haanji-ec2}"
 
-if ! aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
+if ! aws s3api head-bucket --bucket "$BUCKET" >/dev/null 2>&1; then
   aws s3api create-bucket --bucket "$BUCKET" --object-lock-enabled-for-bucket \
     --create-bucket-configuration LocationConstraint="$AWS_DEFAULT_REGION" >/dev/null
 fi
