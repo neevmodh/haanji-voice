@@ -21,6 +21,7 @@ import time
 
 import httpx
 
+from haanji.http import http_client
 from haanji.dialogue import limits
 from haanji.gate.masking import redact
 
@@ -116,7 +117,7 @@ class LlmUnderstanding:
             self.budget = float(os.environ.get("LLM_TIMEOUT_S", "1.2"))
         except ValueError:
             self.budget = 1.2
-        self._client = client or httpx.Client(timeout=httpx.Timeout(self.budget, connect=min(self.budget, 0.6)))
+        self._client = client or http_client(self.budget, min(self.budget, 0.6))
 
     @property
     def enabled(self) -> bool:

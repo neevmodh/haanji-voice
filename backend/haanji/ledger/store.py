@@ -143,6 +143,8 @@ class CallLedger:
         self._deferring = 0
         if self._pg is None:
             self._db = sqlite3.connect(str(path), check_same_thread=False)
+            self._db.execute("PRAGMA journal_mode=WAL")       # one disk write per commit, and readers never wait
+            self._db.execute("PRAGMA synchronous=FULL")       # an audit record that was committed survives a power cut
             self._db.executescript(_SCHEMA)
 
     @property
@@ -150,7 +152,7 @@ class CallLedger:
         return "postgres" if self._pg else "sqlite"
 
     def begin_batch(self) -> None:
-        """Hold database writes until a request ends, so it costs about one write, not one per event. Rows of other
+        """Hold writes until a request ends, so it costs about one write, not one per event. Rows of other
         requests in flight may be written with it.
         Reads write the held rows first, so they always see everything appended so far."""
         with self._lock:
@@ -163,6 +165,8 @@ class CallLedger:
 
     def flush(self) -> None:
         if not self._pg:
+            with self._lock:
+                self._db.commit()
             return
         with self._lock:
             items, self._pending = self._pending, []
@@ -201,7 +205,8 @@ class CallLedger:
                 h = _digest(prev, ts, call_id, event, body)
                 self._db.execute("INSERT INTO events(ts, call_id, event, payload, prev_hash, hash) "
                                  "VALUES (?,?,?,?,?,?)", (ts, call_id, event, body, prev, h))
-                self._db.commit()
+                if not self._deferring:
+                    self._db.commit()
         if event == "llm_turn":
             from haanji.turn_trace import record_ms
             record_ms("llm", payload.get("ms", 0))
