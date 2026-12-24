@@ -80,7 +80,16 @@ _lock = threading.Lock()
 call_seen: dict[str, float] = {}                # call_id -> last time anything touched it
 call_locks: dict[str, threading.Lock] = {}      # one lock per call: a long turn on one call never blocks another
 ENDED_KEEP_S, IDLE_KEEP_S = 300.0, 1800.0
-WS_MAX_PER_IP, WS_PER_MINUTE = 4, 10
+
+
+def _setting(name: str, default: int) -> int:
+    """A demo limit. A final where many judges share one office address needs higher ones than a public page."""
+    value = os.environ.get(name, "")
+    return int(value) if value.isdigit() and int(value) > 0 else default
+
+
+WS_MAX_PER_IP, WS_PER_MINUTE = _setting("HAANJI_WS_PER_IP", 4), _setting("HAANJI_WS_PER_MINUTE", 10)
+VOICE_PER_MINUTE = _setting("HAANJI_VOICE_PER_MINUTE", 40)
 _ws_open: dict[str, int] = {}
 _ws_hits: dict[str, list[float]] = {}
 
@@ -155,6 +164,7 @@ async def _start_eviction():
 class StartCall(BaseModel):
     customer_index: int | None = Field(None, description="demo: which synthetic customer is calling")
     caller_mobile: str | None = None
+    visitor: str | None = Field(None, min_length=8, max_length=64, description="random id of one open page: its calls share one copy of the demo records")
     lang: str | None = Field(None, description="language the caller picked (hinglish, en, hi, mr, gu, ta, ...)")
 
 
@@ -166,15 +176,20 @@ class Keypad(BaseModel):
     digits: str = Field(..., pattern=r"^\d{1,8}$")
 
 
-def _reply(e: CallEngine, r: Reply) -> dict:
+def _now(e: CallEngine) -> dict:
+    """What the call page shows beside the words, the same for typed, turn-by-turn and streamed replies."""
     cid = e.s.call_id
-    return {**asdict(r), "call_id": cid, "tier": int(e.s.tier), "awaiting": e.awaiting,
+    return {"call_id": cid, "tier": int(e.s.tier), "awaiting": e.awaiting,
             "specialist": e.specialist_name, "specialist_id": e.specialist, "slow": e.slow, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
             # encrypted snapshot of the call, so any server instance can take the next turn
             "state": dump_state(rt, e, {"lang": call_langs.get(cid)})}
 
 
-MAX_TURNS = 60
+def _reply(e: CallEngine, r: Reply) -> dict:
+    return {**asdict(r), **_now(e)}
+
+
+MAX_TURNS = _setting("HAANJI_MAX_TURNS", 60)
 AWAY_WEB_S, AWAY_PHONE_S = 15.0, 20.0     # quiet this long: "are you there?" (see watch_caller)
 
 
@@ -205,13 +220,13 @@ def _call(call_id: str, state: str | None = None) -> CallEngine:
 _hits: dict[str, list[float]] = {}
 
 
-def _limit(request: Request, per_minute: int = 40) -> None:
+def _limit(request: Request, per_minute: int | None = None) -> None:
     """Small per-client limit on the endpoints that spend speech credits (public demo)."""
     ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
     now = time.time()
     with _lock:
         recent = [t for t in _hits.get(ip, []) if now - t < 60]
-        if len(recent) >= per_minute:
+        if len(recent) >= (per_minute or VOICE_PER_MINUTE):
             raise HTTPException(429, "too many voice requests; wait a minute")
         recent.append(now)
         _hits[ip] = recent
@@ -249,7 +264,7 @@ def start_call(body: StartCall):
     if body.customer_index is not None:
         mobile = list(rt.bank._customers.values())[body.customer_index % len(rt.bank._customers)]["mobile"]
     with _lock:
-        e = rt.new_call(mobile)
+        e = rt.new_call(mobile, bank=rt.bank_for(body.visitor))
         calls[e.s.call_id] = e
     if body.lang and body.lang not in ("en", "hinglish"):
         call_langs[e.s.call_id] = body.lang   # speech-to-text hears this language from the first turn
@@ -417,7 +432,12 @@ async def _stream(ws: WebSocket, call_id: str):
     call_seen[call_id] = time.time()
     holder: dict = {}
     speech = _with_spare(for_call(voice), call_id)                    # the text-to-speech socket when HAANJI_TTS=ws, else the plain requests
-    session = StreamSession(e, speech, ws.send_json, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
+
+    async def send(event: dict) -> None:
+        if event.get("type") == "reply":         # the page needs the newest state and the active specialist here too
+            event = {**event, **await asyncio.to_thread(_now, e)}
+        await ws.send_json(event)
+    session = StreamSession(e, speech, send, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
                             on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)))
     # reopened if Sarvam closes it; the caller's language so far is used each time
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
@@ -443,7 +463,11 @@ async def _stream(ws: WebSocket, call_id: str):
                 elif msg.get("text"):
                     ctl = json.loads(msg["text"])
                     if ctl.get("type") == "keypad" and str(ctl.get("digits", "")).isdigit():
+                        if session.speaking:
+                            await session.barge_in()
                         session.on_keypad(str(ctl["digits"]))
+                    elif ctl.get("type") == "say" and str(ctl.get("text", "")).strip() and len(e.history) <= MAX_TURNS:
+                        await session.on_typed(str(ctl["text"])[:500])
                     elif ctl.get("type") == "played":      # the browser finished playing a sentence
                         session.on_played(ctl.get("seq"))
                     elif ctl.get("type") == "hangup":
@@ -601,7 +625,7 @@ async def _twilio(ws: WebSocket):
                     await ws.close(code=4401)      # not a stream our webhook set up
                     return
         with _lock:
-            e = rt.new_call(mobile_from_e164(caller))
+            e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(f"phone:{caller}" if caller else None))
             calls[e.s.call_id] = e
         reach = params.get("reach", "")
         if re.fullmatch(r"\+\d{8,15}", reach):

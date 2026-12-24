@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from enum import Enum
 
+from haanji.lang.digits import normalize_spoken_digits
+
 
 class Answer(str, Enum):
     YES = "yes"
@@ -75,6 +77,44 @@ _YES_RE, _DO_RE, _NO_RE = _compile(_YES), _compile(_DO), _compile(_NO)
 _WEAK_RE = _compile([r"हो", r"जी", r"ਜੀ", r"ok(ay)?"])
 _QUESTION_RE = _compile([r"what", r"why", r"how", r"which", r"when", r"kya", r"kyu", r"kyun", r"kyon", r"kaise", r"kaun ?s[aei]", r"kab",
                          r"क्या", r"क्यों", r"कैसे", r"कौन", r"कौनसा", r"कब", r"काय", r"कोणते", r"कोणता", r"कसे", r"का", r"શું", r"કેમ", r"કયું", r"ક્યારે"])
+# ------------------------------------------------------------------ a yes to something else
+# "yes, the credit card" to a debit card read-back is not consent to block the debit card. Each group lists the words
+# for one value of a detail that was read back; naming another value makes the answer a new request.
+_DETAILS: dict[str, dict[object, re.Pattern]] = {
+    "card": {"credit": re.compile(r"credit|क्रेडिट|ક્રેડિટ", re.I), "debit": re.compile(r"debit|atm card|डेबिट|ડેબિટ", re.I)},
+    "mode": {"temporary": re.compile(r"temporar|thodi der|kuch (time|der)|for now|अस्थायी|टेम्पररी|कुछ समय|तात्पुरत|કામચલાઉ|થોડા સમય|ટેમ્પરરી", re.I),
+             "permanent": re.compile(r"permanent|hamesha|forever|(?<!अ)स्थायी|हमेशा|पर्मानेंट|परमानेंट|कायम|કાયમ|પરમેનન્ટ", re.I)},
+    "channel": {"ecom": re.compile(r"online|e-?com|internet|ऑनलाइन|ઓનલાઇન|ઓનલાઈન", re.I),
+                "pos": re.compile(r"\bpos\b|swipe|\bshops?\b|dukaan|दुकान|દુકાન", re.I),
+                "atm": re.compile(r"\batm\b(?! card)|एटीएम|એટીએમ", re.I)},
+    "enabled": {False: re.compile(r"\b(turn|switch) off\b|\bdisable|\bband\b|बंद|બંધ", re.I),
+                True: re.compile(r"\b(turn|switch) on\b|\benable|\bchalu\b|\bon kar|चालू|सुरू|ચાલુ", re.I)},
+}
+_LATER = re.compile(r"\btomorrow\b|\blater\b|\bnext (week|month)\b|\bbaad mein\b|\bparso\w*|\bkal\b(?!.*\b(tha|thi|the|gaya|gayi|hua|hui)\b)"
+                    r"|बाद में|परसों|कल(?!.*(था|थी|गया|गई|हुआ))|नंतर|उद्या|પછી|કાલે", re.I)
+
+
+def changed_detail(utterance: str, tool: str, params: dict) -> dict:
+    """What the caller's answer names differently from the read-back: {} when nothing, {"when": "later"} for a yes that is
+    not for now, {detail: None} when the answer names two values of the same detail."""
+    if tool == "create_lead":            # "yes, tomorrow" is a real yes to being contacted
+        return {}
+    out: dict = {}
+    for detail, values in _DETAILS.items():
+        if detail not in params:
+            continue
+        named = {v for v, pattern in values.items() if pattern.search(utterance)}
+        if named and named != {params[detail]}:
+            others = named - {params[detail]}
+            out[detail] = others.pop() if len(named) == 1 else None
+    digits = re.findall(r"(?<!\d)\d{4}(?!\d)", re.sub(r"(?<=\d)[\s-](?=\d)", "", normalize_spoken_digits(utterance)))
+    if digits and params.get("last4") and digits[-1] != params["last4"]:
+        out["last4"] = digits[-1]
+    if not out and _LATER.search(utterance):
+        out["when"] = "later"
+    return out
+
+
 _SHORT, _LONG = 4, 10      # words: a bare "karo" or "ok" is a yes up to _SHORT; nothing longer than _LONG is a clear yes
 
 

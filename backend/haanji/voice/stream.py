@@ -316,6 +316,14 @@ class StreamSession:
             return
         self._start(lambda: self.e.handle(text, lang_hint=hint), heard=text)
 
+    async def on_typed(self, text: str) -> None:
+        """Words typed on the call page: the same turn as spoken ones, and what HaanJi was saying stops."""
+        if self.speaking:
+            await self.barge_in()
+        self.activity += 1
+        self._no_resume()
+        self._start(lambda: self.e.handle(text), heard=text)
+
     def on_keypad(self, digits: str) -> None:
         """DTMF digits go to the gate only. They are never shown, spoken or logged."""
         self.activity += 1

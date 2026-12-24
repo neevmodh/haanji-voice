@@ -20,6 +20,7 @@ import secrets
 import time
 import zlib
 
+from haanji.bank_sim import CallBank
 from haanji.crypto import DecryptError, derive, open_sealed, seal
 
 MAX_AGE_S = 2 * 60 * 60
@@ -46,7 +47,7 @@ class _Pickler(pickle.Pickler):
 
     def persistent_id(self, obj):
         rt = self.rt
-        if obj is rt.bank:
+        if obj is rt.bank or isinstance(obj, CallBank):
             return "bank"
         if obj is rt.kb:
             return "kb"
@@ -73,11 +74,12 @@ class _Unpickler(pickle.Unpickler):
     def __init__(self, f, rt):
         super().__init__(f)
         self.rt = rt
+        self.bank = CallBank(rt.bank)      # a restored call works on its own records, never on the shared ones
 
     def persistent_load(self, pid):
         rt = self.rt
         if pid == "bank":
-            return rt.bank
+            return self.bank
         if pid == "kb":
             return rt.kb
         if pid == "ledger":
@@ -105,7 +107,7 @@ def dump(rt, engine, extra: dict | None = None) -> str:
     payload = {
         "t": time.time(),
         "call_id": s.call_id,
-        "customer": copy.deepcopy(rt.bank._customers.get(cif)) if cif else None,
+        "customer": copy.deepcopy(engine.gate._bank.customer(cif)) if cif else None,
         "sms": rt.sms_outbox.get(s.call_id),
         "extra": extra or {},
     }
@@ -123,14 +125,15 @@ def load(rt, token: str, call_id: str):
     except DecryptError as err:
         raise StateError("call state failed authentication") from err
     # authenticated: this is data a HaanJi server wrote itself, for this call
-    payload, engine = _Unpickler(io.BytesIO(zlib.decompress(body)), rt).load()
+    unpickler = _Unpickler(io.BytesIO(zlib.decompress(body)), rt)
+    payload, engine = unpickler.load()
     if payload["call_id"] != call_id:
         raise StateError("call state is for another call")
     if time.time() - payload["t"] > MAX_AGE_S:
         raise StateError("call state expired")
     cust = payload["customer"]
     if cust:
-        rt.bank._customers[cust["cif_id"]] = cust
+        unpickler.bank._customers[cust["cif_id"]] = cust
     if payload["sms"]:
         rt.sms_outbox[call_id] = payload["sms"]
     return engine, payload["extra"]

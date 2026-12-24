@@ -27,7 +27,7 @@ from haanji.bank_sim import ActionResult, BankError, SimulatedCoreBanking
 from haanji.bank_sim.core import BLOCK_MODES, CHANNELS
 
 from . import input_guard
-from .consent import Answer, classify
+from .consent import Answer, changed_detail, classify
 from .masking import last4
 
 
@@ -244,7 +244,14 @@ class PolicyGate:
         if answer is Answer.UNCLEAR:
             return self._decide(s, Decision("NEED_CONFIRMATION", p.tool, {**self._readback(p), "token": p.token},
                                             reason="answer unclear"))
+        changed = changed_detail(caller_utterance, p.tool, p.params) if answer is Answer.YES else {}
+        if changed.get("when"):          # nothing is ever stored to run later
+            return self._decide(s, Decision("NEED_CONFIRMATION", p.tool, {**self._readback(p), "token": p.token},
+                                            reason="asked for later"))
         s.pending = None
+        if changed:                      # a yes to another card, mode, channel or ending is consent to nothing
+            return self._decide(s, Decision("CANCELLED", p.tool, {"changed": sorted(changed)},
+                                            reason="caller named another detail"))
         if answer is Answer.NO:
             return self._decide(s, Decision("CANCELLED", p.tool, reason="caller declined"))
         if s.tier < TOOLS[p.tool].min_tier:

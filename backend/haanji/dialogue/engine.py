@@ -988,7 +988,7 @@ class CallEngine:
     def _on_confirm(self, text: str, p) -> Reply:
         d = self._gate("confirm", self.token, text)
         if d.kind == "NEED_CONFIRMATION":
-            return self._r("confirm_unclear", "CONFIRM") + self._readback(d.data["action"], d.data["params"])
+            return self._r("only_now" if d.reason == "asked for later" else "confirm_unclear", "CONFIRM") + self._readback(d.data["action"], d.data["params"])
         self.awaiting, self.token = None, None
         if d.kind == "CANCELLED":
             correction = {k: v for k, v in self._args_for(self.pending["intent"], p.slots).items() if v is not None}
@@ -997,7 +997,8 @@ class CallEngine:
                 args = {**self.pending["args"], **correction}
                 if "card" in correction and "last4" not in correction:
                     args.pop("last4", None)
-                return self._r("cancelled", "CLARIFY") + self._run(self.pending["intent"], args)
+                lead_in = "changed" if d.data.get("changed") else "cancelled"
+                return self._r(lead_in, "CLARIFY") + self._run(self.pending["intent"], args)
             self.pending = None
             return self._r("cancelled", "ANSWER") + self._r("anything_else", "ANSWER")
         if d.kind == "EXECUTED":
