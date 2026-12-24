@@ -97,6 +97,7 @@
         <span class="chip ${st}">${esc(i.status)}</span>
         <span class="chip ${i.verified ? "ok" : "neutral"}">${i.verified ? "verified · tier " + i.auth_tier : "not verified"}</span>
         <span class="chip neutral">${esc(i.language)}</span>
+        ${i.specialist ? `<span class="chip brand">${esc(i.specialist)}</span>` : ""}
         ${i.status === "queued" ? `<span class="muted small">waiting ${mmss(i.waiting_s)}</span>` : ""}
         <span style="margin-left:auto">${btn}</span></div><div class="ticket-body">
         <div class="sum">${esc(i.summary)}</div>

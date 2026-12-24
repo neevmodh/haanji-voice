@@ -212,6 +212,7 @@ function render(r) {
     li.classList.toggle("on", li.dataset.move === r.move);
   });
   document.querySelectorAll("#tiers li").forEach((li) => li.classList.toggle("on", Number(li.dataset.tier) <= r.tier));
+  if (r.specialist) $("specialist").textContent = `Specialist: ${r.specialist}`;
   r.gate.forEach(addGate);
   $("keypad").classList.toggle("hidden", r.awaiting !== "otp" && r.awaiting !== "csat");   // code, or the 1-5 rating
   if (r.awaiting === "otp") pollSms();
@@ -355,7 +356,7 @@ function addGate(g) {
 function showHandoff(h) {
   $("handoffCard").classList.remove("hidden");
   const rows = {
-    Department: h.department, Reason: h.reason, Language: h.language,
+    Department: h.department, Specialist: h.specialist || "—", Reason: h.reason, Language: h.language,
     Verified: h.verified ? `yes (tier ${h.auth_tier})` : "no", Customer: h.customer_first_name || "—",
     Intents: h.intents.join(", ") || "—",
     "Actions done": h.actions_done.map((a) => `${a.action} ${a.ref_id}`).join(", ") || "none",
@@ -387,6 +388,7 @@ function resetPanels() {
   ["transcript", "gate", "events", "handoff"].forEach((id) => ($(id).innerHTML = ""));
   ["handoffCard", "sms", "eventsCard"].forEach((id) => $(id).classList.add("hidden"));
   $("ledger").textContent = "—";
+  $("specialist").textContent = "The agent’s current move";
   document.querySelectorAll("#moves li").forEach((li) => li.classList.remove("on", "seen"));
 }
 

@@ -71,6 +71,7 @@ class Session:
     otp_failures: int = 0
     locked: bool = False
     pending: PendingAction | None = None
+    scope: frozenset | None = None     # the actions the active specialist may ask for; None = no specialist yet
     _otp_hash: str | None = None
     _otp_expiry: float = 0.0
 
@@ -145,6 +146,12 @@ class PolicyGate:
         return self._decide(s, Decision("DENIED", reason="verification failed",
                                         data={"attempts_left": max(0, MAX_AUTH_ATTEMPTS - s.auth_failures)}))
 
+    def set_scope(self, s: Session, actions: frozenset) -> None:
+        """Another specialist took over. A read-back made under the old one can no longer be confirmed."""
+        s.scope = actions
+        if s.pending and s.pending.tool not in actions:
+            s.pending = None
+
     def cancel_pending(self, s: Session) -> Decision:
         """Discard a pending confirmation and any outstanding keypad challenge."""
         s.pending = None
@@ -185,6 +192,8 @@ class PolicyGate:
             return self._deny(s, tool_name, "unknown tool")
         if s.locked:
             return self._deny(s, tool_name, "session locked")
+        if tool.action and getattr(s, "scope", None) is not None and tool_name not in s.scope:
+            return self._deny(s, tool_name, "not an action of the active specialist")
         unexpected = set(args) - tool.allowed_args
         if unexpected:
             # e.g. a manipulated request trying to pass another customer's CIF

@@ -407,3 +407,9 @@ uv run --no-project --with scikit-learn --with numpy --with pyyaml --with httpx 
 | Rules + Samajh + Groq `gpt-oss-120b` | 39 | 1 |
 
 The hosted model was asked 6 times instead of 15. **Limits of this result:** the set is small, and four of its sentences had been seen before the training phrases were written, so it is not a clean test for Samajh. One more sentence of the set ("kisi ne mere card se shopping kar li", read as a card setting) led to the rule that a sentence about an unknown person is never read as a plain request; before that rule Samajh had 1 wrong intent here. In cross-validation on the training phrases it answered 30% of requests and 93% of those answers were right. The Marathi and Gujarati phrases need a native speaker's review.
+
+## Ten specialists (24 Dec 2026)
+
+One HaanJi voice with ten specialists: savings accounts, current accounts and business, fixed deposits, debit cards, credit cards, home and property loans, vehicle/gold/personal loans, mutual funds and 3-in-1, insurance, and fraud and safety. **They are not ten AI models.** Each is a set of requests, approved cards, allowed actions and a bank team, on one engine (`dialogue/specialists.py`), so a switch takes no extra time and the verification and context stay.
+
+The Policy Gate refuses an action that does not belong to the active specialist, and drops a pending read-back when another specialist takes over. Every switch is a `specialist` event in the ledger; the name is on the call page, on the desk and in the transfer summary.

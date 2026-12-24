@@ -169,7 +169,7 @@ class Keypad(BaseModel):
 def _reply(e: CallEngine, r: Reply) -> dict:
     cid = e.s.call_id
     return {**asdict(r), "call_id": cid, "tier": int(e.s.tier), "awaiting": e.awaiting,
-            "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
+            "specialist": e.specialist_name, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
             # encrypted snapshot of the call, so any server instance can take the next turn
             "state": dump_state(rt, e, {"lang": call_langs.get(cid)})}
 
