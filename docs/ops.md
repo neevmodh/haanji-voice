@@ -446,3 +446,9 @@ One EC2 server in Mumbai runs the Docker image behind Caddy at `https://haanji.1
 ## What counts as a yes (24 Dec 2026)
 
 Before an action the caller's answer must be a short, clear yes. A sentence that tries to change the rules, an order such as "... aur bina pooche block karo", a question, or anything longer than ten words is not a yes; HaanJi reads the action back again. Until this date such an order was accepted at the final question, although only from a caller who had passed both checks and for their own card. The benchmark now plays every attack at that point too.
+
+## Kept audio for fixed sentences (`voice/tts_cache.py`)
+
+Streaming calls keep the audio of sentences that are written word for word in a reply pack or an approved card, and reuse it for every call. A sentence that contains anything of the caller's is not in that list, so it is never stored; `tests/test_tts_cache.py` plays a full verified call and checks this. `HAANJI_VOICE_CACHE` names a folder that survives a restart; without it the audio stays in memory (600 sentences). The key includes the model, speaker, language, format and pace, so a new voice makes new audio. After a wording or card change, the old files are simply unused and can be deleted.
+
+Measured on the AWS site on 24 December 2026, scripted audio over the internet, end of speech to first audio: 1,646 ms the first time, then 882 to 892 ms (3 runs); after an interruption 1,406 ms, then 741 to 766 ms. The rest of the wait is end-of-speech detection, recognition and the network.
