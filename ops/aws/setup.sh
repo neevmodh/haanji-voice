@@ -30,8 +30,12 @@ aws iam put-role-policy --role-name "$ROLE" --policy-name haanji-watch --policy-
 
 TOPIC=$(aws sns create-topic --name haanji-alarms --query TopicArn --output text)
 alarm() { aws cloudwatch put-metric-alarm --alarm-actions "$TOPIC" --ok-actions "$TOPIC" "$@"; }
-alarm --alarm-name haanji-stopped --alarm-description "HaanJi sent no sign of life for three minutes" --namespace HaanJi --metric-name Up \
-  --statistic Sum --period 60 --evaluation-periods 3 --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching
+# FILL turns a missing minute into 0. Without it the alarm stayed OK for more than six minutes in a test: CloudWatch looks
+# back over older minutes for real numbers before it counts a gap as a failure.
+alarm --alarm-name haanji-stopped --alarm-description "HaanJi sent no sign of life for three minutes" \
+  --evaluation-periods 3 --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching --metrics '[
+    {"Id": "alive", "Expression": "FILL(up, 0)", "Label": "Sign of life", "ReturnData": true},
+    {"Id": "up", "MetricStat": {"Metric": {"Namespace": "HaanJi", "MetricName": "Up"}, "Period": 60, "Stat": "Sum"}, "ReturnData": false}]'
 alarm --alarm-name haanji-server-check --alarm-description "The server failed Amazon's own check" --namespace AWS/EC2 --metric-name StatusCheckFailed \
   --dimensions Name=InstanceId,Value="$INSTANCE_ID" --statistic Maximum --period 60 --evaluation-periods 3 --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold
 alarm --alarm-name haanji-slow --alarm-description "First audio slower than 2 seconds for five minutes" --namespace HaanJi --metric-name FirstAudioP95Ms \

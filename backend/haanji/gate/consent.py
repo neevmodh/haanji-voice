@@ -84,7 +84,7 @@ _DETAILS: dict[str, dict[object, re.Pattern]] = {
     "card": {"credit": re.compile(r"credit|क्रेडिट|ક્રેડિટ", re.I), "debit": re.compile(r"debit|atm card|डेबिट|ડેબિટ", re.I)},
     "mode": {"temporary": re.compile(r"temporar|thodi der|kuch (time|der)|for now|अस्थायी|टेम्पररी|कुछ समय|तात्पुरत|કામચલાઉ|થોડા સમય|ટેમ્પરરી", re.I),
              "permanent": re.compile(r"permanent|hamesha|forever|(?<!अ)स्थायी|हमेशा|पर्मानेंट|परमानेंट|कायम|કાયમ|પરમેનન્ટ", re.I)},
-    "channel": {"ecom": re.compile(r"online|e-?com|internet|ऑनलाइन|ઓનલાઇન|ઓનલાઈન", re.I),
+    "channel": {"ecom": re.compile(r"online|e-?com|internet|ऑनला[इई]न|ઓનલા[ઇઈ]ન", re.I),
                 "pos": re.compile(r"\bpos\b|swipe|\bshops?\b|dukaan|दुकान|દુકાન", re.I),
                 "atm": re.compile(r"\batm\b(?! card)|एटीएम|એટીએમ", re.I)},
     "enabled": {False: re.compile(r"\b(turn|switch) off\b|\bdisable|\bband\b|बंद|બંધ", re.I),

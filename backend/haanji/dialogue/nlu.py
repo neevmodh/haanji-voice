@@ -95,7 +95,7 @@ def _extract(text: str) -> dict:
         slots["mode"] = "temporary"
     elif _any(t, r"permanent", r"hamesha", r"poori tarah", r"forever", r"स्थायी", r"हमेशा", r"कायम", r"કાયમ"):
         slots["mode"] = "permanent"
-    if _any(t, r"online", r"e-?com", r"internet", r"ऑनलाइन", r"ઓનલાઇન"):
+    if _any(t, r"online", r"e-?com", r"internet", r"ऑनला[इई]न", r"ઓનલા[ઇઈ]ન"):
         slots["channel"] = "ecom"
     elif _any(t, r"\bpos\b", r"swipe", r"shop", r"dukaan", r"दुकान", r"દુકાન"):
         slots["channel"] = "pos"
@@ -340,7 +340,7 @@ _RULES: list[tuple[str, list[str]]] = [
         r"^(?!.*(फँस|फंस|phas|stuck|retain|swallow|atak|अटक|kept my card)).*(online|e-?com|internet|pos|atm(?! card)|international|contactless) "
         r"(transactions?|payments?|usage|use)?.*(\b(band|chalu|on|off|enabled?|disabled?|start|stop|block)\b|बंद|चालू)",
         r"^(?!.*(फँस|फंस|phas|stuck|retain|swallow|atak|अटक)).*\b(band|chalu|enable|disable|turn (on|off)|start|stop)\b.*(online|e-?com|internet|pos|atm(?! card)|contactless)",
-        r"(ऑनलाइन|एटीएम|ई-?कॉमर्स).*(बंद|चालू)",
+        r"(ऑनला[इई]न|एटीएम|ई-?कॉमर्स).*(बंद|चालू)",
     ]),
     ("unblock_card", [r"(?:enable|reactivate).{0,40}blocked card", r"unblock", r"wapas (chalu|start)", r"mil gaya", r"found (my )?card", r"अनब्लॉक",
                       r"(enable|activate|chalu|चालू|unlock|start).{0,25}(again|dobara|दोबारा|wapas|फिर से)",
@@ -392,7 +392,7 @@ _RULES: list[tuple[str, list[str]]] = [
 _REGIONAL: dict[str, list[str]] = {
     "fraud_report": [r"फसवणूक", r"मी (केला|केलेला) नाही", r"છેતરપિંડી", r"ફ્રૉ?ડ", r"મેં (નથી|નહોતો) કર્યો"],
     "human": [r"माणसाशी", r"व्यक्तीशी", r"एजंट", r"तक्रार", r"માણસ સાથે", r"વ્યક્તિ સાથે", r"એજન્ટ", r"ફરિયાદ"],
-    "card_channel": [r"(ऑनलाइन|एटीएम|ATM|दुकान).*(बंद|सुरू)", r"(ઓનલાઇન|એટીએમ|ATM|દુકાન).*(બંધ|ચાલુ)"],
+    "card_channel": [r"(ऑनला[इई]न|एटीएम|ATM|दुकान).*(बंद|सुरू)", r"(ઓનલા[ઇઈ]ન|એટીએમ|ATM|દુકાન).*(બંધ|ચાલુ)"],
     "block_card": [r"हरवल[ेा]", r"कार्ड.*बंद करा", r"ખોવાઈ", r"ચોરાઈ", r"ચોરી", r"બ્લ[ૉો]?ક", r"કાર્ડ.*બંધ કર"],
     "unblock_card": [r"अनब्लॉक", r"पुन्हा सुरू", r"અનબ્લ[ૉો]?ક", r"ફરી ચાલુ"],
     "fd_maturity_amount": [r"किती मिळ", r"કેટલા મળશે", r"કેટલું મળશે"],

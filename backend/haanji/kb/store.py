@@ -44,6 +44,10 @@ def _norm(text: str) -> str:
 _norm_alias = lru_cache(maxsize=8192)(_norm)        # the cards' own words, the same on every search
 
 
+# Marathi and Gujarati join the case ending to the word: होम लोनचा, એફડીની. Written after _norm, so long i and u are short.
+_ENDING = re.compile(r"(?<=[\u0900-\u0aff]{2})(चा|चि|चे|च्या|वर|ला|साठि|નો|નિ|નું|નુ|ના|ને|માં|પર|માટે)$")
+
+
 def _tenure_months(query: str) -> int | None:
     q = _norm(query)
     for w, n in _WORD_NUM.items():
@@ -184,7 +188,7 @@ _OWN_TOPIC = [re.compile(p, re.I) for p in (
     r"\blimit\b.{0,15}\b(badha|badhwa|increase|raise|kam kar|change)|\b(increase|raise|change|reduce)\b.{0,25}\blimit\b|(लिमिट|लिमीट).{0,12}(बढ़|बढ|वाढ|कम कर)|(લિમિટ).{0,12}(વધાર|ઘટાડ)",
     r"\b(mobile|phone|email|address|pata)\b( number| id)?.{0,15}\b(change|update|badal\w*)\b|\b(change|update)\b.{0,20}\b(mobile|phone|email|address)\b|"
     r"(मोबाइल|मोबाईल|ईमेल|पता|पत्ता).{0,15}(बदल|अपडेट)|(મોબાઇલ|સરનામું|ઇમેઇલ).{0,15}(બદલ|અપડેટ)",
-    r"\bifsc\b|आईएफएससी|આઈએફએસસી", r"\bpassbook\b|पासबुक|પાસબુક",
+    r"\bifsc\b|आईएफएससी|આઈએફએસસી", r"\bpassbook\b|पासबुक|પાસબુક", r"\blounge|लाउंज|लाऊंज|લાઉન્જ|લાઉંજ",
     r"\b(nearest|nazdeeki|najdiki)\b.{0,12}\b(branch|atm)\b|\bbranch (timing|address|kahan)|(नज़दीकी|नजदीकी|जवळची|નજીકની).{0,10}(ब्रांच|शाखा|એટીએમ|શાખા|બ્રાન્ચ)",
 )]
 _CREDIT, _DEBIT = re.compile(r"credit|क्रेडिट|ક્રેડિટ", re.I), re.compile(r"debit|डेबिट|ડેબિટ", re.I)
@@ -250,6 +254,7 @@ class KnowledgeBase:
         q_tokens = set(q.split())
         # Keep exact aliases, but also match product and attribute across possessives.
         compact = " ".join(t for t in q.split() if t not in {"ka", "ki", "ke", "का", "के", "कि"})
+        bare = " ".join(_ENDING.sub("", t) for t in q.split())
         tenure = _tenure_months(query)
         senior = any(w.translate(_VOWEL_FOLD) in q for w in _SENIOR)
         hits = []
@@ -260,7 +265,7 @@ class KnowledgeBase:
             best = 0.0
             for alias in card["aliases"]:
                 a = _norm_alias(alias)
-                if a and (f" {a} " in f" {q} " or f" {a} " in f" {compact} "):  # whole words: "rd" must not match inside "card"
+                if a and (f" {a} " in f" {q} " or f" {a} " in f" {compact} " or f" {a} " in f" {bare} "):  # whole words: "rd" must not match inside "card"
                     s = 1.0 + len(a) / 200
                 else:
                     a_tokens = set(a.split())

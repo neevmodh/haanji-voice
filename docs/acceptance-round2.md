@@ -40,7 +40,7 @@ The package is the source of truth. Every file was checked against the project.
 | Private files on the live site | `/data/private/*` and `/.env` return 404 |
 | Demo video link | 200 |
 | Live text and voice turns on the site, 17 Dec | greeting, "Yes", card block with verification, "absolutely" to a transfer, FD rate, account-opening documents: all correct |
-| Real phone calls through Twilio, 17 Dec | 10 sessions on 5 answered calls ([real-calls.md](real-calls.md)). 12 interruptions handled, 9 backchannels ("haan") correctly not treated as interruptions, replies in Hinglish, English and Hindi, verification by card digits, a one-time code sent by SMS, 3 transfers. Median 0.62 s to HaanJi's first word. The ledger chain verifies. |
+| Real phone calls through Twilio, 17 Dec | 10 sessions on 5 answered calls ([real-calls.md](real-calls.md)). 12 interruptions handled, 9 backchannels ("haan") correctly not treated as interruptions, replies in Hinglish, English and Hindi, verification by card digits, a one-time code sent by SMS, 3 transfers. Replies began a median 0.62 s after the end of the caller's turn was detected. The ledger chain verifies. |
 | Fixes from the real calls | #156, #158, #159 (off-script replies, yes-words, wrong language guess, Punjabi number words, background talk) |
 
 ## Requirement rows (`docs/requirements.md`)
