@@ -52,8 +52,12 @@ class _Pickler(pickle.Pickler):
             return "kb"
         if obj is rt.ledger:
             return "ledger"
-        if callable(obj) and getattr(obj, "__name__", "") == "<lambda>":
+        # The code must go to the inbox of the server that takes the next turn. Saved by value, this method would carry
+        # a copy of the old server along, and the code would land in an inbox nobody reads.
+        if callable(obj) and getattr(obj, "__name__", "") in ("<lambda>", "_deliver_otp"):
             return "otp_delivery"
+        if obj is rt:
+            raise pickle.PicklingError("the server itself is never part of a saved call")
         if type(obj).__name__ in ("FallbackChain", "LlmUnderstanding", "Samajh"):
             return "llm"
         if type(obj).__name__ == "Phraser":
@@ -79,7 +83,7 @@ class _Unpickler(pickle.Unpickler):
         if pid == "ledger":
             return rt.ledger
         if pid == "otp_delivery":
-            return lambda s, code: rt.sms_outbox.__setitem__(s.call_id, code)
+            return rt._deliver_otp
         if pid == "llm":
             from haanji.dialogue.fallback import build
             return build()
