@@ -9,6 +9,7 @@ from pathlib import Path
 
 from haanji.bank_sim import CallBank, SimulatedCoreBanking
 from haanji.dialogue.engine import CallEngine
+from haanji.gate.lockout import Lockouts
 from haanji.gate import PolicyGate
 from haanji.kb import KnowledgeBase
 from haanji.ledger import CallLedger
@@ -26,6 +27,7 @@ class Runtime:
     # real SMS for phone calls: call_id -> the phone on the line, and a sender (to, body) -> None, e.g. Twilio
     sms_route: dict = field(default_factory=dict)
     sms_sender: Callable[[str, str], None] | None = None
+    lockouts: Lockouts = field(default_factory=Lockouts)   # failed checks, remembered across calls
     visitor_banks: dict = field(default_factory=dict)   # demo visitor -> their own copy of the simulated records
 
     def bank_for(self, visitor: str | None) -> CallBank:
@@ -63,9 +65,10 @@ class Runtime:
                kb: KnowledgeBase | None = None) -> "Runtime":
         return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
 
-    def new_call(self, caller_mobile: str | None, fallback=None, translator=None, bank=None) -> CallEngine:
-        gate = PolicyGate(bank or self.bank, audit=self.ledger,
-                          otp_delivery=self._deliver_otp)
+    def new_call(self, caller_mobile: str | None, fallback=None, translator=None, bank=None,
+                 callers: tuple[str, ...] = ()) -> CallEngine:
+        gate = PolicyGate(bank or self.bank, audit=self.ledger, otp_delivery=self._deliver_otp,
+                          lockouts=self.lockouts, callers=callers)
         if fallback is None:
             from haanji.dialogue.fallback import build
             fallback = build()

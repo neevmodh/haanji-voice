@@ -77,8 +77,7 @@
   <div class="wrap legal"><span>© 2026 Team Beyond Logic · HaanJi prototype</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
 </footer>
   <script>
-    const q = new URLSearchParams(location.search), token = q.get("token");
-    const H = token ? { "X-Admin-Token": token, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
+    const H = { "Content-Type": "application/json" };        // staff are known by their sign-in cookie
     const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const mmss = (s) => s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 
@@ -114,7 +113,8 @@
 
     async function load() {
       const r = await fetch("/api/desk/queue", { headers: H });
-      if (!r.ok) { document.getElementById("list").innerHTML = `<p class="panel empty-box">Staff token required (add ?token=…)</p>`; return; }
+      if (r.status === 401) { location.replace("/staff?next=/desk"); return; }
+      if (!r.ok) { document.getElementById("list").innerHTML = `<p class="panel empty-box">The queue could not be loaded. Trying again.</p>`; return; }
       const d = await r.json();
       document.getElementById("top").innerHTML =
         `<div class="kpi"><div class="v">${d.stats.queued}</div><div class="l">waiting</div></div><div class="kpi"><div class="v">${d.stats.accepted}</div><div class="l">with an agent</div></div><div class="kpi"><div class="v">${d.stats.resolved}</div><div class="l">resolved</div></div><div class="kpi"><div class="v">${mmss(d.stats.longest_wait_s)}</div><div class="l">longest wait</div></div>`;

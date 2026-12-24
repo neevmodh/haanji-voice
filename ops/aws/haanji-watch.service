@@ -1,0 +1,9 @@
+[Unit]
+Description=HaanJi monitoring numbers and signed audit copy
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/haanji/watch.env
+ExecStart=/usr/bin/python3 -I /opt/haanji-watch/haanji_watch.py
+TimeoutStartSec=120

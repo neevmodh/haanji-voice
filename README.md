@@ -650,7 +650,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_VOICE` | `elevenlabs` makes ElevenLabs answer first; by default Sarvam does, and the other provider takes over when one fails (a provider out of credits is skipped for ten minutes) |
 | `ELEVENLABS_TTS_MODEL`, `ELEVENLABS_STT_MODEL` | optional; default `eleven_v4_turbo` and `scribe_v2` |
 | `HAANJI_STATE_KEY` | a long random string: the root key for call-state and ledger encryption |
-| `HAANJI_ADMIN_TOKEN` | restricts `/dashboard`, `/desk` and their data to staff (`?token=` or `X-Admin-Token`) |
+| `HAANJI_ADMIN_TOKEN` | restricts `/dashboard`, `/desk` and their data to staff (sign in at `/staff`, or `X-Admin-Token` for scripts) |
 | `HAANJI_NLU` | `rules` (default) or `hybrid` (rules first, the model only for unclear turns) |
 | `HAANJI_KB_SELECT`, `HAANJI_PHRASING` | `llm` lets the model pick among approved cards or reword low-risk replies, behind the guards (both off by default) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint, such as Groq) |

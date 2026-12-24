@@ -136,7 +136,9 @@
     }
 
     async function load() {
-      const a = await (await fetch("/api/analytics" + location.search)).json();
+      const r = await fetch("/api/analytics");
+      if (r.status === 401) { location.replace("/staff?next=/dashboard"); return; }
+      const a = await r.json();
       renderAi(a);
       renderTurns(a);
       $("chain").textContent = a.ledger_chain_ok ? "Ledger chain verified" : "Ledger chain BROKEN";
