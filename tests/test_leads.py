@@ -147,3 +147,10 @@ def test_the_desk_list_is_staff_only(monkeypatch):
     c = TestClient(app)
     assert c.get("/api/desk/leads").status_code == 401
     assert c.get("/api/desk/leads", headers={"x-admin-token": "s3cret"}).json().keys() == {"leads"}
+
+
+def test_are_you_there_does_not_repeat_the_last_decision(call):
+    rt, e, c = call
+    offered(e, c)
+    assert e.handle("yes").gate
+    assert e.are_you_there().gate == [] and len(leads(rt)) == 1
