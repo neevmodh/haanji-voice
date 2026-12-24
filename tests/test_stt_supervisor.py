@@ -347,23 +347,22 @@ def test_web_call_survives_a_1008_close_and_understands_the_next_sentence(monkey
                for ev in api.rt.ledger.events(call))
 
 
-def test_web_call_with_a_refused_socket_ends_with_the_fallback_and_a_transfer(monkeypatch):
+def test_web_call_with_a_refused_socket_goes_on_turn_by_turn(monkeypatch):
     from fastapi.testclient import TestClient
     api, made = _patch(monkeypatch, [FakeStt([("closed", 1003)])])
     c = TestClient(api.app)
     started = c.post("/api/calls", json={"customer_index": 0}).json()
     call = started["call_id"]
-    replies = []
+    kinds = []
     with c.websocket_connect(f"/api/calls/{call}/stream") as ws:
         ws.send_json({"type": "auth", "state": started["state"]})
         for _ in range(60):
             m = ws.receive_json()
-            if m["type"] == "reply":
-                replies.append(m)
-            if m["type"] == "ended":
+            kinds.append(m["type"])
+            if m["type"] == "switch":
                 break
             ws.send_bytes(b"\x00" * 64)
-    assert replies[-1]["move"] == "TRANSFER" and replies[-1]["ended"]
+    assert kinds[-1] == "switch" and "ended" not in kinds and not api.calls[call].ended
     assert any(ev["event"] == "voice_error" and ev["payload"]["code"] == 1003 for ev in api.rt.ledger.events(call))
 
 

@@ -87,7 +87,7 @@ async function startStreamVoice() {
       state: state.token,
       onBargeIn: () => setMic("listening", "Interrupted, listening…"),
       onIdle: () => setMic("listening", "Listening… just talk (streaming)"),
-      onClose: (code) => { if (!state.ended && code === 4503) { $("engine").value = "sarvam"; startServerVoice(); } },
+      onClose: () => leaveStream(),
       onEvent: (ev) => {
         if (ev.type === "heard") bubble("caller", ev.text);
         else if (ev.type === "reply") {
@@ -96,14 +96,22 @@ async function startStreamVoice() {
           render(ev);
         }
         else if (ev.type === "ended") finish();
-        else if (ev.type === "error") setMic("idle", ev.message);
+        else if (ev.type === "switch" || ev.type === "error") leaveStream();
       },
     });
     setMic("listening", "Listening… just talk (streaming)");
   } catch (e) {
-    $("engine").value = "sarvam";
-    state.ended ? 0 : startServerVoice();
+    leaveStream();
   }
+}
+
+// The stream dropped or lost its ears: the same call goes on turn by turn, then with browser speech or typing.
+function leaveStream() {
+  if (state.ended || $("engine").value !== "stream") return;
+  $("engine").value = "sarvam";
+  StreamVoice.stop(true);
+  setMic("listening", "Live voice dropped. Same call, just keep talking");
+  startServerVoice();
 }
 
 const fillerCache = {};
@@ -137,7 +145,7 @@ async function startServerVoice() {
         if (meta.overlap) fd.append("overlap", "1");   // started over HaanJi: the server checks it for echo
         // If understanding + lookup takes more than a moment, acknowledge instead of dead air.
         const fillerTimer = setTimeout(playFiller, 700);
-        const res = await fetch(`/api/calls/${state.call}/speak`, { method: "POST", body: fd });
+        const res = await fetch(`/api/calls/${state.call}/speak`, { method: "POST", body: fd }).catch(() => ({ ok: false }));
         clearTimeout(fillerTimer);
         if (!res.ok) { setMic("idle", "Server voice failed, switching to browser speech"); $("engine").value = "browser"; ServerVoice.stop(); startListening(); return; }
         const r = await res.json();

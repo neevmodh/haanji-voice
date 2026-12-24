@@ -96,7 +96,7 @@ class ElevenLabsVoice:
             raise SarvamError("ELEVENLABS_API_KEY not set")
         t0 = time.perf_counter()
         rate = sample_rate if sample_rate in (16000, 22050, 24000, 44100) else 16000
-        fmt = "mp3_44100_128" if codec == "mp3" else f"pcm_{rate}"
+        fmt = {"mp3": "mp3_44100_128", "mulaw": "ulaw_8000"}.get(codec, f"pcm_{rate}")   # mulaw: a phone line
         body = {"text": speakable(text), "model_id": self.tts_model,
                 "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": pace or 1.0}}
         code = tts_language(lang)
@@ -106,9 +106,36 @@ class ElevenLabsVoice:
                               headers=self._headers(), json=body)
         if r.status_code != 200:
             raise SarvamError(f"elevenlabs text-to-speech {r.status_code}: {r.text[:200]}")
-        audio = r.content if codec == "mp3" else _wav(r.content, rate)
-        return TtsResult(base64.b64encode(audio).decode(), "mp3" if codec == "mp3" else "wav",
+        audio = r.content if codec in ("mp3", "mulaw") else _wav(r.content, rate)
+        return TtsResult(base64.b64encode(audio).decode(), codec if codec in ("mp3", "mulaw") else "wav",
                          (time.perf_counter() - t0) * 1000)
+
+
+class SpareVoice:
+    """Speech for one streaming call: the call's own voice, and a second provider for any sentence it cannot say.
+    After two failures in a row the first voice is not tried again on this call, so the caller does not wait for it."""
+
+    def __init__(self, first, spare, on_switch=None):
+        self.first, self.spare, self.failures, self._on_switch = first, spare, 0, on_switch
+
+    def synthesize(self, *a, **kw) -> TtsResult:
+        if self.failures < 2:
+            try:
+                r = self.first.synthesize(*a, **kw)
+                self.failures = 0
+                return r
+            except (SarvamError, httpx.HTTPError):
+                self.failures += 1
+                if self.failures == 1 and self._on_switch:
+                    self._on_switch()
+        try:
+            return self.spare.synthesize(*a, **kw)
+        except httpx.HTTPError as err:
+            raise SarvamError(f"spare voice: {type(err).__name__}") from err
+
+    def close(self) -> None:
+        if hasattr(self.first, "close"):
+            self.first.close()
 
 
 class VoiceChain:
