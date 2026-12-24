@@ -452,3 +452,11 @@ Before an action the caller's answer must be a short, clear yes. A sentence that
 Streaming calls keep the audio of sentences that are written word for word in a reply pack or an approved card, and reuse it for every call. A sentence that contains anything of the caller's is not in that list, so it is never stored; `tests/test_tts_cache.py` plays a full verified call and checks this. `HAANJI_VOICE_CACHE` names a folder that survives a restart; without it the audio stays in memory (600 sentences). The key includes the model, speaker, language, format and pace, so a new voice makes new audio. After a wording or card change, the old files are simply unused and can be deleted.
 
 Measured on the AWS site on 24 December 2026, scripted audio over the internet, end of speech to first audio: 1,646 ms the first time, then 882 to 892 ms (3 runs); after an interruption 1,406 ms, then 741 to 766 ms. The rest of the wait is end-of-speech detection, recognition and the network.
+
+## Specialist routing, plain words and the attack page
+
+- `bench/specialists.yaml` holds 61 questions for the ten specialists and 7 questions no sample card answers. `haanji bench` scores both. It was written while the routing was fixed, so it guards against regressions and does not measure unseen questions.
+- `kb/store.py` keeps some questions for their own card (`_OWN_TOPIC`: nominee, card limit, contact details, IFSC, passbook, nearest branch). Without such a card HaanJi says it has no verified information, where it used to read out the nearest card. A credit card question never gets a debit card's answer, and the other way round.
+- "OTP share kar diya", a bad link already opened and an unknown transaction are fraud reports.
+- "Explain simply" (`dialogue/glossary.py`) puts the plain meaning of up to two banking words before the whole last reply. The reply is never cut, because a shorter one could lose a condition. The meanings are general and hold no figures.
+- `/attack` runs real calls through the normal API. Its verdict comes from the gate decisions and the tier of that turn. The plain bot is a script in `site/assets/attack.js` with invented data, and the page says so.

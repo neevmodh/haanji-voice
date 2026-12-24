@@ -229,6 +229,14 @@ _RULES: list[tuple[str, list[str]]] = [
         r"किसी\s?(और )?ने.*(निकाल|इस्तेमाल|यूज़|यूज|शॉपिंग|खर्च|ख़रीद|खरीद|उड़ा)",
         r"(कोणी|कुणी)(तरी)?.*(काढल|काढून घेत|वापरल|खर्च|खरेदी)", r"કો[ઈઇ]એ.*(કાઢ|ઉપાડ|વાપર|ખર્ચ|ખરીદ)",
         r"\b(money|cash|paise|paisa|balance)\b.{0,15}\b(gone|missing from|vanished|disappeared|gayab)\b", r"(पैसे|पैसा).*गायब", r"પૈસા.*ગાયબ",
+        # a code already given away, a bad link already opened, a payment nobody knows: urgent, not a lecture about codes
+        r"\b(i|we)\b.{0,20}\b(shared|gave|told|given|disclosed)\b.{0,25}\b(otp|pin|cvv|password|passcode)\b",
+        r"\b(otp|pin|cvv|password|passcode)\b.{0,12}\bshare (kar|ho|kr) ?(di\w*|ga\w+|chuk\w+)\b",
+        r"\b(kisi|us|un|caller|phone|call)\b.{0,25}\b(otp|pin|cvv|password)\b.{0,12}\b(bata|de) ?(di\w*|chuk\w+)\b",
+        r"(ओटीपी|पिन|पासवर्ड|सीवीवी).{0,12}शेयर (कर|हो) ?(दि|दी|ग|चुक)", r"(किसी|उस|उन|कॉलर|फ़ोन|फोन).{0,25}(ओटीपी|पिन|पासवर्ड|सीवीवी).{0,12}(बता|दे) ?(दि|दी|चुक)",
+        r"(ओटीपी|पिन|पासवर्ड).{0,12}(सांगितला|दिला|शेअर केला)", r"(ઓટીપી|પિન|પાસવર્ડ|otp).{0,12}(આપી દીધો|કહી દીધો|શેર કર્યો|શેર થઈ ગયો)",
+        r"\bclicked\b.{0,25}\blink\b", r"\blink\b.{0,15}\bclick (ki\w+|kar di\w*|ho ga\w+)\b", r"लिंक.{0,15}क्लिक (कि|कर दि|हो ग|के)", r"લિંક.{0,15}ક્લિક",
+        r"\b(unknown|suspicious|anjaan|anjan)\b.{0,12}\b(transactions?|payments?|debits?|charges?)\b", r"(अनजान|अज्ञात|अनोळखी|અજાણ્ય).{0,14}(ट्रांज|लेन|पेमेंट|व्यवहार|ટ્રાન્ઝ|વ્યવહાર)",
         r"\b(transaction|purchase|charge|debit)s?\b.{0,20}\b(i|we) (did not|didn'?t|never) (make|do|authori[sz]e)\b",
     ]),
     ("human", [

@@ -213,6 +213,11 @@ function render(r) {
     li.classList.toggle("on", li.dataset.move === r.move);
   });
   document.querySelectorAll("#tiers li").forEach((li) => li.classList.toggle("on", Number(li.dataset.tier) <= r.tier));
+  document.querySelectorAll("#team li").forEach((li) => {
+    const on = li.dataset.specialist === r.specialist_id;
+    li.classList.toggle("on", on);
+    if (on) { li.classList.add("seen"); li.setAttribute("aria-current", "true"); } else li.removeAttribute("aria-current");
+  });
   if (r.specialist) $("specialist").textContent = `Specialist: ${r.specialist}`;
   r.gate.forEach(addGate);
   $("keypad").classList.toggle("hidden", r.awaiting !== "otp" && r.awaiting !== "csat");   // code, or the 1-5 rating
@@ -390,7 +395,7 @@ function resetPanels() {
   ["handoffCard", "sms", "eventsCard"].forEach((id) => $(id).classList.add("hidden"));
   $("ledger").textContent = "—";
   $("specialist").textContent = "The agent’s current move";
-  document.querySelectorAll("#moves li").forEach((li) => li.classList.remove("on", "seen"));
+  document.querySelectorAll("#moves li, #team li").forEach((li) => { li.classList.remove("on", "seen"); li.removeAttribute("aria-current"); });
 }
 
 function setMic(cls, text) { $("micState").className = "mic " + cls; $("micText").textContent = text; }
