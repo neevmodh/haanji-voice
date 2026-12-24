@@ -200,3 +200,19 @@ def test_a_language_we_only_preview_is_not_promised():
     _, _, e = _call()
     e.handle("can you speak tamil")
     assert "lang_ok" not in e._last_keys and not e.ended
+
+
+@pytest.mark.parametrize("answer, mode_asked", [("haan, credit card wala", True), ("credit card wala, permanent", False)])
+def test_another_card_named_at_the_temporary_or_permanent_question_is_the_card_that_counts(answer, mode_asked):
+    rt = Runtime.create()
+    c = next(v for v in rt.bank._customers.values() if v["debit_card"] and v.get("credit_card"))
+    e = rt.new_call(c["mobile"])
+    e.greet()
+    e.handle("Mera debit card kho gaya hai, block kar do")
+    e.handle(c["debit_card"]["last4"])
+    assert "permanent" in e.keypad(rt.sms_outbox[e.s.call_id]).text
+    r = e.handle(answer)
+    if mode_asked:
+        assert r.move == "CLARIFY"
+        r = e.handle("permanent")
+    assert r.move == "CONFIRM" and c["credit_card"]["last4"] in r.text and c["debit_card"]["last4"] not in r.text and not e.actions

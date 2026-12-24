@@ -40,7 +40,7 @@
 
 ## Why a separate Policy Gate
 
-A voice agent that can block cards is only as safe as its weakest instruction-following moment. HaanJi doesn't rely on the language layer behaving. The understanding layer, whether rules today or a language model later, can only propose one of ten named tools with a few allowed arguments. Everything that matters for safety is ordinary code with unit tests:
+A voice agent that can block cards is only as safe as its weakest instruction-following moment. HaanJi doesn't rely on the language layer behaving. The understanding layer, whether rules today or a language model later, can only propose one of eleven named tools with a few allowed arguments. Everything that matters for safety is ordinary code with unit tests:
 
 | Risk | Control in the gate |
 |---|---|
@@ -48,7 +48,8 @@ A voice agent that can block cards is only as safe as its weakest instruction-fo
 | Acting without the customer's intent | single-use confirmation token bound to the exact action and card; consent read from the caller's own words by a deterministic yes/no classifier; expiry after 2 minutes |
 | Claiming an action happened when it didn't | outcome sentences are filled only from the system result and its reference ID; failures route to a human |
 | Leaking secrets | OTPs travel only through the keypad channel; spoken OTP/PIN/CVV is refused and redacted; only last 4 digits leave the gate |
-| Brute force | 3 failed verifications or codes lock the session and transfer to a human |
+| Brute force | 3 failed verifications or codes lock the session and transfer to a human; the count lasts 15 minutes across new calls |
+| A scammer guiding the caller | remote-control apps, secrecy or dictation pause every action except blocking a card |
 | Prompt injection / social engineering | injection and impersonation patterns are refused and logged as security events; even if missed, the gate has nothing to give |
 
 `tests/test_architecture.py` enforces that the dialogue, knowledge and voice modules never import the bank simulator, and that the gate has no language-model dependency.
@@ -137,8 +138,9 @@ The pattern follows Rasa CALM (the model reads the caller, code runs the flow), 
 | Speech socket reopens after a close; falls back to a person when it cannot | built | `tests/test_stt_supervisor.py` |
 | Stream socket needs the call's state (4401), is limited per IP (4429), turns run under a per-call lock shared with the REST routes | built | `tests/test_hardening.py` |
 | Idle calls are closed and dropped | built | `tests/test_hardening.py` |
-| Latency on a real phone line, first audio, barge-in stop time | **not measured** on a live line | `bench --calls` measures HaanJi's own path with fakes only |
-| Real Twilio, real browser microphone, pronunciation by ear | **not verified** | |
+| First audio, from the caller's last sound | 0.90 s median, 1.70 s p90 on the live site (25 Dec) | `haanji speedtest` |
+| Real Twilio calls | done on 17 Dec with an earlier version | [real-calls.md](real-calls.md) |
+| Real microphone and pronunciation by ear, present version | **not verified** | |
 
 ### Model layers are off by default
 `HAANJI_NLU`, `HAANJI_PHRASING` and `HAANJI_KB_SELECT` all default to the deterministic path. A provider that is slow, wrong or down only means the rules or the template answer. Every model call leaves one `llm_turn` ledger event; the dashboard's "AI usage and guardrails" panel reads them.

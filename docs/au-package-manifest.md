@@ -1,6 +1,6 @@
 # AU Use Case 3 package: file list only
 
-The files themselves are AU's and are not in this repository, which is public. This page lists their names and where they go, so anyone on the team can check that they have the full set. The team gets the files from Neev privately and puts them in `data/private/au_package/`, which git ignores. Never commit, paste or attach their content anywhere public.
+The files themselves are AU's and are not in this repository, although it is private. This page lists their names and where they go, so anyone on the team can check that they have the full set. The team gets the files from Neev privately and puts them in `data/private/au_package/`, which git ignores. Never commit, paste or attach their content anywhere public.
 
 ```
 data/private/au_package/
@@ -24,9 +24,9 @@ What the project builds from them, all kept in `data/private/` and gitignored: `
 
 ## Second-checker workflow for #104
 
-The public checkout contains the inventory only. Keep the original files unchanged.
+The repository contains the inventory only. Keep the original files unchanged.
 Keep working notes, reports, screenshots and console output private. Publish only
-coverage status, public evidence and a description of each gap.
+coverage status, evidence and a description of each gap.
 
 ### Public evidence at 88753b8
 
@@ -66,7 +66,7 @@ and [operations guide](ops.md) are present. Check the demo against the brief sep
    without debit cards and the fixed reporting date against the source.
 2. Select ten customers spread across the workbook, including missing-data cases.
    Compare the spoken balance, last four digits, FD maturity, EMI, credit dues
-   and dates to the sheet. Keep identifying values out of the public checklist.
+   and dates to the sheet. Keep identifying values out of the checklist.
 3. Run the private checks locally. Use the same environment for local text calls.
 
    ```sh

@@ -17,7 +17,7 @@ from haanji.gate import PolicyGate, Tier, input_guard
 from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
-from haanji.kb.store import Hit, own_topic
+from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
 from . import fd_quote, playbooks
 from .calc import emi_estimate, fd_maturity_estimate
@@ -839,6 +839,12 @@ class CallEngine:
                     and self.pending and self.pending["intent"] == "block_card"):
                 self.pending["args"]["mode"] = p.slots["mode"]     # "temporary", said before the card: keep it
                 return self._ask_clarify()
+            other = p.slots.get("card")
+            if self.clarify.get("field") == "mode" and self.pending and other and other != self.clarify.get("card"):
+                # "temporary or permanent?" - "the credit card one": it was about another card all along
+                args = {k: v for k, v in self.pending["args"].items() if k != "last4"} | {"card": other} | resolved
+                self.awaiting, self.clarify, self.pending["args"] = None, None, args
+                return self._run(self.pending["intent"], args)
             if resolved:
                 self.awaiting, self.clarify = None, None
                 self.pending["args"].update(resolved)
@@ -945,7 +951,7 @@ class CallEngine:
             return self._r("fraud_first", "CLARIFY")
         low = text.lower()
         self._summary_focus = None
-        if own_topic(text) and (intent in ("unknown", "kb_question", "balance") or intent in _PRODUCT_TOPICS):
+        if (own_topic(text) or NOT_SOLD.search(text)) and (intent in ("unknown", "kb_question", "balance") or intent in _PRODUCT_TOPICS):
             return self._knowledge(text, asked=True)      # its own card, or "I don't have verified information"
         if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown") and fd_quote.asked(
                 text, self.topic in ("fd", "rates", "deposits")):

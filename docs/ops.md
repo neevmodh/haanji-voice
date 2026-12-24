@@ -4,31 +4,31 @@
 
 | Stage | Target | How |
 |---|---|---|
-| End-of-turn detection | ~700 ms of silence | streaming mode: server-side voice-activity detection in Sarvam's realtime speech-to-text (`silence_duration_ms`); turn-based mode: adaptive energy detector in the browser |
+| End-of-turn detection | 500 ms of silence, about 800 ms with the service's own time | streaming mode: server-side voice-activity detection in Sarvam's realtime speech-to-text (`silence_duration_ms`); turn-based mode: adaptive energy detector in the browser |
 | Speech-to-text | overlaps with speech | streaming mode (`/api/calls/{id}/stream`, phone line); turn-based REST on serverless hosts |
 | Engine + Policy Gate | < 5 ms p95 | measured by HaanJi-Bench (text mode) |
 | Text-to-speech first audio | ~300–700 ms | Sarvam Bulbul, first sentence spoken while the rest is synthesized |
 
-Streaming turns write `first_audio_ms` (caller stops → first audio queued) and `barge_in_server_ms` (interruption heard → stop sent); the dashboard shows p50/p95 for both. HaanJi counts as speaking until its audio has *played*, not until it was sent: Twilio echoes a `mark` per sentence and the browser sends `played`, and a lost acknowledgement gives up after the estimated audio length plus 1 s. So `barge_in_server_ms` now covers interruptions during playback too, not only during synthesis. `tts_cancelled` (a `voice_metric`) counts the sentences a barge-in cut off before the caller heard them. Turn-based turns write `{stt, engine, tts}` milliseconds to the ledger (`latency` events), so p50/p95 are computed from real calls rather than claimed.
+Streaming turns write `first_audio_ms` (end of turn reported → first audio queued), `since_last_word_ms` (the caller's last words → first audio queued) and `barge_in_server_ms` (interruption heard → stop sent); the dashboard shows p50/p95 for both. HaanJi counts as speaking until its audio has *played*, not until it was sent: Twilio echoes a `mark` per sentence and the browser sends `played`, and a lost acknowledgement gives up after the estimated audio length plus 1 s. So `barge_in_server_ms` now covers interruptions during playback too, not only during synthesis. `tts_cancelled` (a `voice_metric`) counts the sentences a barge-in cut off before the caller heard them. Turn-based turns write `{stt, engine, tts}` milliseconds to the ledger (`latency` events), so p50/p95 are computed from real calls rather than claimed.
 
-## Indicative cost per call (assumptions, to verify against current price lists)
+## Indicative cost per call (list prices of 25 December 2026)
 
 Assume a 2-minute call: ~60 s of caller speech, ~60 s of agent speech (~900 characters).
 
 | Item | Basis | Approx. cost |
 |---|---|---|
 | Speech-to-text | ~₹0.49 per audio minute (Sarvam pay-as-you-go, Dec 2026 listing) | ~₹0.50 |
-| Text-to-speech | Sarvam Bulbul per-character pricing | check current price list |
+| Text-to-speech | Bulbul V4 Flash, ₹2.00 per 1,000 characters (Sarvam list, 25 Dec 2026) | ~₹1.80 |
 | Understanding | rule-based today: ₹0 | an optional language-model fallback adds a few paise per unclear turn |
 | Hosting | one small container | negligible per call at demo scale |
 
-Prices change often; `docs/ops.md` is updated when the prototype runs on the organisers' infrastructure.
+Our own scripted calls of 0.6 to 1.5 minutes come to ₹1.10 to ₹2.90 for speech. The phone line, support and people are extra; the [business case](business-case.md) compares full costs.
 
 ## Scaling path
 
 - The engine is stateless per request apart from the in-memory call session. Move sessions to Redis to run several API workers behind a load balancer.
 - The ledger moves from SQLite to Postgres (same hash-chain scheme, one chain per day or per shard).
-- Streaming voice and the Twilio phone adapter (`/telephony/twilio/*`) run on a long-lived host: build the `Dockerfile` and point the carrier's webhook at `https://<host>/telephony/twilio/voice`. Set `TWILIO_AUTH_TOKEN` so the webhook rejects unsigned requests. Not yet exercised on a live phone line.
+- Streaming voice and the Twilio phone adapter (`/telephony/twilio/*`) run on a long-lived host: build the `Dockerfile` and point the carrier's webhook at `https://<host>/telephony/twilio/voice`. Set `TWILIO_AUTH_TOKEN` so the webhook rejects unsigned requests.
 
 **Render (recommended host).** `render.yaml` is a Blueprint: in Render choose New → Blueprint, pick this repo, paste `SARVAM_API_KEY` and `TWILIO_AUTH_TOKEN` when asked (the state key and staff token are generated). Use the Starter plan: the free plan sleeps and would drop the first call. The ledger lives in `/tmp` there, so it resets on each deploy until a shared database is added. Vercel keeps serving the product site.
 - Rate limits per caller number and per IP; timeouts and retries on speech providers with a browser or human fallback.
@@ -441,6 +441,7 @@ One EC2 server in Mumbai runs the Docker image behind Caddy at `https://haanji.1
 - **Spare voice:** Sarvam first, ElevenLabs when Sarvam fails. If live recognition fails on a web call, the page goes on turn by turn and keeps the call. Checked on 24 Dec with a wrong Sarvam key on a local copy: ElevenLabs spoke the greeting and the server told the page to switch. ElevenLabs also returned phone audio (`ulaw_8000`). A failure during a real phone call has not been tested.
 - **Phone:** the Twilio number's voice webhook is `/telephony/twilio/voice` on this server. A signed test request is answered; an unsigned one gets 403.
 - **Staff pages:** `/desk` and `/dashboard` need `HAANJI_ADMIN_TOKEN` on both sites. Sign in at `/staff`; the password becomes a signed cookie for 8 hours and is never part of an address.
+- **Limits for a demo with many visitors:** the deploy sets `HAANJI_CALLS_PER_MINUTE`, `HAANJI_WS_PER_IP`, `HAANJI_WS_PER_MINUTE` and `HAANJI_VOICE_PER_MINUTE`, because people in one office share one address.
 - After the finale: delete the server and AU's files on it, and replace every key.
 
 ## What counts as a yes (24 Dec 2026)
@@ -461,3 +462,21 @@ Measured on the AWS site on 24 December 2026, scripted audio over the internet, 
 - "Explain simply" (`dialogue/glossary.py`) puts the plain meaning of up to two banking words before the whole last reply. The reply is never cut, because a shorter one could lose a condition. The meanings are general and hold no figures.
 - `/attack` runs real calls through the normal API. Its verdict comes from the gate decisions and the tier of that turn. The plain bot is a script in `site/assets/attack.js` with invented data, and the page says so.
 - `GET /api/calls/{id}/receipt` (`receipt.py`) builds the call receipt from the ledger. Like the ledger, it opens only with that call's encrypted state. `GET /api/specialists` lists the ten with the actions the gate enforces.
+
+## Security, signed audit copy and alarms (25 Dec 2026)
+
+- **Lockout:** three failed checks lock a caller for that customer for 15 minutes, also after calling again; twelve from one network address lock that address for that customer. The count is in memory, so each server counts for itself.
+- **Signed copy:** `ops/aws/haanji_watch.py` runs on the server, outside the container, every minute. It takes new records with `haanji audit-export` (still encrypted), signs the file with a KMS key and stores both in a bucket with Object Lock (7 days, governance mode). The container cannot get AWS credentials, so a break-in through the web app cannot sign or change a copy.
+- **Check a copy** without any HaanJi key: `haanji audit-check FILE --sig FILE.sig --pubkey KEY.der`. Tested on 25 December: the real copy (2,752 records) passes; the same file with one date changed fails both the chain and the signature; deleting a locked file is refused.
+- **Alarms:** no sign of life, the server's own check, first word slower than 2 s, more than five speech errors in five minutes. The numbers sent are counts and milliseconds, never a call id or a word. The "no sign of life" alarm was tested by stopping the watcher: it fired after 293 s and recovered. No address receives the alarms yet: add one with `aws sns subscribe` to the topic `haanji-alarms`.
+- **Set up again:** `INSTANCE_ID=… ops/aws/setup.sh`, then copy the script, the service and the timer, and write the two printed names to `/etc/haanji/watch.env`.
+
+## Load and failure tests (25 Dec 2026)
+
+- `haanji loadtest --url … --calls 50`: 50 text calls at once, 400 requests, 0 errors, p50 404 ms, p95 662 ms. Before the fixes of that day: p50 2,229 ms, p95 5,776 ms. Each caller checks that the reply is its own.
+- `haanji speedtest --url …`: 12 spoken questions, from the caller's last sound to HaanJi's first word: 904 ms median, 1,704 ms p90. It spends a few speech credits.
+- With Groq, Sarvam and ElevenLabs given wrong keys one after another and together, all four required journeys finished each time. ElevenLabs allows two requests at once on our plan, so requests queue; before that, six of eight at once were refused.
+
+## Test with real voices
+
+`haanji record` opens a page on this computer with 20 lines in each of five languages. Recordings stay in `data/private/recordings/voices/`. `haanji bench-voices` scores them (wrong words, detected language, understood) and writes `bench/voices_report.md` without names. `haanji bench-voices --text` scores the written lines alone: 93 of 100 on the first run, before any code was changed for them.
