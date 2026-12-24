@@ -54,7 +54,7 @@ class _Pickler(pickle.Pickler):
             return "ledger"
         if callable(obj) and getattr(obj, "__name__", "") == "<lambda>":
             return "otp_delivery"
-        if type(obj).__name__ == "LlmUnderstanding":
+        if type(obj).__name__ in ("FallbackChain", "LlmUnderstanding", "Samajh"):
             return "llm"
         if type(obj).__name__ == "Phraser":
             return "phraser"
@@ -81,8 +81,8 @@ class _Unpickler(pickle.Unpickler):
         if pid == "otp_delivery":
             return lambda s, code: rt.sms_outbox.__setitem__(s.call_id, code)
         if pid == "llm":
-            from haanji.dialogue.llm_nlu import LlmUnderstanding
-            return LlmUnderstanding()
+            from haanji.dialogue.fallback import build
+            return build()
         if pid == "selector":
             from haanji.kb.select import CardSelector
             return CardSelector()

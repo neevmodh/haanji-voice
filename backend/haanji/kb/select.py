@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 import httpx
 
+from haanji.dialogue import limits
 from haanji.kb.store import KnowledgeBase
 
 
@@ -86,6 +87,9 @@ class CardSelector:
         if not self.enabled:
             return None
         self.last_error, self.last_tokens = "", None
+        if limits.resting(self.base, self.model):
+            self.last_error = "provider resting after a limit"
+            return None
         t0 = time.perf_counter()
         extra = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
         body = {**extra, "model": self.model, "temperature": 0, "max_tokens": 300,
@@ -95,6 +99,8 @@ class CardSelector:
         try:
             r = self._client.post(f"{self.base.rstrip('/')}/chat/completions",
                                   headers={"Authorization": f"Bearer {self.key}"}, json=body)
+            if r.status_code == 429:
+                limits.rest(self.base, self.model, r.headers.get("retry-after"))
             if r.status_code != 200:
                 self.last_error = f"http {r.status_code}"
                 return None

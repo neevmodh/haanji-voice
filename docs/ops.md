@@ -389,3 +389,21 @@ the demo mapping only picks which simulated customer the phone plays.
 - `haanji call-me +91XXXXXXXXXX --server https://<tunnel> --record` records the whole call on Twilio, with each side on its own channel. HaanJi's greeting already tells the caller the call is recorded.
 - `haanji phone-proof` writes `docs/real-calls.md` from Twilio's call list and the local ledger. It masks customer names, card and account endings, reference numbers and phone numbers, and withholds answers read from knowledge cards.
 - `haanji phone-proof --recordings` also downloads the recordings to `data/private/recordings/`, which git ignores. Recordings stay private; share one only on purpose.
+
+## HaanJi Samajh and the order of understanding (24 Dec 2026)
+
+A sentence is read in this order: the rules, our own model (`HAANJI_SAMAJH=1`), the hosted model (`HAANJI_NLU=hybrid`, `LLM_*`), a second hosted model (`LLM2_*`), and then the caller is asked. Each step only proposes; the Policy Gate decides. A hosted model that answers 429 rests until its `retry-after` time, for all calls on that server.
+
+Samajh is a linear classifier over words, word pairs and letter groups of a shared sound form, trained on the 611 phrases left of `data/nlu/samajh_train.yaml` after the leakage check. It is 55 KB, runs in pure Python in about 0.1 ms and keeps silent when it is unsure or when fraud is a real possibility. Retrain it with:
+
+```bash
+uv run --no-project --with scikit-learn --with numpy --with pyyaml --with httpx --with cryptography python scripts/train_samajh.py
+```
+
+| Set B, 40 sentences | Correct | Wrong intent |
+|---|---|---|
+| Rules | 25 | 0 |
+| Rules + Samajh | 34 | 0 |
+| Rules + Samajh + Groq `gpt-oss-120b` | 39 | 1 |
+
+The hosted model was asked 6 times instead of 15. **Limits of this result:** the set is small, and four of its sentences had been seen before the training phrases were written, so it is not a clean test for Samajh. One more sentence of the set ("kisi ne mere card se shopping kar li", read as a card setting) led to the rule that a sentence about an unknown person is never read as a plain request; before that rule Samajh had 1 wrong intent here. In cross-validation on the training phrases it answered 30% of requests and 93% of those answers were right. The Marathi and Gujarati phrases need a native speaker's review.
