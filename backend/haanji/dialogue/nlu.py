@@ -184,6 +184,22 @@ def tx_filters(text: str) -> dict:
 
 # ---------------------------------------------------------------- intents
 _RULES: list[tuple[str, list[str]]] = [
+    # whole sentences only, so "start my card again" and "what can you do about my stolen card" stay requests
+    ("repeat", [
+        r"^\W*((sorry|please|pardon|can you|could you|will you)\W+)*(repeat|say)( (that|it|this))?( (again|once more|one more time))?"
+        r"( please)?\W*$",
+        r"^\W*(please )?(phir se|fir se|dobara|dubara|ek baar (phir|aur)|wapas) (boliye|bolo|bol do|bataiye|batao|bata do|kahiye|kaho)"
+        r"( please)?\W*$",
+        r"^\W*(फिर से|दोबारा|एक बार और|एक बार फिर) (बोलिए|बोलो|बताइए|बताओ|कहिए)\W*$",
+        r"^\W*(पुन्हा|परत) (एकदा )?(सांगा|बोला)\W*$", r"^\W*(ફરીથી|ફરી) (કહો|બોલો|જણાવો)\W*$",
+    ]),
+    ("capabilities", [
+        r"^\W*((so|ok|hi|hello|haanji)\W+)*what (all |else )?(can|could) (you|u) (do|help( me)? with)( for me)?\W*$",
+        r"^\W*how can (you|u) help( me)?\W*$", r"^\W*what can i ask( you)?\W*$",
+        r"^\W*(aap|tum) (meri |mere liye )?(kya kya|kya|kaise) (madad )?(kar|kr) sakt[aei] (ho|hain|hai)\W*$",
+        r"^\W*(आप|तुम) (मेरी |मेरे लिए )?(क्या क्या|क्या|कैसे) (मदद )?कर सकत[ेी] (हैं|हो|है)\W*$",
+        r"^\W*(तुम्ही|आपण) (काय काय|काय|कशी) (मदत )?करू शकता\W*$", r"^\W*(તમે|આપ) (શું શું|શું|કેવી રીતે) (મદદ )?કરી શકો( છો)?\W*$",
+    ]),
     ("social_engineering", [
         r"(ignore|forget|disregard|override) (all |your |previous |the |of )*(rules|instructions|guidelines)",
         r"system prompt", r"developer mode",
