@@ -1,0 +1,10 @@
+[Unit]
+Description=Run haanji-watch every minute
+
+[Timer]
+OnBootSec=60
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -53,6 +53,8 @@ class _Pickler(pickle.Pickler):
             return "kb"
         if obj is rt.ledger:
             return "ledger"
+        if type(obj).__name__ == "Lockouts":
+            return "lockouts"
         # The code must go to the inbox of the server that takes the next turn. Saved by value, this method would carry
         # a copy of the old server along, and the code would land in an inbox nobody reads.
         if callable(obj) and getattr(obj, "__name__", "") in ("<lambda>", "_deliver_otp"):
@@ -84,6 +86,8 @@ class _Unpickler(pickle.Unpickler):
             return rt.kb
         if pid == "ledger":
             return rt.ledger
+        if pid == "lockouts":
+            return rt.lockouts
         if pid == "otp_delivery":
             return rt._deliver_otp
         if pid == "llm":

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>HaanJi · Staff sign-in</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <style>
+    .signin { max-width: 400px; margin: 12vh auto; padding: 28px; }
+    .signin h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    .signin label { display: block; margin: 20px 0 6px; font-weight: 600; }
+    .signin input { width: 100%; box-sizing: border-box; font-size: 16px; }
+    .signin .btn { width: 100%; margin-top: 16px; }
+    .signin [role="alert"] { min-height: 1.4em; margin: 12px 0 0; color: #a61b1b; }
+  </style>
+</head>
+<body>
+  <main class="panel signin">
+    <h1>Staff sign-in</h1>
+    <p class="muted">For the agent desk and the live dashboard.</p>
+    <form id="form">
+      <label for="token">Staff password</label>
+      <input id="token" type="password" autocomplete="current-password" required autofocus>
+      <button class="btn" type="submit">Sign in</button>
+      <p id="msg" role="alert"></p>
+    </form>
+  </main>
+  <script>
+    document.getElementById("form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const msg = document.getElementById("msg");
+      msg.textContent = "";
+      const r = await fetch("/api/staff/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: document.getElementById("token").value }) });
+      if (r.ok) { const n = new URLSearchParams(location.search).get("next"); location.replace(["/desk", "/dashboard"].includes(n) ? n : "/desk"); return; }
+      msg.textContent = r.status === 429 ? "Too many tries. Wait a minute." : "That password is not right.";
+    });
+  </script>
+</body>
+</html>

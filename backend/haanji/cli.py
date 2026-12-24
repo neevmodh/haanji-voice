@@ -65,6 +65,18 @@ def main(argv: list[str] | None = None) -> None:
     target.add_argument("--compare", help="compare against existing bank JSON without writing files")
     ib.add_argument("--as-of", default=None,
                     help="date the data is treated as current, YYYY-MM-DD (default: today); later rows are hidden")
+    ex = sub.add_parser("audit-export", help="print the encrypted audit records after a number, one JSON object a line")
+    ex.add_argument("--after", type=int, default=0)
+    ck = sub.add_parser("audit-check", help="check an exported audit file: its hash chain, and its signature if given")
+    ck.add_argument("file")
+    ck.add_argument("--sig", help="signature file made by the KMS key")
+    ck.add_argument("--pubkey", help="that key's public part (DER)")
+    ck.add_argument("--prev", help="last hash of the file before this one")
+    nu = sub.add_parser("numbers", help="the last minutes in counts and milliseconds, for monitoring")
+    nu.add_argument("--minutes", type=int, default=1)
+    lt = sub.add_parser("loadtest", help="many text calls at once against a running server (no speech credits)")
+    lt.add_argument("--url", default="http://127.0.0.1:8000")
+    lt.add_argument("--calls", type=int, default=50)
     args = ap.parse_args(argv)
     if args.cmd == "bench" and args.judge and (not args.live or args.pauses):
         ap.error("--judge requires --live without --pauses")
@@ -97,8 +109,46 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "kb-check":
         _kb_check(args.path)
         return
+    if args.cmd == "audit-check":
+        from pathlib import Path
+
+        from haanji.ledger import export
+        data = Path(args.file).read_bytes()
+        ok, bad, last = export.check(data.decode(), args.prev)
+        print(f"hash chain: {'ok' if ok else f'BROKEN at record {bad}'}; last hash {last[:16]}…")
+        if args.sig:
+            good = export.signed(data, Path(args.sig).read_bytes(), Path(args.pubkey).read_bytes())
+            print(f"signature: {'ok' if good else 'DOES NOT MATCH'}")
+            ok = ok and good
+        if not ok:
+            raise SystemExit(1)
+        return
+    if args.cmd == "loadtest":
+        import json
+
+        from haanji.loadtest import run
+        res = run(args.url, args.calls)
+        print(json.dumps(res))
+        if res["errors"] or res["finished"] != res["calls"]:
+            raise SystemExit(1)
+        return
     from haanji.config import load_env
     load_env()
+    if args.cmd in ("audit-export", "numbers"):
+        import json
+        import os
+        import sys
+
+        from haanji.ledger import CallLedger, export
+        ledger = CallLedger(os.environ.get("HAANJI_LEDGER", "haanji_ledger.sqlite"))
+        if args.cmd == "numbers":
+            print(json.dumps(export.numbers(ledger, args.minutes)))
+            return
+        try:
+            sys.stdout.write(export.to_lines(export.rows(ledger, args.after)))
+        except export.NotEncrypted as err:
+            raise SystemExit(str(err)) from err
+        return
     if args.cmd in ("bench", "bench-au") and not getattr(args, "live", False):
         import os
         os.environ.setdefault("HAANJI_TRANSLATE", "0")   # the offline benchmarks make no network calls

@@ -18,7 +18,7 @@ from pathlib import Path
 import time
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -90,6 +90,8 @@ def _setting(name: str, default: int) -> int:
 
 WS_MAX_PER_IP, WS_PER_MINUTE = _setting("HAANJI_WS_PER_IP", 4), _setting("HAANJI_WS_PER_MINUTE", 10)
 VOICE_PER_MINUTE = _setting("HAANJI_VOICE_PER_MINUTE", 40)
+CALLS_PER_MINUTE, MAX_CALLS = _setting("HAANJI_CALLS_PER_MINUTE", 30), _setting("HAANJI_MAX_CALLS", 500)
+DEMO_CUSTOMERS = 12             # the picker's few; the rest of the demo records are never listed
 _ws_open: dict[str, int] = {}
 _ws_hits: dict[str, list[float]] = {}
 
@@ -220,33 +222,50 @@ def _call(call_id: str, state: str | None = None) -> CallEngine:
 _hits: dict[str, list[float]] = {}
 
 
-def _limit(request: Request, per_minute: int | None = None) -> None:
-    """Small per-client limit on the endpoints that spend speech credits (public demo)."""
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
-    now = time.time()
+def _ip(request: Request) -> str:
+    return (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+
+
+def _limit(request: Request, per_minute: int | None = None, what: str = "voice requests") -> None:
+    """Small per-client limit: on the endpoints that spend speech credits, on new calls and on staff sign-in."""
+    key, now = _ip(request) if what == "voice requests" else f"{what}|{_ip(request)}", time.time()
     with _lock:
-        recent = [t for t in _hits.get(ip, []) if now - t < 60]
+        recent = [t for t in _hits.get(key, []) if now - t < 60]
         if len(recent) >= (per_minute or VOICE_PER_MINUTE):
-            raise HTTPException(429, "too many voice requests; wait a minute")
+            raise HTTPException(429, f"too many {what}; wait a minute")
         recent.append(now)
-        _hits[ip] = recent
+        _hits[key] = recent
+        if len(_hits) > 10_000:                    # forget addresses that have been quiet
+            for k in [k for k, v in _hits.items() if now - v[-1] >= 60]:
+                _hits.pop(k)
+
+
+_chain: dict = {"at": 0.0, "ok": False}
+
+
+def _chain_ok(max_age_s: float = 30.0) -> bool:
+    """The audit chain, re-checked at most twice a minute: the health check is public and reads every record."""
+    now = time.time()
+    if now - _chain["at"] > max_age_s:
+        try:
+            _chain["ok"] = rt.ledger.verify()[0]
+        except Exception:
+            _chain["ok"] = False
+        _chain["at"] = now
+    return _chain["ok"]
 
 
 @app.get("/api/health")
 def health():
-    try:
-        chain_ok = rt.ledger.verify()[0]
-    except Exception:
-        chain_ok = False
-    return {"ok": True, "ledger_chain_ok": chain_ok, "ledger_encrypted": rt.ledger.encrypted,
+    return {"ok": True, "ledger_chain_ok": _chain_ok(), "ledger_encrypted": rt.ledger.encrypted,
             "ledger_store": rt.ledger.backend, "core_banking": "SIMULATED"}
 
 
 @app.get("/api/demo/customers")
-def demo_customers(limit: int = 12):
+def demo_customers(limit: int = DEMO_CUSTOMERS):
     """Demo picker only: who can 'call'. Shows masked data, plus the verification hint a real caller would know."""
     out = []
-    for i, c in enumerate(list(rt.bank._customers.values())[:limit]):
+    for i, c in enumerate(list(rt.bank._customers.values())[:max(1, min(limit, DEMO_CUSTOMERS))]):
         out.append({"index": i, "first_name": c["name"].split()[0], "mobile_masked": c["mobile"][:2] + "XXXXXX" + c["mobile"][-2:],
                     "accounts": len(c["savings_accounts"]), "has_fd": bool(c["fd"]), "has_loan": bool(c["loan"]),
                     "has_credit_card": bool(c["credit_card"]), "debit_card_last4_hint": (c["debit_card"] or {}).get("last4")
@@ -259,12 +278,18 @@ def demo_customers(limit: int = 12):
 
 
 @app.post("/api/calls")
-def start_call(body: StartCall):
+def start_call(body: StartCall, request: Request):
+    _limit(request, CALLS_PER_MINUTE, "new calls")
+    if len(calls) >= MAX_CALLS:
+        evict_calls()
+        if len(calls) >= MAX_CALLS:
+            raise HTTPException(503, "all lines are busy; please try again in a minute")
     mobile = body.caller_mobile
     if body.customer_index is not None:
         mobile = list(rt.bank._customers.values())[body.customer_index % len(rt.bank._customers)]["mobile"]
     with _lock:
-        e = rt.new_call(mobile, bank=rt.bank_for(body.visitor))
+        e = rt.new_call(mobile, bank=rt.bank_for(body.visitor),
+                        callers=((f"visitor:{body.visitor}",) if body.visitor else ()) + (f"ip:{_ip(request)}",))
         calls[e.s.call_id] = e
     if body.lang and body.lang not in ("en", "hinglish"):
         call_langs[e.s.call_id] = body.lang   # speech-to-text hears this language from the first turn
@@ -625,7 +650,8 @@ async def _twilio(ws: WebSocket):
                     await ws.close(code=4401)      # not a stream our webhook set up
                     return
         with _lock:
-            e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(f"phone:{caller}" if caller else None))
+            line = f"phone:{caller}" if caller else None
+            e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(line), callers=(line,) if line else ())
             calls[e.s.call_id] = e
         reach = params.get("reach", "")
         if re.fullmatch(r"\+\d{8,15}", reach):
@@ -759,16 +785,49 @@ def desk_live(request: Request):
                      for cid, e in calls.items() if not e.ended]}
 
 
+class StaffLogin(BaseModel):
+    token: str = Field(..., max_length=200)
+
+
+@app.post("/api/staff/login")
+def staff_login(body: StaffLogin, request: Request, response: Response):
+    """The staff password goes in the body once and comes back as a signed cookie, so it is never part of an address."""
+    _limit(request, 5, "sign-in tries")
+    want = os.environ.get("HAANJI_ADMIN_TOKEN")
+    if want and not hmac.compare_digest(body.token.encode(), want.encode()):
+        raise HTTPException(401, "wrong staff password")
+    if want:
+        secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+        response.set_cookie(STAFF_COOKIE, _staff_pass(int(time.time()) + STAFF_S, want), max_age=STAFF_S, httponly=True,
+                            secure=secure, samesite="strict", path="/")
+    return {"ok": True}
+
+
+@app.post("/api/staff/logout")
+def staff_logout(response: Response):
+    response.delete_cookie(STAFF_COOKIE, path="/")
+    return {"ok": True}
+
+
+@app.get("/staff")
+def staff_page():
+    return FileResponse(FRONTEND / "staff.html")
+
+
+def _staff_file(name: str, request: Request):
+    if not _is_staff(request):
+        return RedirectResponse(f"/staff?next=/{name}", status_code=303)
+    return FileResponse(FRONTEND / f"{name}.html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/desk")
 def desk_page(request: Request):
-    _admin(request)
-    return FileResponse(FRONTEND / "desk.html")
+    return _staff_file("desk", request)
 
 
 @app.get("/dashboard")
 def dashboard(request: Request):
-    _admin(request)
-    return FileResponse(FRONTEND / "dashboard.html")
+    return _staff_file("dashboard", request)
 
 
 def _own_call(call_id: str, state: str | None) -> None:
@@ -803,13 +862,30 @@ def specialist_list():
     return directory()
 
 
+STAFF_COOKIE, STAFF_S = "haanji_staff", 8 * 3600
+
+
+def _staff_pass(expires: int, secret: str) -> str:
+    return f"{expires}.{hmac.new(secret.encode(), f'staff|{expires}'.encode(), 'sha256').hexdigest()}"
+
+
+def _is_staff(request: Request) -> bool:
+    """A signed cookie from the sign-in page, or the header for scripts. Never a token in the address: addresses are
+    logged and shared. Without HAANJI_ADMIN_TOKEN (local use) everything is open."""
+    want = os.environ.get("HAANJI_ADMIN_TOKEN")
+    if not want:
+        return True
+    if hmac.compare_digest(request.headers.get("x-admin-token", "").encode(), want.encode()):
+        return True
+    got = request.cookies.get(STAFF_COOKIE, "")
+    expires = got.split(".", 1)[0]
+    return expires.isdigit() and int(expires) > time.time() and hmac.compare_digest(got.encode(), _staff_pass(int(expires), want).encode())
+
+
 def _admin(request: Request) -> None:
     """Analytics show aggregated, redacted data. Set HAANJI_ADMIN_TOKEN to restrict them to staff."""
-    want = os.environ.get("HAANJI_ADMIN_TOKEN")
-    if want:
-        got = request.headers.get("x-admin-token") or request.query_params.get("token") or ""
-        if not hmac.compare_digest(got, want):
-            raise HTTPException(401, "admin token required")
+    if not _is_staff(request):
+        raise HTTPException(401, "staff sign-in required")
 
 
 SITE = FRONTEND.parent / "site"

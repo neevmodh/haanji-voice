@@ -26,6 +26,7 @@ from typing import Callable
 from haanji.bank_sim import ActionResult, BankError, SimulatedCoreBanking
 from haanji.bank_sim.core import BLOCK_MODES, CHANNELS
 
+from haanji.gate.lockout import Lockouts
 from . import input_guard
 from .consent import Answer, changed_detail, classify
 from .masking import last4
@@ -118,7 +119,9 @@ AuditSink = Callable[[str, dict], None]
 
 class PolicyGate:
     def __init__(self, bank: SimulatedCoreBanking, audit: AuditSink | None = None,
-                 otp_delivery: Callable[[Session, str], None] | None = None, clock=time.time):
+                 otp_delivery: Callable[[Session, str], None] | None = None, clock=time.time,
+                 lockouts: Lockouts | None = None, callers: tuple[str, ...] = ()):
+        self._lockouts, self._callers = lockouts or Lockouts(clock), callers     # who is on the line: "phone:…", "visitor:…", "ip:…"
         self._bank = bank
         self._audit = audit or (lambda event, payload: None)
         # Simulated SMS channel. The code goes to the caller's phone (the demo UI), never to the dialogue layer.
@@ -131,7 +134,11 @@ class PolicyGate:
         s = Session(call_id=f"CALL-{uuid.uuid4().hex[:10].upper()}", caller_mobile=caller_mobile)
         if caller_mobile:
             s.candidate_cif = self._bank.cif_for_mobile(caller_mobile)
-        self._emit(s, "session_started", {"caller_id_registered": s.candidate_cif is not None})
+        if s.candidate_cif and self._callers:
+            # redialling gives no new tries: failures of the last 15 minutes count in this call too
+            s.auth_failures = self._lockouts.count("auth", self._callers[0], s.candidate_cif) if not self._callers[0].startswith("ip:") else 0
+            s.locked = self._lockouts.locked(self._callers, s.candidate_cif, MAX_AUTH_ATTEMPTS)
+        self._emit(s, "session_started", {"caller_id_registered": s.candidate_cif is not None, **({"locked": True} if s.locked else {})})
         return s
 
     def verify_knowledge(self, s: Session, spoken_last4: str) -> Decision:
@@ -147,8 +154,10 @@ class PolicyGate:
             known.add(c["debit_card"]["last4"])
         if spoken_last4 in known:
             s.cif, s.tier = s.candidate_cif, max(s.tier, Tier.VERIFIED)
+            self._lockouts.clear("auth", self._callers, s.cif)
             return self._decide(s, Decision("ALLOW", reason="verified", data={"tier": int(s.tier)}))
         s.auth_failures += 1
+        self._lockouts.fail("auth", self._callers, s.candidate_cif)
         if s.auth_failures >= MAX_AUTH_ATTEMPTS:
             s.locked = True
         return self._decide(s, Decision("DENIED", reason="verification failed",
@@ -191,8 +200,10 @@ class PolicyGate:
             return self._decide(s, Decision("DENIED", reason="one-time code expired"))
         if hmac.compare_digest(self._hash(s, digits), s._otp_hash):
             s._otp_hash, s.tier = None, Tier.STRONG
+            self._lockouts.clear("otp", self._callers, s.cif)
             return self._decide(s, Decision("ALLOW", reason="strong authentication", data={"tier": int(s.tier)}))
         s.otp_failures += 1
+        self._lockouts.fail("otp", self._callers, s.cif)
         if s.otp_failures >= MAX_AUTH_ATTEMPTS:
             s.locked, s._otp_hash = True, None
         return self._decide(s, Decision("DENIED", reason="wrong one-time code",

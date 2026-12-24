@@ -440,7 +440,7 @@ One EC2 server in Mumbai runs the Docker image behind Caddy at `https://haanji.1
 
 - **Spare voice:** Sarvam first, ElevenLabs when Sarvam fails. If live recognition fails on a web call, the page goes on turn by turn and keeps the call. Checked on 24 Dec with a wrong Sarvam key on a local copy: ElevenLabs spoke the greeting and the server told the page to switch. ElevenLabs also returned phone audio (`ulaw_8000`). A failure during a real phone call has not been tested.
 - **Phone:** the Twilio number's voice webhook is `/telephony/twilio/voice` on this server. A signed test request is answered; an unsigned one gets 403.
-- **Staff pages:** `/desk` and `/dashboard` need `HAANJI_ADMIN_TOKEN` on both sites: open `/desk?token=...`.
+- **Staff pages:** `/desk` and `/dashboard` need `HAANJI_ADMIN_TOKEN` on both sites. Sign in at `/staff`; the password becomes a signed cookie for 8 hours and is never part of an address.
 - After the finale: delete the server and AU's files on it, and replace every key.
 
 ## What counts as a yes (24 Dec 2026)
