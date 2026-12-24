@@ -99,7 +99,7 @@ def _extract(text: str) -> dict:
         slots["channel"] = "ecom"
     elif _any(t, r"\bpos\b", r"swipe", r"shop", r"dukaan", r"दुकान", r"દુકાન"):
         slots["channel"] = "pos"
-    elif _any(t, r"\batm\b(?! card)", r"cash nikal", r"एटीएम", r"એટીએમ"):
+    elif _any(t, r"\batm\b(?! card)", r"cash nika+l", r"एटीएम", r"એટીએમ"):
         slots["channel"] = "atm"
     # "off" words first, and "on" only as a switch ("turn on", "on kar do"): the bare word "on"
     # also appears in "turn off online transactions ON my card"
@@ -124,7 +124,7 @@ def _extract(text: str) -> dict:
 
 # ---------------------------------------------------------------- transaction filters
 _TX_KIND = [("salary", r"salary|सैलरी|वेतन|पगार|પગાર"), ("refund", r"refund|रिफंड|रिफ़ंड|પરત"),
-            ("upi", r"\bupi\b|यूपीआई"), ("atm", r"\batm\b|एटीएम|એટીએમ|cash nikal"),
+            ("upi", r"\bupi\b|यूपीआई"), ("atm", r"\batm\b|एटीएम|એટીએમ|cash nika+l"),
             ("emi", r"\bemis?\b|ईएमआई|किस्त|हप्ता"), ("pos", r"\bpos\b|restaurant|cafe|shop|dukaan|दुकान|swipe")]
 _NUM_WORDS = {"one": 1, "two": 2, "three": 3, "five": 5, "seven": 7, "ten": 10, "fifteen": 15, "thirty": 30,
               "ek": 1, "do": 2, "teen": 3, "paanch": 5, "saat": 7, "das": 10, "pandrah": 15, "tees": 30,
@@ -258,7 +258,8 @@ _RULES: list[tuple[str, list[str]]] = [
         # an unknown person used the card or took money: a report, not a balance or transaction question
         r"(?<!can )(?<!could )(?<!if )\b(someone|some one|somebody|a stranger|unknown person)( else)? (has |have |had |is |was |just )*"
         r"(used|using|misus\w+|withdrew|withdrawn|took|taken|spent|shopped|hacked)\b.*\b(card|account|money|cash|amount)",
-        r"\b(kisi ?ne|kisi aur ne)\b.*\b(use ki(ya|e)|istemal ki(ya|e)|nikal(e|a| li\w*| diy\w*)|shopping|kharch|khar[ie]+d\w*|uda (li|di)\w*)\b",
+        r"\b(kisi ?ne|kisi aur ne)\b.*\b(use ki(ya|e)|istemal ki(ya|e)|nika+l(e|a| li\w*| diy\w*)|shopping|kharch|khar[ie]+d\w*|uda (li|di)\w*)\b",
+        r"\b(paise|paisa|rupaye|amount|money)\b.{0,20}\bnika+l(e| li\w*| diy\w*)\b.{0,20}\b(kisi ?ne|kisi aur ne)\b",
         r"किसी\s?(और )?ने.*(निकाल|इस्तेमाल|यूज़|यूज|शॉपिंग|खर्च|ख़रीद|खरीद|उड़ा)",
         r"(कोणी|कुणी)(तरी)?.*(काढल|काढून घेत|वापरल|खर्च|खरेदी)", r"કો[ઈઇ]એ.*(કાઢ|ઉપાડ|વાપર|ખર્ચ|ખરીદ)",
         r"\b(money|cash|paise|paisa|balance)\b.{0,15}\b(gone|missing from|vanished|disappeared|gayab)\b", r"(पैसे|पैसा).*गायब", r"પૈસા.*ગાયબ",

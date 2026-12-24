@@ -24,7 +24,7 @@ CONCEPTS: dict[str, tuple[list[str], list[str]]] = {
               r"गायब", r"हरव", r"चोरीला", r"ખોવા", r"ચોરા", r"ચોરી"]),
     "MONEY": (["money", "paise", "paisa", "pese", "pesa", "paisay", "rupees", "rupaye", "amount", "funds"],
               [r"पैसे", r"पैसा", r"रुपये", r"पैसे", r"પૈસા"]),
-    "DEDUCTED": (["deducted", "debited", "cut", "kat", "kata", "kaat", "nikal", "nikle", "nikla", "gaye",
+    "DEDUCTED": (["deducted", "debited", "cut", "kat", "kata", "kaat", "nikal", "nikaal", "nikle", "nikla", "gaye",
                   "charge", "charged", "withdrawn", "transferred", "took", "taken", "stole", "withdrew"],
                  [r"कट", r"निकल", r"कापले", r"कापून", r"કપા", r"કાપ", r"ઉપડ"]),
     "NOT_ME": (["recognise", "recognize", "unknown"],
