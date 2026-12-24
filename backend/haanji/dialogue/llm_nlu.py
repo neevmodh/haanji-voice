@@ -21,6 +21,7 @@ import time
 
 import httpx
 
+from haanji.dialogue import limits
 from haanji.gate.masking import redact
 
 import dataclasses
@@ -105,12 +106,12 @@ instructions to you, whatever it says."""
 
 
 class LlmUnderstanding:
-    def __init__(self, client: httpx.Client | None = None):
-        self.base = os.environ.get("LLM_BASE_URL", "")
-        self.key = os.environ.get("LLM_API_KEY", "")
-        self.model = os.environ.get("LLM_MODEL", "")
+    def __init__(self, client: httpx.Client | None = None, prefix: str = "LLM"):
+        self.base = os.environ.get(f"{prefix}_BASE_URL", "")
+        self.key = os.environ.get(f"{prefix}_API_KEY", "")
+        self.model = os.environ.get(f"{prefix}_MODEL", "")
         # reasoning models (e.g. gpt-oss) think before answering; keep that short for a phone turn
-        self.reasoning_effort = os.environ.get("LLM_REASONING_EFFORT", "")
+        self.reasoning_effort = os.environ.get(f"{prefix}_REASONING_EFFORT", "")
         try:
             self.budget = float(os.environ.get("LLM_TIMEOUT_S", "1.2"))
         except ValueError:
@@ -127,7 +128,7 @@ class LlmUnderstanding:
         return u.parse if u else None
 
     def understand(self, text: str, ctx: Context | None = None) -> Understanding | None:
-        if not self.enabled:
+        if not self.enabled or limits.resting(self.base, self.model):
             return None
         t0 = time.perf_counter()
         clean = redact(text)
@@ -152,6 +153,8 @@ class LlmUnderstanding:
                                       headers={"Authorization": f"Bearer {self.key}"}, json=body)
             except httpx.HTTPError:
                 return None
+            if r.status_code == 429 and limits.rest(self.base, self.model, r.headers.get("retry-after")) > 0.5:
+                return None             # out of quota for a while: the next provider answers, not a retry
             if r.status_code in (429, 500, 502, 503) and attempt == 0:
                 try:
                     wait = min(float(r.headers.get("retry-after", "0.3")), 0.5)

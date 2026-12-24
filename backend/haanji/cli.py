@@ -159,6 +159,7 @@ def main(argv: list[str] | None = None) -> None:
         os.environ["HAANJI_NLU"] = "rules"
         os.environ["HAANJI_PHRASING"] = "template"
         os.environ["HAANJI_KB_SELECT"] = "off"
+        os.environ["HAANJI_SAMAJH"] = os.environ["HAANJI_LEADS"] = "0"
         r = bench_au.run(review=args.review)
         print(f"{r['cases']} cases, {r['planned'] - r['n']} unplayed turns")
         print(f"{r['passed']}/{r['n']} turns routed correctly ({r['accuracy']:.0%}); invented: {r['invented']}")
@@ -209,6 +210,7 @@ def main(argv: list[str] | None = None) -> None:
         os.environ["HAANJI_NLU"] = "rules"  # the standard benchmark is deterministic and offline
         os.environ["HAANJI_PHRASING"] = "template"
         os.environ["HAANJI_KB_SELECT"] = "off"
+        os.environ["HAANJI_SAMAJH"] = os.environ["HAANJI_LEADS"] = "0"
 
         from haanji.bench import run
         print(json.dumps(run()["summary"], indent=1, ensure_ascii=False))

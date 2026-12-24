@@ -10,6 +10,7 @@ COPY frontend ./frontend
 COPY site ./site
 COPY data/kb ./data/kb
 COPY data/lang ./data/lang
+COPY data/nlu ./data/nlu
 COPY data/synthetic ./data/synthetic
 COPY bench ./bench
 ENV PATH="/app/.venv/bin:$PATH" HAANJI_LEDGER=/data/haanji_ledger.sqlite PORT=8000

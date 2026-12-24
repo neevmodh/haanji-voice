@@ -51,9 +51,9 @@ class Runtime:
     def new_call(self, caller_mobile: str | None, fallback=None, translator=None) -> CallEngine:
         gate = PolicyGate(self.bank, audit=self.ledger,
                           otp_delivery=self._deliver_otp)
-        if fallback is None and os.environ.get("HAANJI_NLU", "rules") == "hybrid":
-            from haanji.dialogue.llm_nlu import LlmUnderstanding
-            fallback = LlmUnderstanding()
+        if fallback is None:
+            from haanji.dialogue.fallback import build
+            fallback = build()
         from haanji.dialogue.phrasing import Phraser
         from haanji.kb.select import CardSelector
         phraser, selector = Phraser(), CardSelector()
