@@ -59,7 +59,7 @@ def test_yes_saves_one_lead_and_the_time(call):
 
 @pytest.mark.parametrize("answer", ["no", "nahi", "no thanks", "ok thanks", "ok bye", "haan block my debit card", "maybe later",
                                     "what is the gold loan rate", "ok what is my balance", "hmm", "agent please", "नहीं",
-                                    "someone stole my card", "slower please", "ok tell me the fd rate for one year"])
+                                    "someone stole my card", "ok tell me the fd rate for one year"])
 def test_anything_but_a_clear_yes_saves_nothing(call, answer):
     rt, e, c = call
     offered(e, c)
@@ -154,3 +154,12 @@ def test_are_you_there_does_not_repeat_the_last_decision(call):
     offered(e, c)
     assert e.handle("yes").gate
     assert e.are_you_there().gate == [] and len(leads(rt)) == 1
+
+
+def test_slower_please_asks_the_offer_again_and_saves_nothing(call):
+    rt, e, c = call
+    r = offered(e, c)
+    again = e.handle("slower please")
+    assert again.text == r.text and e.awaiting == "lead" and not leads(rt)
+    e.handle("no")
+    assert not leads(rt)

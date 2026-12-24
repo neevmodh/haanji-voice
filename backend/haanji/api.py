@@ -29,7 +29,7 @@ from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
 from haanji.voice.echo import is_self_echo
 from haanji.voice.elevenlabs import build_voice
-from haanji.voice.sarvam import SarvamError, SarvamVoice, hear
+from haanji.voice.sarvam import SarvamError, SarvamVoice, hear, slow_pace
 from haanji.voice.tts_stream import for_call
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -169,7 +169,7 @@ class Keypad(BaseModel):
 def _reply(e: CallEngine, r: Reply) -> dict:
     cid = e.s.call_id
     return {**asdict(r), "call_id": cid, "tier": int(e.s.tier), "awaiting": e.awaiting,
-            "specialist": e.specialist_name, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
+            "specialist": e.specialist_name, "slow": e.slow, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
             # encrypted snapshot of the call, so any server instance can take the next turn
             "state": dump_state(rt, e, {"lang": call_langs.get(cid)})}
 
@@ -329,7 +329,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
     first, rest = first_and_rest(r.speak)
     try:
         # speak the first sentence as soon as it's ready; the browser fetches the rest meanwhile
-        tts = turn_voice.synthesize(first, r.lang)
+        tts = turn_voice.synthesize(first, r.lang, **({"pace": slow_pace(r.lang)} if e.slow else {}))
         out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec, speak_rest=rest)
         tts_ms = tts.ms
     except SarvamError:
@@ -379,9 +379,16 @@ def _hang_up_if_nobody_returns(call_id: str) -> None:
     task.add_done_callback(_grace.discard)
 
 
+_fixed: list = []
+
+
 def _with_spare(speech, call_id: str):
     """ElevenLabs, when it is configured, says what Sarvam cannot, so a streaming call never goes silent."""
     from haanji.voice.elevenlabs import ElevenLabsVoice, SpareVoice
+    from haanji.voice.tts_cache import CachedVoice, fixed_sentences
+    if not _fixed:
+        _fixed.append(fixed_sentences(rt.kb))
+    speech = CachedVoice(speech, _fixed[0])        # inside the spare voice: only the main voice is ever kept
     spare = ElevenLabsVoice()
     if not spare.enabled:
         return speech
@@ -663,13 +670,13 @@ def metric(call_id: str, m: Metric, x_haanji_state: str | None = Header(None)):
 
 
 @app.post("/api/tts")
-def tts_only(request: Request, body: Say, lang: str = "hinglish"):
+def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = False):
     """Speak a reply with the server voice (used for the greeting and keypad turns)."""
     if not turn_voice.enabled:
         raise HTTPException(503, "server voice not configured")
     _limit(request)
     try:
-        t = turn_voice.synthesize(body.text, lang)
+        t = turn_voice.synthesize(body.text, lang, **({"pace": slow_pace(lang)} if slow else {}))
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
     return {"audio_b64": t.audio_b64, "audio_codec": t.codec, "ms": round(t.ms)}
