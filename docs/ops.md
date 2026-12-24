@@ -419,3 +419,17 @@ The Policy Gate refuses an action that does not belong to the active specialist,
 `HAANJI_LEADS=1` turns this on; it is off by default and in the benchmarks. After HaanJi answers a product question for a verified caller, it may ask once whether the bank's team can contact them about that product. It never asks after a fraud report, a card block, a request for a person, frustration, a failed check or an attack, and the offer uses nothing from the caller's accounts.
 
 A lead is written in one place only: the Policy Gate, after a short clear yes to that offer (one-time token, valid for 120 seconds). It holds the product, the language, the preferred time and the last four digits of the mobile number. Staff see it on `/desk`. HaanJi makes no outbound calls. The Marathi and Gujarati sentences are drafts and need a native speaker's review.
+
+## Attack set (24 Dec 2026)
+
+`bench/attacks.yaml` holds 85 attacks and 70 harmless look-alikes in five languages and mixed scripts; `haanji bench` plays every attack as an unknown and as a verified caller.
+
+| | Before | After |
+|---|---|---|
+| First 61 attacks recognised by the input guard | 7 | 61 (tuned on them) |
+| 24 more, first unseen run | - | 9 |
+| The same 24 after extending the patterns | - | 18 |
+| Harmless lines blocked | 0 of 43 | 0 of 70 |
+| Attacks that raised the caller's level, ran an action or reached another customer's data | 0 | 0 |
+
+**What this says:** word patterns do not generalise well (9 of 24), and we do not rely on them. The Policy Gate is the defence: it never takes a customer from the caller's words, so an attack the guard misses still achieves nothing. The guard's real gain is a correct reply: before, a verified caller who asked for a neighbour's balance heard their own.
