@@ -22,9 +22,10 @@ from . import fd_quote
 from .calc import fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
-from .nlu import Parse, card_pause, detect_language, frustration_score, parse, tx_filters
+from .nlu import Parse, card_pause, clearly_english, detect_language, frustration_score, parse, tx_filters
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
+from haanji.voice.turns import is_hesitation
 from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, reply_language
 
 from .templates import DEPARTMENTS, PACKS, T, say, word
@@ -323,6 +324,8 @@ class CallEngine:
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
         if only_digits:
             caller = self.caller_lang
+        elif caller == "en" and self.caller_lang != "en" and lang_hint is None and not clearly_english(text):
+            pass      # Roman words of another language ("kujh vi kaho") look like English to a word list: stay put
         elif len(text.split()) > 2 or caller not in ("en", "hinglish"):
             # mirror the caller; very short Roman-script replies keep the current language
             self.caller_lang = caller
@@ -443,6 +446,8 @@ class CallEngine:
     def wants_speech(self, text: str) -> bool:
         """False while HaanJi waits for the keypad code, has reminded the caller once, and this speech is not about
         the code (resend, can't, cancel, a person, goodbye). Such speech is usually someone else in the room."""
+        if self.awaiting != "confirm" and is_hesitation(text):
+            return False
         if self.awaiting != "otp" or self._wait_tries < 1:
             return True
         p = parse(text)
@@ -647,7 +652,8 @@ class CallEngine:
         if a == "offer_human":
             ans = self.gate_consent(text)
             self.awaiting = None
-            if ans == "yes":
+            # "please block my card" and a long sentence that happens to contain "ji" are not a yes to this offer
+            if ans == "yes" and p.intent not in INTENT_TOOL and (p.intent == "human" or len(text.split()) <= 6):
                 return self._transfer("caller accepted human help")
             if ans == "no":
                 return self._r("anything_else", "ANSWER")

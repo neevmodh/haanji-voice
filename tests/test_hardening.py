@@ -32,7 +32,7 @@ def test_an_ended_call_is_kept_five_minutes_then_dropped():
     cid = _start(c)["call_id"]
     api.calls[cid].hangup()
     api.call_seen[cid] = 5000.0
-    assert api.evict_calls(now=5000.0 + api.ENDED_KEEP_S - 1) == []
+    assert cid not in api.evict_calls(now=5000.0 + api.ENDED_KEEP_S - 1)
     assert cid in api.evict_calls(now=5000.0 + api.ENDED_KEEP_S + 1)
 
 

@@ -42,6 +42,12 @@ def detect_language(text: str) -> str:
     return "hinglish" if hing >= 1 and hing >= eng * 0.5 else "en"
 
 
+def clearly_english(text: str) -> bool:
+    """True when the sentence has an English function word, or a banking request the rules already read."""
+    words = re.findall(r"[a-z']+", text.lower())
+    return any(w in _ENGLISH_MARKERS for w in words) or parse(text).intent != "unknown"
+
+
 @dataclass
 class Parse:
     intent: str
