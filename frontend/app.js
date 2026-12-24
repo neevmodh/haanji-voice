@@ -164,7 +164,7 @@ async function startServerVoice() {
 async function endCall() {
   const id = state.call, live = id && !state.ended;
   finish();                                        // silence first: the caller hung up
-  if (live) post(`/api/calls/${id}/hangup`, {}).then(refreshLedger).catch(() => {});
+  if (live) post(`/api/calls/${id}/hangup`, {}).then(refreshLedger).then(showReceipt).catch(() => {});
 }
 
 function finish() {
@@ -179,6 +179,7 @@ function finish() {
   $("keypad").classList.add("hidden");
   setMic("idle", "Call ended");
   refreshLedger();
+  showReceipt();
 }
 
 // ------------------------------------------------------------------ talking
@@ -371,6 +372,39 @@ function showHandoff(h) {
   $("handoff").innerHTML = Object.entries(rows).map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join("");
 }
 
+// ------------------------------------------------------------------ the ten specialists: what each one does
+let team = null;
+document.querySelectorAll("#team button").forEach((b) => {
+  b.onclick = async () => {
+    team ??= await (await fetch("/api/specialists")).json();
+    const s = team.find((x) => x.id === b.parentElement.dataset.specialist);
+    const names = { block_card: "block a card", unblock_card: "unblock a card", set_card_channel: "switch card use on or off",
+      create_lead: "note a request for a call, after a clear yes" };
+    $("teamHandles").textContent = `${s.name}: ${s.handles}.`;
+    $("teamActions").textContent = `Policy Gate lets it: ${s.actions.map((a) => names[a] || a).join(", ") || "answer only, no actions"}. ` +
+      `Hands over to: ${s.team.toLowerCase()} team.`;
+    $("teamTry").textContent = `Ask: “${s.try}”`;
+    $("teamTry").onclick = async () => { if (!state.call || state.ended) await startCall(); send(s.try); };
+    $("teamCard").hidden = false;
+  };
+});
+
+async function showReceipt() {
+  const id = state.call;
+  if (!id) return;
+  const res = await fetch(`/api/calls/${id}/receipt`).catch(() => null);
+  if (!res?.ok || id !== state.call || !state.ended) return;   // a new call has started meanwhile
+  const r = await res.json();
+  const rows = {
+    "Actions done": r.actions.map((a) => `${a.action}${a.last4 ? ` (ending ${a.last4})` : ""}, reference ${a.ref_id}`).join("; ") || "none, nothing was changed",
+    Specialists: r.specialists.join(", ") || "none needed", "Answers came from": r.sources.join("; ") || "no product or account answer",
+    "Requests refused": r.refused, "Handed over to": r.transferred_to ? `${r.transferred_to.toLowerCase()} team` : "nobody",
+    Record: `${r.record.events} events, ${r.record.verified ? "verified" : "NOT verified"}`,
+  };
+  $("receipt").innerHTML = Object.entries(rows).map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join("");
+  $("receiptCard").classList.remove("hidden");
+}
+
 async function refreshLedger() {
   if (!state.call) return;
   const { events, chain_ok } = await (await fetch(`/api/calls/${state.call}/ledger`)).json();
@@ -392,7 +426,7 @@ function showEvents(events) {
 
 function resetPanels() {
   ["transcript", "gate", "events", "handoff"].forEach((id) => ($(id).innerHTML = ""));
-  ["handoffCard", "sms", "eventsCard"].forEach((id) => $(id).classList.add("hidden"));
+  ["handoffCard", "sms", "eventsCard", "receiptCard"].forEach((id) => $(id).classList.add("hidden"));
   $("ledger").textContent = "—";
   $("specialist").textContent = "The agent’s current move";
   document.querySelectorAll("#moves li, #team li").forEach((li) => { li.classList.remove("on", "seen"); li.removeAttribute("aria-current"); });

@@ -34,7 +34,7 @@ def test_every_question_reaches_its_specialist():
 
 def test_the_call_page_lists_the_same_ten():
     html = (ROOT / "frontend" / "index.html").read_text()
-    assert re.findall(r'data-specialist="(\w+)">([^<]+)<', html) == [(s.id, s.name) for s in SPECIALISTS.values()]
+    assert re.findall(r'data-specialist="(\w+)"><button type="button">([^<]+)<', html) == [(s.id, s.name) for s in SPECIALISTS.values()]
 
 
 @pytest.mark.parametrize("text", ["otp share kar diya", "maine kisi ko otp bata diya", "I shared my OTP with someone", "I gave the caller my PIN",
