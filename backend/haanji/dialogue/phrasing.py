@@ -46,6 +46,8 @@ PHRASE_LANGS = {"en", "hinglish", "hi"}      # the languages the output guard ca
 CACHE_TTL_S = 600
 CACHE_MAX = 500
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
+# "I can check {amount}": an answer the model turned into an offer. The numbers are right and the sentence is wrong.
+_OFFER = re.compile(r"\b(sak(ti|ta|te)\s+(hoon|hun|hu|hain)|i\s+(can|could)|able to|let me)\b|सक(ती|ता|ते)\s+(हूँ|हूं|हैं)", re.I)
 
 
 @dataclass
@@ -75,7 +77,8 @@ LANGUAGE_NAME = {"en": "English in Roman letters only", "hinglish": "Hinglish: H
 
 PROMPT = """You rewrite ONE reply of a bank's phone assistant so it sounds natural when spoken aloud.
 Write the new reply only, no quotes, no explanation.
-- Warm, calm, female assistant. In Hindi and Hinglish use feminine forms for yourself (for example "bata sakti hoon", "बता सकती हूँ").
+- Warm, calm, female assistant. In Hindi and Hinglish use feminine forms for yourself (for example "bata rahi hoon", "बता रही हूँ").
+- State the fact directly, as the reply does. Never turn it into an offer: "{amount} hain", not "{amount} check kar sakti hoon".
 - 1 or 2 short sentences. No lists, no emoji, no markdown.
 - Same language and script as the reply you are given, and the caller's register: if they are casual, be casual; if formal, formal.
   Hinglish stays Hinglish in Roman letters. Hindi stays in Devanagari. English stays English.
@@ -159,6 +162,8 @@ class Phraser:
             return "digit written by the model"
         if "{" in bare or "}" in bare:
             return "stray brace"
+        if wanted and _OFFER.search(bare) and not _OFFER.search(template):
+            return "offer instead of the answer"
         return None
 
     # ------------------------------------------------------------------ public
