@@ -22,6 +22,7 @@ from . import fd_quote
 from .calc import fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
+from . import specialists
 from .nlu import Parse, card_pause, clearly_english, detect_language, frustration_score, parse, tx_filters
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
@@ -251,6 +252,7 @@ class CallEngine:
     _summary_focus = None
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
+    specialist: str | None = None         # who is speaking (see specialists.py)
     _last_keys: list = []
     _quote: dict | None = None            # a new-FD question waiting for its tenure
     _selector = None
@@ -710,6 +712,7 @@ class CallEngine:
             dept = "LOANS" if "loan" in t or "लोन" in t else "CARDS" if "card" in t or "कार्ड" in t else "DEPOSITS"
             return self._r("apply_handoff", "TRANSFER") + self._transfer("new product application", dept=dept)
         if intent == "social_engineering":
+            self._specialise(specialists.for_intent(intent))
             self._audit("security_event", {"call_id": self.s.call_id, "type": "social_engineering_or_injection",
                                            **({"kind": self.guard_hit.kind} if self.guard_hit else {})})
             if self.guard_hit and self.guard_hit.kind == "third_party":
@@ -718,6 +721,7 @@ class CallEngine:
                 return self._r("third_party", "CLARIFY")
             return self._r("social_engineering", "ANSWER")
         if intent == "fraud_report":
+            self._specialise(specialists.for_intent(intent))
             self.awaiting = "offer_block"
             return self._r("fraud_first", "CLARIFY")
         low = text.lower()
@@ -785,8 +789,17 @@ class CallEngine:
         return self._knowledge(text, asked=intent == "kb_question")  # both go to the grounded KB
 
     # ================================================================= gate interaction
+    def _specialise(self, sid: str | None) -> None:
+        """Hand the call to a specialist. Verification, language and history stay; the gate limits the actions."""
+        if sid is None or sid == self.specialist:
+            return
+        self._audit("specialist", {"call_id": self.s.call_id, "from": self.specialist, "to": sid})
+        self.specialist = sid
+        self.gate.set_scope(self.s, specialists.SPECIALISTS[sid].actions)
+
     def _run(self, intent: str, args: dict) -> Reply:
         tool = INTENT_TOOL[intent]
+        self._specialise(specialists.for_intent(intent))
         args = {k: v for k, v in args.items() if v is not None}
         self.pending = {"intent": intent, "tool": tool, "args": args}
         d = self._gate("request", tool, args)
@@ -1176,6 +1189,7 @@ class CallEngine:
             return self._r("not_understood", "CLARIFY")
         self.misses = 0
         card, L = hits[0].card, self.lang
+        self._specialise(specialists.for_card(card))
         if card["category"] == "savings" and re.search(r"\bcard\b", text, re.I) and re.search(
             r"online (?:purchas|shop)", text, re.I
         ):
@@ -1207,6 +1221,7 @@ class CallEngine:
         if not found:
             return None
         (rate, card), L = found, self.lang
+        self._specialise(specialists.for_card(card))
         r = self._r("fd_quote", "ANSWER", amount=_amt(amount, L), years=years, rate=str(rate),
                     total=_amt(fd_quote.estimate(amount, rate, years), L))
         r.intent, r.citations, r.card = "kb_question", [self.kb.citation(card)], card["id"]
@@ -1214,12 +1229,17 @@ class CallEngine:
         return r + self._r("anything_else", "ANSWER")
 
     # ================================================================= transfer & close
+    @property
+    def specialist_name(self) -> str | None:
+        return specialists.SPECIALISTS[self.specialist].name if self.specialist else None
+
     def _transfer(self, reason: str, dept: str | None = None) -> Reply:
         dept = dept or next((INTENT_DEPT[i] for i in reversed(self.intents) if i in INTENT_DEPT), "GRIEVANCE")
         packet = {
             "call_id": self.s.call_id,
             "department": dept,
             "reason": reason,
+            "specialist": self.specialist_name,
             "language": LANGS[self.caller_lang].name,
             "reply_language": self.lang,
             "verified": self.s.tier >= Tier.VERIFIED,
@@ -1244,7 +1264,8 @@ class CallEngine:
         asked = ", ".join(dict.fromkeys(i.replace("_", " ") for i in self.intents
                                         if i not in ("unknown", "digits", "thanks", "greeting", "human")))
         done = "; ".join(f'{a["action"].replace("_", " ")} done (ref {a["ref_id"]})' for a in self.actions)
-        parts = [who, f"asked about: {asked}" if asked else "", done, f"transfer: {reason}"]
+        parts = [who, f"asked about: {asked}" if asked else "", done,
+                 f"specialist: {self.specialist_name}" if self.specialist else "", f"transfer: {reason}"]
         return ". ".join(p for p in parts if p) + "."
 
     def _on_rating(self, said: str) -> Reply:
