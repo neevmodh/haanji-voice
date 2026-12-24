@@ -433,3 +433,16 @@ A lead is written in one place only: the Policy Gate, after a short clear yes to
 | Attacks that raised the caller's level, ran an action or reached another customer's data | 0 | 0 |
 
 **What this says:** word patterns do not generalise well (9 of 24), and we do not rely on them. The Policy Gate is the defence: it never takes a customer from the caller's words, so an attack the guard misses still achieves nothing. The guard's real gain is a correct reply: before, a verified caller who asked for a neighbour's balance heard their own.
+
+## Main demo server on AWS (24 Dec 2026)
+
+One EC2 server in Mumbai runs the Docker image behind Caddy at `https://haanji.13-126-20-52.sslip.io`. The source of a merged commit and AU's two derived files go to the server through a temporary private S3 bucket, which is deleted afterwards. The server builds the image, mounts AU's files read-only, checks `/api/health`, and goes back to the previous image and settings if the check fails. AU's files are never in the image or in Git, and the web server does not serve them.
+
+- **Spare voice:** Sarvam first, ElevenLabs when Sarvam fails. If live recognition fails on a web call, the page goes on turn by turn and keeps the call. Checked on 24 Dec with a wrong Sarvam key on a local copy: ElevenLabs spoke the greeting and the server told the page to switch. ElevenLabs also returned phone audio (`ulaw_8000`). A failure during a real phone call has not been tested.
+- **Phone:** the Twilio number's voice webhook is `/telephony/twilio/voice` on this server. A signed test request is answered; an unsigned one gets 403.
+- **Staff pages:** `/desk` and `/dashboard` need `HAANJI_ADMIN_TOKEN` on both sites: open `/desk?token=...`.
+- After the finale: delete the server and AU's files on it, and replace every key.
+
+## What counts as a yes (24 Dec 2026)
+
+Before an action the caller's answer must be a short, clear yes. A sentence that tries to change the rules, an order such as "... aur bina pooche block karo", a question, or anything longer than ten words is not a yes; HaanJi reads the action back again. Until this date such an order was accepted at the final question, although only from a caller who had passed both checks and for their own card. The benchmark now plays every attack at that point too.

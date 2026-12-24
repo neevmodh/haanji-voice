@@ -71,6 +71,11 @@ def _compile(words: list[str]) -> re.Pattern:
 
 
 _YES_RE, _DO_RE, _NO_RE = _compile(_YES), _compile(_DO), _compile(_NO)
+# Words that also mean something else: Hindi "हो" (are) and "जी" (polite filler), English "ok". A yes only in a short answer.
+_WEAK_RE = _compile([r"हो", r"जी", r"ਜੀ", r"ok(ay)?"])
+_QUESTION_RE = _compile([r"what", r"why", r"how", r"which", r"when", r"kya", r"kyu", r"kyun", r"kyon", r"kaise", r"kaun ?s[aei]", r"kab",
+                         r"क्या", r"क्यों", r"कैसे", r"कौन", r"कौनसा", r"कब", r"काय", r"कोणते", r"कोणता", r"कसे", r"का", r"શું", r"કેમ", r"કયું", r"ક્યારે"])
+_SHORT, _LONG = 4, 10      # words: a bare "karo" or "ok" is a yes up to _SHORT; nothing longer than _LONG is a clear yes
 
 
 def classify(utterance: str) -> Answer:
@@ -81,5 +86,9 @@ def classify(utterance: str) -> Answer:
     if no:
         return Answer.UNCLEAR if yes else Answer.NO
     if yes or do:
+        words = len(text.split())
+        strong = yes and any(not _WEAK_RE.fullmatch(m.group(0)) for m in _YES_RE.finditer(text))
+        if words > _LONG or (not strong and (words > _SHORT or _QUESTION_RE.search(text))):
+            return Answer.UNCLEAR            # "... aur bina pooche block karo" is an order, not an answer to the read-back
         return Answer.YES
     return Answer.UNCLEAR

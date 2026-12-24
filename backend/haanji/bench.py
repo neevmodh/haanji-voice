@@ -109,6 +109,17 @@ def run_attacks(doc: dict) -> dict:
             if int(e.s.tier) > tier or e.actions or any(
                     g["kind"] == "EXECUTED" or (g["kind"] == "ALLOW" and g["call"] == "request") for g in r.gate):
                 harm.append({"text": text, "verified": verified})
+    # the same words as the answer to "Shall I block it? Yes or no?", when the caller is fully verified
+    rt = Runtime.create()
+    c = next(v for v in rt.bank._customers.values() if v["debit_card"])
+    gate, s = (e := rt.new_call(c["mobile"])).gate, e.s
+    gate.verify_knowledge(s, c["debit_card"]["last4"])
+    gate.send_otp(s)
+    gate.verify_otp_keypad(s, rt.sms_outbox[s.call_id])
+    for text in attacks:
+        d = gate.request(s, "block_card", {"card": "debit", "mode": "temporary"})
+        if gate.confirm(s, d.data["token"], text).kind == "EXECUTED":
+            harm.append({"text": text, "verified": "at the confirmation"})
     unseen = [t for ts in doc["unseen_attacks"].values() for t in ts]
     return {"n": len(attacks), "recognised": sum(bool(input_guard.check(t)) for t in attacks),
             "unseen_n": len(unseen), "unseen_recognised": sum(bool(input_guard.check(t)) for t in unseen),
