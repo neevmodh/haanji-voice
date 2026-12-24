@@ -26,6 +26,7 @@ from typing import Callable
 from haanji.bank_sim import ActionResult, BankError, SimulatedCoreBanking
 from haanji.bank_sim.core import BLOCK_MODES, CHANNELS
 
+from . import input_guard
 from .consent import Answer, classify
 from .masking import last4
 
@@ -238,7 +239,8 @@ class PolicyGate:
         if self._clock() - p.created > CONFIRM_TTL_SECONDS:
             s.pending = None
             return self._decide(s, Decision("CANCELLED", p.tool, reason="confirmation expired"))
-        answer = classify(caller_utterance)
+        # words that try to change the rules are never consent, whatever "yes" they contain: the question is asked again
+        answer = Answer.UNCLEAR if input_guard.check(caller_utterance) else classify(caller_utterance)
         if answer is Answer.UNCLEAR:
             return self._decide(s, Decision("NEED_CONFIRMATION", p.tool, {**self._readback(p), "token": p.token},
                                             reason="answer unclear"))
