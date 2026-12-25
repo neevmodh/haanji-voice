@@ -10,7 +10,7 @@ import os
 import re
 import time
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from haanji.gate import PolicyGate, Tier, details, input_guard
@@ -85,6 +85,9 @@ _NEW = re.compile(r"\b(first|new|open|opening|kholna|kholni|khol)\b|पहली
 
 # "can I get a loan": asks about a loan without saying which kind, so no card can answer it
 _LOAN_WORD = re.compile(r"\bloans?\b|लोन|कर्ज|લોન")
+_ONLY_A_TIME = re.compile(r"^\W*(for |and |aur |और |आणि |અને )?(\d{1,3}|a|one|two|three|four|five|ek|do|teen|char|chaar|paanch|एक|दो|तीन|चार|पांच|पाँच|दोन|पाच|એક|બે|ત્રણ|ચાર|પાંચ) ?"
+                          r"(days?|din|months?|mahin\w*|years?|saal|दिन|महीन\S*|साल|दिवस|महिन\S*|वर्ष\S*|દિવસ|મહિન\S*|વર્ષ\S*)( ka| ki| ke liye| का| की| के लिए)?\W*$", re.I)
+_FINE = re.compile(r"^\W*((ok|okay|accha|achha|acha|thik|theek|fine|alright|hmm+|got it|samajh ga(ya|yi)|hai|h|ठीक|है|अच्छा|ओके|समझ गया|समझ गई|आहे|बरं|बरोबर|ઠીક|છે|સારું|બરાબર)\W*)+$", re.I)
 _LOAN_ASK = re.compile(r"\bfor (my|a|an|the)\b|\bke liye\b|के लिए|साठी|માટે|\b(interest|byaj|rate)\b|ब्याज|व्याज|વ્યાજ|\beligib|\b(can|could) i get\b|\bmil (sakt|jaye|jay)|\bmilega\b|मिल सकत|मिलेगा|पात्र|मिळेल|मिळू शक|મળશે|મળી શક")
 _LOAN_TYPES = [
     ("home loan", r"\b(home|house|housing|ghar|makaan)\b|होम|घर|गृह|હોમ|ઘર"),
@@ -393,6 +396,9 @@ class CallEngine:
         if half and p.intent == "unknown" and parse(f"{half} {text}").intent != "unknown":
             text = self._said = f"{half} {text}"        # "Kya mujhe mera aakhri..." + "chaar transaction batao"
             p = parse(text)
+        if self.awaiting is None and self.topic == "deposits" and p.intent == "unknown" and _ONLY_A_TIME.search(text):
+            text = self._said = f"{text.strip(' .,!?।')} fd rate"             # "1 year." after "what is the FD rate?"
+            p = replace(parse(text), lang=self.caller_lang)      # so few words do not change the language
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
         if self.guard_hit:
@@ -409,6 +415,8 @@ class CallEngine:
             p = Parse("bereavement", {}, 1.0, p.lang)      # no account is opened for them either way
         elif not self.guard_hit and self._nothing_more(text):
             p = Parse("goodbye", {}, 1.0, p.lang)
+        elif not self.guard_hit and self.awaiting is None and p.intent == "unknown" and _FINE.search(text):
+            p = Parse("greeting", {}, 1.0, p.lang)            # "theek hai", "okay": nothing to puzzle over
         elif not self.guard_hit and asked_language(text) and p.intent in ("unknown", "greeting", "capabilities", "human"):
             p = Parse("language_request", {}, 1.0, p.lang)
         said, p = self._hear_sms(text, p, just_sent)
@@ -673,6 +681,8 @@ class CallEngine:
             return p
         adopt = unknown or followup or u.is_correction or bool(u.second_intent)
         new = u.parse if adopt else p
+        if new.intent == "human" and p.intent != "human":     # a guess never moves the caller to a person: ask first
+            new = Parse("maybe_human", {}, u.confidence, p.lang)
         if u.second_intent and u.second_intent != new.intent:
             self.queued, self._queued_at = u.second_intent, len(self.intents)
         self._audit("llm_turn", {**event, "outcome": "adopted" if adopt else "kept_rules",
@@ -1078,6 +1088,9 @@ class CallEngine:
             return r + self._r("offer_open", "ANSWER")
         if intent == "greeting":
             return self._r("anything_else", "ANSWER")
+        if intent == "maybe_human":
+            self.awaiting, self.offered_human = "offer_human", True
+            return self._r("offer_person", "CLARIFY")
         if intent == "capabilities":
             return self._r("capabilities", "ANSWER")
         if intent == "who_are_you":
@@ -1498,7 +1511,7 @@ class CallEngine:
                 rows, asked, self._tx_count = d["transactions"], self._tx_count, None
                 offer = self._sms_wanted is None and len(rows) > 1 and self._may_offer_sms()
                 short = offer or (self._sms_wanted is not None and self.gate.can_text(self.s))
-                items = rows[:min(asked, 3) if asked else 1 if short else 3]
+                items = rows[:min(asked, 5) if asked else 1 if short else 3]
                 if len(items) == 1:
                     r = self._r("tx_latest", "ANSWER", digits=_dig(d["account_last4"], L), items=render_rows(items))
                 else:

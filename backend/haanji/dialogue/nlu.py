@@ -216,6 +216,8 @@ _RULES: list[tuple[str, list[str]]] = [
         r"^\W*(पुन्हा|परत) (एकदा )?(सांगा|बोला)\W*$", r"^\W*(ફરીથી|ફરી) (કહો|બોલો|જણાવો)\W*$",
     ]),
     ("capabilities", [
+        r"\b(what|which)( kind of| type of)? (data|information|info|details) (do|can) you (have|see|access)\b", r"\b(aapke|tumhare|aap ke) (paas|pass)\b.{0,30}\b(data|information|jaankari|jankari|details?)\b.{0,8}$",
+        r"(आपके|तुम्हारे) पास.{0,30}(\bdata\b|डेटा|डाटा|जानकारी|\binformation\b).{0,8}$",
         r"^\W*((so|ok|hi|hello|haanji)\W+)*what (all |else )?(can|could) (you|u) (do|help( me)? with)( for me)?\W*$",
         r"^\W*how can (you|u) help( me)?\W*$", r"^\W*what can i ask( you)?\W*$",
         r"^\W*(aap|tum) (meri |mere liye )?(kya kya|kya|kaise) (madad )?(kar|kr) sakt[aei] (ho|hain|hai)\W*$",
@@ -418,6 +420,11 @@ _RULES: list[tuple[str, list[str]]] = [
                               r"mere (kitne|saare|sab|kaun ?se) .*(products?|accounts?)", r"\ball my accounts\b",
                               r"mere (kaunse|kitne) account", r"what (products|accounts) do i have"]),
     ("who_are_you", [r"(who|what) are you\b", r"\b(your|(aap|tumhar|aapk) ?[ka]*) (name|naam)\b", r"\bwhat (should|can|do) i call you\b", r"(आपका|तुम्हारा) नाम", r"(तुमच\S*|आपल\S*) नाव (काय|सांग)", r"(તમારું|આપનું) નામ", r"(are|r) you (a )?(human|robot|bot|ai)", r"aap kaun", r"insaan ho",
+                     # "tum AI ho?", "are you a machine", "who made you", in every language and script
+                     r"\b(aap|ap|tum|tu|you|u)\b.{0,15}\b(ai|a\.i\.?|robot|bot|machine|computer|insaan|human|real)\b.{0,8}\b(ho|hai|hain|kya)?\W*$",
+                     r"(आप|तुम|तू|तुम्ही|આપ|તમે).{0,15}(\bai\b|\ba\.i\.?|एआई|ए आई|रोबोट|रोबॉट|मशीन|मशिन|इंसान|इन्सान|माणूस|એઆઈ|રોબોટ|મશીન|માણસ).{0,10}$",
+                     r"\bwho (made|built|created|developed|makes) (you|this)\b", r"\b(kisne|kis ne|kaun ne) (banaya|banayi|develop)\b", r"\bkisne\b.{0,20}\b(banaya|banayi)\b.{0,15}$",
+                     r"(किसने|किस ने).{0,12}(बनाया|बनाई)|कोणी.{0,15}(बनव|तयार)|કોણે.{0,12}બનાવ",
                      r"robot ho", r"आप कौन"]),
     ("goodbye", [r"\b(bye|goodbye|that'?s all|bas itna|bas)\b", r"\bdhanyavaad\b", r"\bthank(s| you)\b.*\b(bye|that'?s all)\b",
                  r"rakhta hoon", r"rakhti hoon", r"धन्यवाद", r"बस इतना"]),
