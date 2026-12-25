@@ -61,6 +61,19 @@ def test_the_newest_payment_is_said_and_the_list_goes_by_sms_after_a_yes(ask, ye
     assert len(rows) == 5 and all("₹" in x for x in rows) and k.c["savings_accounts"][0]["account_number"][-4:] in body
 
 
+@pytest.mark.parametrize("ask", ["mera last transaction batao", "mera balance SMS kar do"])
+@pytest.mark.parametrize("which,words", [(0, "pehla wala"), (1, "doosra wala")])
+def test_a_customer_with_two_accounts_gets_the_one_they_chose(ask, which, words):
+    rt = Runtime.create()
+    c = next(c for c in rt.bank._customers.values() if len(c["savings_accounts"]) == 2 and c["debit_card"])
+    e = rt.new_call(c["mobile"])
+    e.greet()
+    say(rt, e, c, ask, "#")
+    assert e.awaiting == "clarify" and e.s.messages == ()
+    say(rt, e, c, words, *(["haan"] if "transaction" in ask else []))
+    assert len(e.s.messages) == 1 and c["savings_accounts"][which]["account_number"][-4:] in e.s.messages[0]
+
+
 def test_no_means_no_and_read_it_out_reads_it():
     k = call("mera last transaction batao", "#", "nahi")
     assert k.e.s.messages == () and k.e.awaiting is None
