@@ -7,6 +7,7 @@ send. It cannot supply words, and it cannot name a phone number: a message goes 
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from haanji.dialogue import fd_quote
 from haanji.dialogue.calc import emi_estimate
@@ -69,6 +70,20 @@ def read(text: str) -> str | None:
     return "send" if not rest(text) else None        # "bhej do", "send it to me": only when nothing else is in it
 
 
+_GOT = (r"\b(?:aa ?ya|aayi|aaye|aa ga(?:ya|yi)|mil(?:a|i| ga(?:ya|yi))?|received?|got|get|came|come|arrived?|reached)\b|आया|आयी|आई|आ गया|मिला|मिल गया|"
+        r"आला|आले|मिळाल|આવ્યો|આવી ગયો|મળ્યો|મળી ગયો")
+_NO = r"\b(?:nahi|nahin|nai|not|didn'?t|haven'?t|hasn'?t|no|abhi tak)\b|नहीं|नही|नाही|નથી|નહીં"
+_CAME, _NOT = re.compile(_GOT, re.I), re.compile(_NO, re.I)
+
+
+def arrival(text: str, just_sent: bool) -> str | None:
+    """After a message was sent: "missing" ("SMS nahi aaya"), "here" ("haan, mil gaya"), or None. Without the word SMS only
+    straight after sending, and only in a short sentence."""
+    if not _CAME.search(text) or not (_WAY.search(text) or (just_sent and len(text.split()) <= 5)):
+        return None
+    return "missing" if _NOT.search(text) else "here" if len(text.split()) <= 6 else None
+
+
 # ------------------------------------------------------------------ writing the message
 _ADDRESS = re.compile(r"[\w.+-]+@[\w.-]+")
 # what no message of details may hold, whatever a record or a card says: a link, a secret with its digits, a full number
@@ -82,6 +97,38 @@ def allowed(body: str) -> bool:
 def _plain(description: str) -> str:
     """A payment's description without the full number or payment address that banks sometimes put in it."""
     return _LONG_NUMBER.sub(lambda m: "xx" + re.sub(r"\D", "", m[0])[-4:], _ADDRESS.sub("UPI", description))
+
+
+PART = 120                  # one SMS holds 160 plain letters; a Twilio trial account puts 38 of its own in front
+_PLAIN_LANG = {"en": "en", "hinglish": "hinglish", "hi": "hinglish"}      # Marathi and Gujarati callers read English
+_PLAIN_CHARS = str.maketrans({"₹": "Rs.", "–": "-", "—": "-", "’": "'", "‘": "'", "“": '"', "”": '"', "…": "...", "\u00a0": " ", "•": "-"})
+
+
+def compose_plain(what: str, view: dict, lang: str, kb=None) -> str | None:
+    """The same message for a real phone, in plain letters only. One "₹" or Hindi letter would cut an SMS from 160 letters
+    to 70, and a trial account refuses a long message."""
+    lang = _PLAIN_LANG.get(lang, "en")
+    if what == "get_transactions":
+        rows = view.get("transactions") or []
+        lines = [f'{date.fromisoformat(t["date"]):%d %b} {"+" if t["type"] == "C" else "-"}{format_inr(t["amount"])} {_plain(t["description"])}' for t in rows]
+        body = "\n".join([f'A/c {view["account_last4"]}, last {len(rows)}:', *lines]) if rows else None
+    else:
+        body = compose(what, view, lang, kb)
+    return body.translate(_PLAIN_CHARS).encode("ascii", "ignore").decode() if body else None
+
+
+def parts(body: str, size: int = PART) -> list[str]:
+    """The message as single SMS, cut between lines or words, never inside one: "1/2 ...", "2/2 ..."."""
+    out, room = [""], size - 4
+    for line in body.split("\n"):
+        for i, w in enumerate(line.split(" ")):
+            joined = out[-1] + ("\n" if i == 0 else " ") + w if out[-1] else w
+            keep_line = i == 0 and len(line) <= room and len(out[-1]) + 1 + len(line) > room      # a payment stays in one piece
+            if out[-1] and (len(joined) > room or keep_line):
+                out.append(w)
+            else:
+                out[-1] = joined
+    return out if len(out) == 1 else [f"{n}/{len(out)} {p}" for n, p in enumerate(out, 1)]
 
 
 def compose(what: str, view: dict, lang: str, kb=None) -> str | None:

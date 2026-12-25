@@ -299,7 +299,7 @@ _NUMBERS = {w: n for n, ws in {2: "two do दो दोन બે", 3: "three te
 _READ_OUT = re.compile(r"\b(bol|bata|suna|padh|pad ke|read|tell|say)\w*|बोल|बता|सुना|पढ़|सांग|वाच|બોલ|કહ|વાંચ|સંભળાવ", re.I)
 # after one of these the last answer is still the one the caller means by "SMS that"
 _SMALL_REPLIES = {"anything_else", "anything_else_yes", "thanks", "lang_ok", "lead_declined", "lead_time_ok", "who_are_you", "sms_sent", "sms_only",
-                  "sms_there", "sms_limit", "sms_off", "csat_ask", "csat_again"}
+                  "sms_there", "sms_ask", "confirm_unclear", "sms_slow", "sms_again", "sms_limit", "sms_off", "csat_ask", "csat_again"}
 
 
 class CallEngine:
@@ -321,6 +321,7 @@ class CallEngine:
     _fresh = False                        # that answer was given in this turn
     _sms_wanted: int | None = None        # "... SMS kar do" said before the answer could be given: the turn it was asked in
     _sms_offered = False                  # at most one offer in a call
+    _sms_asked_twice = False              # an unclear answer to it is asked about once
     _tx_count: int | None = None          # "last three transactions"
     texted: str | None = None             # the message sent in this turn
 
@@ -378,7 +379,7 @@ class CallEngine:
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
-        self._fresh, self.texted = False, None
+        just_sent, self._fresh, self.texted = self.texted is not None, False, None
         self._said = text
         p = parse(text)
         # Injection and impersonation are caught first: no language model is asked about these words.
@@ -399,7 +400,7 @@ class CallEngine:
             p = Parse("goodbye", {}, 1.0, p.lang)
         elif not self.guard_hit and asked_language(text) and p.intent in ("unknown", "greeting", "capabilities", "human"):
             p = Parse("language_request", {}, 1.0, p.lang)
-        said, p = self._hear_sms(text, p)
+        said, p = self._hear_sms(text, p, just_sent)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
         p = self._ask_the_model(said, p)
@@ -453,9 +454,14 @@ class CallEngine:
         return self._finish(r)
 
     # ================================================================= details by SMS
-    def _hear_sms(self, text: str, p: Parse) -> tuple[str, Parse]:
+    def _hear_sms(self, text: str, p: Parse, just_sent: bool = False) -> tuple[str, Parse]:
         """ "SMS kar do" is about the last answer; "last payments SMS kar do" is a question whose answer is also to be sent."""
         kind = None if self.guard_hit or self.awaiting == "otp" else details.read(text)
+        if kind is None and self.s.messages and self.awaiting is None and not self.guard_hit:
+            kind = details.arrival(text, just_sent)
+            if kind:
+                self._sms_kind = kind
+                return text, Parse("sms_request", {}, 1.0, p.lang)
         if kind is None:
             return text, p
         if kind == "secret":
@@ -482,6 +488,13 @@ class CallEngine:
             self._gate("cancel_pending")
             self.token = None
         self.awaiting = None
+        if kind == "here":
+            return self._r("anything_else", "ANSWER")
+        if kind == "missing":
+            if not self.can_text:
+                return self._r("sms_slow", "ANSWER") + self._r("anything_else", "ANSWER")
+            self.awaiting = "sms_offer"
+            return self._r("sms_slow", "ANSWER") + self._r("sms_again", "CLARIFY")
         if kind != "send":
             if kind == "elsewhere":
                 self._gate("send_sms", "", {}, self.lang, True)
@@ -843,10 +856,13 @@ class CallEngine:
                 if _READ_OUT.search(text) and self._sendable and self._sendable["what"] == "get_transactions":
                     self._tx_count = 3
                     return self._run("transactions", dict(self._sendable["args"]))
-                if ans == "yes" or (ans != "no" and details.SENDS.search(text)):
+                if ans == "yes" and not re.search(r"\botp\b|ओटीपी|ઓટીપી", text, re.I):
                     return self._text_it() + self._r("anything_else", "ANSWER")
                 if ans == "no":
                     return self._r("anything_else", "ANSWER")
+                if p.intent == "unknown" and not self._sms_asked_twice and not self._kb_confident(text):
+                    self._sms_asked_twice, self.awaiting = True, "sms_offer"      # a noisy line: ask once more, then move on
+                    return self._r("confirm_unclear", "CLARIFY") + self._r("sms_ask", "CLARIFY")
         if a == "playbook":
             r = self._answer_playbook(text, p)
             if r:
@@ -867,10 +883,10 @@ class CallEngine:
                 return self._run(self.pending["intent"], self.pending["args"])
         if a == "debit_details":
             self.awaiting = None
-            details = tx_filters(text)
-            if p.intent in ("transactions", "unknown", "digits") and "amount" in details:
+            found = tx_filters(text)
+            if p.intent in ("transactions", "unknown", "digits") and "amount" in found:
                 self._detail_note = ("transactions", "settlement")
-                return self._run("transactions", {**details, "direction": "D"})
+                return self._run("transactions", {**found, "direction": "D"})
         if a == "queued":
             q, self.queued_offer, self.awaiting = self.queued_offer, None, None
             ans = self.gate_consent(text)

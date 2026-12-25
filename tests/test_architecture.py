@@ -26,3 +26,13 @@ def test_dialogue_and_voice_never_import_the_bank():
 def test_gate_has_no_language_model_dependency():
     for f in (PKG / "gate").rglob("*.py"):
         assert not {m for m in imports(f) if m.split(".")[0] in ("openai", "anthropic", "groq", "google")}, f
+
+
+def test_no_function_hides_an_import_behind_a_local_name():
+    """Such a function works until the one line that needs the import: then it raises, in the middle of a call."""
+    for f in PKG.rglob("*.py"):
+        tree = ast.parse(f.read_text())
+        top = {(a.asname or a.name).split(".")[0] for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+        for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+            hidden = top & {n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+            assert not hidden, f"{f.relative_to(PKG)}: {fn.name} hides {hidden}"

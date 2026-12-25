@@ -6,6 +6,8 @@ import httpx
 from fastapi.testclient import TestClient
 
 import haanji.api as api
+import pytest
+
 from haanji.runtime import Runtime
 from haanji.voice.telephony import TwilioBridge, send_sms, transfer_call, twiml
 
@@ -138,3 +140,25 @@ def test_the_whisper_tells_the_agent_who_is_calling_once(monkeypatch):
     assert r.status_code == 200 and "<Say" in r.text and "Anjali" in r.text
     assert c.post(f"/telephony/twilio/whisper/{wid}").status_code == 404      # used once
     assert c.post("/telephony/twilio/whisper/nope").status_code == 404
+
+
+@pytest.mark.parametrize("env,reach,want", [({}, "+910000000000", "phone"), ({"HAANJI_PHONE_DETAILS_SMS": "0"}, "+910000000000", False),
+                                            ({"HAANJI_PHONE_SMS": "0"}, "+910000000000", False), ({}, "", False), ({"TWILIO_FROM": ""}, "+910000000000", False)])
+def test_a_phone_call_offers_texts_only_when_it_can_really_send_them(monkeypatch, env, reach, want):
+    """HaanJi must not say "I am sending it" on a line that has no sender, no number or a switched-off setting."""
+    import json
+
+    from fastapi.testclient import TestClient
+    from haanji.voice.telephony import stream_token
+    from test_stt_supervisor import FakeStt, _patch
+    for k, v in {"TWILIO_ACCOUNT_SID": "AC1", "TWILIO_AUTH_TOKEN": "tok", "TWILIO_FROM": "+15550001111", **env}.items():
+        monkeypatch.setenv(k, v)
+    api, _ = _patch(monkeypatch, [FakeStt([], hold=True)])
+    monkeypatch.setattr(api.rt, "sms_sender", None)          # each case starts like a fresh server
+    before = set(api.calls)
+    with TestClient(api.app).websocket_connect("/telephony/twilio/stream") as ws:
+        ws.send_text(json.dumps({"event": "start", "start": {"streamSid": "MZ1", "customParameters": {
+            "from": "+919876543210", "reach": reach, "token": stream_token("tok")}}}))
+        ws.receive_json()
+        e = api.calls[(set(api.calls) - before).pop()]
+        assert e.gate._texts == want and api.rt.sms_route.get(e.s.call_id, "") == reach

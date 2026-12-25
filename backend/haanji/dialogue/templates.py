@@ -691,6 +691,21 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Wahan bhej doon?",
         "hi": "क्या वहाँ भेज दूँ?",
     },
+    "sms_ask": {
+        "en": "Shall I send the details by text message?",
+        "hinglish": "Kya main details SMS kar doon?",
+        "hi": "क्या मैं जानकारी एसएमएस कर दूँ?",
+    },
+    "sms_slow": {
+        "en": "It can take a minute to arrive.",
+        "hinglish": "SMS aane mein ek minute lag sakta hai.",
+        "hi": "एसएमएस आने में एक मिनट लग सकता है।",
+    },
+    "sms_again": {
+        "en": "Shall I send it again?",
+        "hinglish": "Kya main dobara bhej doon?",
+        "hi": "क्या मैं दोबारा भेज दूँ?",
+    },
     "sms_what": {
         "en": "What shall I send? I can text you your transactions, balance, FD, loan EMI or product details.",
         "hinglish": "Kya bhejoon? Main transactions, balance, FD, loan ki EMI ya product ki jaankari SMS kar sakti hoon.",
