@@ -7,9 +7,9 @@ from __future__ import annotations
 
 T: dict[str, dict[str, str]] = {
     "greeting": {
-        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, an AI assistant. This call is recorded for quality and training purposes. You can speak in Hindi, English or Hinglish. How can I help?",
-        "hinglish": "Namaste! AU Bank mein aapka swagat hai. Main HaanJi hoon, ek AI assistant. Yeh call quality aur training ke liye record ki ja rahi hai. Aap Hindi, English ya Hinglish mein baat kar sakte hain. Boliye, kya madad karoon?",
-        "hi": "नमस्ते! AU बैंक में आपका स्वागत है। मैं HaanJi हूँ, एक AI सहायक। यह कॉल गुणवत्ता और प्रशिक्षण के लिए रिकॉर्ड की जा रही है। आप हिंदी, अंग्रेज़ी या हिंग्लिश में बात कर सकते हैं। बताइए, क्या मदद करूँ?",
+        "en": "Welcome to the AU Bank AI assistant call. This call is recorded. How can I help you?",
+        "hinglish": "Namaste! AU Bank AI assistant call mein aapka swagat hai. Yeh call record ho rahi hai. Boliye, kya madad karoon?",
+        "hi": "नमस्ते! AU बैंक AI असिस्टेंट कॉल में आपका स्वागत है। यह कॉल रिकॉर्ड हो रही है। बताइए, क्या मदद करूँ?",
     },
     "who_are_you": {
         "en": "I'm HaanJi, AU Bank's AI voice assistant, not a human. I can connect you to a person any time.",
@@ -727,9 +727,9 @@ T: dict[str, dict[str, str]] = {
         "hi": "{name} जी, आपके पास {accounts}{extras} है।",
     },
     "kb_unknown": {
-        "en": "I don't have verified information on that, and I won't guess. Shall I connect you to our team?",
-        "hinglish": "Iske baare mein mere paas pakki jaankari nahi hai, aur main andaaza nahi lagaungi. Kya main aapko team se jod doon?",
-        "hi": "इसके बारे में मेरे पास पक्की जानकारी नहीं है, और मैं अंदाज़ा नहीं लगाऊँगी। क्या मैं आपको टीम से जोड़ दूँ?",
+        "en": "Sorry, I don't know that. I can help with AU Bank accounts, FDs, loans and cards.",
+        "hinglish": "Maaf kijiye, yeh mujhe nahi pata. Main AU Bank ke account, FD, loan aur card mein madad kar sakti hoon.",
+        "hi": "माफ़ कीजिए, यह मुझे नहीं पता। मैं AU बैंक के खाते, एफडी, लोन और कार्ड में मदद कर सकती हूँ।",
     },
     "profile_note": {
         "en": "Exact terms depend on your profile.",
@@ -777,6 +777,16 @@ T: dict[str, dict[str, str]] = {
         "hi": "और कुछ मदद करूँ?",
     },
     # ---- fallbacks, safety, transfer, close
+    "go_on": {
+        "en": "Yes, please go on.",
+        "hinglish": "Ji, boliye, main sun rahi hoon.",
+        "hi": "जी, बोलिए, मैं सुन रही हूँ।",
+    },
+    "agent_hint": {
+        "en": "If you want to talk to a person, just say agent.",
+        "hinglish": "Kisi insaan se baat karni ho to bas agent boliye.",
+        "hi": "किसी इंसान से बात करनी हो तो बस एजेंट बोलिए।",
+    },
     "not_understood": {
         "en": "Sorry, I didn't catch that. You can ask about balance, FD, loan EMI, cards, or blocking a card.",
         "hinglish": "Maaf kijiye, main samajh nahi paayi. Aap balance, FD, loan EMI, card, ya card block ke baare mein pooch sakte hain.",

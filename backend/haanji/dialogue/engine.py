@@ -246,6 +246,11 @@ _CHANNEL_WORDS = (("ecom", r"online|e-?com|website|app pe|ऑनला[इई]�
 _CARD_FAILS = re.compile(r"^(?=.*(\bcard\b|कार्ड|કાર્ડ))(?=.*((\b(online|shop|dukaan|swipe|atm|website|payment)\b|ऑनला[इई]न|दुकान|एटीएम|पेमेंट|ઓનલા[ઇઈ]ન|એટીએમ).*(nahi (ho|chal|hua)|not work\w*|fail\w*|declin\w*|नहीं (हो|चल)|होत नाही|चालत नाही|નથી (થ|ચાલ)))).*$", re.I)
 _NEEDS_MONEY = re.compile(r"\b(money|funds?|paisa|paise|capital) (for|chahiye|ki zaroorat|for my)\b|\bneed (some )?(money|funds|capital)\b|पैसे? (चाहिए|की ज़रूरत)|પૈસા જોઈએ", re.I)
 _APPLIES = re.compile(r"\bapply\b|\bapplication\b|आवेदन|अप्लाई|अर्ज|અરજી", re.I)
+# a sentence that stops at one of these words was cut by a pause
+_UNFINISHED = re.compile(r"(?:^|\s)(?:mera|meri|mere|mujhe|aakhri|akhri|aakhiri|last|my|the|ka|ki|ke|aur|and|of|मेरा|मेरी|मेरे|मुझे|"
+                         r"आखिरी|आख़िरी|का|की|के|और|माझा|माझी|माझे|आणि|મારું|મારી|મારા|અને)[\s.,!…]*$", re.I)
+_QUESTION = re.compile(r"\?|\b(?:who|what|when|where|why|how|which|kaun|kon|kya|kab|kahan|kyon|kyun|kaise|kitna|kitne|kitni|kidhar|kaunsa)\b|"
+                       r"कौन|क्या|कब|कहाँ|कहां|क्यों|कैसे|कितन|कोण|काय|कधी|कुठे|किती|કોણ|શું|ક્યારે|ક્યાં|કેટલ", re.I)
 _NO_MORE = set("no nope nahi nahin nai na nothing bas that's thats done नहीं बस नको नाही इतकंच इतकेच ના બસ નહીં નથી".split())
 _CLOSING_WORDS = _NO_MORE | set("it all else more aur kuch kuchh koi sawal madad chahiye thanks thank you very much shukriya dhanyavaad dhanyawad ok okay ji theek hai itna hi "
                                 "tha ho gaya hogaya is for now today aaj ke liye sab good i'm im fine और कुछ इतना ही था ठीक है हो गया धन्यवाद शुक्रिया जी चाहिए आणखी काही अजून आभार "
@@ -306,6 +311,7 @@ class CallEngine:
     _summary_focus = None
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
+    _half = ""                            # a sentence cut off by a pause, joined with the next one
     slow = False                          # the caller asked HaanJi to speak slower
     lead_offered = False                  # at most one offer in a call
     _lead_ref: str | None = None
@@ -382,6 +388,10 @@ class CallEngine:
         just_sent, self._fresh, self.texted = self.texted is not None, False, None
         self._said = text
         p = parse(text)
+        half, self._half = self._half, ""
+        if half and p.intent == "unknown" and parse(f"{half} {text}").intent != "unknown":
+            text = self._said = f"{half} {text}"        # "Kya mujhe mera aakhri..." + "chaar transaction batao"
+            p = parse(text)
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
         if self.guard_hit:
@@ -648,7 +658,9 @@ class CallEngine:
         if u.parse.intent not in allowed_intents(ctx):      # enforced here too, whatever object produced the answer
             self._audit("llm_turn", {**event, "outcome": "not_offered", "changed": False})
             return p
-        if u.confidence < MIN_CONFIDENCE:
+        # a garbled sentence taken as "tell me everything about my accounts" would ask for the digits for nothing
+        vague = u.parse.intent == "relationship_summary" and self.s.tier < Tier.VERIFIED and u.confidence < 0.9
+        if u.confidence < MIN_CONFIDENCE or vague:
             self._audit("llm_turn", {**event, "outcome": "low_confidence", "changed": False})
             return p
         adopt = unknown or followup or u.is_correction or bool(u.second_intent)
@@ -920,6 +932,9 @@ class CallEngine:
             return self._r("cancelled", "ANSWER") + self._r("card_pause", "CLARIFY")
         if a == "confirm":
             return self._on_confirm(text, p)
+        if (a is None and self.pending and self.pending["intent"] in INTENT_TOOL and self.s.tier < Tier.VERIFIED
+                and p.intent in ("digits", "unknown") and p.slots.get("last4") and self.s.candidate_cif):
+            return self._on_auth_digits(p.slots["last4"])       # the digits asked for earlier, after a question in between
         if a == "auth":
             if p.slots.get("last4"):
                 return self._on_auth_digits(p.slots["last4"])
@@ -939,9 +954,8 @@ class CallEngine:
                     self.awaiting = None             # a different request: take it (it needs the same check)
                     return self._run(p.intent, self._args_for(p.intent, p.slots))
                 if kind is None and (p.intent == "kb_question" or self._kb_confident(text)):
-                    r = self._knowledge(text, asked=True)
-                    self.awaiting = "auth"
-                    return r + self._r("verify_again", "VERIFY")
+                    self.awaiting = None        # answered without the digits; they still count if the caller says them later
+                    return self._knowledge(text, asked=True)
                 return self._nudge(kind or "ack", "verify_again")
         if a == "otp":
             kind = self._waiting_kind(text, p)
@@ -1576,23 +1590,19 @@ class CallEngine:
             self.misses += 1
             # an unmet need: what the caller wanted that HaanJi couldn't answer (redacted)
             self._audit("unresolved", {"call_id": self.s.call_id, "text": redact(text), "lang": self.caller_lang})
-            if asked and self.misses < 3:
-                # understood as a product question, but approved content doesn't cover it: say so, never guess
-                self.awaiting, self.offered_human = "offer_human", True
-                return self._r("kb_unknown", "CLARIFY")
-            if self.misses >= 3:
-                return self._transfer("could not understand the request")
-            if self.misses == 2:
-                self.awaiting, self.offered_human = "offer_human", True
-                return self._r("kb_unknown", "CLARIFY")
-            return self._r("not_understood", "CLARIFY")
+            if not asked and _UNFINISHED.search(text) and 2 <= len(text.split()) <= 6:
+                self._half, self.misses = redact(text).strip(" .,!…"), self.misses - 1      # cut off by a pause: let them finish
+                return self._r("go_on", "CLARIFY")
+            # No approved answer, or nothing to do with the bank: say "I don't know". Never guess, and never move the
+            # caller to a person they did not ask for; after three in a row, only say how to reach one.
+            r = self._r("kb_unknown" if asked or _QUESTION.search(text) else "not_understood", "CLARIFY")
+            return r + self._r("agent_hint", "CLARIFY") if self.misses % 3 == 0 else r
         self.misses = 0
         card, L = hits[0].card, self.lang
         self._specialise(specialists.for_card(card))
         if card["category"] == "savings" and re.search(r"\bcard\b", text, re.I) and re.search(
             r"online (?:purchas|shop)", text, re.I
         ):
-            self.awaiting, self.offered_human = "offer_human", True
             return self._r("kb_unknown", "CLARIFY")
         text_ = self.kb.render(card, L)
         r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])

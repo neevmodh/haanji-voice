@@ -52,7 +52,7 @@ def test_j1_unknown_question_is_not_guessed(rt):
     r = e.handle("crypto wallet ki fees kitni hai")
     assert r.move == "CLARIFY" and "%" not in r.text
     r = e.handle("bitcoin trading charges batao")
-    assert "pakki jaankari nahi" in r.text
+    assert "nahi pata" in r.text and not r.end_call
 
 
 # ---------------------------------------------------------------- J2 personalised

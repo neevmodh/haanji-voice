@@ -16,7 +16,7 @@ def _scores(rt):
 
 def test_the_greeting_says_the_call_is_recorded_before_anything_is_asked():
     _, _, g = _call()
-    assert "record" in g.text and "quality" in g.text and g.text.index("record") < g.text.index("Boliye")
+    assert "record" in g.text and "AI" in g.text and g.text.index("record") < g.text.index("Boliye")
 
 
 @pytest.mark.parametrize("lang,word", [("en", "recorded"), ("hinglish", "record"), ("hi", "रिकॉर्ड"), ("mr", "रेकॉर्ड"),
@@ -24,7 +24,7 @@ def test_the_greeting_says_the_call_is_recorded_before_anything_is_asked():
 def test_the_recording_notice_is_in_every_greeting_before_the_question(lang, word):
     from haanji.dialogue.templates import say
     text = say("greeting", lang)
-    assert word in text and text.index(word) < len(text) - 40   # not tacked on after "how can I help"
+    assert word in text and text.index(word) < len(text) - 25   # not tacked on after "how can I help"
 
 
 def test_goodbye_asks_for_a_rating_instead_of_hanging_up():
