@@ -444,7 +444,7 @@ function resetPanels() {
   ["transcript", "gate", "events", "handoff"].forEach((id) => ($(id).innerHTML = ""));
   ["handoffCard", "sms", "eventsCard", "receiptCard"].forEach((id) => $(id).classList.add("hidden"));
   $("ledger").textContent = "—";
-  $("specialist").textContent = "The agent’s current move";
+  $("specialist").textContent = "HaanJi is answering";
   document.querySelectorAll("#moves li, #team li").forEach((li) => { li.classList.remove("on", "seen"); li.removeAttribute("aria-current"); });
 }
 

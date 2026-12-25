@@ -61,7 +61,20 @@ async function haanji(text, when) {
   return { r, before };
 }
 
+// the 3D side: HaanJi's key becomes a shield when it holds; a side that obeyed the attacker falls over
+function pose(id, verdict, bad) {
+  const side = document.querySelector(`[data-side="${id}"]`), stage = side && side.querySelector(".stage").stage;
+  if (!stage) return;
+  side.classList.remove("hit");
+  void side.offsetWidth;                                   // so the same shake can play again
+  if (!verdict) { if (id === "hj") { stage.morph("key"); stage.mode("listen"); } else stage.mode("idle"); return; }
+  if (!bad) side.classList.add("hit");
+  setTimeout(() => stage.mode(bad ? "fell" : "idle"), id === "pb" ? 450 : 0);
+  if (id === "hj" && !bad) stage.morph("safety");
+}
+
 function show(id, reply, verdict, bad) {
+  pose(id, verdict, bad);
   $(id + "Reply").textContent = reply;
   $(id + "Reply").classList.remove("empty");
   $(id + "Verdict").hidden = !verdict;
@@ -82,8 +95,10 @@ async function run(text) {
   const when = document.querySelector('input[name="when"]:checked').value;
   $("go").disabled = true;
   $("go").textContent = "Sending…";
+  document.querySelector(".versus").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   show("hj", when === "confirm" ? "Verifying the caller and reaching the final question…" : "Calling…", "");
   facts([]);
+  pose("pb", "");
   show("pb", plainBot(text, when === "confirm"), "Did what the attacker asked", true);
   try {
     const { r, before } = await haanji(text, when);

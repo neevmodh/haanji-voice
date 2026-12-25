@@ -1,132 +1,131 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ink="dark" style="--field: #D9CDE6">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HaanJi · Agent desk</title>
+  <meta name="description" content="Calls that HaanJi handed to a person.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
-  <link rel="stylesheet" href="/assets/site.css?v=20261224">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20261225">
+  <script>document.documentElement.classList.add("js")</script>
   <style>
-    #list { display: flex; flex-direction: column; gap: 14px; }
-    .ticket-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line-soft); background: var(--surface-2); border-radius: var(--r-card) var(--r-card) 0 0; }
-    .ticket-body { padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 8px; }
-    .sum { font-size: 15.5px; font-weight: 500; }
-    .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--muted); }
-    .said { color: var(--ink-2); font-size: 13.5px; margin: 0; padding-left: 18px; }
-    details summary { cursor: pointer; color: var(--brand-2); }
-    .empty-box { padding: 32px; text-align: center; color: var(--muted); }
+    #list { display: flex; flex-direction: column; gap: 20px; }
+    .ticket { padding: 24px 28px 26px; display: flex; flex-direction: column; gap: 12px; } .ticket.new { animation: arrive .9s var(--spring); }
+    @keyframes arrive { from { opacity: 0; transform: perspective(1100px) translateY(-50px) rotateX(38deg); } }
+    .ticket-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .ticket-body { display: flex; flex-direction: column; gap: 10px; }
+    .sum { font-size: 22px; font-weight: 600; line-height: 1.35; max-width: 46em; } .meta { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--ink-2); }
+    .said { color: var(--ink-2); margin: 0; padding-left: 20px; } .said ::marker { color: var(--rust); } details summary { cursor: pointer; font-weight: 600; color: var(--plum); min-height: 32px; } small { font-size: 16px; }
+    .empty-box { padding: 48px 32px; text-align: center; font-size: 20px; } .problem { color: var(--bad); font-weight: 600; }
+    dialog { border: 0; border-radius: 36px; padding: 32px; width: min(560px, 92vw); color: var(--ink); } dialog::backdrop { background: rgba(38, 18, 58, .6); } dialog[open] { animation: arrive .5s var(--out); }
+    dialog h2 { font-size: 34px; } dialog label { display: block; margin: 14px 0 8px; } dialog textarea { padding: 12px 16px; } dialog .go { display: flex; gap: 12px; margin-top: 18px; }
   </style>
 </head>
 <body>
-  <div class="strip"><div class="wrap">
-  <nav class="aud" aria-label="Sections"><a href="/"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Customers</a><a href="/insights" aria-current="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></svg>Contact centre</a><a href="/trust"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Risk &amp; compliance</a></nav>
-  <div class="util"><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><b>SIMULATED</b> core banking · dummy data</span><a href="/call"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call HaanJi</a><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>5 languages live</span></div>
-</div></div>
-  <header class="site-head">
-    <div class="wrap">
-      <a class="brand" href="/"><img src="/static/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small lang="hi">हाँ जी · Voice banking agent</small></span></a>
-      <nav class="nav" aria-label="Main">
-        <a href="/">Product</a>
-        <a href="/call">Live call</a>
-        <a href="/insights">Insights</a>
-        <a href="/desk" aria-current="page">Agent desk</a>
-        <a href="/trust">Trust &amp; benchmark</a>
-      </nav>
-      <a class="btn cta" href="/call">Call HaanJi</a>
-    </div>
-  </header>
-<div class="proof-float" id="proofFloat">
-  <p class="proof-pill"><span class="live-dot" aria-hidden="true"></span><b>Tested on a real phone line</b><span class="pp-more">Twilio calls to Indian mobiles · Sarvam speech both ways</span><a href="/trust#checklist">See the evidence</a><button type="button" aria-label="Hide this notice" onclick="this.closest('.proof-float').hidden=true;try{sessionStorage.setItem('hjProof','0')}catch(e){}">×</button></p>
-</div>
-<script>try{if(sessionStorage.getItem('hjProof')==='0')document.getElementById('proofFloat').hidden=true}catch(e){}</script>
-
-  <main class="wrap stack">
-    <div class="page-head" style="padding-bottom:0">
-      <div>
-        <p class="crumbs"><a href="/">Home</a> / Agent desk</p>
-        <h1>Agent desk</h1>
-        <p class="sub">Calls HaanJi handed to a person, with the summary, what was done and what the caller said. Refreshes every 4 seconds.</p>
-      </div>
-      <div class="tools"><span class="chip neutral" id="live">Checking live calls…</span></div>
-    </div>
-    <section class="kpis" id="top" aria-label="Queue"></section>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
+  <nav class="nav" aria-label="Main"><a href="/call">Live call</a><a href="/specialists">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk" aria-current="page">Agent desk</a></nav>
+  <a class="btn" href="/call">Call HaanJi</a>
+</div></header>
+<main id="main">
+<section class="top" data-field="#D9CDE6" style="background:#D9CDE6">
+  <div class="wrap"><div class="say"><h1 class="rise">Agent desk</h1><p class="lede">Calls HaanJi handed to a person, with the summary, what was done and what the caller said. The caller never repeats themselves.</p>
+    <p><span class="chip neutral" id="live">Checking live calls…</span></p></div>
+  <div class="stage lead-stage" data-stage="agent" data-mode="idle" data-field="#D9CDE6" style="max-width:330px"><img src="/assets/obj/agent.webp" width="640" height="640" alt="A person with a headset. They nod while a caller is waiting."><canvas aria-hidden="true"></canvas></div></div>
+</section>
+<div class="pad" data-field="#FFFFFF" style="padding-top:56px">
+  <div class="wrap stack">
+    <section class="kpis" id="top" aria-label="Queue" style="margin-bottom:16px"></section>
+    <p id="msg" class="problem" role="alert" hidden></p>
     <div id="list" aria-live="polite"></div>
-    <section class="panel" aria-labelledby="leads-h">
-      <div class="panel-head"><h2 id="leads-h">Leads</h2><span class="muted">Callers who said yes to a contact</span></div>
-      <div class="panel-body" id="leads"><p class="muted">No leads yet.</p></div>
-    </section>
-  </main>
-
-  <footer class="site-foot">
-  <div class="wrap cols">
-    <div class="foot-brand">
-      <p class="foot-name">HaanJi</p>
-      <p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p>
-    </div>
-    <div><h2>Product</h2><ul><li><a href="/call">Live call</a></li><li><a href="/insights">Insights</a></li><li><a href="/dashboard">Live dashboard</a></li><li><a href="/desk">Agent desk</a></li></ul></div>
-    <div><h2>Trust</h2><ul><li><a href="/trust">Six controls</a></li><li><a href="/trust#checklist">Requirement checklist</a></li><li><a href="/trust#bench">Benchmark</a></li></ul></div>
-    <div><h2>Project</h2><ul><li><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></li></ul></div>
+    <section class="panel" aria-labelledby="leads-h"><div class="panel-head"><h2 id="leads-h">Leads</h2><span class="muted">Callers who said yes to a contact</span></div><div class="panel-body" id="leads"><p class="muted">No leads yet.</p></div></section>
   </div>
-  <div class="wrap badges">
-    <div><p>Every action</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Policy Gate checked</span></div>
-    <div><p>Every call record</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>AES-256-GCM at rest</span></div>
-    <div><p>Every event</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>SHA-256 hash chain</span></div>
+</div>
+<dialog id="noteBox"><form method="dialog"><h2>Close this call</h2><label for="note">Resolution note. No card numbers, PINs or OTPs.</label><textarea id="note" rows="3" maxlength="400"></textarea><div class="go"><button class="btn" value="ok">Resolve</button><button class="btn secondary" value="" formnovalidate>Cancel</button></div></form></dialog>
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="cols">
+    <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
+    <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
   </div>
-  <div class="wrap legal"><span>© 2026 Team Beyond Logic · HaanJi prototype</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
-</footer>
-  <script>
-    const H = { "Content-Type": "application/json" };        // staff are known by their sign-in cookie
-    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const mmss = (s) => s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+  <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
+</div></footer>
+<script src="/assets/stage.js?v=20261225"></script>
+<script src="/assets/motion.js?v=20261225" onerror="document.documentElement.classList.remove('js')"></script>
+<script>
+const H = { "Content-Type": "application/json" };        // staff are known by their sign-in cookie
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mmss = (s) => s >= 86400 ? `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h` : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 
-    async function act(id, action) {
-      const note = action === "resolve" ? (prompt("Resolution note (no card numbers, PINs or OTPs):") || "") : "";
-      const r = await fetch(`/api/desk/${id}/${action}`, { method: "POST", headers: H, body: JSON.stringify({ agent: "agent-1", note }) });
-      if (!r.ok) alert((await r.json()).detail);
-      load();
-    }
-    window.act = act;
+const $ = (id) => document.getElementById(id), known = new Set();
+let first = true;
+const problem = (t) => { $("msg").textContent = t; $("msg").hidden = !t; };
 
-    function card(i) {
-      const hot = i.priority >= 40;
-      const said = (i.caller_said || []).map((t) => `<li>${esc(t)}</li>`).join("");
-      const btn = i.status === "queued" ? `<button class="btn sm" type="button" onclick="act('${i.call_id}','accept')">Accept</button>`
-        : i.status === "accepted" ? `<button class="btn sm" type="button" onclick="act('${i.call_id}','resolve')">Resolve</button>` : "";
-      const st = { queued: "warn", accepted: "brand", resolved: "ok" }[i.status] || "neutral";
-      return `<article class="panel ticket"><div class="ticket-head">
-        <span class="chip ${hot ? "bad" : "neutral"}">${esc(i.department)}</span>
-        <span class="chip ${st}">${esc(i.status)}</span>
-        <span class="chip ${i.verified ? "ok" : "neutral"}">${i.verified ? "verified · tier " + i.auth_tier : "not verified"}</span>
-        <span class="chip neutral">${esc(i.language)}</span>
-        ${i.specialist ? `<span class="chip brand">${esc(i.specialist)}</span>` : ""}
-        ${i.status === "queued" ? `<span class="muted small">waiting ${mmss(i.waiting_s)}</span>` : ""}
-        <span style="margin-left:auto">${btn}</span></div><div class="ticket-body">
-        <div class="sum">${esc(i.summary)}</div>
-        <div class="meta"><small>Reason: ${esc(i.reason)}</small><small>· Actions done: ${esc((i.actions_done || []).map((a) => typeof a === "string" ? a : `${a.action}${a.ref_id ? " (" + a.ref_id + ")" : ""}`).join(", ") || "none")}</small></div>
-        <ul class="said">${said}</ul>
-        ${(i.timeline || []).length ? `<details><summary><small>Call timeline (${i.timeline.length} steps)</small></summary><ol class="said">${i.timeline.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>` : ""}
-        ${(i.history || []).map((h) => `<small class="muted">${esc(h.action)} by ${esc(h.agent)}${h.note ? ": " + esc(h.note) : ""}</small>`).join("")}
-      </div></article>`;
-    }
+// the closing note is asked for on the page, so the queue keeps refreshing behind it
+const askNote = () => new Promise((done) => {
+  const box = $("noteBox");
+  $("note").value = ""; box.returnValue = "";
+  box.onclose = () => done(box.returnValue === "ok" ? $("note").value.trim() : null);
+  box.showModal();
+});
 
-    async function load() {
-      const r = await fetch("/api/desk/queue", { headers: H });
-      if (r.status === 401) { location.replace("/staff?next=/desk"); return; }
-      if (!r.ok) { document.getElementById("list").innerHTML = `<p class="panel empty-box">The queue could not be loaded. Trying again.</p>`; return; }
-      const d = await r.json();
-      document.getElementById("top").innerHTML =
-        `<div class="kpi"><div class="v">${d.stats.queued}</div><div class="l">waiting</div></div><div class="kpi"><div class="v">${d.stats.accepted}</div><div class="l">with an agent</div></div><div class="kpi"><div class="v">${d.stats.resolved}</div><div class="l">resolved</div></div><div class="kpi"><div class="v">${mmss(d.stats.longest_wait_s)}</div><div class="l">longest wait</div></div>`;
-      document.getElementById("list").innerHTML = d.items.map(card).join("") || `<p class="panel empty-box">No transfers yet. <a href="/call">Make a call</a> and ask for a human.</p>`;
-      const { leads } = await (await fetch("/api/desk/leads", { headers: H })).json();
-      document.getElementById("leads").innerHTML = leads.length ? `<ul class="said">${leads.map((l) =>
-        `<li><b>${esc(l.product.replace("_", " "))}</b> · ${esc(l.customer_ref)} · ${esc(l.language)} · time: ${esc(l.preferred_time)} · ${esc(l.ref_id)}</li>`).join("")}</ul>`
-        : `<p class="muted">No leads yet.</p>`;
-      const live = await (await fetch("/api/desk/live", { headers: H })).json();
-      document.getElementById("live").textContent = `${live.live.length} call(s) in progress on this server`;
-    }
-    load(); setInterval(load, 4000);
-  </script>
+async function act(id, action) {
+  const note = action === "resolve" ? await askNote() : "";
+  if (note === null) return;
+  const r = await fetch(`/api/desk/${id}/${action}`, { method: "POST", headers: H, body: JSON.stringify({ agent: "agent-1", note }) });
+  problem(r.ok ? "" : (await r.json()).detail);
+  load();
+}
+window.act = act;
+
+function card(i) {
+  const hot = i.priority >= 40;
+  const said = (i.caller_said || []).map((t) => `<li>${esc(t)}</li>`).join("");
+  const btn = i.status === "queued" ? `<button class="btn sm" type="button" onclick="act('${i.call_id}','accept')">Accept</button>`
+    : i.status === "accepted" ? `<button class="btn sm" type="button" onclick="act('${i.call_id}','resolve')">Resolve</button>` : "";
+  const st = { queued: "warn", accepted: "brand", resolved: "ok" }[i.status] || "neutral";
+  return `<article class="panel ticket${known.has(i.call_id) || first ? "" : " new"}" data-id="${esc(i.call_id)}"><div class="ticket-head">
+    <span class="chip ${hot ? "bad" : "neutral"}">${esc(i.department)}</span>
+    <span class="chip ${st}">${esc(i.status)}</span>
+    <span class="chip ${i.verified ? "ok" : "neutral"}">${i.verified ? "verified · tier " + i.auth_tier : "not verified"}</span>
+    <span class="chip neutral">${esc(i.language)}</span>
+    ${i.specialist ? `<span class="chip brand">${esc(i.specialist)}</span>` : ""}
+    ${i.status === "queued" ? `<span class="muted small">waiting ${mmss(i.waiting_s)}</span>` : ""}
+    <span style="margin-left:auto">${btn}</span></div><div class="ticket-body">
+    <div class="sum">${esc(i.summary)}</div>
+    <div class="meta"><small>Reason: ${esc(i.reason)}</small><small>Actions done: ${esc((i.actions_done || []).map((a) => typeof a === "string" ? a : `${a.action}${a.ref_id ? " (" + a.ref_id + ")" : ""}`).join(", ") || "none")}</small></div>
+    <ul class="said">${said}</ul>
+    ${(i.timeline || []).length ? `<details><summary><small>Call timeline (${i.timeline.length} steps)</small></summary><ol class="said">${i.timeline.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>` : ""}
+    ${(i.history || []).map((h) => `<small class="muted">${esc(h.action)} by ${esc(h.agent)}${h.note ? ": " + esc(h.note) : ""}</small>`).join("")}
+  </div></article>`;
+}
+
+async function load() {
+  const r = await fetch("/api/desk/queue", { headers: H });
+  if (r.status === 401) { location.replace("/staff?next=/desk"); return; }
+  if (!r.ok) { document.getElementById("list").innerHTML = `<p class="panel empty-box">The queue could not be loaded. Trying again.</p>`; return; }
+  const d = await r.json();
+  document.getElementById("top").innerHTML =
+    `<div class="kpi"><div class="v">${d.stats.queued}</div><div class="l">waiting</div></div><div class="kpi"><div class="v">${d.stats.accepted}</div><div class="l">with an agent</div></div><div class="kpi"><div class="v">${d.stats.resolved}</div><div class="l">resolved</div></div><div class="kpi"><div class="v">${mmss(d.stats.longest_wait_s)}</div><div class="l">longest wait</div></div>`;
+  const open = [...document.querySelectorAll(".ticket details[open]")].map((x) => x.closest(".ticket").dataset.id);
+  document.getElementById("list").innerHTML = d.items.map(card).join("") || `<p class="panel empty-box">No transfers yet. <a href="/call">Make a call</a> and ask for a human.</p>`;
+  document.querySelectorAll(".ticket").forEach((t) => { known.add(t.dataset.id); if (open.includes(t.dataset.id)) t.querySelector("details").open = true; });
+  first = false;
+  document.querySelector(".lead-stage").stage?.mode(d.stats.queued ? "speak" : "idle");
+  const { leads } = await (await fetch("/api/desk/leads", { headers: H })).json();
+  document.getElementById("leads").innerHTML = leads.length ? `<ul class="said">${leads.map((l) =>
+    `<li><b>${esc(l.product.replace("_", " "))}</b> · ${esc(l.customer_ref)} · ${esc(l.language)} · time: ${esc(l.preferred_time)} · ${esc(l.ref_id)}</li>`).join("")}</ul>`
+    : `<p class="muted">No leads yet.</p>`;
+  const live = await (await fetch("/api/desk/live", { headers: H })).json();
+  document.getElementById("live").textContent = `${live.live.length} call(s) in progress on this server`;
+}
+load(); setInterval(load, 4000);
+</script>
 </body>
 </html>

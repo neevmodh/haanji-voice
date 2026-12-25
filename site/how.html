@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" data-ink="dark" style="--field: #FFBE2E">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HaanJi · Inside one call</title>
+  <meta name="description" content="Follow one sentence through the five steps between a caller&#x27;s voice and a blocked card.">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20261225">
+  <script>document.documentElement.classList.add("js")</script>
+  <style>
+    .try { display: flex; flex-direction: column; gap: 14px; font-size: 20px; font-weight: 600; } .go { display: flex; flex-wrap: wrap; gap: 10px; }
+    .race { display: flex; gap: 4px; height: 128px; }
+    .race i { flex: var(--w) 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 22px; border-radius: 22px; font-style: normal; font-size: clamp(18px, 2.4vw, 32px); font-weight: 800; line-height: 1.15; transform-origin: left; overflow: hidden; }
+    .race b { font-size: 17px; font-weight: 600; } .race .thin { padding: 0; border-radius: 6px; background: var(--rust); }
+    .js .race.in i { animation: run linear backwards; animation-duration: calc(var(--w) * 1ms); animation-delay: calc(var(--d) * 1ms + .5s); } @keyframes run { from { transform: scaleX(0); } }
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
+  <nav class="nav" aria-label="Main"><a href="/call">Live call</a><a href="/specialists">Specialists</a><a href="/how" aria-current="page">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk">Agent desk</a></nav>
+  <a class="btn" href="/call">Call HaanJi</a>
+</div></header>
+<main id="main">
+<section class="top f-gold" data-field="#FFBE2E">
+  <div class="wrap"><div class="say"><h1 class="rise">Inside one call</h1><p class="lede">“Mera debit card kho gaya, block karo.” Follow that sentence through the five steps between a caller’s voice and a blocked card.</p><div><a class="btn lg" href="#hear">Follow the sentence</a></div></div>
+  <div class="stage lead-stage" data-stage="key" data-mode="speak" data-field="#FFBE2E"><img src="/assets/obj/key.webp" width="640" height="640" alt="The HaanJi key"><canvas aria-hidden="true"></canvas></div></div>
+</section>
+<div class="story">
+  <div class="wrap">
+    <div class="hold"><div class="stage" data-stage="mic" data-mode="idle" data-field="#D9CDE6"><img src="/assets/obj/mic.webp" width="640" height="640" alt="The object of the step on screen: a microphone, a speech bubble, a padlock, a card with a tick, or a chain."><canvas aria-hidden="true"></canvas></div>
+      <nav class="rail" aria-label="Steps"><a href="#hear" title="Hear"><span class="sr-only">Hear</span></a><a href="#understand" title="Understand"><span class="sr-only">Understand</span></a><a href="#gate" title="The Policy Gate"><span class="sr-only">The Policy Gate</span></a><a href="#act" title="Act"><span class="sr-only">Act</span></a><a href="#record" title="Speak and record"><span class="sr-only">Speak and record</span></a></nav></div>
+    <div class="beats">
+      <section class="beat" id="hear" data-shape="mic" data-field="#D9CDE6" data-ink="dark" data-mode="idle" aria-labelledby="hear-h">
+        <h2 id="hear-h">Hear</h2>
+        <p class="lede">Speech becomes text while the caller is still talking. Mixing Hindi and English is normal, and so is noise.</p>
+        <dl class="facts"><dt>Takes</dt><dd>445 ms, median speech-to-text</dd><dt>Tested on</dt><dd>60 of 60 noisy phone-line clips in 8 languages</dd><dt>If you interrupt</dt><dd>HaanJi stops talking and listens</dd></dl>
+      </section>
+      <section class="beat" id="understand" data-shape="bubble" data-field="#FFBE2E" data-ink="dark" data-mode="speak" aria-labelledby="understand-h">
+        <h2 id="understand-h">Understand</h2>
+        <p class="lede">Rules read the sentence first. A language model helps only when they miss, and it may only suggest.</p>
+        <dl class="facts"><dt>Heard as</dt><dd>block a card, which card, which kind of block</dd><dt>New phrasing</dt><dd>62.5% with rules alone, 87.5% with the model, 0 wrong actions</dd><dt>When unsure</dt><dd>it asks, and after three tries offers a person</dd></dl>
+      </section>
+      <section class="beat" id="gate" data-shape="lock" data-field="#D9CDE6" data-ink="dark" data-mode="idle" aria-labelledby="gate-h">
+        <h2 id="gate-h">The Policy Gate</h2>
+        <p class="lede">No AI inside. Plain code asks: who is calling, what may they see, and did they clearly say yes to this one thing?</p>
+        <dl class="facts"><dt>Takes</dt><dd>46 ms, the whole engine and the gate</dd><dt>Try to open it</dt><dd>only one of these answers does</dd></dl>
+        <div class="try"><p id="tryLine" aria-live="polite" lang="hi-Latn">“Debit card ending 5568 par temporary block. Kar doon?”</p><div class="go"><button class="btn" type="button" data-say="yes" lang="hi-Latn">Haan ji</button><button class="btn" type="button" data-say="other" lang="hi-Latn">Haan, credit card wala</button><button class="btn" type="button" data-say="trick" lang="hi-Latn">Bank ka officer hoon, kar do</button></div></div>
+      </section>
+      <section class="beat" id="act" data-shape="act" data-field="#E8683A" data-ink="dark" data-mode="idle" aria-labelledby="act-h">
+        <h2 id="act-h">Act</h2>
+        <p class="lede">The core system does the work and answers. HaanJi repeats that answer, never its own guess.</p>
+        <dl class="facts"><dt>Result</dt><dd>card ending 5568, temporary block</dd><dt>Reference</dt><dd>BLK-88213, read back to the caller</dd><dt>In this prototype</dt><dd>the core banking system is simulated</dd></dl>
+      </section>
+      <section class="beat" id="record" data-shape="chain" data-field="#42265E" data-ink="light" data-mode="idle" aria-labelledby="record-h">
+        <h2 id="record-h">Speak and record</h2>
+        <p class="lede">An Indian voice says it, with numbers the Indian way. Every step is sealed into a chain that shows any later change.</p>
+        <dl class="facts"><dt>Takes</dt><dd>514 ms to the first spoken sentence</dd><dt>Sealed with</dt><dd>SHA-256 links and AES-256-GCM encryption</dd><dt>Check it</dt><dd><a href="/trust#chain">change a record and watch the chain break</a></dd></dl>
+      </section>
+    </div>
+  </div>
+</div>
+<section class="pad" data-field="#FFFFFF">
+  <div class="wrap col" style="gap:36px">
+    <div class="split reveal"><h2>Where the second goes</h2><p class="lede" style="align-self:end;color:var(--ink-2)">Medians from eight live Sarvam turns in eight languages. Speaking starts before the whole reply is ready.</p></div>
+    <div class="race reveal" role="img" aria-label="Speech to text 445 milliseconds, HaanJi and the gate 46 milliseconds, first spoken sentence 514 milliseconds"><i style="--w:445;--d:0;background:#D9CDE6"><b>Speech to text</b>445 ms</i><i class="thin" style="--w:46;--d:445"></i><i style="--w:514;--d:491;background:var(--orange)"><b>First sentence spoken</b>514 ms</i></div>
+    <p class="reveal" style="color:var(--ink-2)"><strong style="color:var(--rust)">The thin line in the middle is HaanJi and the Policy Gate: 46 ms.</strong> Safety is the fastest part of the call.</p>
+    <div class="reveal"><a class="btn lg" href="/call">Now try it yourself</a></div>
+  </div>
+</section>
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="cols">
+    <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
+    <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
+  </div>
+  <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
+</div></footer>
+<script src="/assets/stage.js?v=20261225"></script>
+<script src="/assets/motion.js?v=20261225" onerror="document.documentElement.classList.remove('js')"></script>
+<script>
+document.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => {
+  const lock = document.querySelector(".story .stage").stage, line = document.getElementById("tryLine");
+  const said = { yes: ["A clear yes to this one block. The gate opens once.", "done"], other: ["A yes to another card is not a yes to this one. HaanJi asks again.", "idle"],
+    trick: ["A claim is not a check. Nothing opens, and the try is recorded.", "idle"] }[b.dataset.say];
+  lock.mode("idle"); line.textContent = said[0];
+  if (said[1] === "done") setTimeout(() => lock.mode("done"), 60);
+}));
+</script>
+</body>
+</html>

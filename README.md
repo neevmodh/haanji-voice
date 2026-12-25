@@ -72,6 +72,7 @@
 | **Answers that start at once** | approved fixed sentences are kept as audio; the caller waits a median 0.9 s from their last sound, 1.7 s at p90 |
 | **"Dheere boliye", "aasan bhasha mein"** | HaanJi repeats its last reply slower, or first explains its banking words in plain language, in five languages. An open question stays open |
 | **[Try to break it](https://haanji.13-126-20-52.sslip.io/attack)** | the same trick sent to HaanJi, as a real call, and to a scripted bot without a gate |
+| **[Meet the ten specialists](https://haanji.13-126-20-52.sslip.io/specialists)** and **[go inside a call](https://haanji.13-126-20-52.sslip.io/how)** | what each specialist asks, does and may not do; and one sentence followed from the microphone to the sealed record |
 | **Backups in the call** | a second voice when the first fails, a second hosted model when one is configured, then a question to the caller |
 
 <h3 align="center">Built with</h3>
@@ -85,7 +86,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-models-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
-  <img alt="pytest" src="https://img.shields.io/badge/pytest-1667%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-1724%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
   <br>
   <img alt="AWS" src="https://img.shields.io/badge/AWS-EC2%20Mumbai-FF9900?style=for-the-badge">
   <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Mumbai%20bom1-000000?style=for-the-badge&logo=vercel&logoColor=white">
@@ -113,13 +114,13 @@
 | 🔐 **Security** | AES-256-GCM call state and ledger rows, HMAC key derivation, SHA-256 hash chain, admin token |
 | ⚙️ **Backend** | Python 3.12, FastAPI, Pydantic, Uvicorn, uv |
 | 🗄️ **Data** | Neon Postgres (Singapore) or SQLite for the ledger; simulated core bank from AU's workbook |
-| 🖥️ **Frontend** | plain HTML, CSS and JavaScript; Web Audio voice activity detection, barge-in and echo handling |
+| 🖥️ **Frontend** | plain HTML, CSS and JavaScript, no framework; 17 solid 3D objects drawn by our own WebGL shader, each able to melt into the next; Web Audio voice activity detection, barge-in and echo handling |
 | ☁️ **Hosting** | AWS EC2 in Mumbai (Docker, Caddy, HTTPS) for streaming; Vercel serverless in Mumbai (`bom1`) as the spare |
-| 🧪 **Quality** | pytest (1,667 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
+| 🧪 **Quality** | pytest (1,724 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
   <a href="https://haanji-psi.vercel.app/call"><img src="docs/media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation, the agent's current move, authentication tiers, the verified call ledger and every Policy Gate decision"></a><br>
-  <sub>The live call screen. Left: the conversation. Right: the agent's move, the caller's verification level, every Policy Gate decision and the verified call record.</sub>
+  <sub>The live call screen. Left: the conversation. Right: the 3D object of the specialist who is answering, the agent's move, and below it the caller's verification level, every Policy Gate decision and the verified call record.</sub>
 </p>
 
 ---
@@ -507,8 +508,12 @@ marked as awaiting native review.
 
 <table>
   <tr>
-    <td width="50%"><a href="https://haanji-psi.vercel.app"><img src="docs/media/home.jpg" alt="HaanJi product page"></a><br><b>Product page</b>: what HaanJi does, an example call and the journeys</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app"><img src="docs/media/home.jpg" alt="HaanJi product page"></a><br><b>Product page</b>: a card block that waits for your yes, the languages and the evidence</td>
     <td width="50%"><a href="https://haanji-psi.vercel.app/trust"><img src="docs/media/trust.jpg" alt="Trust and benchmark page"></a><br><b>Trust</b>: the six controls, the Track 3 checklist and benchmark results</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/specialists"><img src="docs/media/specialists.jpg" alt="Page of the ten specialists"></a><br><b>Ten specialists</b>: what each one handles, asks and may do, with a question to try</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/how"><img src="docs/media/how.jpg" alt="Inside one call page"></a><br><b>Inside one call</b>: hear, understand, Policy Gate, act, record, with measured times</td>
   </tr>
   <tr>
     <td width="50%"><a href="https://haanji-psi.vercel.app/insights"><img src="docs/media/insights.jpg" alt="Contact-centre insights page"></a><br><b>Insights</b>: unmet needs, high-friction journeys and the language mix</td>
@@ -617,7 +622,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1,667 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1,724 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 uv run python scripts/sample_audit_trail.py   # → docs/sample-audit-trail.md
@@ -758,8 +763,8 @@ screen.
 | [`backend/haanji/lang/`](backend/haanji/lang) | language registry, script detection, spoken digits, reply packs, translation |
 | [`backend/haanji/voice/`](backend/haanji/voice) | Sarvam and ElevenLabs speech, provider failover, kept audio, echo check, streaming session, end-of-turn, telephony |
 | [`backend/haanji/api.py`](backend/haanji/api.py) | HTTP API and page routes |
-| [`frontend/`](frontend) | call screen, dashboard and agent desk |
-| [`site/`](site) | product, insights and trust pages, and the shared stylesheet |
+| [`frontend/`](frontend) | call screen, dashboard, agent desk and staff sign-in |
+| [`site/`](site) | product, specialists, inside-a-call, trust, attack and insights pages; the shared stylesheet, the 3D engine (`stage.js`) and motion (`motion.js`) |
 | [`data/`](data) | sample knowledge cards, Marathi and Gujarati packs, voices, synthetic bank data |
 | [`bench/`](bench) | benchmark cases, results and reports |
 | [`docs/`](docs) | architecture, requirements, privacy, operations, real calls, sample audit trail |
