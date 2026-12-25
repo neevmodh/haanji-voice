@@ -240,3 +240,21 @@ def test_the_waiting_line_changes():
             await s._filler()
         return [base64.b64decode(m["audio_b64"]).decode() for m in out if m.get("tag") == "filler"]
     assert len(set(asyncio.run(go()))) == 3
+
+
+def test_cutting_in_during_the_short_sound_leaves_nothing_stuck():
+    class Slow(FakeTts):
+        def synthesize(self, text, lang, **kw):
+            import time
+            time.sleep(0.1)
+            return super().synthesize(text, lang)
+
+    async def go():
+        rt, e, out, s = make(Slow())
+        s.on_final("one year fd rate", None)
+        while not any(m["type"] == "reply" for m in out):
+            await asyncio.sleep(0.005)
+        s._turn.cancel()
+        await s.wait()
+        return s.speaking
+    assert asyncio.run(go()) is False

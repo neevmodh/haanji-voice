@@ -418,10 +418,10 @@ class StreamSession:
     async def _deliver_inner(self, r, t0: float, measure: bool) -> None:
         await self.send({"type": "reply", **asdict(r), "tier": int(self.e.s.tier), "awaiting": self.e.awaiting,
                          "ended": self.e.ended, "outcome": self.e.outcome, "source": "SIMULATED_CBS"})
+        if self._open_with is r:
+            await self._opener(r)              # before `_sending`: a caller who cuts in here must not leave it set
         self._sending = True
         self._reply_lang = r.lang
-        if self._open_with is r:
-            await self._opener(r)
         first_ms = None
         parts = sentences(r.speak)
         self._parts_left = list(parts)
