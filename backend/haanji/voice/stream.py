@@ -30,7 +30,7 @@ from haanji.voice.sarvam import KEYTERMS, SarvamError, slow_pace
 from haanji.voice.turns import classify
 
 STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
-FILLER_AFTER_S = 0.8        # say "one second" if a turn takes longer than this to answer
+FILLER_AFTER_S = 0.6        # say "one second" if a turn takes longer than this to answer
 RESUME_AFTER_S = 1.4        # HaanJi was cut off but no words followed for this long: it was not a real interruption
 # What the speech model is asked to treat as speech, per channel (Sarvam's production guide, noisy phone line stricter).
 # The browser waits 500 ms before ending a turn, not the guide's 300 ms, until semantic end-of-turn (#63) lands.
@@ -142,6 +142,8 @@ class StreamSession:
         self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
         self.clock, self.filler_after = clock, filler_after
         self._sending = False                  # still sending sentences of a reply
+        self._fillers = self._lookups = 0
+        self._open_with = None                 # the reply that may start with a short "haan ji"
         self._marks: dict[int, float] = {}     # sentence mark -> time its audio should have finished playing
         self._mark_n = 0
         self._play_end = 0.0                   # when everything sent so far should have finished playing
@@ -367,12 +369,25 @@ class StreamSession:
         if not done:
             await self._filler()
         reply = await job
+        self._open_with = reply if done and heard is not None else None
         await self._deliver(reply, t0)
 
     async def _filler(self) -> None:
-        text = template("filler", self.e.lang)
+        self._fillers += 1
+        text = template(("filler", "filler_2", "filler_3")[(self._fillers - 1) % 3], self.e.lang)
         await self._say(text, self.e.lang, tag="filler")
         self._log("voice_metric", {"name": "filler_played", "value": 1})
+
+    async def _opener(self, r) -> None:
+        """ "Haan ji, dekhiye..." before an answer that was looked up, on every second such turn. Never before bad news,
+        a question, an action or small talk. Its audio is kept, so the answer itself is made while it plays."""
+        if r.move != "ANSWER" or not r.citations or r.end_call:
+            return
+        self._lookups += 1
+        if self._lookups % 2 == 0:
+            return
+        await self._say(template(("opener", "opener_2", "opener_3")[self._lookups // 2 % 3], r.lang), r.lang, tag="filler")
+        self._log("voice_metric", {"name": "opener_played", "value": 1})
 
     async def drain(self, timeout: float = 5.0) -> None:
         """Wait for a reply that is mid-send (for example the transfer line, which closes the call first)."""
@@ -405,6 +420,8 @@ class StreamSession:
                          "ended": self.e.ended, "outcome": self.e.outcome, "source": "SIMULATED_CBS"})
         self._sending = True
         self._reply_lang = r.lang
+        if self._open_with is r:
+            await self._opener(r)
         first_ms = None
         parts = sentences(r.speak)
         self._parts_left = list(parts)

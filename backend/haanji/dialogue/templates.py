@@ -7,9 +7,9 @@ from __future__ import annotations
 
 T: dict[str, dict[str, str]] = {
     "greeting": {
-        "en": "Welcome to the AU Bank AI assistant call. This call is recorded. How can I help you?",
-        "hinglish": "Namaste! AU Bank AI assistant call mein aapka swagat hai. Yeh call record ho rahi hai. Boliye, kya madad karoon?",
-        "hi": "नमस्ते! AU बैंक AI असिस्टेंट कॉल में आपका स्वागत है। यह कॉल रिकॉर्ड हो रही है। बताइए, क्या मदद करूँ?",
+        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, your AI assistant. This call is recorded. Tell me, how can I help you?",
+        "hinglish": "Namaste ji! AU Bank mein aapka swagat hai. Main HaanJi, aapki AI assistant. Yeh call record ho rahi hai. Boliye, main aapki kya madad karoon?",
+        "hi": "नमस्ते जी! AU बैंक में आपका स्वागत है। मैं HaanJi, आपकी AI असिस्टेंट। यह कॉल रिकॉर्ड हो रही है। बोलिए, मैं आपकी क्या मदद करूँ?",
     },
     "who_are_you": {
         "en": "I'm HaanJi, AU Bank's AI voice assistant, not a human. I can connect you to a person any time.",
@@ -862,10 +862,42 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Main {name} samajh sakti hoon, aur mere jawab apne aap {name} mein translate hote hain. Kabhi bhi 'agent' boliye, main aapko {name} bolne wale saathi se jod dungi.",
         "hi": "मैं {name} समझ सकती हूँ, और मेरे जवाब अपने आप {name} में अनुवाद होते हैं। किसी भी समय 'एजेंट' बोलिए, मैं आपको {name} बोलने वाले साथी से जोड़ दूँगी।",
     },
+    # said while a slow answer is on its way, one after the other so that no call hears the same one twice in a row
     "filler": {
-        "en": "One moment, let me check.",
-        "hinglish": "Ek second, dekh rahi hoon.",
-        "hi": "एक सेकंड, देख रही हूँ।",
+        "en": "Haan ji, one second. Let me check.",
+        "hinglish": "Haan ji... ek second, abhi dekhti hoon.",
+        "hi": "हाँ जी... एक सेकंड, अभी देखती हूँ।",
+    },
+    "filler_2": {
+        "en": "Just a moment ji, I'm looking at it.",
+        "hinglish": "Hmm... bas ek minute ji, dekh rahi hoon.",
+        "hi": "हम्म... बस एक मिनट जी, देख रही हूँ।",
+    },
+    "filler_3": {
+        "en": "Okay ji, stay with me, I'm checking.",
+        "hinglish": "Achha ji... line par rahiye, abhi batati hoon.",
+        "hi": "अच्छा जी... लाइन पर रहिए, अभी बताती हूँ।",
+    },
+    # a short sound before a looked-up answer, as a person at the counter makes; kept as audio, so it starts at once
+    "opener": {
+        "en": "Haan ji, sure.",
+        "hinglish": "Haan ji, dekhiye...",
+        "hi": "हाँ जी, देखिए...",
+    },
+    "opener_2": {
+        "en": "Achha, okay.",
+        "hinglish": "Achha ji...",
+        "hi": "अच्छा जी...",
+    },
+    "opener_3": {
+        "en": "Ji, one second.",
+        "hinglish": "Ji bilkul...",
+        "hi": "जी बिल्कुल...",
+    },
+    "listening": {
+        "en": "Yes, I'm listening. You can ask about your balance, FD, loan or card.",
+        "hinglish": "Ji, main sun rahi hoon. Balance, FD, loan ya card, jo bhi poochna ho, boliye.",
+        "hi": "जी, मैं सुन रही हूँ। बैलेंस, एफडी, लोन या कार्ड, जो भी पूछना हो, बोलिए।",
     },
     "goodbye": {
         "en": "Thank you for calling AU Bank. Have a good day!",

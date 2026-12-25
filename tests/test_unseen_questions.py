@@ -201,3 +201,12 @@ def test_a_plain_okay_is_understood(call, text):
     call.handle("one year fd rate")
     r = call.handle(text)
     assert r.move == "ANSWER" and call.misses == 0
+
+
+def test_a_caller_who_only_says_yes_is_not_told_the_same_thing_again(call):
+    """From a real phone call on 25 December: "Au.", then "Yes." four times."""
+    call.handle("Au.")
+    for _ in range(3):
+        r = call.handle("Yes.")
+        assert r.move == "ANSWER" and "nahi paayi" not in r.text and "didn't catch" not in r.text
+    assert call.misses <= 1

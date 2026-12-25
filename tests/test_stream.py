@@ -216,3 +216,27 @@ def test_real_tracing_sdk_exports_only_numeric_metrics(monkeypatch):
     assert dict(span.attributes) == {"haanji.stt_last_partial_to_final_ms": 13.0, "haanji.tts_ms": 21.0,
                                      "haanji.llm_ms": 0.0, "haanji.completed": False}
     provider.shutdown()
+
+
+def test_a_looked_up_answer_starts_with_a_short_sound_on_every_second_turn():
+    async def go():
+        rt, e, out, s = make()
+        await s.greet()
+        tags = []
+        for text in ("one year fd rate", "senior citizen fd rate", "home loan rate", "what can you do"):
+            out.clear()
+            s.on_final(text, None)
+            await s.wait()
+            tags.append([base64.b64decode(m["audio_b64"]).decode() for m in out if m.get("tag") == "filler"])
+        return tags
+    first, second, third, small_talk = asyncio.run(go())
+    assert first and third and first != third and not second and not small_talk
+
+
+def test_the_waiting_line_changes():
+    async def go():
+        rt, e, out, s = make()
+        for _ in range(3):
+            await s._filler()
+        return [base64.b64decode(m["audio_b64"]).decode() for m in out if m.get("tag") == "filler"]
+    assert len(set(asyncio.run(go()))) == 3
