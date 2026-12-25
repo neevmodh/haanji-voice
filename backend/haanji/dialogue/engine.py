@@ -17,6 +17,7 @@ from haanji.gate import PolicyGate, Tier, details, input_guard
 from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
+from haanji.kb.short import heard, own_fact, same_question, short as one_fact_of
 from haanji.kb.routes import NO_CARD, about_another_bank, card_for
 from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
@@ -197,6 +198,12 @@ def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
     return None
 
 
+_VARIANT = re.compile(r"\b(royale|platinum|value|vikaas|digital)\b")
+_CARD_FACT = r"\b(fees?|charges?|annual|interest|limit|lounge|forex|markup|block|bill|due)\b|फीस|शुल्क|चार्ज|ब्याज|ફી|ચાર્જ"
+_FD_BALANCE = re.compile(r"\bfds?\b|fixed deposit|एफ ?डी|मुदत ठेव|એફ ?ડી|ફિક્સ્ડ ડિપોઝિટ", re.I)
+_NOT_FD_BALANCE = re.compile(r"\b(savings?|account|khat[ae]|minimum|min|required|chahiye|need)\b|खात|न्यूनतम|चाहिए|ખાત", re.I)
+
+
 @dataclass
 class Reply:
     text: str
@@ -313,6 +320,9 @@ _SMALL_REPLIES = {"anything_else", "anything_else_yes", "thanks", "lang_ok", "le
 
 class CallEngine:
     _summary_focus = None
+    _one_fact = None                 # the template for the single fact asked for, or None for the whole answer
+    _card_question = ""              # the last question answered from a card about cards
+    _said = ""
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
     _half = ""                            # a sentence cut off by a pause, joined with the next one
@@ -389,6 +399,10 @@ class CallEngine:
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
+        text = heard(text)                        # "Genis Plus card" on a phone line is the Zenith Plus card
+        if self.topic == "cards" and (again := same_question(self._card_question, text)) and parse(text).intent in ("unknown", "kb_question") \
+                and not re.search(_CARD_FACT, text, re.I):
+            text = again                          # "only for Zenith Plus": the same question, for that card
         just_sent, self._fresh, self.texted = self.texted is not None, False, None
         self._said = text
         p = parse(text)
@@ -1133,7 +1147,7 @@ class CallEngine:
             self.awaiting = "offer_block"
             return self._r("fraud_first", "CLARIFY")
         low = text.lower()
-        self._summary_focus = None
+        self._summary_focus = self._one_fact = None
         if (own_topic(text) or NOT_SOLD.search(text)) and (intent in ("unknown", "kb_question", "balance") or intent in _PRODUCT_TOPICS):
             return self._knowledge(text, asked=True)      # its own card, or "I don't have verified information"
         if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown") and fd_quote.asked(
@@ -1187,6 +1201,8 @@ class CallEngine:
         if advice and intent in INTENT_TOOL and (intent in _PRODUCT_TOPICS or intent == "balance"):
             if self.kb.search(text):
                 return self._knowledge(text, asked=True)
+        if intent == "balance" and _FD_BALANCE.search(low) and not _NOT_FD_BALANCE.search(low):
+            intent, personal = "fd_info", True           # "FD mein kitna balance hai" is not the savings balance
         if intent in INTENT_TOOL and intent in _PRODUCT_TOPICS and not personal:
             # "gold loan milta hai?" names a product, not the caller's own loan: answer from the KB
             hits = self.kb.search(text)
@@ -1200,6 +1216,7 @@ class CallEngine:
             if intent == "relationship_summary":
                 self._summary_focus = _summary_request(low)
             self._detail_note = _missing_detail(intent, low)
+            self._one_fact = None if self._detail_note or self._summary_focus else own_fact(intent, low)
             return self._run(intent, self._args_for(intent, p.slots))
         return self._knowledge(text, asked=intent == "kb_question")  # both go to the grounded KB
 
@@ -1426,6 +1443,7 @@ class CallEngine:
         L = self.lang
         note = self._detail_note[1] if self._detail_note and self._detail_note[0] == intent else None
         self._detail_note = None
+        one, self._one_fact = None if self._fd_asked else self._one_fact, None      # an FD we do not hold: describe the one on record
         if intent == "balance":
             if note == "variant_unknown":
                 r = self._r("variant_unknown", "ANSWER")
@@ -1444,7 +1462,7 @@ class CallEngine:
                 r = self._r("fd_matured", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
                             date=_date(d["maturity_date"], L))
             elif intent == "fd_info":
-                r = self._r("fd", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
+                r = self._r(one if one in ("fd_date", "fd_own_rate", "fd_amount") else "fd", "ANSWER", amount=_amt(d["fd_balance"], L), rate=d["interest_rate"],
                             date=_date(d["maturity_date"], L))
             elif not d.get("start_date") and d.get("as_of") and d.get("interest_rate") is not None:
                 # no start date on record (AU's sheet): from today's balance to the maturity date, and said as an estimate
@@ -1469,10 +1487,10 @@ class CallEngine:
             if not d["has_loan"]:
                 return self._r("no_loan", "ANSWER")
             self.topic = "loan"
-            r = self._r("loan", "ANSWER", loan_type=d["loan_type"], emi=_amt(d["emi_amount"], L),
+            r = self._r(one if one in ("loan_left", "loan_due", "loan_balance", "loan_emi") else "loan", "ANSWER", loan_type=d["loan_type"], emi=_amt(d["emi_amount"], L),
                         date=_date(d["emi_due_date"], L), paid=d["emis_paid"], left=d["emis_left"],
                         balance=_amt(d["loan_balance"], L))
-            if d.get("due_passed"):
+            if d.get("due_passed") and one not in ("loan_left", "loan_balance", "loan_emi", "card_limit"):
                 r = r + self._r("due_passed", "ANSWER")
                 if not note and self._summary_focus == "next":
                     note = "next_unknown"
@@ -1484,10 +1502,10 @@ class CallEngine:
                 r = self._r(note, "ANSWER", date=_date(d["due_date"], L), outstanding=_amt(d["outstanding"], L))
                 note = None
             else:
-                r = self._r("credit_card", "ANSWER", card_type=card_label(d["card_type"], "credit"),
+                r = self._r(one if one in ("card_limit", "card_due_date", "card_dues") else "credit_card", "ANSWER", card_type=card_label(d["card_type"], "credit"),
                             digits=_dig(d["last4"], L), outstanding=_amt(d["outstanding"], L),
                             date=_date(d["due_date"], L), available=_amt(d["available"], L))
-            if d.get("due_passed"):
+            if d.get("due_passed") and one not in ("loan_left", "loan_balance", "loan_emi", "card_limit"):
                 r = r + self._r("due_passed", "ANSWER")
         elif intent == "debit_card_status":
             if not d.get("has_debit_card", True):
@@ -1641,13 +1659,21 @@ class CallEngine:
             return r + self._r("agent_hint", "CLARIFY") if self.misses % 3 == 0 else r
         self.misses = 0
         card, L = hits[0].card, self.lang
+        if card["id"] == "savings_variants" and len(named := set(_VARIANT.findall(heard(text).lower()))) == 1:
+            card = self.kb.by_id(f"{named.pop()}_savings") or card      # one account named: that account, not all of them
         self._specialise(specialists.for_card(card))
         if card["category"] == "savings" and re.search(r"\bcard\b", text, re.I) and re.search(
             r"online (?:purchas|shop)", text, re.I
         ):
             return self._r("kb_unknown", "CLARIFY")
-        text_ = self.kb.render(card, L)
+        one = one_fact_of(card, text)                      # only the fact that was asked for, when it is a single one
+        text_ = self.kb.render(one or card, L)
         r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
+        if card["category"] == "cards":
+            self._card_question = redact(text)
+        if one:
+            self.topic = card["category"]
+            return r if text_.endswith("?") else r + self._r("anything_else", "ANSWER")
         if card.get("profile_dependent"):
             r = r + self._r("profile_note", "ANSWER")
         if card["category"] == "cards" and re.search(
@@ -1674,7 +1700,7 @@ class CallEngine:
             return None
         self._specialise(specialists.for_card(card))
         self.misses, self.topic = 0, card["category"]
-        words = self.kb.render(card, self.lang)
+        words = self.kb.render(one_fact_of(card, self._said) or card, self.lang)
         return Reply(words, words, "ANSWER", self.lang, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
 
     def _answer_playbook(self, text: str, p: Parse) -> Reply | None:
