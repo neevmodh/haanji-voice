@@ -149,7 +149,7 @@ def test_every_page_carries_the_safety_headers():
     for path in ("/", "/call", "/api/health"):
         h = TestClient(app).get(path, headers={"x-forwarded-proto": "https"}).headers
         assert h["x-content-type-options"] == "nosniff" and h["x-frame-options"] == "SAMEORIGIN", path
-        assert "microphone=(self)" in h["permissions-policy"] and "max-age" in h["strict-transport-security"]
+        assert "microphone=(self)" in h["permissions-policy"] and "max-age=63072000" in h["strict-transport-security"]
 
 
 def test_a_hospital_bill_is_not_the_callers_spending():
