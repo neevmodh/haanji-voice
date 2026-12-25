@@ -4,7 +4,8 @@
 //   <div class="stage" data-stage="key" data-mode="gate"><img src="/assets/obj/key.webp" alt="…"><canvas aria-hidden="true"></canvas></div>
 //
 // The picture is what people see without WebGL, before the shader is ready, and in print. With "reduce motion" on, each
-// object is drawn once and stands still. If the computer is slow, the picture is drawn smaller, then stops moving.
+// object is drawn once and stands still. A slow computer gets a slightly softer picture (never under one pixel per page
+// pixel), then one that stands still and is fully sharp. A short hiccup does not count, and lost sharpness comes back.
 (() => {
   const HELPERS = `
 float box(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
@@ -245,7 +246,8 @@ void main() {
     let gl = null;
     try { gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" }); } catch (_) {}
     let a = el.dataset.stage, b = a, want = a, mode = el.dataset.mode || "idle", m = 1, from = 0;
-    let scale = Math.min(max, window.devicePixelRatio || 1), raf = 0, last = 0, seen = false, slow = false, frames = 0, sum = 0, level = null, held = null, drag = 0, mx = 0, my = 0;
+    const top = Math.min(max, window.devicePixelRatio || 1), low = Math.min(1.25, top);
+    let scale = top, skip = 30, late = 0, raises = 0, raf = 0, last = 0, seen = false, slow = false, frames = 0, sum = 0, level = null, held = null, drag = 0, mx = 0, my = 0;
     const v = { h: [...REST], g: 0, y: 0, yaw: -0.5, pitch: 0.12, spin: 0, to: 0, roll: 0, vr: 0 }, zoom = Number(el.dataset.zoom || 1);
     let field = linear(el.dataset.field || "#FFBE2E"), tint = [...field];
     const api = {
@@ -288,11 +290,15 @@ void main() {
       raf = 0;
       const calm = still.matches, gap = last ? now - last : 16;
       last = now;
-      if (!calm && !slow && gap < 250) {           // a slow computer gets a smaller picture, then a still one
+      if (skip > 0) skip--;                        // the first frames are slow on every computer: the page is still loading
+      else if (!calm && !slow && m >= 1 && gap < 250) {
         sum += gap;
-        if (++frames === 24) {
-          const avg = sum / 24; frames = sum = 0;
-          if (avg > 28 && scale > 0.4) scale = Math.max(0.4, scale * 0.75); else if (avg > 90) slow = true;
+        if (++frames === 40) {
+          const avg = sum / 40; frames = sum = 0;
+          late = avg > 32 ? late + 1 : 0;
+          if (late >= 2 && avg > 55) { slow = true; scale = top; }           // stands still from here, at full sharpness
+          else if (late >= 2 && scale > low) { scale = Math.max(low, scale * 0.8); late = 0; }
+          else if (avg < 20 && scale < top && raises < 2) { scale = Math.min(top, scale * 1.25); raises++; }
         }
       }
       const dt = Math.min(0.05, gap / 1000), t = calm ? 0 : now / 1000, near = (k) => (calm ? 1 : 1 - Math.exp(-dt * k));
@@ -337,7 +343,7 @@ void main() {
       const busy = m < 1 || want !== b || !now0.u;
       if (seen && (busy || (!calm && (!slow || Math.abs(v.to - v.spin) > 0.02)))) raf = requestAnimationFrame(tick);
     }
-    function wake() { if (gl && !raf) { last = 0; raf = requestAnimationFrame(tick); } }
+    function wake() { if (gl && !raf) { last = 0; skip = Math.max(skip, 10); raf = requestAnimationFrame(tick); } }
 
     if (!el.hasAttribute("data-fixed")) {
       window.addEventListener("pointermove", (e) => {
