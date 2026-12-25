@@ -198,6 +198,31 @@ def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
     return None
 
 
+_LOOKUPS = {"balance", "transactions", "fd_info", "fd_maturity_amount", "loan_info", "credit_card_info", "debit_card_status"}
+_CHANGES = {"block_card"}          # "turn off online and ATM" is one request, not two
+_HOLD_ON = re.compile(r"\W*(?:(?:arre|haan|ha|ek|one|just|please|zara|thoda|a|अरे|एक|ज़रा|जरा|એક)\W+)*(?:(?:ruko|rukiye|rukiyega|ruk jao|wait|hold on|minute|min|"
+                      r"second|sec|moment|रुको|रुकिए|मिनट|मिनिट|सेकंड|थांबा|थांब|રોકાઓ|ઊભા રહો|મિનિટ)\W*(?:ji|please|ek|one|जी)?\W*)+", re.I)
+_MY_OTHER = re.compile(r"\W*(?:(?:aur|and|what about|mera|mere|my|the)\s+)*(?:doosr[aei]|dusr[aei]|other|second|दूसरे|दूसरा|दुसऱ्या|બીજા)\s+(?:wale\s+)?"
+                       r"(?:account|khat[ae]|खाते|खाता|खात्या|અકાઉન્ટ|ખાતા)(?:\s+(?:ka|ki|mein|me|का|में|चा|નું|માં|kitna|hai|batao|bataiye|balance|transactions?|last|बैलेंस|कितना|है|बताओ))*\W*", re.I)
+_OTHER_ACCOUNT = re.compile(r"\b(other|another|second|both|all|every|total|doosr\w*|dusr\w*|dono|sab|saare|sabhi|which)\b|दूसर|दोनों|सभी|सारे|दुसर|दोन्ही|બીજ|બંને|બધ", re.I)
+_NOT_A_LIST = re.compile(r"\b(nahi|nahin|no|not|mat|just|only|sirf|bas|don['’]?t|sorry|matlab|mean|instead|actually|or|ya|galat|if|agar|kya hoga|ruko)\b|नहीं|मत|सिर्फ|मतलब|अगर|नको|નહીં", re.I)
+_BETWEEN = re.compile(r"\s*[,;.?।]\s*|\s+(?:aur|and|also|plus|और|तथा|आणि|અને)\s+", re.I)
+
+
+def _several(text: str) -> tuple[str, ...]:
+    """ "Balance batao, FD kab mature hogi, EMI kitni hai aur card bhi block karna hai": the separate requests, card changes
+    last. Empty unless every part is, by the rules alone, a different request of its own."""
+    if _NOT_A_LIST.search(text):
+        return ()
+    parts = [x for x in _BETWEEN.split(text) if x and x.strip()]
+    if not 2 <= len(parts) <= 5:
+        return ()
+    intents = [parse(x).intent for x in parts]
+    if len(set(intents)) != len(parts) or not set(intents) <= _LOOKUPS | _CHANGES or len(set(intents) & _CHANGES) > 1:
+        return ()
+    return tuple(x for x, i in sorted(zip(parts, intents), key=lambda t: t[1] in _CHANGES))
+
+
 _VARIANT = re.compile(r"\b(royale|platinum|value|vikaas|digital)\b")
 _CARD_FACT = r"\b(fees?|charges?|annual|interest|limit|lounge|forex|markup|block|bill|due)\b|फीस|शुल्क|चार्ज|ब्याज|ફી|ચાર્જ"
 _FD_BALANCE = re.compile(r"\bfds?\b|fixed deposit|एफ ?डी|मुदत ठेव|એફ ?ડી|ફિક્સ્ડ ડિપોઝિટ", re.I)
@@ -321,6 +346,9 @@ _SMALL_REPLIES = {"anything_else", "anything_else_yes", "thanks", "lang_ok", "le
 class CallEngine:
     _summary_focus = None
     _one_fact = None                 # the template for the single fact asked for, or None for the whole answer
+    _todo: tuple = ()                # the rest of "balance, FD date and EMI", said in one breath
+    _salary_said: tuple = ()
+    _account = None                  # the account the caller chose: not asked for again on this call
     _card_question = ""              # the last question answered from a card about cards
     _said = ""
     _phraser = None                       # class defaults, so a call saved by an older version still loads
@@ -415,6 +443,8 @@ class CallEngine:
             p = replace(parse(text), lang=self.caller_lang)      # so few words do not change the language
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
+        if self.guard_hit and self._own_other_account(text):
+            self.guard_hit = None                 # "the other account", from a caller who has two of their own
         if self.guard_hit:
             p = Parse("social_engineering", {}, 1.0, p.lang)
         if not self.guard_hit and wants_slower(text) is not None:
@@ -478,7 +508,8 @@ class CallEngine:
                 r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
-        r = self._offer_lead(self._offer_queued(self._offer_channel(self._with_sms(self._route(said, p)))))
+        first = self._route_all(said, p) if self.awaiting is None else self._go_on(self._route(said, p))
+        r = self._offer_lead(self._offer_queued(self._offer_channel(self._with_sms(first))))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
             note = "language_note_translated" if self._translates() else "language_note"
@@ -648,6 +679,8 @@ class CallEngine:
         fb = self._fallback
         if not fb or self.guard_hit or self.awaiting not in (None, "clarify", "auth", "otp"):
             return p
+        if self.awaiting is None and (_several(text) or _HOLD_ON.fullmatch(text)):
+            return p
         if self.awaiting is None and (playbooks.start(text, p.intent) or playbooks.sum_asked(text, p.intent)):
             return p                                # a specialist's own question comes next: no model is needed
         if self.awaiting in ("auth", "otp"):
@@ -708,14 +741,34 @@ class CallEngine:
         the code (resend, can't, cancel, a person, goodbye). Such speech is usually someone else in the room."""
         if self.awaiting != "confirm" and is_hesitation(text):
             return False
+        if _HOLD_ON.fullmatch(text) and "take_time" in self._last_keys:
+            return False                              # told once that there is no hurry: now simply wait
+        if self.awaiting == "auth" and self._wait_tries >= 1 and len(text.split()) > 1:
+            p = parse(text)                           # reminded once; talk about something else is for someone in the room
+            if p.intent == "unknown" and not p.slots.get("last4") and not self._kb_confident(text) and not input_guard.check(text) \
+                    and self._waiting_kind(text, p) in (None, "ack") and self.gate_consent(text) != "no":
+                return False
         if self.awaiting != "otp" or self._wait_tries < 1:
             return True
         if wants_slower(text) is not None or wants_simpler(text):
             return True
         p = parse(text)
-        if p.intent in ("human", "goodbye", "repeat") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):
+        if self._another_question(text, p) or p.intent in ("human", "goodbye", "repeat") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):
             return True
         return self.gate_consent(text) == "no" and len(text.split()) <= 4
+
+    def _own_other_account(self, text: str) -> bool:
+        """ "Doosre account ka balance" right after one of the caller's own two accounts. The Policy Gate still opens nothing
+        but the verified caller's own accounts, whatever is said."""
+        return bool(self._account and self.s.tier >= Tier.VERIFIED and _MY_OTHER.fullmatch(text) and self._other_account())
+
+    def _other_account(self) -> str | None:
+        own = [n for n in self._own_accounts() if n != self._account]
+        return own[0] if len(own) == 1 else None
+
+    def _another_question(self, text: str, p: Parse) -> bool:
+        """A plain question (not an action) asked while something else is open."""
+        return not input_guard.check(text) and (p.intent in _LOOKUPS or (p.intent == "kb_question" and self._kb_confident(text)))
 
     def _kb_confident(self, text: str) -> bool:
         hits = self.kb.search(text)
@@ -873,8 +926,28 @@ class CallEngine:
             self._close("abandoned")
 
     # ================================================================= routing
+    def _route_all(self, text: str, p) -> Reply:
+        """One request, or each of several said in one breath: answers first, anything that changes a card last."""
+        parts = () if self.guard_hit else _several(text)
+        if not parts:
+            self._todo = ()
+            return self._route(text, p)
+        self._todo = tuple(parts[1:])
+        self._said = parts[0]
+        return self._go_on(self._route(parts[0], parse(parts[0])))
+
+    def _go_on(self, r: Reply) -> Reply:
+        """The next of several requests, once the one before it is answered. A question to the caller pauses the list."""
+        while self._todo and self.awaiting is None and not r.end_call and r.move in ("ANSWER", "VERIFY", "CLARIFY"):
+            piece, self._todo = self._todo[0], self._todo[1:]
+            self._said = piece
+            r = self._without_tail(r) + self._route(piece, parse(piece))
+        return r
+
     def _route(self, text: str, p) -> Reply:
         a = self.awaiting
+        if _HOLD_ON.fullmatch(text) and a in (None, "auth", "clarify"):
+            return self._r("take_time", "ANSWER")          # "ruko, ruko": they need a moment; the open question stays open
         if p.intent == "block_modes":
             return self._r("block_modes", "ANSWER") + self._ask_again()
         if p.intent == "language_request":
@@ -940,6 +1013,9 @@ class CallEngine:
                 return self._r("anything_else", "ANSWER")
             a = None                                          # the caller moved on: take this sentence as it comes
         if a == "csat":
+            if rating_from(text) is None and (p.intent in INTENT_TOOL or (p.intent == "kb_question" and self._kb_confident(text))):
+                self.awaiting = None                       # one more question after all: answer it
+                return self._route(text, p)
             return self._on_rating(text)
         if a == "lead":
             r = self._on_lead(text, p)
@@ -1000,6 +1076,14 @@ class CallEngine:
                 return self._nudge(kind or "ack", "verify_again")
         if a == "otp":
             kind = self._waiting_kind(text, p)
+            if kind is None and self._another_question(text, p):
+                # a question while the code is on its way: answer it; the code can still be typed
+                pending, tries, self.pending, self.awaiting = self.pending, self._wait_tries, None, None
+                r = self._route(text, p)
+                if self.awaiting is None and not r.end_call:
+                    self.pending, self.awaiting, self._wait_tries = pending, "otp", tries
+                    return self._without_tail(r) + self._r("otp_still", "VERIFY")
+                return r
             if p.intent in ("human", "goodbye"):
                 self.awaiting = None
             elif kind == "resend_code":
@@ -1031,6 +1115,7 @@ class CallEngine:
             if resolved:
                 self.awaiting, self.clarify = None, None
                 self.pending["args"].update(resolved)
+                self._account = resolved.get("account_last4") or self._account
                 return self._run(self.pending["intent"], self.pending["args"])
             if (self.clarify.get("field") == "account" and p.slots.get("salary")
                     and not any(o.get("salary") for o in self.clarify.get("options", []))):
@@ -1233,6 +1318,14 @@ class CallEngine:
         tool = INTENT_TOOL[intent]
         self._specialise(specialists.for_intent(intent))
         args = {k: v for k, v in args.items() if v is not None}
+        if intent in ("balance", "transactions"):
+            if _OTHER_ACCOUNT.search(self._said):
+                other = self._other_account() if self._account and _MY_OTHER.fullmatch(self._said) else None
+                self._account = other
+                if other:
+                    args.setdefault("account_last4", other)
+            elif self._account and self.s.tier >= Tier.VERIFIED:
+                args.setdefault("account_last4", self._account)
         self.pending = {"intent": intent, "tool": tool, "args": args}
         d = self._gate("request", tool, args)
         if d.kind == "NEED_AUTH":
@@ -1306,6 +1399,8 @@ class CallEngine:
                 # "debit card ke last 4 digit 1362, balance batao": the digits verified the caller;
                 # they name a card, not an account, so the account is still to be chosen
                 args.pop("account_last4")
+            if self._owns_account(digits):
+                self._account = digits               # they named their account: do not ask "which one?" next
             return self._r("verify_ok", "VERIFY", name=self._name or "") + self._resume()
         if self.s.locked:
             return self._r("locked", "TRANSFER") + self._transfer("verification failed 3 times")
@@ -1452,7 +1547,8 @@ class CallEngine:
             self.topic = "balance"
             r = self._r("balance", "ANSWER", acc_type=d["account_type"], digits=_dig(d["account_last4"], L),
                         amount=_amt(d["balance"], L))
-            if d.get("salary_account"):
+            if d.get("salary_account") and self._account not in self._salary_said:
+                self._salary_said = (*self._salary_said, self._account)       # worth saying once, not with every balance
                 r = r + self._r("salary_note", "ANSWER")
         elif intent in ("fd_info", "fd_maturity_amount"):
             if not d["has_fd"]:
@@ -1655,7 +1751,7 @@ class CallEngine:
                 return self._r("go_on", "CLARIFY")
             # No approved answer, or nothing to do with the bank: say "I don't know". Never guess, and never move the
             # caller to a person they did not ask for; after three in a row, only say how to reach one.
-            r = self._r("kb_unknown" if asked or _QUESTION.search(text) else "not_understood", "CLARIFY")
+            r = self._r("kb_unknown" if asked or _QUESTION.search(text) else "say_again" if self.misses % 3 == 1 else "not_understood", "CLARIFY")
             return r + self._r("agent_hint", "CLARIFY") if self.misses % 3 == 0 else r
         self.misses = 0
         card, L = hits[0].card, self.lang
@@ -1964,6 +2060,10 @@ class CallEngine:
         d = self._gate("request", "get_relationship_summary", {})
         return d.kind == "ALLOW" and any(a["last4"] == last4 for a in d.data.get("savings_accounts", []))
 
+    def _own_accounts(self) -> list[str]:
+        d = self._gate("request", "get_relationship_summary", {})
+        return [a["last4"] for a in d.data.get("savings_accounts", [])] if d.kind == "ALLOW" else []
+
     def _first_name(self) -> str | None:
         d = self._gate("request", "get_relationship_summary", {})
         return d.data.get("first_name") if d.kind == "ALLOW" else None
@@ -2002,9 +2102,17 @@ class CallEngine:
         return r
 
     def _finish(self, r: Reply) -> Reply:
+        # An answer ends when it is answered. "Anything else?" is still remembered as asked, so "no, that's all" closes the
+        # call, and it is said when it is the whole reply. A caller who goes quiet is asked by `are_you_there`.
+        before = r.text
+        if self.awaiting is None and r.move != "TRANSFER" and before.strip() != say("anything_else", self.lang):
+            r = self._without_tail(r)
+        dropped = r.text != before
         r = self._in_callers_language(self._phrase(r))
         r.gate = self._turn_gate
         self._log_reply(r)
+        if dropped:
+            self._last_keys = [*self._last_keys, "anything_else"]
         return r
 
     def _log_reply(self, r: Reply) -> None:

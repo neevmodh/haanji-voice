@@ -17,14 +17,14 @@ T: dict[str, dict[str, str]] = {
         "hi": "मैं HaanJi हूँ, AU बैंक की AI वॉइस सहायक, इंसान नहीं। आप चाहें तो मैं कभी भी आपको किसी इंसान से जोड़ सकती हूँ।",
     },
     "ask_verify": {
-        "en": "Sure. To keep your account safe, please tell me the last four digits of your debit card or savings account.",
-        "hinglish": "Zaroor. Aapke account ki suraksha ke liye, apne debit card ya savings account ke aakhri chaar digit bataiye.",
-        "hi": "ज़रूर। आपके खाते की सुरक्षा के लिए, अपने डेबिट कार्ड या सेविंग्स खाते के आख़िरी चार अंक बताइए।",
+        "en": "Sure. Please tell me the last four digits of your debit card or savings account.",
+        "hinglish": "Zaroor. Apne debit card ya savings account ke aakhri chaar digit bataiye.",
+        "hi": "ज़रूर। अपने डेबिट कार्ड या सेविंग्स खाते के आख़िरी चार अंक बताइए।",
     },
     "verify_ok": {
-        "en": "Thank you, {name}, you're verified.",
-        "hinglish": "Dhanyavaad {name} ji, aap verify ho gaye hain.",
-        "hi": "धन्यवाद {name} जी, आपकी पहचान हो गई है।",
+        "en": "Thank you, {name}.",
+        "hinglish": "Shukriya {name} ji.",
+        "hi": "शुक्रिया {name} जी।",
     },
     "verify_fail": {
         "en": "Those digits don't match our records. You have {left} attempts left.",
@@ -37,19 +37,19 @@ T: dict[str, dict[str, str]] = {
         "hi": "यह नंबर हमारे पास पंजीकृत नहीं है, इसलिए मैं सिर्फ़ सामान्य जानकारी दे सकती हूँ। खाते के लिए मैं आपको टीम से जोड़ देती हूँ।",
     },
     "otp_sent": {
-        "en": "For this action I've sent a one-time code to your registered mobile. Please type it on your phone keypad. Don't say it aloud.",
-        "hinglish": "Is kaam ke liye maine aapke registered mobile par ek OTP bheja hai. Kripya use phone ke keypad par type kijiye, bolkar mat bataiye.",
-        "hi": "इस काम के लिए मैंने आपके रजिस्टर्ड मोबाइल पर एक ओटीपी भेजा है। कृपया उसे फ़ोन के कीपैड पर टाइप कीजिए, बोलकर मत बताइए।",
+        "en": "I've sent a one-time code to your registered mobile. Please type it on your phone keypad. Don't say it aloud.",
+        "hinglish": "Aapke registered mobile par OTP bheja hai. Use keypad par type kijiye, bolkar mat bataiye.",
+        "hi": "आपके रजिस्टर्ड मोबाइल पर ओटीपी भेजा है। उसे कीपैड पर टाइप कीजिए, बोलकर मत बताइए।",
     },
     "verify_cant": {
-        "en": "No problem. Without that check I can't open your account details, but I can answer general questions, or connect you to our customer care team, who can verify you another way. Shall I connect you?",
-        "hinglish": "Koi baat nahi. Is verification ke bina main aapke account ki details nahi khol sakti, lekin general sawaalon ka jawab de sakti hoon, ya aapko customer care team se jod sakti hoon, jo aapko doosre tareeke se verify karenge. Jod doon?",
-        "hi": "कोई बात नहीं। इस जाँच के बिना मैं आपके खाते की जानकारी नहीं खोल सकती, लेकिन सामान्य सवालों का जवाब दे सकती हूँ, या आपको कस्टमर केयर टीम से जोड़ सकती हूँ, जो आपकी पहचान दूसरे तरीके से करेगी। जोड़ दूँ?",
+        "en": "No problem. I can still answer general questions, or connect you to our team, who can verify you another way. Shall I connect you?",
+        "hinglish": "Koi baat nahi. General sawaal pooch sakte hain, ya main aapko team se jod doon, jo doosre tareeke se verify karegi?",
+        "hi": "कोई बात नहीं। सामान्य सवाल पूछ सकते हैं, या मैं आपको टीम से जोड़ दूँ, जो दूसरे तरीके से पहचान करेगी?",
     },
     "verify_why": {
-        "en": "I ask for this to make sure it's really you before I touch your account. The last four digits are on the front of your debit card, or in your passbook. If you don't have them handy, I can connect you to our team.",
-        "hinglish": "Yeh isliye poochti hoon taaki aapke account par kuch karne se pehle pakka ho ki aap hi baat kar rahe hain. Aakhri chaar digit aapke debit card ke saamne, ya passbook mein milenge. Abhi paas na hon, to main aapko team se jod sakti hoon.",
-        "hi": "यह इसलिए पूछती हूँ ताकि आपके खाते पर कुछ करने से पहले पक्का हो कि आप ही बात कर रहे हैं। आख़िरी चार अंक आपके डेबिट कार्ड के सामने, या पासबुक में मिलेंगे। अभी पास न हों, तो मैं आपको टीम से जोड़ सकती हूँ।",
+        "en": "It's to make sure it's really you. The last four digits are on the front of your debit card, or in your passbook.",
+        "hinglish": "Yeh pakka karne ke liye ki aap hi baat kar rahe hain. Aakhri chaar digit debit card ke saamne, ya passbook mein milenge.",
+        "hi": "यह पक्का करने के लिए कि आप ही बात कर रहे हैं। आख़िरी चार अंक डेबिट कार्ड के सामने, या पासबुक में मिलेंगे।",
     },
     "verify_again": {
         "en": "Whenever you're ready, just tell me the last four digits.",
@@ -57,9 +57,9 @@ T: dict[str, dict[str, str]] = {
         "hi": "जब तैयार हों, बस आख़िरी चार अंक बता दीजिए।",
     },
     "otp_wait": {
-        "en": "The code is on its way by text message; it can take up to a minute. Please type the six digits on your phone keypad. If it doesn't arrive, just say send it again.",
-        "hinglish": "Code SMS se aa raha hai, ek minute tak lag sakta hai. Kripya chhe digit phone ke keypad par type kijiye. Na aaye, to bas boliye dobara bhejo.",
-        "hi": "कोड SMS से आ रहा है, एक मिनट तक लग सकता है। कृपया छह अंक फ़ोन के कीपैड पर टाइप कीजिए। न आए, तो बस बोलिए दोबारा भेजो।",
+        "en": "The code comes by text message, in up to a minute. Type the six digits on your keypad, or say send it again.",
+        "hinglish": "Code SMS se aa raha hai. Chhe digit keypad par type kijiye, ya boliye dobara bhejo.",
+        "hi": "कोड SMS से आ रहा है। छह अंक कीपैड पर टाइप कीजिए, या बोलिए दोबारा भेजो।",
     },
     "otp_resent": {
         "en": "I've sent you a new code. Please type it on your phone keypad.",
@@ -827,6 +827,21 @@ T: dict[str, dict[str, str]] = {
         "hi": "और कुछ मदद करूँ?",
     },
     # ---- fallbacks, safety, transfer, close
+    "take_time": {
+        "en": "Sure, take your time.",
+        "hinglish": "Ji, aaram se. Main line par hoon.",
+        "hi": "जी, आराम से। मैं लाइन पर हूँ।",
+    },
+    "say_again": {
+        "en": "Sorry, could you say that once more?",
+        "hinglish": "Maaf kijiye, ek baar phir boliye?",
+        "hi": "माफ़ कीजिए, एक बार फिर बोलिए?",
+    },
+    "otp_still": {
+        "en": "For the card, please type the code on your keypad.",
+        "hinglish": "Card ke liye code keypad par type kar dijiye.",
+        "hi": "कार्ड के लिए कोड कीपैड पर टाइप कर दीजिए।",
+    },
     "go_on": {
         "en": "Yes, please go on.",
         "hinglish": "Ji, boliye, main sun rahi hoon.",

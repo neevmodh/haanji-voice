@@ -157,7 +157,7 @@ def test_a_correction_in_a_clarification_resolves_through_the_gate_and_still_nee
 def test_two_requests_in_one_sentence_the_second_is_offered_not_run():
     llm = FakeLlm("balance", second_intent="block_card", confidence=0.9)
     rt, e, c = call(llm)
-    r = e.handle("balance batao aur card block bhi karo")
+    r = e.handle("matlab balance batao aur card block bhi karo")
     assert len(llm.calls) == 1
     assert e.awaiting == "queued" and not e.actions
     assert "block" in r.text.lower() or "ब्लॉक" in r.text
@@ -169,7 +169,7 @@ def test_two_requests_in_one_sentence_the_second_is_offered_not_run():
 def test_declining_the_offered_second_request_drops_it():
     llm = FakeLlm("balance", second_intent="block_card", confidence=0.9)
     rt, e, c = call(llm)
-    e.handle("balance batao aur card block bhi karo")
+    e.handle("matlab balance batao aur card block bhi karo")
     r = e.handle("nahi rehne do")
     assert e.awaiting is None and not e.actions and e.pending is None
 
@@ -293,7 +293,7 @@ def test_plain_requests_the_rules_understand_never_wait_for_the_model():
 def test_llm_turn_event_records_what_the_model_did_and_whether_it_changed_the_result():
     llm = FakeLlm("balance", second_intent="block_card", confidence=0.85)
     rt, e, c = call(llm)
-    e.handle("balance batao aur card block bhi karo")
+    e.handle("matlab balance batao aur card block bhi karo")
     ev = llm_events(rt, e)[-1]
     assert ev["kind"] == "understand" and ev["model"] == "fake" and ev["ms"] == 5.0
     assert ev["confidence"] == 0.85 and ev["rules_intent"] == "block_card" and ev["intent"] == "balance"

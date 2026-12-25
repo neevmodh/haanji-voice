@@ -63,7 +63,7 @@ def test_highest_balance_comes_from_owned_accounts():
 
 def test_deposit_total_does_not_read_debts():
     _, _, e = caller()
-    assert keys(e.handle("Tell me my total deposits")) == ["summary_money", "anything_else"]
+    assert keys(e.handle("Tell me my total deposits")) == ["summary_money"]
 
 
 def test_generic_transfer_does_not_inherit_fixture_topic():

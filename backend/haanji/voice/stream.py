@@ -17,6 +17,7 @@ import base64
 import contextlib
 import json
 import os
+import threading
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict
@@ -444,6 +445,9 @@ class StreamSession:
 
     async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply", track: bool = False) -> None:
         started = time.perf_counter()
+        if track and await self._say_in_pieces(text, lang, seq, tag):
+            turn_trace.record_ms("tts", (time.perf_counter() - started) * 1000)
+            return
         try:
             pace = {"pace": slow_pace(lang)} if getattr(self.e, "slow", False) else {}
             audio = await asyncio.to_thread(lambda: self.tts.synthesize(text, lang, **self.tts_format, **pace))
@@ -459,6 +463,45 @@ class StreamSession:
             self._spoken = (self._spoken + [text])[-4:]
         await self.send({"type": "audio", "audio_b64": audio.audio_b64, "codec": audio.codec, "tag": tag, "seq": seq,
                          "mark": mark})
+
+    async def _say_in_pieces(self, text: str, lang: str, seq: int, tag: str) -> bool:
+        """On a phone line, send a sentence while it is still being made. False when nothing was sent: the caller of this
+        then makes the whole sentence, with the spare voice if need be."""
+        if self.tts_format.get("codec") != "mulaw" or not hasattr(self.tts, "pieces"):
+            return False
+        pieces = self.tts.pieces(text, lang, slow_pace(lang) if getattr(self.e, "slow", False) else None)
+        if pieces is None:
+            return False
+        done, broke, mark, sent = object(), object(), None, False
+
+        def following():
+            try:
+                return next(pieces, done)
+            except SarvamError:
+                return broke                   # half an amount must never stand: the whole sentence is said again
+        self._spoken = (self._spoken + [text])[-4:]
+        step = None
+        try:
+            while True:
+                step = asyncio.ensure_future(asyncio.to_thread(following))
+                chunk = await asyncio.shield(step)
+                if chunk is broke:
+                    return False
+                if chunk is done:
+                    break
+                audio = base64.b64encode(chunk).decode()
+                last, mark = mark, self._track(audio, "mulaw")
+                if last is not None:
+                    self._marks.pop(last, None)            # one open mark a sentence: its newest piece
+                    self._mark_text.pop(last, None)
+                self._mark_text[mark], sent = text, True
+                await self.send({"type": "audio", "audio_b64": audio, "codec": "mulaw", "tag": tag, "seq": seq, "mark": mark})
+        finally:
+            if step is not None and not step.done():       # the caller cut in: close the request once its read returns
+                step.add_done_callback(lambda _: threading.Thread(target=pieces.close, daemon=True).start())
+            else:
+                await asyncio.to_thread(pieces.close)
+        return sent
 
     # ------------------------------------------------------------------ a false alarm: carry on
     def _no_resume(self) -> None:
