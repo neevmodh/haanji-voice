@@ -19,7 +19,7 @@ window.CallRecord = (() => {
   }
 
   const kind = (s) => (s.type === "check" ? s.tone : s.type);
-  const NAME = { caller: "Caller", agent: "HaanJi", ok: "Check passed", wait: "Check: something is still needed", stop: "Refused", done: "Done by the bank", note: "Note", system: "Technical record" };
+  const NAME = { caller: "Caller", agent: "HaanJi", ok: "Check passed", wait: "Check: something is still needed", stop: "Refused", done: "Done by the bank", sms: "SMS sent", note: "Note", system: "Technical record" };
 
   // adds blocks for records that are not there yet, so a growing call only drops the new ones
   function blocks(el, steps) {
@@ -38,6 +38,7 @@ window.CallRecord = (() => {
     const at = `<time>${clock(s.at)}</time>`;
     if (s.type === "caller") return `<li class="caller" data-seq="${s.seq}"><p lang="${esc(s.lang)}">${esc(s.text)}</p>${at}</li>` + (s.understood ? `<li class="why" data-seq="${s.seq}"><b>${esc(s.understood)}</b></li>` : "");
     if (s.type === "agent") return `<li class="agent" data-seq="${s.seq}"><p lang="${esc(s.lang)}">${esc(s.text)}</p><span class="meta">${[s.sources.length ? "Source: " + esc(s.sources.join(", ")) : "", s.wait_ms ? `voice after ${(s.wait_ms / 1000).toFixed(1)} s` : ""].filter(Boolean).join(" · ")}</span>${at}</li>`;
+    if (s.type === "sms") return `<li class="texted" data-seq="${s.seq}">${esc(s.text)}</li>`;
     return `<li class="why" data-seq="${s.seq}"><span class="${kind(s)}">${esc(s.text)}</span></li>`;
   }
 

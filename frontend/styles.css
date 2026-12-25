@@ -76,6 +76,7 @@
 .asks button:hover { background: var(--lilac); transform: translateY(-2px); }
 .asks .ask { display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 10px; border-radius: 22px; }
 .asks .trick { background: var(--bad-soft); }
+.asks .send { background: var(--gold); }
 .room[data-call="over"] .ask-box { display: none; }
 .room[data-call="live"] .asks { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -28px; padding: 2px 28px; }
 .room[data-call="live"] .asks button { flex: none; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

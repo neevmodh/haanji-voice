@@ -19,6 +19,10 @@ from haanji.ledger.calls import CallBook
 MAX_VISITORS = 500          # copies of the demo records kept in memory; the oldest goes first
 
 
+def phone_details() -> bool:
+    return os.environ.get("HAANJI_PHONE_DETAILS_SMS") == "1"
+
+
 @dataclass
 class Runtime:
     bank: SimulatedCoreBanking
@@ -65,15 +69,31 @@ class Runtime:
             self.ledger.append("otp_delivery", {"call_id": s.call_id, "channel": "sms", "status": status})
         threading.Thread(target=send, daemon=True).start()
 
+    def _deliver_sms(self, s, body: str) -> None:
+        """Details asked for by SMS. The web page shows them itself (simulated). A real text goes out only on a phone call and
+        only with HAANJI_PHONE_DETAILS_SMS=1, because the phone provider would then hold a copy of account details."""
+        to, sender = self.sms_route.get(s.call_id), self.sms_sender
+        if not (to and sender and phone_details()):
+            return
+
+        def send() -> None:
+            try:
+                sender(to, f"HaanJi demo, simulated bank, not AU Small Finance Bank.\n{body}")
+                status = "sent"
+            except Exception as err:          # noqa: BLE001 - network, auth or carrier refusal alike
+                status = f"failed: {type(err).__name__}"
+            self.ledger.append("sms_delivery", {"call_id": s.call_id, "status": status})
+        threading.Thread(target=send, daemon=True).start()
+
     @classmethod
     def create(cls, ledger_path: str | Path = ":memory:", bank: SimulatedCoreBanking | None = None,
                kb: KnowledgeBase | None = None) -> "Runtime":
         return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
 
     def new_call(self, caller_mobile: str | None, fallback=None, translator=None, bank=None,
-                 callers: tuple[str, ...] = ()) -> CallEngine:
+                 callers: tuple[str, ...] = (), texts: bool = True) -> CallEngine:
         gate = PolicyGate(bank or self.bank, audit=self.ledger, otp_delivery=self._deliver_otp,
-                          lockouts=self.lockouts, callers=callers)
+                          lockouts=self.lockouts, callers=callers, texts=texts, kb=self.kb, sms_delivery=self._deliver_sms)
         if fallback is None:
             from haanji.dialogue.fallback import build
             fallback = build()

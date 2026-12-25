@@ -27,7 +27,7 @@ from haanji.bank_sim import ActionResult, BankError, SimulatedCoreBanking
 from haanji.bank_sim.core import BLOCK_MODES, CHANNELS
 
 from haanji.gate.lockout import Lockouts
-from . import input_guard
+from . import details, input_guard
 from .consent import Answer, changed_detail, classify
 from .masking import last4
 
@@ -74,6 +74,8 @@ class Session:
     locked: bool = False
     pending: PendingAction | None = None
     scope: frozenset | None = None     # the actions the active specialist may ask for; None = no specialist yet
+    messages: tuple = ()               # details sent by SMS on this call (the simulated inbox of the registered phone)
+    done: dict | None = None           # the last action the bank carried out, for a receipt by SMS
     hold: bool = False                 # someone may be coaching the caller: only blocking a card stays possible
     _otp_hash: str | None = None
     _otp_expiry: float = 0.0
@@ -118,9 +120,12 @@ AuditSink = Callable[[str, dict], None]
 
 
 class PolicyGate:
+    _texts, _kb, _sms_delivery = False, None, None      # class defaults, so a call saved by an older version still loads
+
     def __init__(self, bank: SimulatedCoreBanking, audit: AuditSink | None = None,
                  otp_delivery: Callable[[Session, str], None] | None = None, clock=time.time,
-                 lockouts: Lockouts | None = None, callers: tuple[str, ...] = ()):
+                 lockouts: Lockouts | None = None, callers: tuple[str, ...] = (), texts: bool = False, kb=None, sms_delivery=None):
+        self._texts, self._kb, self._sms_delivery = texts, kb, sms_delivery      # details by SMS: allowed on this line, approved cards, real sender
         self._lockouts, self._callers = lockouts or Lockouts(clock), callers     # who is on the line: "phone:…", "visitor:…", "ip:…"
         self._bank = bank
         self._audit = audit or (lambda event, payload: None)
@@ -260,7 +265,9 @@ class PolicyGate:
             s.pending = None
             return self._decide(s, Decision("CANCELLED", p.tool, reason="confirmation expired"))
         # words that try to change the rules are never consent, whatever "yes" they contain: the question is asked again
-        answer = Answer.UNCLEAR if input_guard.check(caller_utterance) else classify(caller_utterance)
+        # and "SMS kar do" is a wish for a message, not a yes to blocking a card
+        other = input_guard.check(caller_utterance) or details.read(caller_utterance)
+        answer = Answer.UNCLEAR if other else classify(caller_utterance)
         if answer is Answer.UNCLEAR:
             return self._decide(s, Decision("NEED_CONFIRMATION", p.tool, {**self._readback(p), "token": p.token},
                                             reason="answer unclear"))
@@ -278,12 +285,58 @@ class PolicyGate:
             return self._deny(s, p.tool, "authentication no longer sufficient")
         result = self._execute(s.cif, p)
         kind = "EXECUTED" if result.ok else "FAILED"
+        if result.ok and p.tool != "create_lead":
+            s.done = {"tool": p.tool, "ref_id": result.ref_id, "detail": result.detail}
         if p.tool == "create_lead" and result.ok:
             # the only place a lead is ever written: after the caller's own yes, with no name, balance or full number
             self._emit(s, "lead", {"ref_id": result.ref_id, **p.params, "preferred_time": "any", "consent": "spoken yes"})
         return self._decide(s, Decision(kind, p.tool, {
             "ok": result.ok, "ref_id": result.ref_id, "detail": result.detail, "error": result.error,
             "source": result.source}))
+
+    # ------------------------------------------------------------------ details by SMS
+    def can_text(self, s: Session) -> bool:
+        return bool(self._texts and (s.cif or s.candidate_cif) and not s.locked and not s.hold and len(s.messages) < details.MAX_MESSAGES)
+
+    def send_sms(self, s: Session, what: str, args: dict | None = None, lang: str = "en", elsewhere: bool = False) -> Decision:
+        """Send one answer as a message to the registered number. The dialogue layer names WHAT; it supplies no words and no
+        number. The view is read again here, so a message holds nothing that the caller could not also hear."""
+        args = dict(args or {})
+        if s.locked:
+            return self._deny(s, "send_sms", "session locked")
+        if elsewhere:
+            return self._deny(s, "send_sms", "only to the registered number")
+        if s.hold:
+            return self._deny(s, "send_sms", "held: possible scam")
+        if not self._texts:
+            return self._deny(s, "send_sms", "no messages from this line")
+        if not (s.cif or s.candidate_cif):
+            return self._deny(s, "send_sms", "caller number not registered")
+        if len(s.messages) >= details.MAX_MESSAGES:
+            return self._deny(s, "send_sms", "message limit reached")
+        view = args
+        if what in details.ACCOUNT_VIEWS:
+            if s.tier < Tier.VERIFIED or s.cif is None:
+                return self._decide(s, Decision("NEED_AUTH", "send_sms", {"required_tier": int(Tier.VERIFIED), "current_tier": int(s.tier)}))
+            if set(args) - TOOLS[what].allowed_args:
+                return self._deny(s, "send_sms", "unexpected arguments")
+            try:
+                view = getattr(self, f"_view_{what}")(s.cif, args)
+            except (_Clarify, BankError):
+                return self._deny(s, "send_sms", "nothing to send")
+        elif what == "receipt":
+            view = s.done
+        try:
+            body = details.compose(what, view, lang, self._kb) if view else None
+        except (KeyError, TypeError, ValueError):       # an incomplete record: say so, never send half a message
+            body = None
+        if not body or not details.allowed(body):
+            return self._deny(s, "send_sms", "nothing to send")
+        s.messages = (*s.messages, body)
+        if self._sms_delivery:
+            self._sms_delivery(s, body)
+        self._emit(s, "sms_sent", {"what": what, "to": "registered number", "count": len(s.messages), "text": body})
+        return self._decide(s, Decision("ALLOW", "send_sms", {"what": what, "count": len(s.messages)}))
 
     # ------------------------------------------------------------------ views (minimal fields)
     def _pick_account(self, cif: str, args: dict) -> dict:

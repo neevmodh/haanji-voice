@@ -59,6 +59,8 @@ class _Pickler(pickle.Pickler):
         # a copy of the old server along, and the code would land in an inbox nobody reads.
         if callable(obj) and getattr(obj, "__name__", "") in ("<lambda>", "_deliver_otp"):
             return "otp_delivery"
+        if callable(obj) and getattr(obj, "__name__", "") == "_deliver_sms":
+            return "sms_delivery"
         if obj is rt:
             raise pickle.PicklingError("the server itself is never part of a saved call")
         if type(obj).__name__ in ("FallbackChain", "LlmUnderstanding", "Samajh"):
@@ -90,6 +92,8 @@ class _Unpickler(pickle.Unpickler):
             return rt.lockouts
         if pid == "otp_delivery":
             return rt._deliver_otp
+        if pid == "sms_delivery":
+            return rt._deliver_sms
         if pid == "llm":
             from haanji.dialogue.fallback import build
             return build()

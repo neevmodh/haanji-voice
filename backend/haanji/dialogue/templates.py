@@ -660,6 +660,52 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Account ending {digits} ke pichhle {n} transactions: {items}.",
         "hi": "खाते (आख़िरी अंक {digits}) के पिछले {n} लेनदेन: {items}।",
     },
+    "tx_latest": {
+        "en": "On the account ending {digits}, the latest transaction is {items}.",
+        "hinglish": "Account ending {digits} ka sabse naya transaction: {items}.",
+        "hi": "खाते (आख़िरी अंक {digits}) का सबसे नया लेनदेन: {items}।",
+    },
+    # ---- details by SMS (gate/details.py decides and writes the message)
+    "sms_tx": {
+        "en": "Transactions, account ending {digits}:",
+        "hinglish": "Transactions, account ending {digits}:",
+        "hi": "लेनदेन, खाते के आख़िरी अंक {digits}:",
+    },
+    "sms_offer": {
+        "en": "Shall I send the last {n} by text message to your registered number?",
+        "hinglish": "Kya main pichhle {n} transactions aapke registered number par SMS kar doon?",
+        "hi": "क्या मैं पिछले {n} लेनदेन आपके रजिस्टर्ड नंबर पर एसएमएस कर दूँ?",
+    },
+    "sms_sent": {
+        "en": "I'm sending the details by text message to your registered number.",
+        "hinglish": "Main details aapke registered number par SMS kar rahi hoon.",
+        "hi": "मैं जानकारी आपके रजिस्टर्ड नंबर पर एसएमएस कर रही हूँ।",
+    },
+    "sms_only": {
+        "en": "I can send details only by text message, and only to your registered number.",
+        "hinglish": "Main details sirf SMS se bhej sakti hoon, aur sirf aapke registered number par.",
+        "hi": "मैं जानकारी सिर्फ़ एसएमएस से भेज सकती हूँ, और सिर्फ़ आपके रजिस्टर्ड नंबर पर।",
+    },
+    "sms_there": {
+        "en": "Shall I send it there?",
+        "hinglish": "Wahan bhej doon?",
+        "hi": "क्या वहाँ भेज दूँ?",
+    },
+    "sms_what": {
+        "en": "What shall I send? I can text you your transactions, balance, FD, loan EMI or product details.",
+        "hinglish": "Kya bhejoon? Main transactions, balance, FD, loan ki EMI ya product ki jaankari SMS kar sakti hoon.",
+        "hi": "क्या भेजूँ? मैं लेनदेन, बैलेंस, एफडी, लोन की ईएमआई या प्रोडक्ट की जानकारी एसएमएस कर सकती हूँ।",
+    },
+    "sms_limit": {
+        "en": "I've already sent three messages on this call, and that is the most I can send.",
+        "hinglish": "Is call par main teen SMS bhej chuki hoon, isse zyada nahi bhej sakti.",
+        "hi": "इस कॉल पर मैं तीन एसएमएस भेज चुकी हूँ, इससे ज़्यादा नहीं भेज सकती।",
+    },
+    "sms_off": {
+        "en": "I can't send a text message from this line. To hear it again, just say repeat.",
+        "hinglish": "Is line se main SMS nahi bhej sakti. Dobara sunna ho to bas dobara boliye kahiye.",
+        "hi": "इस लाइन से मैं एसएमएस नहीं भेज सकती। दोबारा सुनना हो तो बस दोबारा बोलिए कहिए।",
+    },
     "relationship": {
         "en": "{name}, you have {accounts}{extras}.",
         "hinglish": "{name} ji, aapke paas {accounts}{extras} hai.",
@@ -909,3 +955,14 @@ def say(key: str, lang: str, **kw) -> str:
 
 def word(key: str, lang: str) -> str:
     return WORDS[key][lang]
+
+
+def card_label(card_type: str, kind: str = "debit") -> str:
+    """'RuPay Classic' -> 'RuPay Classic card'; 'Royale Debit Card' stays; 'LIT' -> 'LIT credit card'.
+    An untyped card (25 in AU's sheet) is just 'credit card' / 'card'."""
+    if not card_type:
+        return "credit card" if kind == "credit" else "card"
+    if "card" in card_type.lower():
+        return card_type
+    return f"{card_type} {'credit card' if kind == 'credit' else 'card'}"
+

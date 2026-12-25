@@ -228,6 +228,7 @@ function render(r) {
   const t = r.timings_ms ? `heard in ${r.timings_ms.stt} ms, decided in ${r.timings_ms.engine} ms, voice in ${r.timings_ms.tts ?? "–"} ms` : "";
   why(r);
   bubble("agent", r.text, [r.citations.length ? "Source: " + r.citations.map((c) => (c === "SIMULATED_CBS" ? "simulated bank record" : c)).join(", ") : "", t].filter(Boolean).join(" · "));
+  if (r.texted) bubble("texted", r.texted).setAttribute("aria-label", "SMS to the registered number, simulated: " + r.texted);
   document.querySelectorAll("#moves li").forEach((li) => {
     if (li.dataset.move === r.move) li.classList.add("seen");   // moves already used in this call stay marked
     li.classList.toggle("on", li.dataset.move === r.move);

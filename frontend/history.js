@@ -74,7 +74,7 @@
     const past = open.steps.slice(0, at + 1), s = past[at], desk = past.filter((x) => x.type === "note" && FIELD[x.shape]).pop()?.shape;
     const said = past.filter((x) => x.type === "agent").pop(), field = FIELD[desk] || "#D9CDE6";
     root.style.setProperty("--field", field); root.dataset.ink = field === "#42265E" ? "light" : "dark";
-    const shape = s.type === "check" ? { stop: "safety", wait: "lock", ok: "lock", done: "key" }[s.tone] : s.shape || (said?.move === "VERIFY" ? "lock" : said?.move === "CONFIRM" || said?.move === "ACT" ? "key" : desk || "key");
+    const shape = s.type === "sms" ? "bubble" : s.type === "check" ? { stop: "safety", wait: "lock", ok: "lock", done: "key" }[s.tone] : s.shape || (said?.move === "VERIFY" ? "lock" : said?.move === "CONFIRM" || said?.move === "ACT" ? "key" : desk || "key");
     stage.field(field); stage.morph(shape);
     stage.mode(s.type === "caller" ? "listen" : s.tone === "done" || (s.type === "agent" && s.move === "ACT") ? "done" : s.type === "agent" ? (s.move === "CONFIRM" ? "gate" : "speak") : s.tone === "wait" ? "gate" : "idle");
     $("scrub").value = at; $("scrub").setAttribute("aria-valuetext", `${R.clock(s.at)}, ${s.text}`);
@@ -137,7 +137,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   $("saveText").onclick = () => save(`${open.call_id}.txt`, "text/plain", [`HaanJi call ${open.call_id}`, `Started ${open.started_at}`, "Simulated bank data", "",
-    ...open.steps.filter((s) => s.type !== "system").map((s) => `${R.clock(s.at)}  ${{ caller: "Caller", agent: "HaanJi" }[s.type] || "  Check"}: ${s.text}`)].join("\n") + "\n");
+    ...open.steps.filter((s) => s.type !== "system").map((s) => `${R.clock(s.at)}  ${{ caller: "Caller", agent: "HaanJi", sms: "SMS" }[s.type] || "  Check"}: ${s.text}`)].join("\n") + "\n");
   $("saveSealed").onclick = async () => { const d = await sealed(); if (d) save(`${open.call_id}-sealed.json`, "application/json", JSON.stringify(d, null, 1)); };
 
   // ---------------------------------------------------------------- controls
