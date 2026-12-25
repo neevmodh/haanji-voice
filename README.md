@@ -665,6 +665,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `SARVAM_API_KEY` | Sarvam speech to text, text to speech and translation; the phone line's streaming voice |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | ElevenLabs speech to text (Scribe) and text to speech for the web call |
 | `HAANJI_VOICE` | `elevenlabs` makes ElevenLabs answer first; by default Sarvam does, and the other provider takes over when one fails (a provider out of credits is skipped for ten minutes) |
+| `HAANJI_SPEAKER` | `elevenlabs` makes ElevenLabs the speaking voice on web and phone calls; Sarvam still listens, and speaks whenever ElevenLabs cannot |
 | `ELEVENLABS_TTS_MODEL`, `ELEVENLABS_STT_MODEL` | optional; default `eleven_v4_turbo` and `scribe_v2` |
 | `HAANJI_STATE_KEY` | a long random string: the root key for call-state and ledger encryption |
 | `HAANJI_ADMIN_TOKEN` | restricts `/dashboard`, `/desk` and their data to staff (sign in at `/staff`, or `X-Admin-Token` for scripts) |

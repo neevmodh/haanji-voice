@@ -340,8 +340,8 @@ def voice_status():
     # live streaming runs on Sarvam's websockets, so it is offered only when Sarvam is the main voice
     streaming = voice.enabled and not os.environ.get("VERCEL") and isinstance(turn_voice.primary, SarvamVoice)
     return {"server_voice": turn_voice.enabled, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""),
-            "streaming": streaming, "stt_model": turn_voice.stt_model, "tts_model": turn_voice.tts_model,
-            "speaker": turn_voice.speaker, "fallback": "browser Web Speech API"}
+            "streaming": streaming, "stt_model": turn_voice.stt_model, "tts_model": turn_voice.speaking.tts_model,
+            "speaker": turn_voice.speaking.speaker, "fallback": "browser Web Speech API"}
 
 
 @app.post("/api/calls/{call_id}/speak")
@@ -432,13 +432,16 @@ _fixed: list = []
 
 
 def _with_spare(speech, call_id: str):
-    """ElevenLabs, when it is configured, says what Sarvam cannot, so a streaming call never goes silent."""
-    from haanji.voice.elevenlabs import ElevenLabsVoice, SpareVoice
+    """Two voices, so a streaming call never goes silent: one says what the other cannot. Sarvam speaks first and
+    ElevenLabs is the spare; HAANJI_SPEAKER=elevenlabs swaps them."""
+    from haanji.voice.elevenlabs import ElevenLabsVoice, SpareVoice, speaks_first
     from haanji.voice.tts_cache import CachedVoice, fixed_sentences
     if not _fixed:
         _fixed.append(fixed_sentences(rt.kb))
-    speech = CachedVoice(speech, _fixed[0])        # inside the spare voice: only the main voice is ever kept
     spare = ElevenLabsVoice()
+    if spare.enabled and speaks_first():
+        speech, spare = spare, speech
+    speech = CachedVoice(speech, _fixed[0])        # inside the spare voice: only the main voice is ever kept
     if not spare.enabled:
         return speech
     return SpareVoice(speech, spare, lambda: rt.ledger.append(
