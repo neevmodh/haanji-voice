@@ -138,6 +138,27 @@ class ElevenLabsVoice:
         return TtsResult(base64.b64encode(audio).decode(), codec if codec in ("mp3", "mulaw") else "wav",
                          (time.perf_counter() - t0) * 1000)
 
+    def stream(self, text: str, lang: str, pace: float | None = None):
+        """The same sentence for a phone line (mu-law, 8 kHz), in pieces as they are made: the caller hears the first words
+        while the rest is still being spoken by the model. Raises before the first piece, or not at all worth retrying."""
+        say = plain_references(speakable(text))
+        if lang.split("-")[0].lower() == "en":
+            say = indian_english(say)
+        body = {"text": say, "model_id": self.tts_model,
+                "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": pace or 1.0}}
+        code = tts_language(lang)
+        if code and self.tts_model not in ("eleven_multilingual_v2",):
+            body["language_code"] = code
+        try:
+            with _SLOTS, self._client.stream("POST", f"/v1/text-to-speech/{self.voice_id}/stream", headers=self._headers(),
+                                             params={"output_format": "ulaw_8000"}, json=body,
+                                             timeout=httpx.Timeout(SPEAK_TIMEOUT_S, connect=3.0)) as r:
+                if r.status_code != 200:
+                    raise SarvamError(f"elevenlabs text-to-speech {r.status_code}")
+                yield from r.iter_bytes(1600)                 # 0.2 s of phone audio
+        except httpx.HTTPError as err:
+            raise SarvamError(f"elevenlabs: {type(err).__name__}") from err
+
 
 class SpareVoice:
     """Speech for one streaming call: the call's own voice, and a second provider for any sentence it cannot say.
@@ -145,6 +166,14 @@ class SpareVoice:
 
     def __init__(self, first, spare, on_switch=None):
         self.first, self.spare, self.failures, self._on_switch = first, spare, 0, on_switch
+
+    def pieces(self, text: str, lang: str, pace: float | None = None):
+        """Phone audio in pieces when the first voice can do that and has no kept copy of the sentence; None otherwise."""
+        fixed = getattr(self.first, "fixed", ())
+        voice = getattr(self.first, "voice", self.first)
+        if self.failures >= 2 or text in fixed or not isinstance(voice, ElevenLabsVoice):
+            return None
+        return voice.stream(text, lang, pace)
 
     def synthesize(self, *a, **kw) -> TtsResult:
         if self.failures < 2:
