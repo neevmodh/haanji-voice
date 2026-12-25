@@ -124,8 +124,8 @@ class PolicyGate:
 
     def __init__(self, bank: SimulatedCoreBanking, audit: AuditSink | None = None,
                  otp_delivery: Callable[[Session, str], None] | None = None, clock=time.time,
-                 lockouts: Lockouts | None = None, callers: tuple[str, ...] = (), texts: bool = False, kb=None, sms_delivery=None):
-        self._texts, self._kb, self._sms_delivery = texts, kb, sms_delivery      # details by SMS: allowed on this line, approved cards, real sender
+                 lockouts: Lockouts | None = None, callers: tuple[str, ...] = (), texts: bool | str = False, kb=None, sms_delivery=None):
+        self._texts, self._kb, self._sms_delivery = texts, kb, sms_delivery      # details by SMS: allowed on this line ("phone": a real text), approved cards, sender
         self._lockouts, self._callers = lockouts or Lockouts(clock), callers     # who is on the line: "phone:…", "visitor:…", "ip:…"
         self._bank = bank
         self._audit = audit or (lambda event, payload: None)
@@ -327,7 +327,8 @@ class PolicyGate:
         elif what == "receipt":
             view = s.done
         try:
-            body = details.compose(what, view, lang, self._kb) if view else None
+            write = details.compose_plain if self._texts == "phone" else details.compose
+            body = write(what, view, lang, self._kb) if view else None
         except (KeyError, TypeError, ValueError):       # an incomplete record: say so, never send half a message
             body = None
         if not body or not details.allowed(body):

@@ -402,9 +402,16 @@ the demo mapping only picks which simulated customer the phone plays.
 - **Refused:** another number or person, WhatsApp and email, a fourth message, a locked call, a suspected scam, account
   details before the digits check, and any text with a link, a code or a number of eight or more digits.
 - **"SMS kar do" is not a yes.** At "Haan ya na?" the question is asked again, and the receipt is sent after the real yes.
-- **Where it goes:** on the web, the message appears in the conversation and in the stored call (`sms_sent`). On the phone
-  line it is off, and HaanJi says so. `HAANJI_PHONE_DETAILS_SMS=1` sends a real text through Twilio, which would then hold
-  a copy; a trial account reaches only verified phones.
+- **Where it goes:** on the web, the message appears in the conversation and in the stored call (`sms_sent`); no real text
+  is sent. On a phone call it is a real text through Twilio to the phone on the line. The ledger adds `sms_delivery` with
+  the status and the number of texts, never the phone number. `HAANJI_PHONE_DETAILS_SMS=0` turns it off. Without a Twilio
+  sender or a number, HaanJi says that it cannot text from this line.
+- **Plain letters on a real phone:** one "₹" or Hindi letter cuts an SMS from 160 letters to 70, and a Twilio trial account
+  refuses a message of too many parts (error 30044). So real texts are in Hinglish or English, write "Rs.", and are cut into
+  texts of at most 120 letters, between words and never inside a payment ("1/2", "2/2"). Five payments are two texts.
+- **"SMS nahi aaya":** HaanJi says it can take a minute and offers to send it again. An unclear answer to an offer is asked
+  about once.
+- **Twilio:** the trial account reaches only verified phones and charged $0.083 for one text to India (December 2026).
 
 ### Proof of real calls
 

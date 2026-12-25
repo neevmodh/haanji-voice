@@ -668,15 +668,16 @@ async def _twilio(ws: WebSocket):
                 if secret and not valid_stream_token(secret, params.get("token", "")):
                     await ws.close(code=4401)      # not a stream our webhook set up
                     return
+        reach = params.get("reach", "")
+        reach = reach if re.fullmatch(r"\+\d{8,15}", reach) else ""
+        rt.sms_sender = rt.sms_sender or _phone_sms_sender()
         with _lock:
             line = f"phone:{caller}" if caller else None
-            e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(line), callers=(line,) if line else (), texts=phone_details())
+            e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(line), callers=(line,) if line else (), texts="phone" if reach and rt.sms_sender and phone_details() else False)
             calls[e.s.call_id] = e
         await asyncio.to_thread(rt.book.open, e.s.call_id, None, "phone")
-        reach = params.get("reach", "")
-        if re.fullmatch(r"\+\d{8,15}", reach):
-            rt.sms_route[e.s.call_id] = reach        # the one-time code is texted to the phone on the line
-            rt.sms_sender = rt.sms_sender or _phone_sms_sender()
+        if reach:
+            rt.sms_route[e.s.call_id] = reach        # one-time codes and details are texted to the phone on the line
         speech = _with_spare(for_call(voice), e.s.call_id)
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
                                 lock=call_lock(e.s.call_id), turn_model=_turn_model())
