@@ -39,6 +39,7 @@ _ROUTES: list[tuple[tuple, str]] = [
     (_all(r"\b(nri|nre|nro)\b|एनआरआई|એનઆરઆઈ", _FD), "nri_deposits"),
     (_all(r"\b(nri|nre|nro)\b|एनआरआई|એનઆરઆઈ", _ACCOUNT, no=r"\b(interest|rate|platinum|royale|world|premium|minimum)\b"), "nri_savings"),
     (_all(_FD, _DAYS_SHORT + "|" + _MONTHS_SHORT, no=r"\b(my|mera|meri|mere|saal|years?|premature|break|tod\w*|matur\w*|nr[eio]|recurring)\b|मेर[ाीे]|साल|वर्ष|વર્ષ|\bfcnr\b|\bdollar"), "fd_rate_short"),
+    (_all(r"\bsenior\b|वरिष्ठ|सीनियर|સિનિયર|ज्येष्ठ", r"\bemis?\b|ईएमआई|किस्त|ઈએમઆઈ|हप्ता", no=_FD), NO_CARD),        # no approved card about it
     (_all(_LOAN, r"\b(against|on|par|pe)\b.{0,12}" + _FD), "fd_premature"),          # the card about an overdraft on a deposit
     (_all(_FD, r"\b(online|how|kaise)\b|कैसे|ऑनलाइन|कशी|કેવી રીતે", r"\b(open|start|book|kar\w*|khol\w*)\b|कर|खोल|उघड|ખોલ", no=r"\b(break|tod\w*|close|premature|renew)\b|तोड़"), "fd_basics"),
     (_all(r"\bsenior\b|वरिष्ठ|सीनियर|સિનિયર", r"\b(2|two|do) (years?|saal)\b|(दो|2) साल|(બે|2) વર્ષ|(दोन|2) वर्ष"), "fd_rate_general_2y"),

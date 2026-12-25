@@ -792,6 +792,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Maaf kijiye, main samajh nahi paayi. Aap balance, FD, loan EMI, card, ya card block ke baare mein pooch sakte hain.",
         "hi": "माफ़ कीजिए, मैं समझ नहीं पाई। आप बैलेंस, एफडी, लोन ईएमआई, कार्ड, या कार्ड ब्लॉक के बारे में पूछ सकते हैं।",
     },
+    "offer_person": {
+        "en": "Would you like me to connect you to a person?",
+        "hinglish": "Kya main aapko kisi insaan se jod doon?",
+        "hi": "क्या मैं आपको किसी इंसान से जोड़ दूँ?",
+    },
     "offer_human": {
         "en": "I'm sorry this has been difficult. Would you like me to connect you to a person?",
         "hinglish": "Maaf kijiye ki aapko pareshani hui. Kya main aapko kisi insaan se jod doon?",

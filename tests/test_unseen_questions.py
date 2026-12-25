@@ -155,3 +155,49 @@ def test_every_page_carries_the_safety_headers():
 def test_a_hospital_bill_is_not_the_callers_spending():
     assert parse("hospital ka kharcha cover ho").intent != "transactions"
     assert parse("is mahine ka kharcha").intent == "transactions"
+
+
+@pytest.mark.parametrize("text", ["तुम AI हो?", "tum AI ho?", "are you a machine", "तुम्ही रोबोट आहात का", "તમે AI છો?", "ये software किसने बनाया है आपका?", "aapko kisne banaya", "who made you"])
+def test_are_you_an_ai_is_answered(call, text):
+    r = call.handle(text)
+    assert parse(text).intent == "who_are_you" and r.move == "ANSWER" and "HaanJi" in r.text
+
+
+def test_which_data_do_you_have():
+    assert parse("आपके पास कौनसे कौनसे data है?").intent == "capabilities"
+    assert parse("what data do you have").intent == "capabilities"
+
+
+def test_a_models_guess_never_moves_the_caller_to_a_person(call):
+    from haanji.dialogue.nlu import Parse
+    call._fallback = lambda text: Parse("human", {}, 0.99, "en")
+    r = call.handle("zorb flim the wibble")
+    assert r.move == "CLARIFY" and call.awaiting == "offer_human" and not r.end_call
+    assert call.handle("no").move != "TRANSFER"
+
+
+def test_a_caller_who_asks_for_four_payments_hears_four():
+    rt = Runtime.create()
+    c = next(c for c in rt.bank._customers.values() if len(c["savings_accounts"]) == 1 and c["debit_card"])
+    e = rt.new_call(c["mobile"])
+    e.greet()
+    e.handle("मेरे आखिरी 4 transaction बताओ।")
+    assert e.handle(c["debit_card"]["last4"]).text.count("₹") == 4
+
+
+def test_a_bare_time_after_the_fd_rate_is_about_the_fd(call):
+    call.handle("what is the FD rate")
+    r = call.handle("2 years.")
+    assert r.card == "fd_rate_general_2y", r.text
+
+
+def test_senior_citizen_emi_is_not_an_fd_rate(call):
+    r = call.handle("Senior Citizen की EMI कितने की होती है?")
+    assert r.move == "CLARIFY" and not r.card
+
+
+@pytest.mark.parametrize("text", ["ठीक है।", "theek hai", "ok", "accha theek hai", "બરાબર છે"])
+def test_a_plain_okay_is_understood(call, text):
+    call.handle("one year fd rate")
+    r = call.handle(text)
+    assert r.move == "ANSWER" and call.misses == 0
