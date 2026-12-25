@@ -27,3 +27,26 @@ def speakable(text: str) -> str:
     """The text as it should be sent to speech when no pronunciation dictionary is in use."""
     pattern, spoken = _pattern()
     return pattern.sub(lambda m: spoken[m.group(1)], text)
+
+
+_RUPEES = re.compile(r"(?:₹|Rs\.?)\s?(\d[\d,]*)(?:\.(\d{2}))?(?![\d,]*\d)")
+_REFERENCE = re.compile(r"\b([A-Z]{2,})-(?=\d)")
+
+
+def indian_english(text: str) -> str:
+    """Amounts from one lakh up as an Indian speaker says them: a voice that reads "₹2,00,000" as "two hundred
+    thousand" says "2 lakh rupees" instead. Smaller amounts are left alone; every rupee and paisa is kept."""
+    def say(m: re.Match) -> str:
+        n = int(m.group(1).replace(",", ""))
+        if n < 100_000:
+            return m.group(0)
+        crore, lakh, thousand, rest = n // 10_000_000, n // 100_000 % 100, n // 1000 % 100, n % 1000
+        parts = [f"{v} {unit}" for v, unit in ((crore, "crore"), (lakh, "lakh"), (thousand, "thousand")) if v]
+        paise = int(m.group(2) or 0)
+        return " ".join(parts + ([str(rest)] if rest else [])) + " rupees" + (f" and {paise} paise" if paise else "")
+    return _RUPEES.sub(say, text)
+
+
+def plain_references(text: str) -> str:
+    """"HJ-48213" without the hyphen, which some voices read aloud."""
+    return _REFERENCE.sub(r"\1 ", text)

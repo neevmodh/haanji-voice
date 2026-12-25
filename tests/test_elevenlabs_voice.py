@@ -96,3 +96,66 @@ def test_tts_sends_the_reply_language():
     assert seen["language_code"] == "gu" and seen["model_id"] == "eleven_v4_turbo"
     v.synthesize("Namaste ji", "hinglish")
     assert seen["language_code"] == "hi"
+
+
+def test_speaker_switch_changes_only_who_speaks(monkeypatch):
+    from haanji.voice.elevenlabs import build_voice
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "k")
+    monkeypatch.setenv("SARVAM_API_KEY", "k")
+    monkeypatch.setenv("HAANJI_VOICE", "")
+    monkeypatch.setenv("HAANJI_SPEAKER", "elevenlabs")
+    chain = build_voice()
+    assert chain.primary.__class__.__name__ == "SarvamVoice"          # still the one that listens
+    assert chain.speaking.__class__.__name__ == "ElevenLabsVoice"
+
+
+def test_speaker_without_credits_hands_over_and_listening_is_untouched():
+    ear, mouth = _Fake(), _Fake("elevenlabs text-to-speech 402: no credits")
+    chain = VoiceChain([ear, mouth], [mouth, ear])
+    assert chain.synthesize("x", "en").audio_b64 == "QQ==" and (mouth.calls, ear.calls) == (1, 1)
+    assert chain.speaking is ear and chain.transcribe(b"").transcript == "ok"
+
+
+@pytest.mark.parametrize("setting, first, spare", [("elevenlabs", "ElevenLabsVoice", "SarvamVoice"),
+                                                   ("", "SarvamVoice", "ElevenLabsVoice")])
+def test_streaming_calls_follow_the_speaker_switch(monkeypatch, setting, first, spare):
+    from haanji import api
+    from haanji.voice.sarvam import SarvamVoice
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "k")
+    monkeypatch.setenv("HAANJI_SPEAKER", setting)
+    v = api._with_spare(SarvamVoice(api_key="k"), "c1")
+    assert v.first.voice.__class__.__name__ == first and v.spare.__class__.__name__ == spare
+    v.close()
+
+
+def test_cached_audio_of_two_elevenlabs_voices_is_kept_apart():
+    from haanji.voice.tts_cache import CachedVoice
+    a, b = ElevenLabsVoice(api_key="k"), ElevenLabsVoice(api_key="k")
+    b.voice_id = "another"
+    keys = {CachedVoice(v, frozenset({"hi"}))._key("hi", "en", {}) for v in (a, b)}
+    assert len(keys) == 2
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("Your FD of ₹2,00,000 is safe.", "Your FD of 2 lakh rupees is safe."),
+    ("You have ₹1,24,560.75.", "You have 1 lakh 24 thousand 560 rupees and 75 paise."),
+    ("A loan of ₹1,05,00,000", "A loan of 1 crore 5 lakh rupees"),
+    ("Your EMI is ₹9,164.", "Your EMI is ₹9,164."),
+    ("₹99,999.50 left", "₹99,999.50 left"),
+])
+def test_english_amounts_are_said_the_indian_way(written, spoken):
+    from haanji.voice.normalize import indian_english
+    assert indian_english(written) == spoken
+
+
+def test_only_english_amounts_are_rewritten_and_reference_hyphens_go():
+    seen = {}
+
+    def h(req):
+        seen.update(json.loads(req.content))
+        return httpx.Response(200, content=b"ID3")
+    v = _eleven(h)
+    v.synthesize("Reference HJ-48213, ₹2,00,000", "en")
+    assert seen["text"] == "Reference HJ 48213, 2 lakh rupees"
+    v.synthesize("₹2,00,000 hain", "hinglish")
+    assert seen["text"] == "₹2,00,000 hain"
