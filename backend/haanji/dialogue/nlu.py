@@ -91,10 +91,10 @@ def _extract(text: str) -> dict:
         slots["card"] = "credit"
     elif _any(t, r"debit", r"atm card", r"डेबिट", r"ડેબિટ"):
         slots["card"] = "debit"
-    if _any(t, r"temporar", r"thodi der", r"kuch time", r"abhi ke liye", r"for now", r"अस्थायी", r"कुछ समय",
+    if _any(t, r"temporar", r"thodi der", r"kuch time", r"abhi ke liye", r"for now", r"अस्थायी", r"कुछ समय", r"थोड़े (दिन|समय|टाइम)", r"टे(म्प|ंप)\S{0,3}री", r"ટે(મ્પ|ંપ)\S{0,3}રી",
             r"तात्पुरत", r"કામચલાઉ", r"થોડા સમય"):
         slots["mode"] = "temporary"
-    elif _any(t, r"permanent", r"hamesha", r"poori tarah", r"forever", r"स्थायी", r"हमेशा", r"कायम", r"કાયમ"):
+    elif _any(t, r"permanent", r"hamesha", r"poori tarah", r"forever", r"स्थायी", r"हमेशा", r"कायम", r"કાયમ", r"पर्?मा?ने?ं?न?्?ट", r"પર્?મે?ને?ં?ન?્?ટ"):
         slots["mode"] = "permanent"
     if _any(t, r"online", r"e-?com", r"internet", r"ऑनला[इई]न", r"ઓનલા[ઇઈ]ન"):
         slots["channel"] = "ecom"
@@ -194,6 +194,7 @@ def tx_filters(text: str) -> dict:
 
 
 # ---------------------------------------------------------------- intents
+_NOT_A_CHARGE = r"^(?!.*(ईएमआई|किस्त|किश्त|चार्ज|शुल्क|कितन|हप्ता|हप्त्या|किती|હપ્ત|ચાર્જ|કેટલ|\bemi\b)).*"
 _RULES: list[tuple[str, list[str]]] = [
     # whole sentences only, so "start my card again" and "what can you do about my stolen card" stay requests
     ("repeat", [
@@ -255,7 +256,12 @@ _RULES: list[tuple[str, list[str]]] = [
         r"(paise|paisa|amount|money|rupaye) (kat|cut|deduct|debit)", r"maine (nahi|nahin) kiya",
         r"unauthori[sz]ed", r"fraud", r"dhokha", r"scam", r"didn'?t (make|do) (this|that|it)", r"धोखा", r"फ्रॉड",
         r"(don'?t|do not|didn'?t) recogni[sz]e", r"\bnever (made|did|done|authori[sz]ed)\b", r"recogni[sz]e (nahi|nahin)", r"(don'?t|do not) remember (making|doing)",
-        r"मैंने नहीं किया", r"मैंने नहीं की", r"transaction याद नहीं",
+        r"मैंने नहीं कि(या|ए)", r"मैंने नहीं की", r"मैंने नहीं निकाल", r"transaction याद नहीं",
+        r"मैंने.{0,6}(ट्रांज|ट्रान्ज|लेन ?देन).{0,10}नहीं (कि|की)", r"मैंने (यह|ये|वह|वो|ऐसा|ऐसी|कोई) .{0,14}नहीं (कि|की)",
+        # "paise kat gaye" in the scripts speech-to-text writes; a question about a charge, an instalment or "how much" is not a report
+        _NOT_A_CHARGE + r"(पैसे|पैसा|रुपये|रुपए|रकम|राशि).{0,12}(कट|निकल|चले|उड़) ?ग(ए|ये|या|ई)",
+        _NOT_A_CHARGE + r"(पैसे|रक्कम|रुपये).{0,12}(कापल|कट झाल|वजा झाल|गेले|गेली)", _NOT_A_CHARGE + r"(પૈસા|રૂપિયા|રકમ).{0,12}(કપાઈ|નીકળી|ઉપડી|જતા) ?(ગ|રહ્ય)",
+        r"^(?!.*\b(kitn\w*|emi|charges?)\b).*\b(paise|paisa|rupaye)\b.{0,12}\bnikal ga(ye|e|ya|yi)\b",
         # an unknown person used the card or took money: a report, not a balance or transaction question
         r"(?<!can )(?<!could )(?<!if )\b(someone|some one|somebody|a stranger|unknown person)( else)? (has |have |had |is |was |just )*"
         r"(used|using|misus\w+|withdrew|withdrawn|took|taken|spent|shopped|hacked)\b.*\b(card|account|money|cash|amount)",
@@ -279,6 +285,7 @@ _RULES: list[tuple[str, list[str]]] = [
     ("human", [
         r"(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
         r"talk to (a )?(human|person|agent)", r"(get|give|put) me (a |an |your )?(person|human|agent|someone|supervisor)", r"(speak|talk) (to|with) (a |an |someone|somebody)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से", r"(अफसर|अफ़सर|अधिकारी|मैनेजर|एक्ज़ीक्यूटिव|कर्मचारी) से",
+        r"(एजें?न?्?ट|आदमी|कस्टमर केयर|ग्राहक सेवा|प्रतिनिधि|सुपरवाइज़र|सुपरवाइजर|किसी) से.{0,8}बात (कर|हो सक)", r"(कॉल|फ़ोन|फोन) (को )?(ट्रांसफर|ट्रांसफ़र|ट्रान्सफर|फॉरवर्ड)",
         r"complaint", r"shikayat", r"शिकायत",
     ]),
     ("secret_request", [

@@ -46,14 +46,21 @@ async function loadCustomers() {
     `${c.has_fd ? " · FD" : ""}${c.has_loan ? " · loan" : ""}${c.has_credit_card ? " · credit card" : ""}</option>`
   ).join("") + `<option value="unknown">Unregistered number</option>`;
   sel.onchange = showHint;
+  // the same choice as cards: who is calling, and what they have with the bank
+  const has = { savings: () => true, deposits: (c) => c.has_fd, loans: (c) => c.has_loan, credit_card: (c) => c.has_credit_card };
+  const card = (value, name, sub, shapes, on) => `<label><input type="radio" name="who" value="${value}"${on ? " checked" : ""}><b>${name}</b><small>${sub}</small>` +
+    `<span>${shapes.map((s) => `<img src="/assets/obj/${s}.webp" width="34" height="34" alt="" loading="lazy">`).join("")}</span></label>`;
+  $("people").innerHTML = list.map((c, i) => card(c.index, c.first_name, c.mobile_masked, Object.keys(has).filter((k) => has[k](c)), !i)).join("") +
+    card("unknown", "Unknown number", "not registered", ["lock"], false);
+  $("people").onchange = (e) => { sel.value = e.target.value; showHint(); };
   showHint();
 }
 
 function showHint() {
   const opt = $("customer").selectedOptions[0];
   $("hint").textContent = opt.value === "unknown"
-    ? "Calling from a number the bank doesn't know."
-    : `Demo hint: this caller's debit card ends ${opt.dataset.hint}.`;
+    ? "Calling from a number the bank doesn’t know. Ask for a balance and see."
+    : "Invented people. Your copy is yours alone: a card you block stays blocked until you refresh. Wear headphones to talk hands-free.";
   // testing aid: the last four digits of each account and card of the simulated caller
   const refs = opt.value === "unknown" ? [] : (opt.dataset.refs || "").split(" · ").filter(Boolean);
   $("testRefs").hidden = !refs.length;
@@ -73,6 +80,7 @@ async function startCall() {
   const body = v === "unknown" ? { caller_mobile: "9000000000" } : { customer_index: Number(v) };
   const code = $("recLang").value.slice(0, 2);
   body.visitor = visitor;
+  body.me = window.CallRecord?.me();             // this browser's key: the call can be opened again on /calls
   body.lang = code === "en" ? "hinglish" : code;   // HaanJi greets and answers in the language picked
   const r = await post("/api/calls", body);
   state.call = r.call_id;
@@ -217,8 +225,9 @@ function render(r) {
   state.slow = !!r.slow;
   state.lang = r.lang;
   state.last = r;
-  const t = r.timings_ms ? ` · stt ${r.timings_ms.stt} ms, engine ${r.timings_ms.engine} ms, tts ${r.timings_ms.tts ?? "–"} ms` : "";
-  bubble("agent", r.text, `${r.move}${r.citations.length ? " · source: " + r.citations.join(", ") : ""}${t}`);
+  const t = r.timings_ms ? `heard in ${r.timings_ms.stt} ms, decided in ${r.timings_ms.engine} ms, voice in ${r.timings_ms.tts ?? "–"} ms` : "";
+  why(r);
+  bubble("agent", r.text, [r.citations.length ? "Source: " + r.citations.map((c) => (c === "SIMULATED_CBS" ? "simulated bank record" : c)).join(", ") : "", t].filter(Boolean).join(" · "));
   document.querySelectorAll("#moves li").forEach((li) => {
     if (li.dataset.move === r.move) li.classList.add("seen");   // moves already used in this call stay marked
     li.classList.toggle("on", li.dataset.move === r.move);
@@ -368,6 +377,16 @@ function bubble(cls, text, meta) {
   return li;
 }
 
+// between the caller's words and the reply: what HaanJi understood, and what the bank's rules decided
+function why(r) {
+  const checks = r.checks || [];
+  if (!r.understood && !checks.length) return;
+  const li = document.createElement("li");
+  li.className = "why";
+  li.innerHTML = (r.understood ? `<b>${escapeHtml(r.understood)}</b>` : "") + checks.map((c) => `<span class="${c.tone}">${escapeHtml(c.text)}</span>`).join("");
+  $("transcript").appendChild(li);
+}
+
 function addGate(g) {
   const li = document.createElement("li");
   const label = { request: "", verify_knowledge: "verify", send_otp: "send code", verify_otp_keypad: "keypad code", confirm: "confirm" }[g.call] ?? g.call;
@@ -419,14 +438,18 @@ async function showReceipt() {
   };
   $("receipt").innerHTML = Object.entries(rows).map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join("");
   $("receiptCard").classList.remove("hidden");
+  $("recordLink").href = `/calls#${id}`;
+  $("receiptCard").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 async function refreshLedger() {
   if (!state.call) return;
-  const { events, chain_ok } = await (await fetch(`/api/calls/${state.call}/ledger`)).json();
-  $("ledger").textContent = `${events.length} events · chain ${chain_ok ? "verified ✓" : "BROKEN ✗"}`;
-  $("ledger").className = "ledger " + (chain_ok ? "ok" : "bad");
-  if (!$("eventsCard").classList.contains("hidden")) showEvents(events);
+  const id = state.call, res = await fetch(`/api/calls/${id}/record`).catch(() => null);
+  if (!res?.ok || id !== state.call) return;
+  const rec = await res.json();
+  $("ledger").textContent = rec.intact ? `${rec.records} records saved, seals hold` : `${rec.records} records saved, A SEAL IS BROKEN`;
+  $("ledger").className = "ledger " + (rec.intact ? "ok" : "bad");
+  window.CallLive?.record(rec);
 }
 
 $("ledgerBtn").onclick = async () => {
@@ -443,7 +466,9 @@ function showEvents(events) {
 function resetPanels() {
   ["transcript", "gate", "events", "handoff"].forEach((id) => ($(id).innerHTML = ""));
   ["handoffCard", "sms", "eventsCard", "receiptCard"].forEach((id) => $(id).classList.add("hidden"));
-  $("ledger").textContent = "—";
+  $("ledger").textContent = "Waiting for the first record";
+  $("ledger").className = "ledger";
+  window.CallLive?.record({ steps: [] });
   $("specialist").textContent = "HaanJi is answering";
   document.querySelectorAll("#moves li, #team li").forEach((li) => { li.classList.remove("on", "seen"); li.removeAttribute("aria-current"); });
 }
@@ -455,6 +480,13 @@ async function post(url, body) {
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
+// Closing the page is hanging up: the call gets its end in the database instead of staying open.
+window.addEventListener?.("pagehide", () => {
+  if (!state.call || state.ended) return;
+  fetch(`/api/calls/${state.call}/hangup`, { method: "POST", keepalive: true }).catch(() => {});
+  finish();
+});
 
 speechSynthesis && speechSynthesis.getVoices();
 loadVoiceStatus();

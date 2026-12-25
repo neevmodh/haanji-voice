@@ -16,7 +16,7 @@ window.ServerVoice = (() => {
   let quietUntil = 0;            // mic input before this time is HaanJi's own echo, not the caller
   let playTap = null, playLevel = 0;   // how loud HaanJi is playing right now (its echo scales with it)
   const tapBuf = new Float32Array(1024);
-  let handlers = {};
+  let handlers = {}, micLevel = 0;
 
   async function start(h) {
     handlers = h;
@@ -45,6 +45,7 @@ window.ServerVoice = (() => {
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const rms = Math.sqrt(sum / buf.length);
+    micLevel = rms;
     const now = performance.now();
     if (!player && now < quietUntil) { frames = []; speechMs = 0; silenceMs = 0; speaking = false; return; }
     if (!speaking && !player) floor = floor * 0.95 + rms * 0.05;  // adapt to room noise, never to HaanJi's echo
@@ -156,5 +157,14 @@ window.ServerVoice = (() => {
     return new Blob([buf], { type: "audio/wav" });
   }
 
-  return { start, stop, play, stopPlayback, isPlaying: () => !!player };
+  // muted: the microphone sends silence; the call and HaanJi's voice go on
+  const mute_ = (off) => { if (stream) stream.getAudioTracks().forEach((t) => { t.enabled = !off; }); };
+  // how loud each side is right now, 0 to 1, for the picture on the page
+  function level() {
+    if (!player || !playTap) return { mic: Math.min(1, micLevel * 7), voice: 0 };
+    playTap.getFloatTimeDomainData(tapBuf);
+    return { mic: Math.min(1, micLevel * 7), voice: Math.min(1, Math.sqrt(tapBuf.reduce((n, x) => n + x * x, 0) / tapBuf.length) * 5) };
+  }
+
+  return { start, stop, play, stopPlayback, level, mute: mute_, isPlaying: () => !!player };
 })();

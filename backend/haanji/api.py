@@ -22,8 +22,10 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from haanji import call_record
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
+from haanji.ledger.calls import owner_code
 from haanji.runtime import Runtime
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
@@ -168,6 +170,7 @@ class StartCall(BaseModel):
     caller_mobile: str | None = None
     visitor: str | None = Field(None, min_length=8, max_length=64, description="random id of one open page: its calls share one copy of the demo records")
     lang: str | None = Field(None, description="language the caller picked (hinglish, en, hi, mr, gu, ta, ...)")
+    me: str | None = Field(None, max_length=64, description="random key this browser keeps, so that it can find its own calls again; only a one-way code of it is stored")
 
 
 class Say(BaseModel):
@@ -182,6 +185,9 @@ def _now(e: CallEngine) -> dict:
     """What the call page shows beside the words, the same for typed, turn-by-turn and streamed replies."""
     cid = e.s.call_id
     return {"call_id": cid, "tier": int(e.s.tier), "awaiting": e.awaiting,
+            # the turn in plain words: what HaanJi took the sentence to be about, and what the gate decided before the reply
+            **call_record.turn(getattr(e, "turn_intent", None), e._turn_gate, e.guard_hit.kind if e.guard_hit else None),
+            "missing": (e.clarify or {}).get("field") if e.awaiting == "clarify" else None,      # the detail HaanJi has just asked for
             "specialist": e.specialist_name, "specialist_id": e.specialist, "slow": e.slow, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
             # encrypted snapshot of the call, so any server instance can take the next turn
             "state": dump_state(rt, e, {"lang": call_langs.get(cid)})}
@@ -293,7 +299,9 @@ def start_call(body: StartCall, request: Request):
         calls[e.s.call_id] = e
     if body.lang and body.lang not in ("en", "hinglish"):
         call_langs[e.s.call_id] = body.lang   # speech-to-text hears this language from the first turn
-    return _reply(e, e.greet(body.lang))
+    out = _reply(e, e.greet(body.lang))
+    rt.book.open(e.s.call_id, owner_code(body.me), "web")
+    return out
 
 
 @app.post("/api/calls/{call_id}/say")
@@ -663,6 +671,7 @@ async def _twilio(ws: WebSocket):
             line = f"phone:{caller}" if caller else None
             e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(line), callers=(line,) if line else ())
             calls[e.s.call_id] = e
+        await asyncio.to_thread(rt.book.open, e.s.call_id, None, "phone")
         reach = params.get("reach", "")
         if re.fullmatch(r"\+\d{8,15}", reach):
             rt.sms_route[e.s.call_id] = reach        # the one-time code is texted to the phone on the line
@@ -863,7 +872,76 @@ def receipt(call_id: str, x_haanji_state: str | None = Header(None)):
     """What happened in this call, read from its ledger."""
     from haanji.receipt import build
     _own_call(call_id, x_haanji_state)
-    return build(rt.ledger.events(call_id), rt.ledger.verify()[0])
+    events, intact = rt.ledger.call(call_id)
+    return build(events, intact and _chain_ok())
+
+
+@app.get("/api/calls/{call_id}/record")
+def live_record(call_id: str, x_haanji_state: str | None = Header(None)):
+    """The record of the call in progress, as it grows. This call's own rows are checked each time; the whole chain, which
+    reads every record there is, at most twice a minute."""
+    _own_call(call_id, x_haanji_state)
+    events, intact = rt.ledger.call(call_id)
+    return {**call_record.build(events, intact and _chain_ok()), "encrypted_at_rest": rt.ledger.encrypted}
+
+
+# ------------------------------------------------------------------ past calls: your own, or all of them for staff
+def _reader(request: Request, call_id: str, me: str | None) -> None:
+    """A past call opens for the browser that made it, and for staff. Anyone else is told that there is no such call."""
+    _limit(request, 90, "record requests")
+    owner = owner_code(me)
+    if not _is_staff(request) and not (owner and hmac.compare_digest(rt.book.owner_of(call_id) or "", owner)):
+        raise HTTPException(404, "no such call")
+
+
+@app.get("/api/history")
+def history(request: Request, everyone: bool = False, outcome: str | None = None, channel: str | None = None, q: str | None = None,
+            before: str | None = None, x_haanji_me: str | None = Header(None)):
+    """Past calls, newest first: the ones this browser made, or every call (`everyone=true`, staff only)."""
+    _limit(request, 90, "record requests")
+    staff, owner = _is_staff(request), owner_code(x_haanji_me)
+    if everyone and not staff:
+        raise HTTPException(401, "staff sign-in required")
+    found = {"total": 0, "calls": [], "more": False}
+    if everyone or owner:
+        found = rt.book.calls(None if everyone else owner, outcome, channel, call_record.search_words((q or "")[:60]), before)
+    for c in found["calls"]:
+        c["topics"] = [call_record.understood(t) for t in c["topics"]]
+        c["actions"] = [{"text": call_record.TOOL_WORDS.get(a["action"], a["action"]), "ref": a["ref"]} for a in c["actions"]]
+    return {**found, "staff": staff, "store": rt.ledger.backend, "encrypted_at_rest": rt.ledger.encrypted}
+
+
+@app.post("/api/history/forget")
+def forget(request: Request, x_haanji_me: str | None = Header(None)):
+    """This browser gives up its calls: they leave its list for good. The redacted audit records stay, tied to nobody."""
+    _limit(request, 90, "record requests")
+    owner = owner_code(x_haanji_me)
+    return {"forgotten": rt.book.forget(owner) if owner else 0}
+
+
+@app.get("/api/history/{call_id}")
+def past_call(call_id: str, request: Request, x_haanji_me: str | None = Header(None)):
+    """One past call: every line of its record in plain words."""
+    from haanji.receipt import build
+    _reader(request, call_id, x_haanji_me)
+    events, intact = rt.ledger.call(call_id)
+    if not events:
+        raise HTTPException(404, "no such call")
+    whole = intact and _chain_ok()
+    return {"call_id": call_id, "started_at": events[0]["ts"], **call_record.build(events, whole), "receipt": build(events, whole),
+            "store": rt.ledger.backend, "encrypted_at_rest": rt.ledger.encrypted}
+
+
+@app.get("/api/history/{call_id}/sealed")
+def sealed(call_id: str, request: Request, x_haanji_me: str | None = Header(None)):
+    """The rows of one call exactly as the database holds them, so that a browser can recompute every seal itself. The content
+    stays encrypted: without the server's key it is noise. A server that stores readable rows (a laptop without keys) refuses."""
+    _reader(request, call_id, x_haanji_me)
+    rows = rt.ledger.sealed_rows(call_id)
+    if not rows or any(not r[3].startswith("enc:") for r in rows):
+        raise HTTPException(409, "records are not encrypted on this server")
+    return {"call_id": call_id, "rows": [dict(zip(("seq", "ts", "event", "payload", "prev_hash", "hash"), r)) for r in rows],
+            "seal": "SHA-256 of prev_hash, ts, call_id, event and payload, joined by the character U+001F"}
 
 
 @app.get("/api/specialists")
@@ -906,6 +984,10 @@ if FRONTEND.exists():
     @app.get("/call")
     def call_screen():
         return FileResponse(FRONTEND / "index.html")
+
+    @app.get("/calls")
+    def past_calls():
+        return FileResponse(FRONTEND / "calls.html")
 
 if SITE.exists():
     app.mount("/assets", StaticFiles(directory=SITE / "assets"), name="assets")

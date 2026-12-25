@@ -13,14 +13,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import sqlite3
 import threading
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
 from haanji.crypto import DecryptError, derive, open_sealed, seal
 from haanji.gate.masking import redact
 
+log = logging.getLogger("haanji")
 GENESIS = "0" * 64
 ENC_PREFIX = "enc:v1:"
 
@@ -141,6 +144,8 @@ class CallLedger:
         self._pg = _Postgres(path, table) if is_database_url(path) else None
         self._pending: list[tuple] = []     # rows held while a request is in flight (database only)
         self._deferring = 0
+        self._closed: list[str] = []
+        self.on_closed: Callable[[str], None] | None = None     # told about each call that has ended, once its records are written
         if self._pg is None:
             self._db = sqlite3.connect(str(path), check_same_thread=False)
             self._db.execute("PRAGMA journal_mode=WAL")       # one disk write per commit, and readers never wait
@@ -164,19 +169,23 @@ class CallLedger:
         self.flush()       # even while other requests are in flight: the next turn of this call may reach another server
 
     def flush(self) -> None:
-        if not self._pg:
-            with self._lock:
-                self._db.commit()
-            return
         with self._lock:
-            items, self._pending = self._pending, []
-            if not items:
-                return
+            if not self._pg:
+                self._db.commit()
+            else:
+                items, self._pending = self._pending, []
+                if items:
+                    try:
+                        self._pg.append_many(items)
+                    except Exception:
+                        self._pending = items + self._pending      # keep them for the next write; never lose a record
+                        raise
+            closed, self._closed = self._closed, []
+        for call_id in closed if self.on_closed else ():
             try:
-                self._pg.append_many(items)
-            except Exception:
-                self._pending = items + self._pending      # keep them for the next write; never lose a record
-                raise
+                self.on_closed(call_id)
+            except Exception as err:         # noqa: BLE001 - an index must never break the record or the call
+                log.warning("call book: end not written: %s", type(err).__name__)
 
     def _rows(self, sql: str, params: tuple = ()) -> list[tuple]:
         if self._pg:
@@ -195,9 +204,9 @@ class CallLedger:
         if self._pg:
             with self._lock:
                 self._pending.append((ts, call_id, event, body))
-                deferring = self._deferring
-            if not deferring:
-                self.flush()
+                if event == "call_closed":
+                    self._closed.append(call_id)
+                write = not self._deferring
         else:
             with self._lock:
                 row = self._db.execute("SELECT hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
@@ -205,8 +214,13 @@ class CallLedger:
                 h = _digest(prev, ts, call_id, event, body)
                 self._db.execute("INSERT INTO events(ts, call_id, event, payload, prev_hash, hash) "
                                  "VALUES (?,?,?,?,?,?)", (ts, call_id, event, body, prev, h))
+                if event == "call_closed":
+                    self._closed.append(call_id)
                 if not self._deferring:
                     self._db.commit()
+                write = not self._deferring and bool(self._closed)
+        if write:
+            self.flush()
         if event == "llm_turn":
             from haanji.turn_trace import record_ms
             record_ms("llm", payload.get("ms", 0))
@@ -221,6 +235,18 @@ class CallLedger:
                           (call_id,) if call_id else ())
         return [{"seq": r[0], "ts": r[1], "call_id": r[2], "event": r[3], "payload": self._read(r),
                  "hash": r[5]} for r in rows]
+
+    def sealed_rows(self, call_id: str) -> list[tuple]:
+        """One call's rows as they are stored: (seq, ts, event, payload, prev_hash, hash)."""
+        return self._rows("SELECT seq, ts, event, payload, prev_hash, hash FROM events WHERE call_id=? ORDER BY seq", (call_id,))
+
+    def call(self, call_id: str) -> tuple[list[dict], bool]:
+        """One call's events, and whether each of its rows still matches its own seal. The links between the rows of
+        different calls are the business of `verify()`, which reads everything."""
+        rows = self.sealed_rows(call_id)
+        ok = all(_digest(prev, ts, call_id, event, payload) == h for _, ts, event, payload, prev, h in rows)
+        return [{"seq": r[0], "ts": r[1], "call_id": call_id, "event": r[2], "payload": self._read((r[0], r[1], call_id, r[2], r[3])),
+                 "hash": r[5]} for r in rows], ok
 
     @property
     def encrypted(self) -> bool:

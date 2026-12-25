@@ -19,7 +19,7 @@ from haanji.dialogue.specialists import ABOUT, SPECIALISTS
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {"/": "site/index.html", "/specialists": "site/specialists.html", "/how": "site/how.html", "/trust": "site/trust.html",
-         "/attack": "site/attack.html", "/insights": "site/insights.html", "/call": "frontend/index.html",
+         "/attack": "site/attack.html", "/insights": "site/insights.html", "/call": "frontend/index.html", "/calls": "frontend/calls.html",
          "/desk": "frontend/desk.html", "/dashboard": "frontend/dashboard.html", "/staff": "frontend/staff.html"}
 TEXT = {route: (ROOT / file).read_text(encoding="utf-8") for route, file in PAGES.items()}
 CSS = (ROOT / "site/assets/site.css").read_text()
@@ -53,7 +53,7 @@ def test_every_page_links_to_real_pages_and_real_places(route):
         path, _, anchor = link.partition("#")
         path = path.split("?")[0] or route
         assert path in PAGES, link
-        assert not anchor or anchor in ids[path], link
+        assert not anchor or anchor in ids[path] or anchor.startswith("${"), link
 
 
 @node

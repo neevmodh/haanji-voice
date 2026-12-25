@@ -306,7 +306,7 @@ void main() {
       const aim = REST.map((r, i) => {
         if (talk && !calm) {
           const wave = Math.abs(Math.sin(t * f + i * 1.9) * Math.sin(t * f * 0.37 + i * 0.8));
-          return level == null || mode === "speak" ? 0.05 + 0.5 * wave : 0.04 + Math.min(0.52, level * (0.5 + wave));
+          return level == null ? 0.05 + 0.5 * wave : 0.04 + Math.min(0.52, level * (0.5 + wave));
         }
         if (mode === "gate") return i === 2 ? 0.56 : 0.03;
         return r;

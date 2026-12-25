@@ -356,6 +356,7 @@ class CallEngine:
         self.outcome: str | None = None
         self._name: str | None = None
         self._turn_gate: list[dict] = []
+        self.turn_intent: str | None = None       # what this turn's words were taken to be about; None when there were no words
 
     # ================================================================= public API
     def greet(self, lang: str | None = None) -> Reply:
@@ -408,6 +409,7 @@ class CallEngine:
         clean = redact(text)
         self.history.append(("caller", clean))
         self.intents.append(p.intent)
+        self.turn_intent = p.intent
         self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": clean, "lang": caller,
                              "intent": p.intent, "slots": {k: v for k, v in p.slots.items() if k != "last4"}})
         self.frustration = max(0.0, self.frustration * 0.6 + frustration_score(text))
@@ -466,6 +468,7 @@ class CallEngine:
         "Simpler" puts the plain meaning of its banking words first; the reply itself is never cut or reworded."""
         said = next((t for role, t in reversed(self.history) if role == "agent"), "")
         self.history.append(("caller", redact(text)))
+        self.turn_intent = intent
         self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": redact(text), "lang": self.caller_lang,
                              "intent": intent, "slots": {}})
         lang = self.caller_lang if self._translates() else self.lang
@@ -679,7 +682,7 @@ class CallEngine:
 
     def keypad(self, digits: str) -> Reply:
         """DTMF channel: digits go to the gate only, never to understanding, logs or transcripts."""
-        self._turn_gate = []
+        self._turn_gate, self.turn_intent = [], None
         self._audit("keypad", {"call_id": self.s.call_id, "digits_len": len(digits)})
         if self.awaiting == "csat":
             return self._finish(self._on_rating(digits))
@@ -701,11 +704,11 @@ class CallEngine:
         return self._finish(self._r("stt_unavailable", "TRANSFER") + self._transfer("stt_unavailable"))
 
     def are_you_there(self) -> Reply:
-        self._turn_gate = []               # nothing was decided: do not show the last turn's decisions again
+        self._turn_gate, self.turn_intent = [], None       # nothing was decided: do not show the last turn's decisions again
         return self._finish(self._r("still_there", "ANSWER"))
 
     def caller_away(self) -> Reply:
-        self._turn_gate = []
+        self._turn_gate, self.turn_intent = [], None
         r = self._r("away_close", "CLOSE", end=True)
         self._close("caller_away")
         return self._finish(r)
@@ -1698,7 +1701,8 @@ class CallEngine:
 
     def _gate(self, method: str, *args):
         d = getattr(self.gate, method)(self.s, *args)
-        self._turn_gate.append({"call": method, "kind": d.kind, "tool": d.tool, "reason": d.reason})
+        self._turn_gate.append({"call": method, "kind": d.kind, "tool": d.tool, "reason": d.reason,
+                                "facts": {k: d.data[k] for k in ("field", "ref_id", "current_tier") if d.data.get(k) is not None}})
         return d
 
     def _args_for(self, intent: str, slots: dict) -> dict:
