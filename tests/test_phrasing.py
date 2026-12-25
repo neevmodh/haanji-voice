@@ -192,6 +192,13 @@ def test_a_reply_that_mixes_in_text_that_is_not_a_template_is_not_rewritten(monk
     assert e._phrase(r) is r and len(prov.requests) == n
 
 
+def test_a_reply_without_a_fact_keeps_its_words():
+    """Live on 25 Dec 2026: "anything else?" came back as "your transfer to the other number is not going through"."""
+    fixed = [Part("anything_else", "ANSWER", "Aur kuch madad karoon?")]
+    assert not Phraser.eligible(fixed, "hinglish")
+    assert Phraser.eligible([Part("balance", "ANSWER", "{amount} hain.", {"amount": "₹5"}, {"amount": "₹5"}), *fixed], "hinglish")
+
+
 def test_after_an_injection_hit_nothing_is_rewritten(monkeypatch):
     prov = Provider(BALANCE)
     rt, e, c = verified_call(prov.phraser(monkeypatch))

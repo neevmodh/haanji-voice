@@ -9,7 +9,7 @@ warmer, in the caller's register, in the caller's language. Three rules keep it 
    own, a missing or an unknown placeholder is thrown away.
 2. **The filled sentence still meets the output guard** (`gate/output_guard`): every number, month, outcome claim and
    promise must already be in the turn's facts.
-3. **Only some replies are rewritten**, and never the ones where wording is the control: verification, one-time codes,
+3. **Only replies that carry a fact are rewritten**, only of some kinds, and never the ones where wording is the control: verification, one-time codes,
    confirmations, actions, transfers, the greeting (recording notice and AI disclosure), the rating question, consent,
    locks and refusals keep their exact reviewed text.
 
@@ -111,7 +111,10 @@ class Phraser:
 
     @staticmethod
     def eligible(parts: list[Part], lang: str) -> bool:
-        return bool(parts) and lang in PHRASE_LANGS and all(p.key in PHRASEABLE and p.move in PHRASE_MOVES for p in parts)
+        # A reply without a fact ("anything else?") leaves the model only the caller's old words to write about: after a
+        # refused "send it to another number" it said that a transfer was not going through (live, 25 Dec 2026).
+        return (any(_PLACEHOLDER.search(p.template) for p in parts) and lang in PHRASE_LANGS
+                and all(p.key in PHRASEABLE and p.move in PHRASE_MOVES for p in parts))
 
     # ------------------------------------------------------------------ assembling
     @staticmethod
