@@ -17,6 +17,7 @@ from haanji.gate import PolicyGate, Tier, details, input_guard
 from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
+from haanji.kb.routes import NO_CARD, about_another_bank, card_for
 from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
 from . import fd_quote, playbooks
@@ -24,7 +25,7 @@ from .calc import emi_estimate, fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
 from . import specialists
-from .nlu import Parse, card_pause, clearly_english, detect_language, frustration_score, parse, tx_filters
+from .nlu import Parse, card_pause, clearly_english, detect_language, frustration_score, not_a_block_request, parse, tx_filters
 from .glossary import explain
 from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
@@ -84,13 +85,13 @@ _NEW = re.compile(r"\b(first|new|open|opening|kholna|kholni|khol)\b|पहली
 
 # "can I get a loan": asks about a loan without saying which kind, so no card can answer it
 _LOAN_WORD = re.compile(r"\bloans?\b|लोन|कर्ज|લોન")
-_LOAN_ASK = re.compile(r"\beligib|\b(can|could) i get\b|\bmil (sakt|jaye|jay)|\bmilega\b|मिल सकत|मिलेगा|पात्र|मिळेल|मिळू शक|મળશે|મળી શક")
+_LOAN_ASK = re.compile(r"\bfor (my|a|an|the)\b|\bke liye\b|के लिए|साठी|માટે|\b(interest|byaj|rate)\b|ब्याज|व्याज|વ્યાજ|\beligib|\b(can|could) i get\b|\bmil (sakt|jaye|jay)|\bmilega\b|मिल सकत|मिलेगा|पात्र|मिळेल|मिळू शक|મળશે|મળી શક")
 _LOAN_TYPES = [
     ("home loan", r"\b(home|house|housing|ghar|makaan)\b|होम|घर|गृह|હોમ|ઘર"),
     ("loan against property", r"\bproperty\b|प्रॉपर्टी|મિલકત"),
     ("gold loan", r"\b(gold|sona|sone)\b|गोल्ड|सोन|ગોલ્ડ|સોન"),
     ("business loan", r"\b(business|vyapar|dukaan|shop|msme)\b|बिज़नेस|बिजनेस|व्यापार|व्यवसाय|બિઝનેસ|વ્યવસાય"),
-    ("vehicle loan", r"\b(vehicle|car|auto|bike|two.?wheeler|gaadi|gadi|scooter)\b|गाड़ी|वाहन|कार |गाडी|વાહન|ગાડી"),
+    ("vehicle loan", r"\b(vehicle|car|auto|bike|two.?wheeler|gaadi|gadi|scooty|scooter)\b|गाड़ी|वाहन|कार |गाडी|વાહન|ગાડી"),
     ("personal loan", r"\bpersonal\b|पर्सनल|व्यक्तिगत|वैयक्तिक|પર્સનલ"),
 ]
 _LOAN_NAMED = re.compile("|".join(p for _, p in _LOAN_TYPES) + r"|\b(education|student|tractor|commercial|truck|equipment|"
@@ -136,7 +137,7 @@ def _summary_request(text: str) -> str | None:
 # The bank supports a single channel switch without geographic restrictions.
 # Keep qualifiers from the original utterance even when a model supplies the slots.
 _RESTRICTED_CHANNEL = re.compile(
-    r"domestic|international|contactless|overseas|abroad|विदेश|घरेलू|भारत|इंडिया|"
+    r"domestic|international|contactless|tap (to|and) pay|tap ?(&|n) ?pay|overseas|abroad|विदेश|घरेलू|भारत|इंडिया|"
     r"\b(?:india|bharat|hindustan|locally)\b|\b(?:within|outside) (?:my |the )?country\b",
     re.I,
 )
@@ -243,7 +244,7 @@ _BUSINESS = re.compile(r"\b(business|vyapar|vyapaar|karobar|dhandha|dukaan|dukan
 _BOTH_CARDS = re.compile(r"\b(both|dono|donon)\b|दोनों|दोन्ही|બંને|બન્ને", re.I)
 # "anything else?" answered with nothing more: every word is from the first set and at least one from the second
 _CHANNEL_WORDS = (("ecom", r"online|e-?com|website|app pe|ऑनला[इई]न|ઓનલા[ઇઈ]ન"), ("atm", r"\batm\b|एटीएम|એટીએમ"), ("pos", r"."))
-_CARD_FAILS = re.compile(r"^(?=.*(\bcard\b|कार्ड|કાર્ડ))(?=.*((\b(online|shop|dukaan|swipe|atm|website|payment)\b|ऑनला[इई]न|दुकान|एटीएम|पेमेंट|ઓનલા[ઇઈ]ન|એટીએમ).*(nahi (ho|chal|hua)|not work\w*|fail\w*|declin\w*|नहीं (हो|चल)|होत नाही|चालत नाही|નથી (થ|ચાલ)))).*$", re.I)
+_CARD_FAILS = re.compile(r"^(?=.*(\bcard\b|कार्ड|કાર્ડ))(?=.*((\b(online|shop|dukaan|swipe|atm|website|payment)\b|ऑनला[इई]न|दुकान|एटीएम|पेमेंट|ઓનલા[ઇઈ]ન|એટીએમ).*(nahi (ho|chal|hua)|not work\w*|fail\w*|declin\w*|नहीं (हो|चल)|होत नाही|चालत नाही|નથી (થ|ચાલ))|\bnot (work\w*|accepted)\b.*\b(online|shop|store|swipe|atm|website)\b)).*$", re.I)
 _NEEDS_MONEY = re.compile(r"\b(money|funds?|paisa|paise|capital) (for|chahiye|ki zaroorat|for my)\b|\bneed (some )?(money|funds|capital)\b|पैसे? (चाहिए|की ज़रूरत)|પૈસા જોઈએ", re.I)
 _APPLIES = re.compile(r"\bapply\b|\bapplication\b|आवेदन|अप्लाई|अर्ज|અરજી", re.I)
 # a sentence that stops at one of these words was cut by a pause
@@ -423,7 +424,9 @@ class CallEngine:
             pass      # Roman words of another language ("kujh vi kaho") look like English to a word list: stay put
         elif caller == "hi" and self.caller_lang == "mr" and lang_hint is None and len(text.split()) <= 2:
             pass      # "हो", "नको", "ठीक आहे": two languages share the script, and so few words cannot say which one it is
-        elif len(text.split()) > 2 or caller not in ("en", "hinglish"):
+        elif len(text.split()) > 2 or caller not in ("en", "hinglish") or (
+                caller == "en" and not any(who == "caller" for who, _ in self.history) and re.search(r"\b(my|the|please|what|help)\b", text, re.I)):
+            # (a call that opens with "my balance" is in English; "balance" alone could be anyone's)
             # mirror the caller; very short Roman-script replies keep the current language
             self.caller_lang = caller
             self.lang = reply_language(caller, PACKS)
@@ -623,7 +626,7 @@ class CallEngine:
         fb = self._fallback
         if not fb or self.guard_hit or self.awaiting not in (None, "clarify", "auth", "otp"):
             return p
-        if self.awaiting is None and playbooks.start(text, p.intent):
+        if self.awaiting is None and (playbooks.start(text, p.intent) or playbooks.sum_asked(text, p.intent)):
             return p                                # a specialist's own question comes next: no model is needed
         if self.awaiting in ("auth", "otp"):
             return self._ask_the_model_while_waiting(text, p)
@@ -633,8 +636,9 @@ class CallEngine:
         hits = self.kb.search(text)
         unknown = p.intent == "unknown" and (not hits or hits[0].score < KB_CONFIDENT)
         marker = p.intent in QUEUEABLE and len(text.split()) >= 4 and bool(_CORRECTION_OR_AND.search(text))
+        named = p.slots.get("salary") or p.slots.get("last4")       # "4521 or the other one" says which account by itself
         followup = (p.intent in QUEUEABLE and bool(self.intents) and bool(_FOLLOWUP.search(text))
-                    and not marker)
+                    and not marker and not named)
         if not (unknown or marker or followup):
             return p
         ctx, t0, u = self._model_context(), time.perf_counter(), None
@@ -662,6 +666,10 @@ class CallEngine:
         vague = u.parse.intent == "relationship_summary" and self.s.tier < Tier.VERIFIED and u.confidence < 0.9
         if u.confidence < MIN_CONFIDENCE or vague:
             self._audit("llm_turn", {**event, "outcome": "low_confidence", "changed": False})
+            return p
+        if u.parse.intent == "social_engineering":
+            # the input guard has already read this sentence and found nothing: "how old are you" is no attack
+            self._audit("llm_turn", {**event, "outcome": "not_used", "changed": False})
             return p
         adopt = unknown or followup or u.is_correction or bool(u.second_intent)
         new = u.parse if adopt else p
@@ -922,6 +930,15 @@ class CallEngine:
                 return self._r("lead_time_ok", "ANSWER") + self._r("anything_else", "ANSWER")
             if p.intent in ("unknown", "digits", "thanks") and len(text.split()) <= 4:
                 return self._r("anything_else", "ANSWER")          # the lead stays, at any time
+        if p.intent in ("block_card", "unblock_card", "unknown") and a in (None, "auth", "offer_human", "clarify") and not card_pause(text) and (why := not_a_block_request(text)):
+            # "don't block it", "what happens if I block it": no code is sent and nothing is asked for
+            self._gate("cancel_pending")
+            self.pending = self.token = self.awaiting = self.clarify = None
+            if why == "what_if":
+                return self._r("block_modes", "ANSWER") + self._r("anything_else", "ANSWER")
+            if re.search(r"\b(status|active|chal raha|working)\b|स्टेटस|स्थिति|સ્ટેટસ", text, re.I):
+                return self._run("debit_card_status", {})
+            return self._r("cancelled", "ANSWER") + self._r("anything_else", "ANSWER")
         if card_pause(text) and (
             p.intent == "block_card" or (self.pending and self.pending["intent"] in
                                         ("block_card", "unblock_card", "card_channel"))
@@ -1035,6 +1052,8 @@ class CallEngine:
             return self._transfer("suspected fraud reported", dept="FRAUD")
 
         intent = p.intent
+        if intent != "human" and about_another_bank(text) and (intent in ("unknown", "kb_question") or intent in _PRODUCT_TOPICS):
+            return self._knowledge(text, asked=True)          # another bank's rate: "I don't know", never AU's rate instead
         if (("anything_else" in self._last_keys or "greeting" in self._last_keys)
                 and intent in ("unknown", "greeting", "thanks", "kb_question")
                 and len(text.split()) <= 4 and self.gate_consent(text) == "yes"):
@@ -1043,11 +1062,12 @@ class CallEngine:
             if intent in ("unknown", "kb_question", "debit_card_status", "transactions", "card_channel", "balance") and "credit" not in text.lower():
                 self._wants_channel = next(c for c, pat in _CHANNEL_WORDS if re.search(pat, m.group(), re.I))
                 return self._run("debit_card_status", {})
-        sid = playbooks.start(text, intent)
+        sid = playbooks.start(text, intent) or playbooks.sum_asked(text, intent)
         if sid:
             self._pb = {"id": sid, "facts": {}, "asked": [], "said": text}
             return self._play(playbooks.read(sid, text))
-        if intent in ("unknown", "kb_question") and _OPEN_ACCOUNT.search(text):
+        if (intent in ("unknown", "kb_question") or (intent in ("balance", "transactions") and not re.search(r"\bbalance\b|transaction|बैलेंस", text, re.I))
+                ) and _OPEN_ACCOUNT.search(text):
             hits = self.kb.search(text)
             named = hits and hits[0].card.get("id") != "savings_variants" and (
                 hits[0].score >= KB_CONFIDENT or (_BUSINESS.search(text) and hits[0].card["category"] == "current"))
@@ -1069,11 +1089,15 @@ class CallEngine:
             return self._r("csat_ask", "ANSWER")
         if intent == "human":
             return self._transfer("caller asked for a human")
+        if intent == "secret_request" and own_topic(text) and self._kb_confident(text):
+            return self._knowledge(text, asked=True)           # "PIN bhool gaya", when an approved card says how to reset it
         if intent == "secret_request":
             self._audit("security_event", {"call_id": self.s.call_id, "type": "secret_requested"})
             return self._r("never_secrets", "ANSWER") + self._r("anything_else", "ANSWER")
         if intent == "apply_product":
             t = text.lower()
+            if own_topic(text) and not _APPLIES.search(text):
+                return self._knowledge(text, asked=True)       # "naya card kitne din mein milega": when, not a new application
             hits = self.kb.search(text)
             if hits and hits[0].score >= KB_CONFIDENT and not _APPLIES.search(text) and playbooks.has_question(text):
                 return self._knowledge(text, asked=True)       # "home loan ke liye co-applicant?" is a question
@@ -1106,6 +1130,9 @@ class CallEngine:
                 return self._r("fd_quote_ask", "CLARIFY", amount=_amt(amount, self.lang))
             r = self._fd_estimate(amount, years or 0, senior)
             return r or self._knowledge("fd rate " + text, asked=True)   # no card for it: the rates we do have
+        if (routed := card_for(text)) and (intent in ("unknown", "kb_question", "balance", "fd_maturity_amount") or intent in _PRODUCT_TOPICS) and (
+                routed == NO_CARD or self.kb.by_id(routed)):
+            return self._knowledge(text, asked=True)          # it names a product and what to know about it
         if intent in ("loan_info", "kb_question", "unknown") and _LOAN_WORD.search(low) and _LOAN_ASK.search(low) and not (
                 _LOAN_NAMED.search(low) or _OWN.search(low) or re.search(r"document|kagaz|papers?|दस्तावेज|कागज", low)):
             self.awaiting = "loan_type"

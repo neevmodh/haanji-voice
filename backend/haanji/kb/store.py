@@ -16,9 +16,12 @@ from pathlib import Path
 
 import yaml
 
+from . import routes
+
 SAMPLE_KB = Path(__file__).resolve().parents[3] / "data" / "kb" / "sample_fact_cards.yaml"
 DEFAULT_KB = SAMPLE_KB  # kept for older imports
 MIN_SCORE = 0.55
+ROUTED = 1.5             # the question names this card's product and what it says: surer than any shared phrase
 _STOP = {"a", "an", "the", "is", "what", "of", "for", "to", "in", "on", "ka", "ki", "ke", "kya", "hai", "me", "mein", "my", "i"}
 _FILLER = {"chahiye", "nahi", "se", "चाहिए", "नहीं", "से", "account", "accounts", "khata", "खाता", "खाते", "ખાતું", "his", "her", "do", "how", "about", "mera", "mere"}   # shared by any two sentences: not a match on their own
 
@@ -55,7 +58,8 @@ def _tenure_months(query: str) -> int | None:
         q = re.sub(rf"(?<![\w\u0900-\u0DFF]){w}(?=\s+({_YEAR}))", str(n), q)
     m = _TENURE.search(q)
     if not m:
-        return None
+        d = re.search(r"(?<!\d)(\d{2,4}) (days?|din|दिन|दिवस|દિવસ)", q)      # "400 days" is a little over 13 months
+        return max(1, round(int(d[1]) / 30.4)) if d else None
     n = int(m.group(1))
     return n if m.group(2).startswith(("month", "mahin", "महीन", "महिन", "મહિન")) else n * 12
 
@@ -188,6 +192,13 @@ _OWN_TOPIC = [re.compile(p, re.I) for p in (
     r"\blimit\b.{0,15}\b(badha|badhwa|increase|raise|kam kar|change)|\b(increase|raise|change|reduce)\b.{0,25}\blimit\b|(लिमिट|लिमीट).{0,12}(बढ़|बढ|वाढ|कम कर)|(લિમિટ).{0,12}(વધાર|ઘટાડ)",
     r"\b(mobile|phone|email|address|pata)\b( number| id)?.{0,15}\b(change|update|badal\w*)\b|\b(change|update)\b.{0,20}\b(mobile|phone|email|address)\b|"
     r"(मोबाइल|मोबाईल|ईमेल|पता|पत्ता).{0,15}(बदल|अपडेट)|(મોબાઇલ|સરનામું|ઇમેઇલ).{0,15}(બદલ|અપડેટ)",
+    # setting a PIN, a login, how much cash a day, when a card or a cheque comes, a credit score, a virtual card, payout every month
+    r"\b(pin|password|login|log in|net ?banking)\b|पासवर्ड|लॉगिन|પાસવર્ડ|લૉગિન", r"\b(cibil|credit score)\b|सिबिल|સિબિલ", r"\bvirtual card\b", r"\b(car|bike|vehicle|gaadi|motor|two.?wheeler)\b.{0,12}\b(insurance|bima)\b|\b(insurance|bima)\b.{0,12}\b(car|bike|vehicle|gaadi)\b",
+    r"\b(my|mera|meri) (\w+ )?(account|registered|mobile) (\w+ )?(number|no)\b",
+    r"\b(atm|cash|withdraw\w*|nika\w*)\b.{0,30}\b(limit|per day|a day|daily|ek din|maximum)\b|\b(limit|per day|daily|ek din|maximum)\b.{0,30}\b(atm|cash|withdraw\w*|nika\w*)\b",
+    r"\bcard\b.{0,20}\b(arriv\w*|deliver\w*|kab (tak )?(aa\w*|mil\w*)|kitne din)\b|\bwhen will\b.{0,25}\bcard\b|\bche(que|ck) (status|clear\w*)\b",
+    r"\b(fds?|deposits?)\b.{0,25}\btax|\btax\b.{0,20}\b(fds?|deposits?)\b|(एफ ?डी).{0,20}(टैक्स|कर कट)", r"\b(monthly|quarterly)\b.{0,12}\b(interest )?payout\b",
+    r"\b(open|close|timings?|hours|khul\w*|band)\b.{0,20}\b(sunday|saturday|holiday)\b|\b(sunday|saturday)\b.{0,25}\b(open|branch|khul\w*|bank)\b",
     r"\bifsc\b|आईएफएससी|આઈએફએસસી", r"\bpassbook\b|पासबुक|પાસબુક", r"\blounge|लाउंज|लाऊंज|લાઉન્જ|લાઉંજ",
     r"\b(nearest|nazdeeki|najdiki)\b.{0,12}\b(branch|atm)\b|\bbranch (timing|address|kahan)|(नज़दीकी|नजदीकी|जवळची|નજીકની).{0,10}(ब्रांच|शाखा|એટીએમ|શાખા|બ્રાન્ચ)",
 )]
@@ -248,8 +259,13 @@ class KnowledgeBase:
         return list(self._remembered(query, k))
 
     def _search(self, query: str, k: int) -> list[Hit]:
-        if NOT_SOLD.search(query):
+        if NOT_SOLD.search(query) or routes.about_another_bank(query):
             return []
+        routed = routes.card_for(query)
+        if routed == routes.NO_CARD:
+            return []
+        if card := self.by_id(routed) if routed else None:
+            return [Hit(card, ROUTED)]
         q = _norm(query)
         q_tokens = set(q.split())
         # Keep exact aliases, but also match product and attribute across possessives.
@@ -298,7 +314,7 @@ class KnowledgeBase:
                 best -= 0.3
             hits.append(Hit(card, round(best, 3)))
         hits.sort(key=lambda h: h.score, reverse=True)
-        return [h for h in hits[:k] if h.score >= MIN_SCORE]
+        return [h for h in hits if h.score >= MIN_SCORE and (h.score >= 1.0 or routes.same_subject(query, h.card))][:k]
 
     def index_for(self, question: str, cards: list[dict] | None = None, limit: int = 80) -> list[dict]:
         """The cards a selector is shown. A small knowledge base is shown whole, so a bad keyword match cannot hide the

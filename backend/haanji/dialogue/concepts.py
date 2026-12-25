@@ -91,6 +91,10 @@ def _fuzzy_hit(token: str, word: str) -> bool:
         return True
     if len(word) < 5 or len(token) < 4 or " " in word:   # short words must match exactly
         return False
+    if token in ("gaya", "gaye", "gayi"):                # "went": not a misheard "gayab" (missing), so "card aa gaya" is no loss
+        return False
+    if token[0] != word[0] and {token[0], word[0]} not in ({"c", "k"}, {"b", "v"}, {"p", "f"}):
+        return False                                     # "story" is not a misheard "history"
     return _lev(token, word, 2) <= (1 if len(word) < 7 else 2)
 
 
@@ -120,6 +124,8 @@ def concepts_in(text: str) -> set[str]:
 
 def infer(text: str) -> tuple[str, set[str]] | None:
     found = concepts_in(text)
+    if re.search(r"\b(agent|insaan|human|person)\b (se )?(nahi|nahin|mat)\b", text.lower()):
+        found.discard("PERSON")                          # "not an agent, I want to talk to you"
     for intent, need in COMBOS:
         if all(c in found for c in need):
             return intent, found

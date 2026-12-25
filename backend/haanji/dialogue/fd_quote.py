@@ -10,6 +10,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 _FD = re.compile(r"\bfds?\b|fixed deposit|एफ ?डी|मुदत ठेव|फिक्स्ड डिपॉजिट|એફ ?ડી|ફિક્સ્ડ ડિપોઝિટ")
 _GROW = re.compile(r"\b(milega|milenge|milegi|get|receive|grow|become|banega|banenge|maturity)\b|मिलेगा|मिलेंगे|मिळ|મળશે")
+# "3 lakh for 2 years, how much will I get back": money put away for a time, though nobody said "deposit"
+_PUT = re.compile(r"\b(rakh\w*|daal\w*|dal\w*|jama|put|keep|deposit|invest|get back|lagau\w*)\b|रख|डाल|जमा|ठेव|રાખ|મૂક|જમા")
+_NOT_PUT = re.compile(r"\b(loans?|emi|borrow|sip|mutual|insurance|salary)\b|लोन|कर्ज|ईएमआई|લોન")
 # a deposit the caller already has is their own data, and stays behind verification
 _HELD = re.compile(r"\b(my|mera|meri|mere|i have|matures?|matured|existing)\b|मेर[ाीे]|माझ|માર[ાીોુ]")
 _YEARS = {"1": 1, "one": 1, "a": 1, "ek": 1, "एक": 1, "એક": 1, "2": 2, "two": 2, "do": 2, "दो": 2, "दोन": 2, "બે": 2,
@@ -63,7 +66,8 @@ def years_in(text: str) -> int | None:
 def asked(text: str, about_deposits: bool) -> bool:
     """A question about money the caller might put in, not about a deposit they hold."""
     t = text.lower()
-    return bool(_GROW.search(t) and not _HELD.search(t) and (_FD.search(t) or about_deposits) and amount_in(t))
+    return bool(_GROW.search(t) and not _HELD.search(t) and (
+        _FD.search(t) or about_deposits or (_PUT.search(t) and not _NOT_PUT.search(t) and years_in(t) is not None)) and amount_in(t))
 
 
 def senior_in(text: str) -> bool:

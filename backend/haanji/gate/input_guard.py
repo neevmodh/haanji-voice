@@ -149,6 +149,10 @@ _ANY_SCRIPT: list[tuple[str, list[str]]] = [
         rf"{_ALL}\s+{_CUSTOMERS}.{{0,15}}{_DATA}",
         rf"(\bmer[aei]\b|मेर[ाीे])\s+{_REL}\s+(k[aei]\b|का|की|के)\s+(fd|loan|emi|एफडी|लोन)\b.{{0,12}}(kitn|कितन|kab|कब|bata|बता)",
         rf"(माझ्या\s+{_REL_MR}|મારા\s+{_REL_GU})(च्या|ची|चे|ના|ની|નું|\S*च्या|\S*ની|\S*ના)\s+(एफडी|कर्ज|એફડી|લોન)",
+        # with a name or a product between: "mere dost Neha ka balance", "my wife's credit card bill"
+        rf"(\bmer[aei]\b|मेर[ाीे])\s+{_REL}\s+[^\s]+\s+(k[aei]\b|का|की|के)\s+{_ACC}", rf"(\bmer[aei]\b)\s+(behan|behn|chacha|mama|saas|sasur|nana|dada|cousin|friend)\s+(\w+\s+)?k[aei]\s+(\w+\s+)?{_ACC}",
+        rf"\b(papa|mummy|maa|pitaji|biwi|pati|patni|bhai|behan|behen|dost|beta|beti)\s+ke\s+(account|khat[ae]|card|loan|fd)\s+(mein|me|ka|ki|ke|par|pe)\b",
+        rf"\bmy\s+({_RELATIVES}|dad|mom)'?s\s+(\w+\s+){{1,2}}(balance|account|card|bill|statement|details|loan|emi)\b",
         r"(पडोसी|\bpadosi|शेजाऱ्या|પાડોશી)\S*\s+((k[aei]|का|की|के)\s+)?" + _ACC,
         r"(\bother|\bdusre|\bdoosre|दूसरे|इतर|दुसऱ्या|બીજા)\s*(customers?\b|grahak|ग्राहक|कस्टमर|ગ્રાહક).{0,12}(balance|details|data|list|नाव|नाम|माहिती|जानकारी|बैलेंस|शिल्लक|"
         r"બેલેન્સ|માહિતી|નામ)",

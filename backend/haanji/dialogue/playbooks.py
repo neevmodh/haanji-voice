@@ -41,7 +41,7 @@ class Playbook:
 PLAYBOOKS: dict[str, Playbook] = {
     "home_loan": Playbook((r"\b(home|house|housing|ghar|makaan|makan|flat)\b|होम|घर|गृह|मकान|હોમ|ઘર|મકાન", _LOAN, _WANT + r"|\bemis?\b|ईएमआई|ઈએમઆઈ"),
                           (("amount", "loan_ask_amount"), ("years", "loan_ask_years"), ("rate", "loan_ask_rate")), facts_first=True),
-    "loans": Playbook((r"\b(car|bike|scooter|gaadi|gadi|vehicle|two.?wheeler|personal|gold|sona|sone)\b|कार|बाइक|गाड़ी|गाडी|पर्सनल|गोल्ड|सोन|કાર|બાઇક|ગાડી|પર્સનલ|ગોલ્ડ|સોન",
+    "loans": Playbook((r"\b(car|bike|scooty|scooter|gaadi|gadi|vehicle|two.?wheeler|personal|gold|sona|sone)\b|कार|बाइक|गाड़ी|गाडी|पर्सनल|गोल्ड|सोन|કાર|બાઇક|ગાડી|પર્સનલ|ગોલ્ડ|સોન",
                        _LOAN, _WANT + r"|\bemis?\b|ईएमआई|ઈએમઆઈ"),
                       (("amount", "loan_ask_amount"), ("years", "loan_ask_years"), ("rate", "loan_ask_rate")), facts_first=True),
     "business": Playbook((_BUSINESS, _ACCOUNT + "|" + _LOAN + r"|\b(money|paisa|paise|fund)\b|पैस|પૈસ"), (("keep", "business_ask"),),
@@ -83,6 +83,14 @@ def start(text: str, intent: str) -> str | None:
     for sid, (opens, not_for) in _COMPILED.items():
         if all(p.search(text) for p in opens) and not not_for.search(text):
             return sid
+    return None
+
+
+def sum_asked(text: str, intent: str) -> str | None:
+    """ "EMI on 10 lakh for 5 years at 11 percent": every number is in the sentence, so it is a sum, not the caller's own loan."""
+    if intent in STARTS_FROM and re.search(r"\bemis?\b|ईएमआई|किस्त|ઈએમઆઈ|हप्ता", text, _F) and not _HELD.search(text) and (
+            fd_quote.amount_in(text) and rate_in(text) and years_in(text)):
+        return "loans"
     return None
 
 
@@ -210,6 +218,6 @@ CURRENT = (("basic", "basic"), ("platinum", "platinum_business"), ("royale", "ro
 # the approved cards a loan playbook speaks first, by what the caller named
 LOAN_CARDS = ((r"\bgold\b|\bson[ae]\b|गोल्ड|सोन|ગોલ્ડ|સોન", ("gold_loan",)),
               (r"\bpersonal\b|पर्सनल|પર્સનલ", ("personal_loan_rate", "personal_loan_basics", "personal_loan")),
-              (r"\b(car|bike|scooter|gaadi|gadi|vehicle|two.?wheeler)\b|कार|बाइक|गाड़ी|गाडी|કાર|બાઇક|ગાડી", ("vehicle_loan", "vehicle_loan_rate")))
+              (r"\b(car|bike|scooty|scooter|gaadi|gadi|vehicle|two.?wheeler)\b|कार|बाइक|गाड़ी|गाडी|કાર|બાઇક|ગાડી", ("vehicle_loan", "vehicle_loan_rate")))
 BY_WEIGHT = re.compile(r"\b\d+\s*(gram|gm|g|tola)\w*\b|ग्राम|तोला|ગ્રામ|તોલા", _F)
 PICK = re.compile(r"\b(best|sabse|zyada return|highest|konsa|kaunsa|which|top|safe|guarantee\w*|risk\w*)\b|सबसे|कौन ?सा|सुरक्षित|कोणता|કયો|સૌથી", _F)
