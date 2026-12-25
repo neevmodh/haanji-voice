@@ -350,6 +350,56 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Aapke {loan_type} ki EMI {emi} hai, {date} ko due hai. {paid} EMI bhar chuke hain, {left} baaki hain, outstanding {balance}.",
         "hi": "आपके {loan_type} की ईएमआई {emi} है, {date} को देय है। {paid} ईएमआई भर चुके हैं, {left} बाकी हैं, बकाया {balance}।",
     },
+    "loan_left": {
+        "en": "{left} EMIs are left on your {loan_type}.",
+        "hinglish": "Aapke {loan_type} ki {left} EMI baaki hain.",
+        "hi": "आपके {loan_type} की {left} ईएमआई बाकी हैं।",
+    },
+    "loan_due": {
+        "en": "Your {loan_type} EMI of {emi} is due on {date}.",
+        "hinglish": "Aapke {loan_type} ki {emi} ki EMI {date} ko due hai.",
+        "hi": "आपके {loan_type} की {emi} की ईएमआई {date} को देय है।",
+    },
+    "loan_balance": {
+        "en": "Your {loan_type} has {balance} outstanding.",
+        "hinglish": "Aapke {loan_type} mein {balance} outstanding hai.",
+        "hi": "आपके {loan_type} में {balance} बकाया है।",
+    },
+    "loan_emi": {
+        "en": "Your {loan_type} EMI is {emi}.",
+        "hinglish": "Aapke {loan_type} ki EMI {emi} hai.",
+        "hi": "आपके {loan_type} की ईएमआई {emi} है।",
+    },
+    "card_limit": {
+        "en": "The available limit on your {card_type} ending {digits} is {available}.",
+        "hinglish": "Aapke {card_type} ending {digits} ki available limit {available} hai.",
+        "hi": "आपके {card_type} (आख़िरी अंक {digits}) की उपलब्ध सीमा {available} है।",
+    },
+    "card_due_date": {
+        "en": "Your {card_type} payment of {outstanding} is due on {date}.",
+        "hinglish": "Aapke {card_type} ka {outstanding} ka payment {date} ko due hai.",
+        "hi": "आपके {card_type} का {outstanding} का भुगतान {date} को देय है।",
+    },
+    "card_dues": {
+        "en": "Your {card_type} ending {digits} has {outstanding} outstanding, due on {date}.",
+        "hinglish": "Aapke {card_type} ending {digits} par {outstanding} outstanding hai, {date} ko due.",
+        "hi": "आपके {card_type} (आख़िरी अंक {digits}) पर {outstanding} बकाया है, {date} को देय।",
+    },
+    "fd_date": {
+        "en": "Your fixed deposit matures on {date}.",
+        "hinglish": "Aapka FD {date} ko mature hoga.",
+        "hi": "आपकी एफडी {date} को परिपक्व होगी।",
+    },
+    "fd_own_rate": {
+        "en": "Your fixed deposit earns {rate} percent a year.",
+        "hinglish": "Aapke FD par {rate} percent saalana byaj mil raha hai.",
+        "hi": "आपकी एफडी पर {rate} प्रतिशत सालाना ब्याज मिल रहा है।",
+    },
+    "fd_amount": {
+        "en": "Your fixed deposit is {amount}.",
+        "hinglish": "Aapka FD {amount} ka hai.",
+        "hi": "आपकी एफडी {amount} की है।",
+    },
     "no_loan": {
         "en": "I don't see an active loan in your name.",
         "hinglish": "Aapke naam par koi active loan nahi dikh raha.",
