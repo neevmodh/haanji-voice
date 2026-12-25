@@ -15,18 +15,22 @@ TOOL_WORDS = {
     "get_balance": "read the balance", "get_fixed_deposit": "read the fixed deposit", "get_loan": "read the loan",
     "get_credit_card": "read the credit card dues", "get_debit_card": "read the debit card", "get_transactions": "read the last payments",
     "get_relationship_summary": "read which products the caller has", "block_card": "block the card", "unblock_card": "unblock the card",
-    "create_lead": "note a request for a call", "set_card_channel": "change where the card works",
+    "create_lead": "note a request for a call", "set_card_channel": "change where the card works", "send_sms": "send the details by SMS",
 }
-assert set(TOOL_WORDS) == set(TOOLS)        # a new tool needs its words here
+assert set(TOOL_WORDS) == {*TOOLS, "send_sms"}        # a new tool needs its words here
 TOPIC_WORDS = {
     "balance": "Account balance", "transactions": "Last payments", "relationship_summary": "All products", "block_card": "Block a card",
     "unblock_card": "Unblock a card", "card_channel": "Card switches", "debit_card_status": "Debit card", "credit_card_info": "Credit card dues",
     "loan_info": "Loan and EMI", "fd_info": "Fixed deposit", "fd_maturity_amount": "Fixed deposit at maturity", "kb_question": "Product question",
     "fraud_report": "Fraud report", "scam_alert": "Possible scam", "social_engineering": "Request against the rules",
     "secret_request": "Asked for a secret", "human": "Talk to a person", "apply_product": "New product", "bereavement": "Death of a customer",
-    "account_service": "Account service", "block_modes": "Kinds of card block", "capabilities": "What HaanJi can do",
+    "account_service": "Account service", "block_modes": "Kinds of card block", "capabilities": "What HaanJi can do", "sms_request": "Details by SMS",
 }
 _REASONS = {
+    "only to the registered number": "Refused: details go only to the registered number.",
+    "no messages from this line": "This line cannot send messages.",
+    "message limit reached": "Refused: three messages were already sent on this call.",
+    "nothing to send": "There is nothing to send yet.",
     "verified": "The digits match. The caller is verified.",
     "strong authentication": "The one-time code is right. Actions are now possible.",
     "otp sent to registered mobile (simulated SMS)": "One-time code sent to the registered phone (simulated).",
@@ -109,7 +113,7 @@ def check(d: dict) -> dict:
 
 
 def step(e: dict) -> dict:
-    """One ledger event as one line. `type`: caller, agent, check, note, or system (kept, but not part of the conversation)."""
+    """One ledger event as one line. `type`: caller, agent, check, sms, note, or system (kept, but not part of the conversation)."""
     p, ev = e["payload"], e["event"]
     if ev == "turn" and p.get("role") == "caller":
         return {"type": "caller", "text": p.get("text", ""), "lang": p.get("lang"), "understood": understood(p.get("intent"))}
@@ -124,6 +128,8 @@ def step(e: dict) -> dict:
         return {"type": "note", "shape": p["to"], "text": f"Specialist: {SPECIALISTS[p['to']].name}"}
     if ev == "keypad":
         return {"type": "note", "text": f"{p.get('digits_len', '?')} digits typed on the keypad. The digits are not stored."}
+    if ev == "sms_sent":
+        return {"type": "sms", "text": p.get("text", "")}
     if ev == "handoff":
         return {"type": "note", "shape": "agent", "text": f"Handed to a person: {str(p.get('department', '')).lower()} team. {p.get('summary', '')}".strip()}
     if ev == "call_closed":

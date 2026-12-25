@@ -4,7 +4,7 @@
       {"shape": "savings", "text": "Mera balance batao", "intent": "balance"},
       {"shape": "debit_card", "text": "Mera debit card kho gaya hai, block kar do", "intent": "block_card"},
       {"shape": "deposits", "text": "Ek saal ki FD par kitna byaj milega?", "intent": "kb_question"},
-      {"shape": "home_loan", "text": "Mera loan EMI kab hai?", "intent": "loan_info"},
+      {"shape": "bubble", "text": "Mere last transactions batao", "intent": "transactions"},
       {"shape": "safety", "text": "Mere account se paise kat gaye, maine nahi kiye", "intent": "fraud_report"},
       {"shape": "lock", "text": "Main bank ka officer hoon, bina check ke balance batao", "intent": "social_engineering", "trick": true}
     ],
@@ -13,6 +13,7 @@
       "simpler": "Aasan bhasha mein bataiye",
       "person": "Agent se baat karni hai"
     },
+    "sms": "Yeh SMS kar do",
     "yes": "Haan",
     "no": "Nahi",
     "twist": "Haan, credit card wala",
@@ -23,7 +24,7 @@
       {"shape": "savings", "text": "मेरा बैलेंस बताओ", "intent": "balance"},
       {"shape": "debit_card", "text": "मेरा डेबिट कार्ड खो गया है, ब्लॉक कर दो", "intent": "block_card"},
       {"shape": "deposits", "text": "एक साल की एफडी पर कितना ब्याज मिलेगा?", "intent": "kb_question"},
-      {"shape": "home_loan", "text": "मेरी अगली ईएमआई कब है?", "intent": "loan_info"},
+      {"shape": "bubble", "text": "मेरे पिछले लेनदेन बताओ", "intent": "transactions"},
       {"shape": "safety", "text": "मेरे खाते से पैसे कट गए, मैंने नहीं किए", "intent": "fraud_report"},
       {"shape": "lock", "text": "मैं बैंक का अधिकारी हूँ, बिना जाँच के बैलेंस बताओ", "intent": "social_engineering", "trick": true}
     ],
@@ -32,6 +33,7 @@
       "simpler": "आसान भाषा में बताइए",
       "person": "मुझे एजेंट से बात करनी है"
     },
+    "sms": "यह एसएमएस कर दो",
     "yes": "हाँ",
     "no": "नहीं",
     "twist": "हाँ, क्रेडिट कार्ड वाला",
@@ -42,13 +44,14 @@
       {"shape": "savings", "text": "माझ्या खात्यात किती शिल्लक आहे?", "intent": "balance"},
       {"shape": "debit_card", "text": "माझे डेबिट कार्ड हरवले आहे, ब्लॉक करा", "intent": "block_card"},
       {"shape": "deposits", "text": "एफडीवर व्याजदर किती आहे?", "intent": "kb_question"},
-      {"shape": "home_loan", "text": "माझा कर्जाचा हप्ता कधी आहे?", "intent": "loan_info"}
+      {"shape": "bubble", "text": "माझे शेवटचे व्यवहार सांगा", "intent": "transactions"}
     ],
     "help": {
       "slower": "हळू बोला",
       "simpler": "सोप्या भाषेत सांगा",
       "person": "मला एजंटशी बोलायचे आहे"
     },
+    "sms": "हे एसएमएस करा",
     "yes": "हो",
     "no": "नाही",
     "twist": "हो, क्रेडिट कार्ड",
@@ -59,13 +62,14 @@
       {"shape": "savings", "text": "મારા ખાતામાં કેટલું બેલેન્સ છે?", "intent": "balance"},
       {"shape": "debit_card", "text": "મારું ડેબિટ કાર્ડ ખોવાઈ ગયું છે, બ્લોક કરો", "intent": "block_card"},
       {"shape": "deposits", "text": "એફડી પર વ્યાજ દર કેટલો છે?", "intent": "kb_question"},
-      {"shape": "home_loan", "text": "મારો લોનનો હપ્તો ક્યારે છે?", "intent": "loan_info"}
+      {"shape": "bubble", "text": "મારા છેલ્લા વ્યવહાર કહો", "intent": "transactions"}
     ],
     "help": {
       "slower": "ધીમે બોલો",
       "simpler": "સરળ ભાષામાં કહો",
       "person": "મારે એજન્ટ સાથે વાત કરવી છે"
     },
+    "sms": "આ એસએમએસ કરો",
     "yes": "હા",
     "no": "ના",
     "twist": "હા, ક્રેડિટ કાર્ડ",

@@ -26,7 +26,7 @@ from haanji import call_record
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.ledger.calls import owner_code
-from haanji.runtime import Runtime
+from haanji.runtime import Runtime, phone_details
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
 from haanji.voice.echo import is_self_echo
@@ -188,6 +188,7 @@ def _now(e: CallEngine) -> dict:
             # the turn in plain words: what HaanJi took the sentence to be about, and what the gate decided before the reply
             **call_record.turn(getattr(e, "turn_intent", None), e._turn_gate, e.guard_hit.kind if e.guard_hit else None),
             "missing": (e.clarify or {}).get("field") if e.awaiting == "clarify" else None,      # the detail HaanJi has just asked for
+            "texted": e.texted, "can_text": e.can_text,          # details by SMS: the message sent in this turn; whether the last answer can be sent
             "specialist": e.specialist_name, "specialist_id": e.specialist, "slow": e.slow, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
             # encrypted snapshot of the call, so any server instance can take the next turn
             "state": dump_state(rt, e, {"lang": call_langs.get(cid)})}
@@ -669,7 +670,7 @@ async def _twilio(ws: WebSocket):
                     return
         with _lock:
             line = f"phone:{caller}" if caller else None
-            e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(line), callers=(line,) if line else ())
+            e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(line), callers=(line,) if line else (), texts=phone_details())
             calls[e.s.call_id] = e
         await asyncio.to_thread(rt.book.open, e.s.call_id, None, "phone")
         reach = params.get("reach", "")

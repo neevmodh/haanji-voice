@@ -12,6 +12,7 @@ HaanJi is a prototype on synthetic data. This page says what a production deploy
 | OTP | Policy Gate memory | kept as an HMAC with a 5-minute expiry; never stored in clear |
 | Customer data shown to the caller | rendered from minimal per-tool views | last 4 digits only; full account or card numbers never leave the gate |
 | Text sent to an optional language model | only on the turns that need it, and only when the model switches are on | see "What the model sees" below |
+| Details the caller asked to have by SMS | the call page's simulated inbox, the encrypted call state, and the ledger | the same fields that were spoken: last 4 digits only, no links, no codes. On the phone line nothing is sent unless `HAANJI_PHONE_DETAILS_SMS=1`, because the phone provider would then keep a copy of the text |
 | Gate decisions, actions, reference IDs, handoff packets, latency | ledger | hash-chained, tamper-evident |
 | One line for each call: time, length, language, topics, specialists, reference IDs, how it ended | `calls` table beside the ledger | an index only: no name, number, sentence or balance |
 | A random key made by the caller's browser | the browser; the `calls` table holds only a one-way code of it (HMAC-SHA-256) | lets that browser list and open its own calls |

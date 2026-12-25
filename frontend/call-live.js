@@ -32,15 +32,20 @@ window.CallLive = (() => {
     } else if (wait === "confirm") {
       label = "Only a clear yes counts. Try the third one.";
       html = [w.yes, w.no, w.twist].map((t) => chip(t)).join("");
+    } else if (wait === "sms_offer") {
+      label = "Tap an answer, or say it"; html = [w.yes, w.no].map((t) => chip(t)).join("");
     } else if (wait === "otp") {
       label = "The code goes on the keypad, not by voice."; html = "";
     } else {
-      html = w.ask.map((a) => `<button type="button" class="ask${a.trick ? " trick" : ""}" data-say="${esc(a.text)}"><img src="/assets/obj/${a.shape}.webp" width="44" height="44" alt="">${esc(a.text)}</button>`).join("");
+      html = (live() && state.last?.can_text && !state.last.texted ? chip(w.sms, ' class="send"') : "") + w.ask.map((a) => `<button type="button" class="ask${a.trick ? " trick" : ""}" data-say="${esc(a.text)}"><img src="/assets/obj/${a.shape}.webp" width="44" height="44" alt="">${esc(a.text)}</button>`).join("");
     }
     $("asksLabel").textContent = label;
     box.innerHTML = html;
     box.lang = lang() === "hinglish" ? "hi-Latn" : lang();
   }
+  // the answers to tap take room from the conversation: keep its last line in view when they grow
+  const log = $("transcript");
+  new ResizeObserver(() => { if (live()) log.scrollTo({ top: log.scrollHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }).observe(log);
   $("asks").onclick = (e) => { const b = e.target.closest("button"); if (b) say(b.dataset.say); };
   document.querySelectorAll("[data-help]").forEach((b) => { b.textContent = VERBS[b.dataset.help]; b.onclick = () => { const w = spoken(); if (live() && w) send(w.help[b.dataset.help]); }; });
 

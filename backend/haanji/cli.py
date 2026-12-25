@@ -305,7 +305,7 @@ def main(argv: list[str] | None = None) -> None:
             eng.hangup()
             break
         if line == "/sms":
-            print(f"[SMS to caller] Your AU Bank one-time code is {rt.sms_outbox.get(eng.s.call_id, '-')}")
+            print(f"[SMS to caller] Your AU Bank one-time code is {rt.sms_outbox.get(eng.s.call_id, '-')}", *eng.s.messages, sep="\n")
             continue
         if line == "/ledger":
             print(f"[ledger] chain ok: {rt.ledger.verify()}")

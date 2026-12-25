@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
-  <link rel="stylesheet" href="/assets/site.css?v=call1">
+  <link rel="stylesheet" href="/assets/site.css?v=sms1">
   <script>document.documentElement.classList.add("js")</script>
   <style>
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -75,8 +75,8 @@
   </div>
   <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
 </div></footer>
-<script src="/assets/stage.js?v=call1"></script>
-<script src="/assets/motion.js?v=call1" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/stage.js?v=sms1"></script>
+<script src="/assets/motion.js?v=sms1" onerror="document.documentElement.classList.remove('js')"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -84,7 +84,7 @@ const LANG = { en: "English", hinglish: "Hinglish", hi: "Hindi", mr: "Marathi", 
   bn: "Bengali", or: "Odia", ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam" };
 const LABEL = { block_card: "Block a card", balance: "Balance", loan_info: "Loan / EMI", card_channel: "Card on/off controls",
   human: "Asked for a person", fraud_report: "Fraud report", credit_card_info: "Credit card bill",
-  transactions: "Recent transactions", social_engineering: "Social engineering attempt", fd_info: "Fixed deposit",
+  transactions: "Recent transactions", sms_request: "Details by SMS", social_engineering: "Social engineering attempt", fd_info: "Fixed deposit",
   fd_maturity_amount: "FD maturity amount", unblock_card: "Unblock a card", debit_card_status: "Debit card status",
   relationship_summary: "My products", who_are_you: "Who are you?", kb_question: "Product question", unclear: "Unclear request" };
 const DEPT = { CARDS: "Cards", FRAUD: "Fraud & disputes", LOANS: "Loans", DEPOSITS: "Accounts & deposits", GRIEVANCE: "Customer care" };

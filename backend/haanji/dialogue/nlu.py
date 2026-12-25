@@ -365,7 +365,7 @@ _RULES: list[tuple[str, list[str]]] = [
         r"(kitna|kitne|how much).*(milega|receive|get|mature|maturity)", r"maturity amount", r"kitna milega",
         r"usse kitna", r"कितना मिलेगा", r"कितने पैसे मिलेंगे", r"kitne paise milenge",
     ]),
-    ("fd_info", [r"\brenew", r"रिन्यू", r"\bmera (fd|fixed deposit)\b", r"my (fd|fixed deposit)", r"(fd|fixed deposit) (kab|when).*(mature)",
+    ("fd_info", [r"\brenew", r"रिन्यू", r"\b(mera|meri) (fd|fixed deposit)\b", r"my (fd|fixed deposit)", r"(fd|fixed deposit) (kab|when).*(mature)",
                  r"मेरी? (एफडी|fd)"]),
     ("loan_info", [r"\bemis?\b", r"(मेरे|मेरा|मेरी) loan", r"mera loan", r"my loan", r"loan (balance|outstanding|kitna baaki)", r"ईएमआई", r"किस्त",
                    r"kist"]),

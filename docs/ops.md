@@ -392,6 +392,20 @@ the demo mapping only picks which simulated customer the phone plays.
   through. If nobody answers in 25 s, the caller hears an apology and a call-back promise. The ledger records
   `transfer_dialed`. On a Twilio trial the care number must be a verified caller ID.
 
+## Details by SMS (`gate/details.py`, `PolicyGate.send_sms`, 25 Dec 2026)
+- **Why:** a list of payments is hard to keep in mind. For an open question about transactions HaanJi says the newest one
+  and offers the rest by SMS, once in a call. When the caller names a number ("last three") up to three are read out.
+- **On request:** "SMS kar do" sends the last answer. "Mera balance SMS kar do" answers first, after the usual check, and
+  then sends. If the last answer cannot be sent, HaanJi asks what to send; it never sends an older one.
+- **The gate decides and writes:** the dialogue layer passes only a name from a fixed list. The gate reads the record
+  again and uses the approved sentences. No words and no phone number can be passed to it.
+- **Refused:** another number or person, WhatsApp and email, a fourth message, a locked call, a suspected scam, account
+  details before the digits check, and any text with a link, a code or a number of eight or more digits.
+- **"SMS kar do" is not a yes.** At "Haan ya na?" the question is asked again, and the receipt is sent after the real yes.
+- **Where it goes:** on the web, the message appears in the conversation and in the stored call (`sms_sent`). On the phone
+  line it is off, and HaanJi says so. `HAANJI_PHONE_DETAILS_SMS=1` sends a real text through Twilio, which would then hold
+  a copy; a trial account reaches only verified phones.
+
 ### Proof of real calls
 
 - `haanji call-me +91XXXXXXXXXX --server https://<tunnel> --record` records the whole call on Twilio, with each side on its own channel. HaanJi's greeting already tells the caller the call is recorded.

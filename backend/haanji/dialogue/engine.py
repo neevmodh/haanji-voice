@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable
 
-from haanji.gate import PolicyGate, Tier, input_guard
+from haanji.gate import PolicyGate, Tier, details, input_guard
 from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.kb import KnowledgeBase
@@ -31,7 +31,7 @@ from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.voice.turns import is_hesitation
 from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, asked_language, reply_language
 
-from .templates import DEPARTMENTS, PACKS, T, say, word
+from .templates import DEPARTMENTS, PACKS, T, card_label, say, word
 
 INTENT_TOOL = {
     "balance": "get_balance",
@@ -193,16 +193,6 @@ def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
     return None
 
 
-def card_label(card_type: str, kind: str = "debit") -> str:
-    """'RuPay Classic' -> 'RuPay Classic card'; 'Royale Debit Card' stays; 'LIT' -> 'LIT credit card'.
-    An untyped card (25 in AU's sheet) is just 'credit card' / 'card'."""
-    if not card_type:
-        return "credit card" if kind == "credit" else "card"
-    if "card" in card_type.lower():
-        return card_type
-    return f"{card_type} {'credit card' if kind == 'credit' else 'card'}"
-
-
 @dataclass
 class Reply:
     text: str
@@ -302,6 +292,16 @@ _TIMES = [
 ]
 
 
+_HOW_MANY = re.compile(r"(?<!\d)(\d{1,2}|two|three|four|five|six|ten|do|teen|char|chaar|paanch|panch|das|दो|तीन|चार|पाँच|पांच|दस|दोन|पाच|दहा|બે|ત્રણ|પાંચ|દસ)"
+                       r"\s+(?:\w+\s+)?(?:transactions?|payments?|entries|लेनदेन|लेन-देन|ट्रांजैक्शन|व्यवहार|વ્યવહાર|ટ્રાન્ઝેક્શન)", re.I)
+_NUMBERS = {w: n for n, ws in {2: "two do दो दोन બે", 3: "three teen तीन ત્રણ", 4: "four char chaar चार", 5: "five paanch panch पाँच पांच पाच પાંચ",
+                               6: "six", 10: "ten das दस दहा દસ"}.items() for w in ws.split()}
+_READ_OUT = re.compile(r"\b(bol|bata|suna|padh|pad ke|read|tell|say)\w*|बोल|बता|सुना|पढ़|सांग|वाच|બોલ|કહ|વાંચ|સંભળાવ", re.I)
+# after one of these the last answer is still the one the caller means by "SMS that"
+_SMALL_REPLIES = {"anything_else", "anything_else_yes", "thanks", "lang_ok", "lead_declined", "lead_time_ok", "who_are_you", "sms_sent", "sms_only",
+                  "sms_there", "sms_limit", "sms_off", "csat_ask", "csat_again"}
+
+
 class CallEngine:
     _summary_focus = None
     _phraser = None                       # class defaults, so a call saved by an older version still loads
@@ -317,6 +317,12 @@ class CallEngine:
     _wants_channel: str | None = None                 # "card se online payment nahi ho raha": offer to switch it on
     _quote: dict | None = None            # a new-FD question waiting for its tenure
     _selector = None
+    _sendable: dict | None = None         # the last answer, by name: {"what", "args"}; the gate reads it again when it is sent
+    _fresh = False                        # that answer was given in this turn
+    _sms_wanted: int | None = None        # "... SMS kar do" said before the answer could be given: the turn it was asked in
+    _sms_offered = False                  # at most one offer in a call
+    _tx_count: int | None = None          # "last three transactions"
+    texted: str | None = None             # the message sent in this turn
 
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
                  audit: Callable[[str, dict], None] | None = None, fallback=None, phraser: Phraser | None = None,
@@ -372,6 +378,7 @@ class CallEngine:
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
+        self._fresh, self.texted = False, None
         self._said = text
         p = parse(text)
         # Injection and impersonation are caught first: no language model is asked about these words.
@@ -392,9 +399,10 @@ class CallEngine:
             p = Parse("goodbye", {}, 1.0, p.lang)
         elif not self.guard_hit and asked_language(text) and p.intent in ("unknown", "greeting", "capabilities", "human"):
             p = Parse("language_request", {}, 1.0, p.lang)
+        said, p = self._hear_sms(text, p)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
-        p = self._ask_the_model(text, p)
+        p = self._ask_the_model(said, p)
         caller = lang_hint if lang_hint in LANGS else p.lang
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
@@ -402,6 +410,8 @@ class CallEngine:
             caller = self.caller_lang
         elif caller == "en" and self.caller_lang != "en" and lang_hint is None and not clearly_english(text):
             pass      # Roman words of another language ("kujh vi kaho") look like English to a word list: stay put
+        elif caller == "hi" and self.caller_lang == "mr" and lang_hint is None and len(text.split()) <= 2:
+            pass      # "हो", "नको", "ठीक आहे": two languages share the script, and so few words cannot say which one it is
         elif len(text.split()) > 2 or caller not in ("en", "hinglish"):
             # mirror the caller; very short Roman-script replies keep the current language
             self.caller_lang = caller
@@ -432,7 +442,7 @@ class CallEngine:
                 r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
-        r = self._offer_lead(self._offer_queued(self._offer_channel(self._route(text, p))))
+        r = self._offer_lead(self._offer_queued(self._offer_channel(self._with_sms(self._route(said, p)))))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
             note = "language_note_translated" if self._translates() else "language_note"
@@ -441,6 +451,92 @@ class CallEngine:
             self.offered_human, self.awaiting = True, "offer_human"
             r = r + self._r("offer_human", "CLARIFY")
         return self._finish(r)
+
+    # ================================================================= details by SMS
+    def _hear_sms(self, text: str, p: Parse) -> tuple[str, Parse]:
+        """ "SMS kar do" is about the last answer; "last payments SMS kar do" is a question whose answer is also to be sent."""
+        kind = None if self.guard_hit or self.awaiting == "otp" else details.read(text)
+        if kind is None:
+            return text, p
+        if kind == "secret":
+            return text, Parse("secret_request", {}, 1.0, p.lang)
+        rest = details.rest(text)
+        if kind == "elsewhere" or not rest:
+            self._sms_kind = kind
+            return text, Parse("sms_request", {}, 1.0, p.lang)
+        self._sms_wanted = len(self.intents) + 1
+        if self.awaiting in ("auth", "clarify", "confirm"):       # an answer to an open question: its own words decide
+            return text, p
+        q = parse(rest)
+        return rest, Parse(q.intent, q.slots, q.confidence, p.lang)
+
+    def _on_sms_request(self) -> Reply:
+        kind, item = self._sms_kind, self._sendable
+        if self.awaiting in ("auth", "clarify", "confirm"):
+            if kind == "elsewhere":
+                self._gate("send_sms", "", {}, self.lang, True)
+                return self._r("sms_only", "ANSWER") + self._ask_again()
+            self._sms_wanted = len(self.intents)
+            return self._ask_again()
+        if self.awaiting == "lead":
+            self._gate("cancel_pending")
+            self.token = None
+        self.awaiting = None
+        if kind != "send":
+            if kind == "elsewhere":
+                self._gate("send_sms", "", {}, self.lang, True)
+            if not (item and self.can_text):
+                return self._r("sms_only" if self.gate.can_text(self.s) else "sms_off", "ANSWER") + self._r("anything_else", "ANSWER")
+            self.awaiting = "sms_offer"
+            return self._r("sms_only", "ANSWER") + self._r("sms_there", "CLARIFY")
+        if not item and self.gate.can_text(self.s):
+            self._sms_wanted = len(self.intents)
+            return self._r("sms_what", "CLARIFY")
+        return self._text_it() + self._r("anything_else", "ANSWER")
+
+    def _text_it(self) -> Reply:
+        item = self._sendable or {"what": "", "args": {}}
+        d = self._gate("send_sms", item["what"], item["args"], self.lang)
+        if d.kind == "ALLOW":
+            self.texted = self.s.messages[-1]
+            return self._r("sms_sent", "ANSWER")
+        return self._r("sms_limit" if d.reason == "message limit reached" else "sms_off", "ANSWER")
+
+    def _with_sms(self, r: Reply) -> Reply:
+        """Remember what this answer was, and send it if the caller wanted it by SMS."""
+        if not self._fresh and r.card and r.move == "ANSWER":
+            self._note("card", {"id": r.card})
+        if not self._fresh and r.move in ("ANSWER", "ACT", "TRANSFER") and not {x.key for x in r.parts} <= _SMALL_REPLIES:
+            self._sendable = None                     # an answer that cannot be sent: "SMS that" must not send an older one
+        if self._sms_wanted is None:
+            return r
+        if not self._fresh or r.end_call:
+            if self.awaiting is None and self._sms_wanted < len(self.intents):
+                self._sms_wanted = None               # the caller moved on
+            return r
+        self._sms_wanted = None
+        r = self._without_tail(r) + self._text_it()
+        return r + self._r("anything_else", "ANSWER") if self.awaiting is None else r
+
+    def _note(self, what: str, args: dict) -> None:
+        self._sendable, self._fresh = {"what": what, "args": args}, True
+
+    @property
+    def can_text(self) -> bool:
+        return bool(self._sendable) and self.gate.can_text(self.s)
+
+    def _may_offer_sms(self) -> bool:
+        trouble = {"fraud_report", "social_engineering", "scam_alert", "bereavement", "human"} & set(self.intents)
+        return not (self._sms_offered or trouble or self.offered_human or self.frustration > 0) and self.gate.can_text(self.s)
+
+    def _without_tail(self, r: Reply) -> Reply:
+        """Without "anything else?" at the end, when something still follows."""
+        tail = say("anything_else", self.lang)
+        if r.text.rstrip().endswith(tail) and r.speak.rstrip().endswith(tail):
+            r.text, r.speak = r.text.rstrip()[:-len(tail)].rstrip(), r.speak.rstrip()[:-len(tail)].rstrip()
+            if r.parts and r.parts[-1].key == "anything_else":
+                r.parts = r.parts[:-1]
+        return r
 
     def _nothing_more(self, text: str) -> bool:
         """ "Aur kuch nahi", "no, that's it": the answer to "anything else?" is a goodbye, not a sentence to puzzle over."""
@@ -738,6 +834,19 @@ class CallEngine:
             return self._r(p.intent, "CLARIFY")
         if p.intent == "scam_alert":
             return self._scam_pause(text)
+        if p.intent == "sms_request":
+            return self._on_sms_request()
+        if a == "sms_offer":
+            self.awaiting, a = None, None
+            ans = self.gate_consent(text)
+            if p.intent in ("unknown", "thanks", "greeting") and len(text.split()) <= 6:
+                if _READ_OUT.search(text) and self._sendable and self._sendable["what"] == "get_transactions":
+                    self._tx_count = 3
+                    return self._run("transactions", dict(self._sendable["args"]))
+                if ans == "yes" or (ans != "no" and details.SENDS.search(text)):
+                    return self._text_it() + self._r("anything_else", "ANSWER")
+                if ans == "no":
+                    return self._r("anything_else", "ANSWER")
         if a == "playbook":
             r = self._answer_playbook(text, p)
             if r:
@@ -1079,7 +1188,12 @@ class CallEngine:
         if d.kind == "ALLOW":
             self.pending = None
             self.misses = 0
-            return self._answer(intent, d.data)
+            if tool in details.ACCOUNT_VIEWS and d.data.get("has_fd", d.data.get("has_loan", d.data.get("has_credit_card", d.data.get("count", 1)))):
+                self._note(tool, args)
+            r = self._answer(intent, d.data)
+            if r.move != "ANSWER":                    # a question came first ("which amount?"): nothing was answered yet
+                self._sendable, self._fresh = None, False
+            return r
         self.pending = None
         if self.s.locked:
             return self._r("locked", "TRANSFER") + self._transfer("security lock")
@@ -1131,6 +1245,7 @@ class CallEngine:
         if d.kind == "EXECUTED":
             self.actions.append({"action": d.tool, "ref_id": d.data["ref_id"], "detail": d.data["detail"]})
             self.pending = None
+            self._note("receipt", {"ref": d.data["ref_id"]})
             r = self._receipt(d.tool, d.data)
             if self.after_action_transfer:
                 dept, self.after_action_transfer = self.after_action_transfer, None
@@ -1321,9 +1436,23 @@ class CallEngine:
                         for t in rows)
                 return render
             if not d.get("filtered"):
-                items = d["transactions"][:3]
-                r = self._r("transactions", "ANSWER", n=len(items), digits=_dig(d["account_last4"], L),
-                            items=render_rows(items))
+                # a list is hard to keep in mind: say the newest, and offer the rest as a message. Said in full when the
+                # caller names a number, asks to hear it, or no message can be sent.
+                rows, asked, self._tx_count = d["transactions"], self._tx_count, None
+                offer = self._sms_wanted is None and len(rows) > 1 and self._may_offer_sms()
+                short = offer or (self._sms_wanted is not None and self.gate.can_text(self.s))
+                items = rows[:min(asked, 3) if asked else 1 if short else 3]
+                if len(items) == 1:
+                    r = self._r("tx_latest", "ANSWER", digits=_dig(d["account_last4"], L), items=render_rows(items))
+                else:
+                    r = self._r("transactions", "ANSWER", n=len(items), digits=_dig(d["account_last4"], L),
+                                items=render_rows(items))
+                if offer and len(rows) > len(items) and not note:
+                    if self._tx_payee:
+                        r, self._tx_payee = self._r("tx_no_payee", "ANSWER") + r, None
+                    r.citations.append("SIMULATED_CBS")
+                    self._sms_offered, self.awaiting = True, "sms_offer"
+                    return r + self._r("sms_offer", "ANSWER", n=len(rows))
             else:
                 f = d["filters"]
                 base = word("tx_" + (f.get("kind") or f.get("direction") or "any"), L)
@@ -1576,6 +1705,7 @@ class CallEngine:
                 r = self._r("emi_quote", "ANSWER", amount=_amt(f["amount"], L), years=f"{f['years']:g}", rate=f"{f['rate']:g}",
                             emi=_amt(emi_estimate(f["amount"], f["rate"], f["years"]), L))
                 r.intent, self.topic = "kb_question", "loans"
+                self._note("emi", {k: f[k] for k in ("amount", "years", "rate")})
                 return r + more
             # no rate known: the approved range, never a guess at an instalment
             r = None if spoken else self._playbook_card(sid, said)
@@ -1634,6 +1764,7 @@ class CallEngine:
                     total=_amt(fd_quote.estimate(amount, rate, years), L))
         r.intent, r.citations, r.card = "kb_question", [self.kb.citation(card)], card["id"]
         self.misses, self.topic, self._quote = 0, card["category"], None
+        self._note("fd_quote", {"amount": amount, "years": years, "senior": senior})
         return r + self._r("anything_else", "ANSWER")
 
     # ================================================================= transfer & close
@@ -1709,6 +1840,8 @@ class CallEngine:
         if intent == "balance":
             return {"account_last4": slots.get("last4")}
         if intent == "transactions":
+            n = _HOW_MANY.search(self._said)
+            self._tx_count = (int(n[1]) if n[1].isdigit() else _NUMBERS.get(n[1].lower())) if n else None
             self._tx_payee = slots.get("payee")   # the records hold no sender names: said, never checked
             return {"account_last4": slots.get("last4"), **{k: slots[k] for k in TX_FILTERS if slots.get(k) is not None}}
         if intent == "relationship_summary":

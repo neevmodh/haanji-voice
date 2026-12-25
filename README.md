@@ -58,6 +58,7 @@
 
 | | |
 |---|---|
+| **Details by SMS** | a list of payments is hard to keep in mind, so HaanJi says the newest one and offers to text the rest. *"SMS kar do"* sends the last answer: transactions, balance, FD, loan EMI, card dues, product details or a block's reference number. The Policy Gate writes the message itself: only to the registered number, no links or codes, at most three in a call, and never as a "yes" to blocking a card. Simulated on the web page; switched off on the phone line |
 | **Live streaming on the web** | the main demo runs on AWS in Mumbai with streaming speech; the Vercel site stays as a spare |
 | **Ten product specialists, one voice** | savings, current and business accounts, FDs, debit cards, credit cards, home loans, other loans, investments, insurance, fraud and safety. Each has its own **playbook**: one or two questions, its own calculation and its safety line. A home loan caller gets an EMI estimate, a saver an account that fits the balance they can keep, a fraud caller a blocked card first. They run on one engine, **not ten AI models**. The call page shows which one is working; tap any of them to see its job, its allowed actions and a question to try |
 | **[Past calls](https://haanji-psi.vercel.app/calls)** | every call is in the database while it happens. The browser that made it can find it, replay it step by step, save it, and work out every SHA-256 seal itself; nobody else can open it, except signed-in staff |
@@ -88,7 +89,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-models-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
-  <img alt="pytest" src="https://img.shields.io/badge/pytest-1775%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-1838%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
   <br>
   <img alt="AWS" src="https://img.shields.io/badge/AWS-EC2%20Mumbai-FF9900?style=for-the-badge">
   <img alt="Vercel" src="https://img.shields.io/badge/Vercel-Mumbai%20bom1-000000?style=for-the-badge&logo=vercel&logoColor=white">
@@ -118,7 +119,7 @@
 | 🗄️ **Data** | Neon Postgres (Singapore) or SQLite for the ledger; simulated core bank from AU's workbook |
 | 🖥️ **Frontend** | plain HTML, CSS and JavaScript, no framework; 17 solid 3D objects drawn by our own WebGL shader, each able to melt into the next; Web Audio voice activity detection, barge-in and echo handling |
 | ☁️ **Hosting** | AWS EC2 in Mumbai (Docker, Caddy, HTTPS) for streaming; Vercel serverless in Mumbai (`bom1`) as the spare |
-| 🧪 **Quality** | pytest (1,775 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
+| 🧪 **Quality** | pytest (1,838 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
   <a href="https://haanji-psi.vercel.app/call"><img src="docs/media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation with every check between the sentences, how well the caller is verified, the agent's current move and the stored records"></a><br>
@@ -454,7 +455,7 @@ Deeper detail: [`docs/architecture.md`](docs/architecture.md).
 | Area | Journeys |
 |---|---|
 | Information | deposit and savings rates; loans; mutual funds; insurance; 3-in-1; cards; FAQs; eligibility; recommendations ("which card has lounge access?") |
-| Personal (verified) | balance, relationship summary, recent transactions, FD details and maturity, loan EMI, credit card dues, debit card status |
+| Personal (verified) | balance, relationship summary, recent transactions, FD details and maturity, loan EMI, credit card dues, debit card status; transactions, balance, FD, loan and card dues also by SMS to the registered number |
 | Actions (verified, one-time code, confirmation) | block a debit or credit card, temporary or permanent; unblock; switch online, shop (POS) or ATM use on or off |
 | Follow-up (verified, clear yes) | one offer per call to have the bank's team contact the caller about the product they asked about |
 | Escalation | fraud report (block offered first, then the Fraud team); new applications to Loans, Cards or Deposits; frustration or low confidence to a person, with context |
@@ -628,7 +629,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1,775 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 1,838 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 uv run python scripts/sample_audit_trail.py   # → docs/sample-audit-trail.md
@@ -677,6 +678,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_DATABASE_URL` (or `DATABASE_URL`) | a `postgres://` URL for the shared ledger; without it the ledger is a local SQLite file |
 | `HAANJI_BANK_DATA`, `HAANJI_KB` | point at private bank data and knowledge cards instead of the synthetic and sample files |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | the phone line and SMS one-time codes |
+| `HAANJI_PHONE_DETAILS_SMS` | `1` lets a phone caller have details sent as a real text (off by default: the phone provider would keep a copy) |
 
 ## Deploying
 
