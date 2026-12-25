@@ -73,6 +73,21 @@ async def _one_ledger_write_per_request(request: Request, call_next):
             await run_in_threadpool(rt.ledger.end_batch)
         except Exception as err:          # held rows stay queued for the next write; the caller's reply is unaffected
             log.warning("ledger write deferred: %s", type(err).__name__)
+
+
+@app.middleware("http")
+async def _browser_safety_headers(request: Request, call_next):
+    """The same on every host: no guessing of file types, no page of ours inside another site's frame, microphone for us only."""
+    r = await call_next(request)
+    for k, v in SAFETY_HEADERS.items():
+        r.headers.setdefault(k, v)
+    if request.headers.get("x-forwarded-proto") == "https":
+        r.headers.setdefault("strict-transport-security", "max-age=86400")
+    return r
+
+
+SAFETY_HEADERS = {"x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",
+                  "x-frame-options": "SAMEORIGIN", "permissions-policy": "microphone=(self), camera=(), geolocation=()"}
 load_env()
 calls: dict[str, CallEngine] = {}
 voice = SarvamVoice()   # streaming and phone calls (Sarvam websockets)

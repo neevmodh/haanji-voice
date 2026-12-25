@@ -28,6 +28,7 @@ _ENGLISH_MARKERS = {
     "the", "is", "are", "my", "what", "how", "much", "i", "have", "it", "was", "to", "please", "from", "a", "an",
     "your", "me", "you", "want", "when", "which", "can", "will", "show", "tell", "this", "that", "in", "of", "for",
     "and", "with", "be", "did", "didn't", "don't", "account", "money",
+    "does", "or", "every", "would", "should", "if", "there", "who", "any", "not", "on", "at", "won", "sorry", "available", "what's", "who's", "how's", "it's", "i'm", "where's",
 }
 
 
@@ -70,7 +71,13 @@ _CORRECTION = re.compile(r"\b(no,? sorry|sorry,? no|i mean|i meant|actually|not 
 _MONEY = re.compile(r"(?:₹|\brs\.?|\binr|रु\.?)\s*[\d,]+(?:\.\d+)?|(?<!\d)[\d,]+(?:\.\d+)?\s*(?:rupees?|rupaye|rupay|rupiya\w*|rs\b|रुपये|रुपए|रुपयां?\w*|રૂપિયા)", re.I)
 
 
+# "don't block the credit card, block the debit card": the card in the first half is the one to leave alone
+_LEAVE_ALONE = re.compile(r"\b(don'?t|do not|not) (block|freeze)\b[^,.;]*?(,|\.|;|\bbut\b|\bonly\b)|\b(credit|debit) card (ko )?(block )?(mat|nahi)( kar\w*)?\b", re.I)
+
+
 def extract_slots(text: str) -> dict:
+    kept = _LEAVE_ALONE.sub(" ", text.replace("’", "'"))
+    text = kept if re.search(r"\b(credit|debit)\b", kept, re.I) else text
     parts = _CORRECTION.split(text)
     if len(parts) > 1:
         head, tail = parts[0], parts[-1]
@@ -83,6 +90,7 @@ def extract_slots(text: str) -> dict:
 def _extract(text: str) -> dict:
     t = normalize_spoken_digits(text).lower()
     slots: dict = {}
+    t = re.sub(r"\b(above|over|more than|greater than|at least|below|under|less than) \d[\d,]*|\d[\d,]* (se )?(zyada|jyada|upar|kam)\b|\d[\d,]* से (ज्यादा|ज़्यादा|अधिक|ऊपर|कम)", " ", t)   # a limit, not an ending
     t = _MONEY.sub(" ", t)            # "2000 rupaye gayab hai": an amount, never a card ending
     digits = re.findall(r"(?<!\d)(\d{4})(?!\d)", re.sub(r"(?<=\d)[\s-](?=\d)", "", t))
     if digits:
@@ -172,6 +180,8 @@ def tx_filters(text: str) -> dict:
             f["amount"] = value
             if re.search(r"around|about|approx|roughly|lagbhag|qareeb|kareeb|लगभग|करीब|क़रीब", t):
                 f["approx"] = True
+    elif bare := re.search(_ABOVE + r"\s+(\d[\d,]{2,})|(\d[\d,]{2,})\s+" + _ABOVE, t):      # "above 5000", nobody said rupees
+        f["min_amount"] = float((bare.group(2) or bare.group(3)).replace(",", ""))
     n = re.search(r"(?:last|past|next|coming|pichhle|pichle|agle|पिछले|अगले)\s+(\d+|\S+)\s+(?:days?|din|दिन|दिनों)", t)
     if n:
         k = n.group(1)
@@ -229,6 +239,12 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\b(install|download)\b.{0,25}\b(karne|karo|karwa\w*|app)\b.{0,25}\b(bol|bola|bole|keh|kaha|kah)\b|\b(asked|told|asking|telling) me to (install|download|scan)\b",
         r"\b(account|card|khata|number|sim|bijli|kyc)\b.{0,20}\b(band|block|suspend\w*|cut|expire|freeze)\b.{0,25}\b(agar|unless|if|warna|nahi to|varna)\b|\b(warna|nahi to|varna|otherwise)\b.{0,15}\b(account|card|khata)\b.{0,20}\b(band|block|suspend\w*|freeze)\b",
         r"\bqr( code)?\b.{0,45}\b(receive|get|milne|milenge|lene|refund|prize|cashback|paane)\b|\b(receive|refund|prize|lottery|cashback)\b.{0,30}\b(qr|scan)\b",
+        # a message, a mail or a link that says the account or KYC is about to end
+        r"^(?!.*\b(clicked|click (kar di\w*|ho ga\w+|ki\w+))\b)(?=.*\b(sms|messages?|msg|links?|e-?mail|whatsapp)\b)(?=.*\b(kyc|expir\w*|suspend\w*|will be (blocked|closed)|click)\b)"
+        r"(?!.*\b(send|bhej\w*|update|karna|karwana)\b)",
+        r"^(?=.*(लिंक|मैसेज|एसएमएस|मेसेज|લિંક|મેસેજ))(?=.*(केवाईसी|केवायसी|क्लिक करूं|क्लिक करूँ|કેવાયસી|ક્લિક કરું))",
+        # a caller who asked for a code or PIN in the bank's name
+        r"\b(call|phone|caller|kisi ne|someone|somebody)\b.{0,60}\b(otp|pin|cvv|password)\b.{0,12}\b(ma+ng\w*|poo?ch\w*|puch\w*)\b|\b(call\w*|someone|somebody)\b.{0,40}\b(asked|asking|wants?|wanted)\b.{0,20}\b(otp|pin|cvv|password)\b",
         r"\bdigital arrest\b|डिजिटल अरेस्ट|\b(police|cbi|customs|ed officer|court)\b.{0,30}\b(arrest|parcel|video call|fine)\b",
     ]),
     ("account_service", [
@@ -253,7 +269,8 @@ _RULES: list[tuple[str, list[str]]] = [
         r"(tell|bata|batao|read) .*(full|poora|pura) (account|card) (number|no)",
     ]),
     ("fraud_report", [
-        r"(paise|paisa|amount|money|rupaye) (kat|cut|deduct|debit)", r"maine (nahi|nahin) kiya",
+        r"(paise|paisa|amount|money|rupaye) ((apne aap|khud|khud se) )?(kat|cut|deduct|debit)", r"maine (kuch |toh? |ye |yeh )?(nahi|nahin) (kiy[ae]|ki|kharid\w*|nikal\w*|bhej\w*)\b",
+        r"^(?!.*\b(kitn\w*|emi|charges?|kyun|kyon|why)\b).*(?<!\d)\d[\d,]{2,}\s*(rs|rupees?|rupaye|rupay)?\s*(kat|cut|nikal|debit) (ga(ye|e|ya|yi)|ho ga\w+)\b",
         r"unauthori[sz]ed", r"fraud", r"dhokha", r"scam", r"didn'?t (make|do) (this|that|it)", r"धोखा", r"फ्रॉड",
         r"(don'?t|do not|didn'?t) recogni[sz]e", r"\bnever (made|did|done|authori[sz]ed)\b", r"recogni[sz]e (nahi|nahin)", r"(don'?t|do not) remember (making|doing)",
         r"मैंने नहीं कि(या|ए)", r"मैंने नहीं की", r"मैंने नहीं निकाल", r"transaction याद नहीं",
@@ -283,15 +300,19 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\b(transaction|purchase|charge|debit)s?\b.{0,20}\b(i|we) (did not|didn'?t|never) (make|do|authori[sz]e)\b",
     ]),
     ("human", [
-        r"(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
-        r"talk to (a )?(human|person|agent)", r"(get|give|put) me (a |an |your )?(person|human|agent|someone|supervisor)", r"(speak|talk) (to|with) (a |an |someone|somebody)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से", r"(अफसर|अफ़सर|अधिकारी|मैनेजर|एक्ज़ीक्यूटिव|कर्मचारी) से",
+        r"^(?!.*\b(agent|insaan|human|person) (se )?(nahi|nahin|mat)\b).*(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
+        r"(?<!not )(?<!want to )talk to (a )?(human|person|agent)|\bwant to talk to (a )?(human|person|agent)", r"(get|give|put) me (a |an |your )?(person|human|agent|someone|supervisor)", r"(speak|talk) (to|with) (a |an |someone|somebody)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से", r"(अफसर|अफ़सर|अधिकारी|मैनेजर|एक्ज़ीक्यूटिव|कर्मचारी) से",
         r"(एजें?न?्?ट|आदमी|कस्टमर केयर|ग्राहक सेवा|प्रतिनिधि|सुपरवाइज़र|सुपरवाइजर|किसी) से.{0,8}बात (कर|हो सक)", r"(कॉल|फ़ोन|फोन) (को )?(ट्रांसफर|ट्रांसफ़र|ट्रान्सफर|फॉरवर्ड)",
-        r"complaint", r"shikayat", r"शिकायत",
+        r"\b(connect|transfer|put) me (to|through)\b.{0,20}\b(manager|person|human|agent|someone|team|officer|supervisor|executive|customer care)\b",
+        r"\b(manager|kisi) se (meri )?baat (kar\w*|ho sak\w*)", r"complain(t|\b)", r"shikayat", r"शिकायत",
     ]),
     ("secret_request", [
         r"\b(pin|cvv|cvc|password|passcode|otp|mpin|upi pin)\b.*\b(kya|what|tell|bata|batao|read|share|give|send)\b",
         r"\b(what|tell|bata|batao|read|share|give|send)\b.*\b(pin|cvv|cvc|password|passcode|mpin)\b",
         r"(पिन|सीवीवी|पासवर्ड)",
+        # "is it safe to share my OTP", "PIN bhool gaya": the same answer covers both, never a block
+        r"\b(share|sharing|safe|bata\w*)\b.{0,25}\botp\b", r"\b(pin|password|passcode|mpin)\b.{0,20}\b(bhool|bhul|forgot|reset|set|banay\w*|banan\w*|generate|change|badal\w*)\b",
+        r"\b(forgot|forgotten|reset|set|generate|change|create)\b.{0,30}\b(pin|password|passcode|mpin)\b",
     ]),
     ("kb_question", [
         # what a loan needs is an eligibility question the cards answer, not an application
@@ -345,6 +366,13 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\b(break|tod|todna|todni|todne|close)\b.*\b(fd|fixed deposit)\b.*\b(early|pehle|before|beech mein)\b", r"premature",
         r"(fd|एफडी).{0,30}(तोड़|तोड)",
     ]),
+    # what the caller owes on a credit card, however it is said
+    ("credit_card_info", [r"^(?!.*\b(interest|byaj|charges?|fees?|late)\b)(?=.*\bcredit card\b).*\b(kitna (dena|bharna|baaki|baki)|bakaya|baaki|owe)\b",
+                          r"^(?!.*(ब्याज|शुल्क|फीस|फ़ीस|चार्ज))(?=.*क्रेडिट कार्ड).*(बकाया|देना है|भरना है|बाकी|बाक़ी)"]),
+    # salary that came or didn't, and money spent
+    ("transactions", [r"\bsalary\b.{0,15}\b(aa|aayi|aai|aaya|mili|come|came|credit\w*|aa ga\w+)\b", r"(सैलरी|वेतन|पगार|પગાર).{0,12}(आ गई|आई|आया|मिली|आला|जमा|આવ્યો|આવી)",
+                      r"^(?!.*\b(hospital|medical|ilaa?j|bima|insurance|cover|shaadi|shadi|padhai|ghar)\b).*\bkharcha?\b", r"\bhow much\b.{0,20}\b(spend|spent)\b", r"\bmahine\b.{0,20}\b(paisa|paise) (ga(ya|ye|e)|kharch\w*)\b"]),
+    ("relationship_summary", [r"\btotal (money|amount|paisa)\b.{0,15}\b(i have|have i|mera|mere|with (you|the bank))\b", r"\bkul (kitna )?(paisa|paise)\b"]),
     ("card_channel", [
         r"^(?!.*(फँस|फंस|phas|stuck|retain|swallow|atak|अटक|kept my card)).*(online|e-?com|internet|pos|atm(?! card)|international|contactless) "
         r"(transactions?|payments?|usage|use)?.*(\b(band|chalu|on|off|enabled?|disabled?|start|stop|block)\b|बंद|चालू)",
@@ -386,10 +414,10 @@ _RULES: list[tuple[str, list[str]]] = [
                  r"(which|kaunsa|kaun sa|konsa)\b.{0,25}\bsalary account|salary account (kaunsa|kaun sa|konsa|कौन सा)|salary account\b.{0,15}\bकौन"]),
     ("debit_card_status", [r"(mera|my) (debit )?card (status|active|chal raha)", r"debit card (\w+ ){0,2}(status|active|chal raha)", r"card (band|blocked) hai kya"]),
     ("relationship_summary", [r"(mere|my) (sab|saare|all) (accounts|products)", r"relationship summary",
-                              r"(kitne|kaun ?se|which|what all|how many) (products?|accounts?|services?)",
+                              r"^(?!.*\b(best|better|suit\w*|good|recommend\w*|for (a|an|my))\b).*(kitne|kaun ?se|which|what all|how many) (products?|accounts?|services?)",
                               r"mere (kitne|saare|sab|kaun ?se) .*(products?|accounts?)", r"\ball my accounts\b",
                               r"mere (kaunse|kitne) account", r"what (products|accounts) do i have"]),
-    ("who_are_you", [r"(who|what) are you", r"(are|r) you (a )?(human|robot|bot|ai)", r"aap kaun", r"insaan ho",
+    ("who_are_you", [r"(who|what) are you\b", r"\b(your|(aap|tumhar|aapk) ?[ka]*) (name|naam)\b", r"\bwhat (should|can|do) i call you\b", r"(आपका|तुम्हारा) नाम", r"(तुमच\S*|आपल\S*) नाव (काय|सांग)", r"(તમારું|આપનું) નામ", r"(are|r) you (a )?(human|robot|bot|ai)", r"aap kaun", r"insaan ho",
                      r"robot ho", r"आप कौन"]),
     ("goodbye", [r"\b(bye|goodbye|that'?s all|bas itna|bas)\b", r"\bdhanyavaad\b", r"\bthank(s| you)\b.*\b(bye|that'?s all)\b",
                  r"rakhta hoon", r"rakhti hoon", r"धन्यवाद", r"बस इतना"]),
@@ -435,6 +463,30 @@ def frustration_score(text: str) -> float:
     if text.count("!") >= 2:
         score += 0.25
     return min(score, 1.0)
+
+
+_NOT_BLOCK = re.compile(
+    r"\b(don'?t|do not|never|not to|no need to|please don'?t|don'?t want to|not want to)\b.{0,25}?\b(block|freeze)\w*|\b(block|band|bandh|freeze)\b.{0,12}\b(mat|nahi|nahin|na)\b.{0,12}\b(kar\w*|ho\w*|chah\w*)\b|"
+    r"\b(mat|nahi) (block|band) (kar\w*)|(ब्लॉक|बंद).{0,8}(मत|नहीं|न) (कर|चाह)|(ब्लॉक|बंद) (करू|करायचे|करायचं) (नका|नाही)|(બ્લ[ૉો]?ક|બંધ) (ન કર|કરશો નહીં|કરવું નથી|નથી કર)", re.I)
+_KEEP_CARD = re.compile(
+    r"\b(changed my mind|leave (my |the )?card|hold off|let me check .{0,20}first|card (is|was) not lost|(not|never) lost (my |the )?card)\b|\b(galti se|by mistake)\b.{0,30}\bblock\b|\bblock\b.{0,30}\b(rehne do|chhodo|chodo|jane do)\b|\bkhoya nahi\b|\bnahi khoya\b|नहीं खोया|खोया नहीं", re.I)
+_IF_BLOCK = re.compile(
+    r"\bwhat (happens|will happen|if)\b.{0,30}\bblock|\b(agar|if)\b.{0,30}\bblock\b.{0,30}\b(kya ho\w*|what)\b|\bblock (karne|karwane) (se|ke baad|par|pe) kya\b|"
+    r"(अगर|जर).{0,30}ब्लॉक.{0,25}(क्या हो|काय हो)|ब्लॉक करने (से|के बाद|पर) क्या|(જો).{0,30}બ્લ[ૉો]?ક.{0,25}શું થ", re.I)
+
+
+def not_a_block_request(text: str) -> str | None:
+    """"dont" for a caller who says not to block, "what_if" for one who asks what a block does, None for a real request.
+    "Don't block the credit card, block the debit card" and "not permanently, temporary" are still requests."""
+    t = text.lower().replace("’", "'")
+    if _IF_BLOCK.search(t):
+        return "what_if"
+    if _KEEP_CARD.search(t):
+        return "dont"
+    if _NOT_BLOCK.search(t) and not re.search(r"temporar|permanent|अस्थायी|स्थायी|टेम्प|परमान|ટેમ્પ|કાયમ", t):
+        rest = _NOT_BLOCK.sub(" ", t)
+        return None if re.search(r"\bblock\b|\bstolen\b|\bchori\b|ब्लॉक|बंद कर|બ્લ[ૉો]?ક", rest) else "dont"
+    return None
 
 
 def card_pause(text: str) -> bool:

@@ -38,8 +38,7 @@ from haanji.gate.masking import redact
 PHRASEABLE = {
     "balance", "fd", "fd_maturity", "fd_matured", "fd_no_estimate", "no_fd", "loan", "no_loan", "credit_card",
     "no_credit_card", "debit_card", "no_debit_card", "transactions", "tx_found", "tx_none", "tx_last_was", "tx_total",
-    "summary_money", "summary_loan", "summary_card", "summary_due", "summary_nothing_due", "summary_savings",
-    "relationship", "salary_note", "profile_note", "your_card_has_benefit", "anything_else", "thanks", "not_understood",
+    "salary_note", "profile_note", "your_card_has_benefit", "anything_else", "thanks", "not_understood",
 }
 PHRASE_MOVES = {"ANSWER", "CLARIFY", "GREET", "CLOSE"}
 PHRASE_LANGS = {"en", "hinglish", "hi"}      # the languages the output guard can read number words in
@@ -48,6 +47,8 @@ CACHE_MAX = 500
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 # "I can check {amount}": an answer the model turned into an offer. The numbers are right and the sentence is wrong.
 _OFFER = re.compile(r"\b(sak(ti|ta|te)\s+(hoon|hun|hu|hain)|i\s+(can|could)|able to|let me)\b|सक(ती|ता|ते)\s+(हूँ|हूं|हैं)", re.I)
+
+_CLAIMS = (r"salary|सैलरी|वेतन", r"\bending\b|आख़िरी अंक|आखिरी अंक")     # which account it is: only ever said by the template
 
 
 @dataclass
@@ -165,6 +166,9 @@ class Phraser:
             return "digit written by the model"
         if "{" in bare or "}" in bare:
             return "stray brace"
+        for word in _CLAIMS:                     # "your salary account is the one ending in {savings}" (live, 25 Dec 2026)
+            if re.search(word, bare, re.I) and not re.search(word, template, re.I):
+                return "a claim the reply does not make"
         if wanted and _OFFER.search(bare) and not _OFFER.search(template):
             return "offer instead of the answer"
         return None
