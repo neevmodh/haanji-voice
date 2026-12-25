@@ -82,7 +82,7 @@ async def _browser_safety_headers(request: Request, call_next):
     for k, v in SAFETY_HEADERS.items():
         r.headers.setdefault(k, v)
     if request.headers.get("x-forwarded-proto") == "https":
-        r.headers.setdefault("strict-transport-security", "max-age=86400")
+        r.headers.setdefault("strict-transport-security", "max-age=63072000; includeSubDomains")
     return r
 
 
