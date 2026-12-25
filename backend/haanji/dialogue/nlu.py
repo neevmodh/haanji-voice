@@ -21,6 +21,7 @@ _HINGLISH_MARKERS = {
     "gayi", "paisa", "paise", "saal", "wala", "wali", "hoga", "milega", "kaunsa", "abhi", "band", "chalu", "bhai",
     "kahan", "kyun", "raha", "rahi", "tha", "thi", "se", "mein", "par", "aur", "yeh", "woh", "kuch",
     "bas", "itna", "dhanyavaad", "accha", "achha", "theek", "thik", "shukriya", "wala", "kardo", "hoon", "hu",
+    "maine", "kisi", "kisiko", "bata", "diya", "liya", "liye", "gaye", "unhone", "usne",
 }
 
 _ENGLISH_MARKERS = {

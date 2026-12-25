@@ -885,9 +885,11 @@ class CallEngine:
             self.awaiting = None
             if p.intent in ("card_channel", "unblock_card"):          # "online payments chalu karo" is no yes to a block
                 return self._run(p.intent, self._args_for(p.intent, p.slots))
-            if ans == "yes":
+            asked = p.intent == "block_card" and ans != "no"
+            if ans == "yes" or asked:                                 # "mera card block karo" takes the offer up as clearly as a yes
                 self.after_action_transfer = "FRAUD"
-                return self._run("block_card", {"card": "debit", "mode": "permanent"})
+                said = {k: v for k, v in self._args_for("block_card", p.slots).items() if v} if asked else {}
+                return self._run("block_card", {"card": "debit", "mode": "permanent", **said})
             return self._transfer("suspected fraud reported", dept="FRAUD")
 
         intent = p.intent
