@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-ink="dark" style="--field: #FFBE2E">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HaanJi · Ten specialists</title>
+  <meta name="description" content="The ten specialists behind one HaanJi voice: what each one asks, does, and may never do.">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20261225">
+  <script>document.documentElement.classList.add("js")</script>
+  <style>
+    @property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+    .crowd { list-style: none; margin: 0 auto; padding: 0; flex: 1 1 400px; max-width: 580px; height: clamp(340px, 40vw, 500px); position: relative; perspective: 1000px; transform-style: preserve-3d; --r: clamp(120px, 16vw, 215px); animation: turn 36s linear infinite; }
+    .crowd li { --a: calc(var(--turn) + var(--i) * 36deg); position: absolute; left: calc(50% - 90px); top: calc(50% - 90px); width: 180px;
+      transform: translate3d(calc(sin(var(--a)) * var(--r)), calc(cos(var(--a)) * 96px), calc(cos(var(--a)) * var(--r))); }
+    .crowd img { display: block; width: 100%; height: auto; }
+    @keyframes turn { to { --turn: 360deg; } }
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
+  <nav class="nav" aria-label="Main"><a href="/call">Live call</a><a href="/specialists" aria-current="page">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk">Agent desk</a></nav>
+  <a class="btn" href="/call">Call HaanJi</a>
+</div></header>
+<main id="main">
+<section class="top f-gold" data-field="#FFBE2E">
+  <div class="wrap"><div class="say"><h1 class="rise">Ten specialists. The caller hears one voice.</h1><p class="lede">Ask about a lost card, then a home loan, then your balance. HaanJi changes specialist without a transfer, a new menu or a repeated question.</p><div><a class="btn lg" href="#savings">Meet them</a></div></div>
+  <ul class="crowd" aria-hidden="true"><li style="--i:0"><img src="/assets/obj/savings.webp" width="640" height="640" alt=""></li><li style="--i:1"><img src="/assets/obj/business.webp" width="640" height="640" alt=""></li><li style="--i:2"><img src="/assets/obj/deposits.webp" width="640" height="640" alt=""></li><li style="--i:3"><img src="/assets/obj/debit_card.webp" width="640" height="640" alt=""></li><li style="--i:4"><img src="/assets/obj/credit_card.webp" width="640" height="640" alt=""></li><li style="--i:5"><img src="/assets/obj/home_loan.webp" width="640" height="640" alt=""></li><li style="--i:6"><img src="/assets/obj/loans.webp" width="640" height="640" alt=""></li><li style="--i:7"><img src="/assets/obj/investments.webp" width="640" height="640" alt=""></li><li style="--i:8"><img src="/assets/obj/insurance.webp" width="640" height="640" alt=""></li><li style="--i:9"><img src="/assets/obj/safety.webp" width="640" height="640" alt=""></li></ul></div>
+</section>
+<div class="story">
+  <div class="wrap">
+    <div class="hold"><div class="stage" data-stage="savings" data-mode="idle" data-field="#D9CDE6"><img src="/assets/obj/savings.webp" width="640" height="640" alt="The object of the specialist on screen: a piggy bank, a shop, a safe, cards, a house, a car, columns, an umbrella or a shield."><canvas aria-hidden="true"></canvas></div>
+      <nav class="rail" aria-label="Specialists"><a href="#savings" title="Savings accounts"><span class="sr-only">Savings accounts</span></a><a href="#business" title="Current accounts and business"><span class="sr-only">Current accounts and business</span></a><a href="#deposits" title="Fixed deposits"><span class="sr-only">Fixed deposits</span></a><a href="#debit_card" title="Debit cards"><span class="sr-only">Debit cards</span></a><a href="#credit_card" title="Credit cards"><span class="sr-only">Credit cards</span></a><a href="#home_loan" title="Home and property loans"><span class="sr-only">Home and property loans</span></a><a href="#loans" title="Vehicle, gold and personal loans"><span class="sr-only">Vehicle, gold and personal loans</span></a><a href="#investments" title="Mutual funds and 3-in-1"><span class="sr-only">Mutual funds and 3-in-1</span></a><a href="#insurance" title="Insurance"><span class="sr-only">Insurance</span></a><a href="#safety" title="Fraud and safety"><span class="sr-only">Fraud and safety</span></a></nav></div>
+    <div class="beats">
+      <section class="beat" id="savings" data-shape="savings" data-field="#D9CDE6" data-ink="dark" aria-labelledby="savings-h">
+        <h2 id="savings-h">Savings accounts</h2>
+        <p class="lede">Suggests the account that fits the balance you can keep. Reads your own balance only after a check.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Balance, recent transactions, savings interest and account types</dd><dt>Asks</dt><dd>“About how much can you keep in it every month?”</dd><dt>The gate lets it</dt><dd>answer only, no actions</dd><dt>Hands over to</dt><dd>Accounts and deposits team</dd></dl>
+        <a class="btn" href="/call?ask=savings%20account%20ka%20interest%20rate%20kya%20hai" lang="hi-Latn">Ask it: “savings account ka interest rate kya hai”</a>
+      </section>
+      <section class="beat" id="business" data-shape="business" data-field="#FFBE2E" data-ink="dark" aria-labelledby="business-h">
+        <h2 id="business-h">Current accounts and business</h2>
+        <p class="lede">Tells a current account from a business loan, facts first.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Current accounts and business loans</dd><dt>Asks</dt><dd>“About how much can you keep in it every month?”</dd><dt>The gate lets it</dt><dd>note a request for a call, after a clear yes</dd><dt>Hands over to</dt><dd>Accounts and deposits team</dd></dl>
+        <a class="btn" href="/call?ask=current%20account%20ke%20baare%20mein%20batao" lang="hi-Latn">Ask it: “current account ke baare mein batao”</a>
+      </section>
+      <section class="beat" id="deposits" data-shape="deposits" data-field="#E8683A" data-ink="dark" aria-labelledby="deposits-h">
+        <h2 id="deposits-h">Fixed deposits</h2>
+        <p class="lede">Gives the approved rate and an estimate of what the deposit could grow to.</p>
+        <dl class="facts"><dt>Handles</dt><dd>FD and recurring deposit rates, your own FD and its maturity</dd><dt>Asks</dt><dd>“How much would you like to put in the FD? For how long: 1, 2 or 3 years?”</dd><dt>The gate lets it</dt><dd>note a request for a call, after a clear yes</dd><dt>Hands over to</dt><dd>Accounts and deposits team</dd></dl>
+        <a class="btn" href="/call?ask=2%20saal%20ki%20FD%20par%20kitna%20byaj%20milega" lang="hi-Latn">Ask it: “2 saal ki FD par kitna byaj milega”</a>
+      </section>
+      <section class="beat" id="debit_card" data-shape="debit_card" data-field="#D9CDE6" data-ink="dark" aria-labelledby="debit_card-h">
+        <h2 id="debit_card-h">Debit cards</h2>
+        <p class="lede">Reads the fee and benefits from approved cards, and changes one kind of use at a time.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Debit card fees, benefits and status; online, shop and ATM use on or off</dd><dt>The gate lets it</dt><dd>switch online, shop or ATM use on or off</dd><dt>Hands over to</dt><dd>Cards team</dd></dl>
+        <a class="btn" href="/call?ask=debit%20card%20ki%20annual%20fee%20kitni%20hai" lang="hi-Latn">Ask it: “debit card ki annual fee kitni hai”</a>
+      </section>
+      <section class="beat" id="credit_card" data-shape="credit_card" data-field="#42265E" data-ink="light" aria-labelledby="credit_card-h">
+        <h2 id="credit_card-h">Credit cards</h2>
+        <p class="lede">Reads your own dues after a check. Never promises that a card will be approved.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Credit card fees, charges and your own dues</dd><dt>Asks</dt><dd>“Would you like a card with a low yearly fee, or a premium one?”</dd><dt>The gate lets it</dt><dd>note a request for a call, after a clear yes</dd><dt>Hands over to</dt><dd>Cards team</dd></dl>
+        <a class="btn gold" href="/call?ask=credit%20card%20annual%20fee%20kitni%20hai" lang="hi-Latn">Ask it: “credit card annual fee kitni hai”</a>
+      </section>
+      <section class="beat" id="home_loan" data-shape="home_loan" data-field="#FFBE2E" data-ink="dark" aria-labelledby="home_loan-h">
+        <h2 id="home_loan-h">Home and property loans</h2>
+        <p class="lede">Speaks the approved facts first, then works out an EMI estimate from your numbers.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Home loans and loans against property</dd><dt>Asks</dt><dd>“How much do you need? For how many years? What rate were you told?”</dd><dt>The gate lets it</dt><dd>note a request for a call, after a clear yes</dd><dt>Hands over to</dt><dd>Loans team</dd></dl>
+        <a class="btn" href="/call?ask=home%20loan%20ka%20interest%20rate%20kya%20hai" lang="hi-Latn">Ask it: “home loan ka interest rate kya hai”</a>
+      </section>
+      <section class="beat" id="loans" data-shape="loans" data-field="#D9CDE6" data-ink="dark" aria-labelledby="loans-h">
+        <h2 id="loans-h">Vehicle, gold and personal loans</h2>
+        <p class="lede">Works out an EMI estimate, and reads your own loan’s EMI after a check.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Gold, vehicle and personal loans, and your own loan's EMI</dd><dt>Asks</dt><dd>“How much do you need? For how many years? What rate were you told?”</dd><dt>The gate lets it</dt><dd>note a request for a call, after a clear yes</dd><dt>Hands over to</dt><dd>Loans team</dd></dl>
+        <a class="btn" href="/call?ask=gold%20loan%20ka%20rate%20kya%20hai" lang="hi-Latn">Ask it: “gold loan ka rate kya hai”</a>
+      </section>
+      <section class="beat" id="investments" data-shape="investments" data-field="#42265E" data-ink="light" aria-labelledby="investments-h">
+        <h2 id="investments-h">Mutual funds and 3-in-1</h2>
+        <p class="lede">Explains the choices. It never picks a scheme for you.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Mutual funds and the 3-in-1 account</dd><dt>Asks</dt><dd>“Would you like a mutual fund SIP, or a 3-in-1 account for shares?”</dd><dt>The gate lets it</dt><dd>note a request for a call, after a clear yes</dd><dt>Hands over to</dt><dd>Customer care team</dd></dl>
+        <a class="btn gold" href="/call?ask=3%20in%201%20account%20kya%20hai" lang="hi-Latn">Ask it: “3 in 1 account kya hai”</a>
+      </section>
+      <section class="beat" id="insurance" data-shape="insurance" data-field="#FFBE2E" data-ink="dark" aria-labelledby="insurance-h">
+        <h2 id="insurance-h">Insurance</h2>
+        <p class="lede">Says what to check before buying, for hospital costs or for the family.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Health, life and term insurance</dd><dt>Asks</dt><dd>“Is it for hospital costs, or to protect your family if something happens to you?”</dd><dt>The gate lets it</dt><dd>note a request for a call, after a clear yes</dd><dt>Hands over to</dt><dd>Customer care team</dd></dl>
+        <a class="btn" href="/call?ask=health%20insurance%20ke%20baare%20mein%20batao" lang="hi-Latn">Ask it: “health insurance ke baare mein batao”</a>
+      </section>
+      <section class="beat" id="safety" data-shape="safety" data-field="#E8683A" data-ink="dark" aria-labelledby="safety-h">
+        <h2 id="safety-h">Fraud and safety</h2>
+        <p class="lede">Offers to block the card at once. If someone is coaching the caller, it stops every other change.</p>
+        <dl class="facts"><dt>Handles</dt><dd>Lost cards, shared codes and unknown payments; blocking and unblocking a card</dd><dt>The gate lets it</dt><dd>block a card, unblock a card</dd><dt>Hands over to</dt><dd>Fraud and disputes team</dd></dl>
+        <a class="btn" href="/call?ask=maine%20kisi%20ko%20OTP%20bata%20diya" lang="hi-Latn">Ask it: “maine kisi ko OTP bata diya”</a>
+      </section>
+    </div>
+  </div>
+</div>
+<section class="pad" data-field="#FFFFFF">
+  <div class="wrap col" style="gap:40px">
+    <h2 class="reveal">Why it feels like one person</h2>
+    <div class="cols-3">
+      <div class="col reveal"><h3>Nothing is lost</h3><p style="color:var(--ink-2)">All ten share one engine and one memory of the call. They are not ten AI models, so a change of topic costs no time.</p></div>
+      <div class="col reveal" style="--i:1"><h3>Each has its own limits</h3><p style="color:var(--ink-2)">The Policy Gate knows what each specialist may do. One that asks for another’s action is refused, whatever the AI proposed.</p></div>
+      <div class="col reveal" style="--i:2"><h3>Your need comes first</h3><p style="color:var(--ink-2)">At most two questions, and one offer in a call. Never an offer after fraud or trouble.</p></div>
+    </div>
+    <div class="reveal"><a class="btn lg" href="/call">Call and change the topic</a></div>
+  </div>
+</section>
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="cols">
+    <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
+    <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
+  </div>
+  <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
+</div></footer>
+<script src="/assets/stage.js?v=20261225"></script>
+<script src="/assets/motion.js?v=20261225" onerror="document.documentElement.classList.remove('js')"></script>
+
+</body>
+</html>

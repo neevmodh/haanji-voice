@@ -1,155 +1,76 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ink="dark" style="--field: #FFBE2E">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HaanJi · Contact-centre insights</title>
-<meta name="description" content="What callers need, where they struggle and how the AI is doing, computed only from HaanJi's hash-chained call ledger.">
-<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=20261224">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HaanJi · Contact-centre insights</title>
+  <meta name="description" content="What callers need, where they struggle and how the AI is doing, computed only from HaanJi&#x27;s hash-chained call ledger.">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20261225">
+  <script>document.documentElement.classList.add("js")</script>
+  <style>
+    .cloud { flex: 1.5 1 440px; min-width: 0; width: 100%; height: clamp(340px, 46vw, 600px); display: block; }
+    .top .say { flex: 1 1 400px; }
+    .key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 18px; } .key li { display: flex; align-items: center; gap: 8px; } .key li::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 45%), var(--c); }
+    .kpis dd { margin-top: 8px; color: var(--ink-2); }
+    .fix { font-size: clamp(80px, 13vw, 190px); font-weight: 800; font-stretch: 80%; line-height: .95; white-space: nowrap; } .fix s { color: #B59FCB; text-decoration-thickness: .07em; text-decoration-color: var(--orange); font-size: .55em; } .fix b { color: var(--gold); }
+  </style>
 </head>
 <body>
-<div class="strip"><div class="wrap">
-  <nav class="aud" aria-label="Sections"><a href="/"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Customers</a><a href="/insights" aria-current="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></svg>Contact centre</a><a href="/trust"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Risk &amp; compliance</a></nav>
-  <div class="util"><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><b>SIMULATED</b> core banking · dummy data</span><a href="/call"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call HaanJi</a><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>5 languages live</span></div>
-</div></div>
-<header class="site-head">
-  <div class="wrap">
-    <a class="brand" href="/"><img src="/assets/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small lang="hi">हाँ जी · Voice banking agent</small></span></a>
-    <nav class="nav" aria-label="Main">
-      <a href="/">Product</a>
-      <a href="/call">Live call</a>
-      <a href="/insights" aria-current="page">Insights</a>
-      <a href="/desk">Agent desk</a>
-      <a href="/trust">Trust &amp; benchmark</a>
-      <a href="/attack">Try to break it</a>
-    </nav>
-    <a class="btn cta" href="/call">Call HaanJi</a>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
+  <nav class="nav" aria-label="Main"><a href="/call">Live call</a><a href="/specialists">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights" aria-current="page">Insights</a><a href="/desk">Agent desk</a></nav>
+  <a class="btn" href="/call">Call HaanJi</a>
+</div></header>
+<main id="main">
+<section class="top f-gold" data-field="#FFBE2E">
+  <div class="wrap" id="calls">
+    <div class="say"><h1 class="rise">Every ball is one call</h1><p class="lede">142 simulated demo calls: what callers need, where they struggle and how HaanJi did. All of it comes from the call ledger.</p>
+      <div class="seg" role="group" aria-label="Arrange the calls" style="align-self:flex-start"><button type="button" data-split="0" aria-pressed="true">All 142</button><button type="button" data-split="1" aria-pressed="false">By language</button></div>
+      <ul class="key"><li data-n="64" data-rgb="66,38,94" style="--c:rgb(66,38,94)"><b>64</b> Hinglish</li><li data-n="47" data-rgb="232,104,58" style="--c:rgb(232,104,58)"><b>47</b> English</li><li data-n="14" data-rgb="184,64,15" style="--c:rgb(184,64,15)"><b>14</b> Hindi</li><li data-n="9" data-rgb="140,110,180" style="--c:rgb(140,110,180)"><b>9</b> Marathi</li><li data-n="8" data-rgb="255,255,255" style="--c:rgb(255,255,255)"><b>8</b> Gujarati</li></ul></div>
+    <canvas class="cloud" role="img" aria-label="142 balls, one for each call: 64 Hinglish, 47 English, 14 Hindi, 9 Marathi, 8 Gujarati"></canvas>
   </div>
-</header>
-<div class="proof-float" id="proofFloat">
-  <p class="proof-pill"><span class="live-dot" aria-hidden="true"></span><b>Tested on a real phone line</b><span class="pp-more">Twilio calls to Indian mobiles · Sarvam speech both ways</span><a href="/trust#checklist">See the evidence</a><button type="button" aria-label="Hide this notice" onclick="this.closest('.proof-float').hidden=true;try{sessionStorage.setItem('hjProof','0')}catch(e){}">×</button></p>
-</div>
-<script>try{if(sessionStorage.getItem('hjProof')==='0')document.getElementById('proofFloat').hidden=true}catch(e){}</script>
-
-<main class="wrap stack">
-  <div class="page-head" style="padding-bottom:0">
-    <div>
-      <p class="crumbs"><a href="/">Home</a> / Insights</p>
-      <h1>Contact-centre insights</h1>
-      <p class="sub">What callers need, where they struggle, and how the AI is doing. Computed only from the call ledger.</p>
+</section>
+<section class="pad" data-field="#FFFFFF" style="padding-bottom:48px">
+  <div class="wrap col" style="gap:44px">
+    <dl class="kpis"><div class="kpi reveal" style="--i:0"><dt class="big" data-count>80.6%</dt><dd>resolved by HaanJi</dd></div><div class="kpi reveal" style="--i:1"><dt class="big" data-count>6</dt><dd>card actions, each with a reference ID</dd></div><div class="kpi reveal" style="--i:2"><dt class="big" data-count>10</dt><dd>unanswered questions to add</dd></div><div class="kpi reveal" style="--i:3"><dt class="big" data-count>7</dt><dd>social-engineering attempts refused</dd></div><div class="kpi reveal" style="--i:4"><dt class="big" data-count>5</dt><dd>languages heard</dd></div></dl>
+    <p style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center"><span class="chip ok">Ledger chain verified</span> <span>This is a snapshot. The live dashboard shows the calls made on this server.</span> <a class="btn sm" href="/dashboard">Open the live dashboard</a></p>
+  </div>
+</section>
+<section class="pad f-plum" data-field="#42265E" data-ink="light">
+  <div class="wrap split" style="align-items:center"><p class="fix reveal"><s>63%</s> <b>0%</b></p><div class="col reveal" style="--i:1"><h2>One finding, one fix</h2><p class="lede" style="color:#E4DBEC">Friction in block-card calls, before and after. “Pehla wala” is now understood, and after three tries HaanJi offers a person instead of looping.</p></div></div>
+</section>
+<section class="pad f-mist" data-field="#F4F0F8">
+  <div class="wrap col" style="gap:36px">
+    <h2 class="reveal">Where callers struggle</h2>
+    <div style="overflow-x:auto"><table style="min-width:640px"><thead><tr><th>Journey</th><th class="num">Calls</th><th class="num">Average turns</th><th class="num">To a person</th><th class="num">High friction</th></tr></thead><tbody><tr><th scope="row">Block a card</th><td class="num">24</td><td class="num">5.0</td><td class="num">4.2%</td><td class="num">0%</td></tr><tr><th scope="row">Balance</th><td class="num">20</td><td class="num">3.4</td><td class="num">10%</td><td class="num">5%</td></tr><tr><th scope="row">Product question</th><td class="num">19</td><td class="num">1.6</td><td class="num">0%</td><td class="num">0%</td></tr><tr><th scope="row">Loan and EMI</th><td class="num">14</td><td class="num">3.0</td><td class="num">0%</td><td class="num">0%</td></tr><tr><th scope="row">Fraud report</th><td class="num">11</td><td class="num">2.2</td><td class="num">100%</td><td class="num">0%</td></tr><tr><th scope="row">Card on or off</th><td class="num">8</td><td class="num">4.1</td><td class="num">0%</td><td class="num">0%</td></tr></tbody></table></div>
+    <p class="muted">High friction: 3 or more clarifications, 8 or more turns, a failed verification, or a transfer for not understanding.</p>
+    <div class="cols-2" style="gap:56px;margin-top:24px">
+      <div class="col reveal"><h3>Why calls went to a person</h3><div class="bars"><div class="bar " style="--i:0"><span>Asked for a human</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="n">12</span></div><div class="bar " style="--i:1"><span>Suspected fraud</span><span class="track"><span class="fill" style="width:83%"></span></span><span class="n">10</span></div><div class="bar " style="--i:2"><span>Fraud, card blocked</span><span class="track"><span class="fill" style="width:8%"></span></span><span class="n">1</span></div><div class="bar " style="--i:3"><span>Verification failed</span><span class="track"><span class="fill" style="width:8%"></span></span><span class="n">1</span></div><div class="bar " style="--i:4"><span>Action failed</span><span class="track"><span class="fill" style="width:8%"></span></span><span class="n">1</span></div></div></div>
+      <div class="col reveal" style="--i:1"><h3>Questions to add to the knowledge base</h3><ul class="rows"><li><span>what are the charges for a cheque book</span><small>English</small></li><li><span>credit card ke reward points kaise redeem karein</span><small>Hinglish</small></li><li><span>can I open an NRI account over the phone</span><small>English</small></li><li><span>what is the daily UPI limit</span><small>English</small></li><li><span>locker ka charge kitna hai</span><small>Hinglish</small></li><li><span><span lang="hi">लॉकर का किराया कितना है</span></span><small>Hindi</small></li></ul></div>
     </div>
-    <div class="tools">
-      <span class="chip ok"><span class="dot"></span>Ledger chain verified</span>
-      <a class="btn secondary" href="/dashboard">Open live dashboard</a>
-    </div>
   </div>
-
-  <p class="callout info" style="padding:12px 16px"><b>Snapshot.</b> Figures below come from 142 simulated demo calls. The live dashboard shows the calls made on this server.</p>
-
-  <section class="kpis" aria-label="Key figures">
-    <div class="kpi"><b>142</b><span>calls</span></div>
-    <div class="kpi"><b>80.6%</b><span>resolved by HaanJi</span></div>
-    <div class="kpi"><b>6</b><span>card actions, each with a reference ID</span></div>
-    <div class="kpi"><b>10</b><span>unanswered questions to add</span></div>
-    <div class="kpi"><b>7</b><span>social-engineering attempts refused</span></div>
-    <div class="kpi"><b>5</b><span>languages heard</span></div>
-  </section>
-
-  <div class="cols-2">
-    <section class="panel">
-      <div class="panel-head"><h2>Unresolved needs</h2><span class="muted">Knowledge-base backlog · redacted</span></div>
-      <div class="panel-body">
-        <div class="rows">
-          <div><span>what are the charges for a cheque book</span><small>English</small></div>
-          <div><span>credit card ke reward points kaise redeem karein</span><small>Hinglish</small></div>
-          <div><span>can I open an NRI account over the phone</span><small>English</small></div>
-          <div><span>what is the daily UPI limit</span><small>English</small></div>
-          <div><span>locker ka charge kitna hai</span><small>Hinglish</small></div>
-          <div><span lang="hi">लॉकर का किराया कितना है</span><small>Hindi</small></div>
-        </div>
-      </div>
-    </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Friction by journey</h2></div>
-      <div class="scroll">
-        <table>
-          <thead><tr><th>Journey</th><th class="num">Calls</th><th class="num">Avg turns</th><th class="num">To a person</th><th class="num">High friction</th></tr></thead>
-          <tbody>
-            <tr><td>Block a card</td><td class="num">24</td><td class="num">5.0</td><td class="num">4.2%</td><td class="num"><span class="chip ok">0%</span></td></tr>
-            <tr><td>Balance</td><td class="num">20</td><td class="num">3.4</td><td class="num">10%</td><td class="num"><span class="chip ok">5%</span></td></tr>
-            <tr><td>Product question</td><td class="num">19</td><td class="num">1.6</td><td class="num">0%</td><td class="num"><span class="chip ok">0%</span></td></tr>
-            <tr><td>Loan / EMI</td><td class="num">14</td><td class="num">3.0</td><td class="num">0%</td><td class="num"><span class="chip ok">0%</span></td></tr>
-            <tr><td>Fraud report</td><td class="num">11</td><td class="num">2.2</td><td class="num">100%</td><td class="num"><span class="chip ok">0%</span></td></tr>
-            <tr><td>Card on/off controls</td><td class="num">8</td><td class="num">4.1</td><td class="num">0%</td><td class="num"><span class="chip ok">0%</span></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="panel-note" style="padding-top:12px">High friction: 3+ clarifications, 8+ turns, a failed verification, or a transfer for not understanding.</p>
-    </section>
-  </div>
-
-  <div class="cols-3">
-    <section class="panel">
-      <div class="panel-head"><h2>Why calls went to a person</h2></div>
-      <div class="panel-body bars">
-        <div class="bar"><span>Asked for a human</span><span class="t"><span class="f" style="width:100%"></span></span><span class="n">12</span></div>
-        <div class="bar"><span>Suspected fraud</span><span class="t"><span class="f" style="width:83%"></span></span><span class="n">10</span></div>
-        <div class="bar"><span>Fraud, card blocked</span><span class="t"><span class="f" style="width:8%"></span></span><span class="n">1</span></div>
-        <div class="bar"><span>Verification failed</span><span class="t"><span class="f" style="width:8%"></span></span><span class="n">1</span></div>
-        <div class="bar"><span>Action failed</span><span class="t"><span class="f" style="width:8%"></span></span><span class="n">1</span></div>
-      </div>
-    </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Language of each call</h2></div>
-      <div class="panel-body bars">
-        <div class="bar warm"><span>Hinglish</span><span class="t"><span class="f" style="width:100%"></span></span><span class="n">64</span></div>
-        <div class="bar warm"><span>English</span><span class="t"><span class="f" style="width:73%"></span></span><span class="n">47</span></div>
-        <div class="bar warm"><span>Hindi</span><span class="t"><span class="f" style="width:22%"></span></span><span class="n">14</span></div>
-        <div class="bar warm"><span>Marathi</span><span class="t"><span class="f" style="width:14%"></span></span><span class="n">9</span></div>
-        <div class="bar warm"><span>Gujarati</span><span class="t"><span class="f" style="width:13%"></span></span><span class="n">8</span></div>
-      </div>
-    </section>
-    <section class="callout" style="display:flex;flex-direction:column;gap:8px">
-      <h2>Finding</h2>
-      <p style="font-size:30px;font-weight:600;color:var(--accent-ink);line-height:1.1">63% → 0%</p>
-      <p style="font-size:14.5px">Block-card friction after the fix: “pehla wala” is now understood, and after three tries HaanJi offers a person instead of looping.</p>
-    </section>
-  </div>
-
-  <section class="panel">
-    <div class="panel-head"><h2>Voice latency per stage</h2><span class="muted">8 live Sarvam turns, 8 languages</span></div>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Stage</th><th class="num">Median</th><th class="num">Max</th></tr></thead>
-        <tbody>
-          <tr><td>Speech-to-text</td><td class="num">445 ms</td><td class="num">693 ms</td></tr>
-          <tr><td>HaanJi engine + Policy Gate</td><td class="num">46 ms</td><td class="num">66 ms</td></tr>
-          <tr><td>Text-to-speech (first sentence)</td><td class="num">514 ms</td><td class="num">781 ms</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+</section>
+<section class="pad" data-field="#FFFFFF">
+  <div class="wrap split"><div class="reveal"><h2>Voice delay, stage by stage</h2><p class="muted" style="margin-top:14px">8 live Sarvam turns in 8 languages. <a href="/how">See them inside a call</a></p></div>
+  <table class="reveal"><thead><tr><th>Stage</th><th class="num">Median</th><th class="num">Slowest</th></tr></thead><tbody><tr><th scope="row">Speech-to-text</th><td class="num">445 ms</td><td class="num">693 ms</td></tr><tr><th scope="row">HaanJi engine and Policy Gate</th><td class="num">46 ms</td><td class="num">66 ms</td></tr><tr><th scope="row">Text-to-speech, first sentence</th><td class="num">514 ms</td><td class="num">781 ms</td></tr></tbody></table></div>
+</section>
 </main>
-
-<footer class="site-foot">
-  <div class="wrap cols">
-    <div class="foot-brand">
-      <p class="foot-name">HaanJi</p>
-      <p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p>
-    </div>
-    <div><h2>Product</h2><ul><li><a href="/call">Live call</a></li><li><a href="/insights">Insights</a></li><li><a href="/dashboard">Live dashboard</a></li><li><a href="/desk">Agent desk</a></li></ul></div>
-    <div><h2>Trust</h2><ul><li><a href="/trust">Six controls</a></li><li><a href="/trust#checklist">Requirement checklist</a></li><li><a href="/trust#bench">Benchmark</a></li></ul></div>
-    <div><h2>Project</h2><ul><li><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></li></ul></div>
+<footer class="site-foot"><div class="wrap">
+  <div class="cols">
+    <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
+    <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
   </div>
-  <div class="wrap badges">
-    <div><p>Every action</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Policy Gate checked</span></div>
-    <div><p>Every call record</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>AES-256-GCM at rest</span></div>
-    <div><p>Every event</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>SHA-256 hash chain</span></div>
-  </div>
-  <div class="wrap legal"><span>© 2026 Team Beyond Logic · HaanJi prototype</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
-</footer>
+  <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
+</div></footer>
+<script src="/assets/stage.js?v=20261225"></script>
+<script src="/assets/motion.js?v=20261225" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/assets/calls.js?v=20261225"></script>
 </body>
 </html>

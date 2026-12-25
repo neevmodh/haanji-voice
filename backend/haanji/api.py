@@ -909,7 +909,7 @@ if FRONTEND.exists():
 
 if SITE.exists():
     app.mount("/assets", StaticFiles(directory=SITE / "assets"), name="assets")
-    _PAGES = {"/": "index.html", "/insights": "insights.html", "/trust": "trust.html", "/attack": "attack.html"}
+    _PAGES = {"/": "index.html", "/specialists": "specialists.html", "/how": "how.html", "/insights": "insights.html", "/trust": "trust.html", "/attack": "attack.html"}
 
     def _page(name: str):
         return lambda: FileResponse(SITE / name)

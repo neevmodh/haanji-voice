@@ -1,41 +1,65 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-ink="dark" style="--field: #FFBE2E">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
   <title>HaanJi · Staff sign-in</title>
+  <meta name="description" content="Sign in to the agent desk and the live dashboard.">
+  <meta name="robots" content="noindex">
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20261225">
+  <script>document.documentElement.classList.add("js")</script>
   <style>
-    .signin { max-width: 400px; margin: 12vh auto; padding: 28px; }
-    .signin h1 { font-size: 1.4rem; margin: 0 0 6px; }
-    .signin label { display: block; margin: 20px 0 6px; font-weight: 600; }
-    .signin input { width: 100%; box-sizing: border-box; font-size: 16px; }
-    .signin .btn { width: 100%; margin-top: 16px; }
-    .signin [role="alert"] { min-height: 1.4em; margin: 12px 0 0; color: #a61b1b; }
+    .signin { flex: 0 1 460px; background: #fff; border-radius: 40px; padding: 36px; display: flex; flex-direction: column; gap: 12px; } .signin h1 { font-size: 46px; } .signin label { font-weight: 600; margin-top: 10px; } .signin .btn { margin-top: 8px; }
+    .signin [role="alert"] { min-height: 1.5em; color: var(--bad); font-weight: 600; } .signin.no { animation: no .45s; } @keyframes no { 25% { transform: translateX(-14px); } 60% { transform: translateX(10px); } }
   </style>
 </head>
 <body>
-  <main class="panel signin">
-    <h1>Staff sign-in</h1>
-    <p class="muted">For the agent desk and the live dashboard.</p>
-    <form id="form">
-      <label for="token">Staff password</label>
-      <input id="token" type="password" autocomplete="current-password" required autofocus>
-      <button class="btn" type="submit">Sign in</button>
-      <p id="msg" role="alert"></p>
-    </form>
-  </main>
-  <script>
-    document.getElementById("form").addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      const msg = document.getElementById("msg");
-      msg.textContent = "";
-      const r = await fetch("/api/staff/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: document.getElementById("token").value }) });
-      if (r.ok) { const n = new URLSearchParams(location.search).get("next"); location.replace(["/desk", "/dashboard"].includes(n) ? n : "/desk"); return; }
-      msg.textContent = r.status === 429 ? "Too many tries. Wait a minute." : "That password is not right.";
-    });
-  </script>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
+  <nav class="nav" aria-label="Main"><a href="/call">Live call</a><a href="/specialists">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk">Agent desk</a></nav>
+  <a class="btn" href="/call">Call HaanJi</a>
+</div></header>
+<main id="main">
+<section class="top f-gold" data-field="#FFBE2E" style="min-height:calc(100svh - 76px);display:grid;align-items:center">
+  <div class="wrap">
+    <form id="form" class="signin"><h1>Staff sign-in</h1><p>For the agent desk and the live dashboard.</p>
+      <label for="token">Staff password</label><input id="token" type="password" autocomplete="current-password" required autofocus>
+      <button class="btn lg" type="submit">Sign in</button><p id="msg" role="alert"></p></form>
+    <div class="stage lead-stage" data-stage="lock" data-mode="idle" data-field="#FFBE2E"><img src="/assets/obj/lock.webp" width="640" height="640" alt="A padlock. It opens when the password is right."><canvas aria-hidden="true"></canvas></div>
+  </div>
+</section>
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="cols">
+    <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
+    <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
+  </div>
+  <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
+</div></footer>
+<script src="/assets/stage.js?v=20261225"></script>
+<script src="/assets/motion.js?v=20261225" onerror="document.documentElement.classList.remove('js')"></script>
+<script>
+document.getElementById("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const form = ev.target, msg = document.getElementById("msg");
+  msg.textContent = ""; form.classList.remove("no");
+  const r = await fetch("/api/staff/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: document.getElementById("token").value }) });
+  if (r.ok) {
+    const n = new URLSearchParams(location.search).get("next"), go = () => location.replace(["/desk", "/dashboard"].includes(n) ? n : "/desk");
+    document.querySelector(".lead-stage").stage?.mode("done");                     // the padlock opens, then the page does
+    setTimeout(go, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 750);
+    return;
+  }
+  form.classList.add("no");
+  msg.textContent = r.status === 429 ? "Too many tries. Wait a minute." : "That password is not right.";
+});
+</script>
 </body>
 </html>

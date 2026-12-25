@@ -480,3 +480,13 @@ Measured on the AWS site on 24 December 2026, scripted audio over the internet, 
 ## Test with real voices
 
 `haanji record` opens a page on this computer with 20 lines in each of five languages. Recordings stay in `data/private/recordings/voices/`. `haanji bench-voices` scores them (wrong words, detected language, understood) and writes `bench/voices_report.md` without names. `haanji bench-voices --text` scores the written lines alone: 93 of 100 on the first run, before any code was changed for them.
+
+## The website
+
+Plain HTML, CSS and JavaScript, with no build step. Every page uses `site/assets/site.css` (look), `site/assets/stage.js` (3D) and `site/assets/motion.js` (movement).
+
+- **3D objects.** Each object is a formula in `SHAPES` in `stage.js`. A page shows one with `<div class="stage" data-stage="key">`. The shader holds only the one or two objects on screen, so it compiles quickly, and any object can melt into any other.
+- **Pictures.** `site/assets/obj/<name>.webp` is the still picture of the same object. It is shown before the shader is ready, without WebGL and in lists. After changing an object, take its picture again (640 × 640, transparent).
+- **Slow computers and "reduce motion".** The picture is drawn smaller, then stops moving, if frames take too long. With "reduce motion" on, every object stands still and all text is visible at once.
+- **The live call.** `frontend/call-scene.js` only reads what `app.js` writes on the page. Removing it changes nothing in the call.
+- **What the page says about a specialist** must match `dialogue/specialists.py`; `tests/test_site_design.py` checks this.

@@ -1,216 +1,166 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ink="dark" style="--field: #FFBE2E">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HaanJi · Live call</title>
+  <meta name="description" content="Call HaanJi in your browser, by voice or by typing, and see every decision it takes.">
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Mono:wght@400&display=swap">
-  <link rel="stylesheet" href="/assets/site.css?v=20261224">
-  <link rel="stylesheet" href="/static/styles.css?v=20261231">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20261225">
+  <link rel="stylesheet" href="/static/styles.css?v=20261225">
+  <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-  <div class="strip"><div class="wrap">
-  <nav class="aud" aria-label="Sections"><a href="/" aria-current="true"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Customers</a><a href="/insights"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></svg>Contact centre</a><a href="/trust"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Risk &amp; compliance</a></nav>
-  <div class="util"><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><b>SIMULATED</b> core banking · dummy data</span><a href="/call"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call HaanJi</a><span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>5 languages live</span></div>
-</div></div>
-  <header class="site-head">
-    <div class="wrap">
-      <a class="brand" href="/"><img src="/static/logo.svg" width="38" height="38" alt=""><span><b>HaanJi</b><small lang="hi">हाँ जी · Voice banking agent</small></span></a>
-      <nav class="nav" aria-label="Main">
-        <a href="/">Product</a>
-        <a href="/call" aria-current="page">Live call</a>
-        <a href="/insights">Insights</a>
-        <a href="/desk">Agent desk</a>
-        <a href="/trust">Trust &amp; benchmark</a>
-        <a href="/attack">Try to break it</a>
-      </nav>
-    </div>
-  </header>
-<div class="proof-float" id="proofFloat">
-  <p class="proof-pill"><span class="live-dot" aria-hidden="true"></span><b>Tested on a real phone line</b><span class="pp-more">Twilio calls to Indian mobiles · Sarvam speech both ways</span><a href="/trust#checklist">See the evidence</a><button type="button" aria-label="Hide this notice" onclick="this.closest('.proof-float').hidden=true;try{sessionStorage.setItem('hjProof','0')}catch(e){}">×</button></p>
-</div>
-<script>try{if(sessionStorage.getItem('hjProof')==='0')document.getElementById('proofFloat').hidden=true}catch(e){}</script>
-
-  <main class="wrap">
-    <div class="page-head">
-      <div>
-        <p class="crumbs"><a href="/">Home</a> / Live call</p>
-        <h1>Live call</h1>
-        <p class="sub">Call HaanJi as a customer. The right side shows every decision the agent takes.</p>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
+  <nav class="nav" aria-label="Main"><a href="/call" aria-current="page">Live call</a><a href="/specialists">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk">Agent desk</a></nav>
+  <a class="btn" href="/call">Call HaanJi</a>
+</div></header>
+<main id="main" class="live">
+<div class="wrap room">
+  <section class="phone" aria-labelledby="caller-h">
+    <h1 id="caller-h">Live call</h1>
+    <div class="setup">
+      <div class="field">
+        <label for="customer">Calling as</label>
+        <select id="customer"></select>
+        <p id="hint" class="hint"></p>
+        <p class="hint">Simulated records, and this copy is yours alone: a card you block stays blocked on your next call. Refresh the page to start afresh.</p>
+        <div id="testRefs" class="test-refs" hidden>
+          <p class="test-refs-label"><span>Testing only</span> Say or type these last four digits when HaanJi asks</p>
+          <ul id="testRefsList"></ul>
+        </div>
       </div>
-      <div id="micState" class="mic idle" aria-live="polite"><span class="dot"></span><span id="micText">Not in a call</span></div>
+      <div class="field-row">
+        <div class="field">
+          <label for="engine">Voice</label>
+          <select id="engine">
+            <option value="browser">Browser (free, built in)</option>
+            <option value="sarvam" disabled>Server voice · Indian</option>
+            <option value="stream" disabled>Sarvam · live streaming</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="recLang">Speech language</label>
+          <select id="recLang">
+            <optgroup label="Available now">
+            <option value="en-IN">English / Hinglish</option>
+            <option value="hi-IN">हिंदी</option>
+            <option value="mr-IN">मराठी</option>
+            <option value="gu-IN">ગુજરાતી</option>
+            </optgroup>
+            <optgroup label="Coming soon · working on it">
+              <option disabled>ਪੰਜਾਬੀ · coming soon</option>
+              <option disabled>বাংলা · coming soon</option>
+              <option disabled>தமிழ் · coming soon</option>
+              <option disabled>తెలుగు · coming soon</option>
+              <option disabled>ಕನ್ನಡ · coming soon</option>
+              <option disabled>മലയാളം · coming soon</option>
+              <option disabled>ଓଡ଼ିଆ · coming soon</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <button id="callBtn" class="btn lg call" type="button">Call HaanJi</button>
+    </div>
+    <ol id="transcript" class="transcript" aria-label="Conversation" aria-live="polite"></ol>
+    <div class="phone-foot">
+      <div id="sms" class="sms hidden" role="status"><strong>Messages · AU Bank</strong><p id="smsText"></p></div>
+      <div id="keypad" class="keypad hidden" aria-label="Phone keypad">
+        <p class="kp-title">Type the one-time code on the keypad. Don’t say it aloud.</p>
+        <input id="kpInput" inputmode="numeric" maxlength="8" readonly aria-label="Digits typed">
+        <div class="keys"></div>
+      </div>
+      <form id="typeForm" class="type-form">
+        <label for="typeInput" class="sr-only">Type what the caller says</label>
+        <input id="typeInput" placeholder="Or type what the caller says" autocomplete="off">
+        <button class="btn" type="submit">Send</button>
+      </form>
+      <p class="hint">Use headphones to talk hands-free and to interrupt HaanJi.</p>
+    </div>
+  </section>
+
+  <section class="hood" aria-label="What the agent is doing">
+    <div class="scene" id="scene">
+      <div class="stage lead-stage" data-stage="key" data-mode="idle" data-field="#FFBE2E" data-scale="1"><img src="/assets/obj/key.webp" width="640" height="640" alt="The HaanJi key. It listens, speaks, waits for a yes, and turns into the object of the specialist who is answering."><canvas aria-hidden="true"></canvas></div>
+      <div class="now">
+        <div id="micState" class="mic idle" aria-live="polite"><span class="dot"></span><span id="micText">Not in a call</span></div>
+        <p id="specialist" class="who" aria-live="polite">Ready for your call</p>
+        <ol id="moves" class="moves" aria-label="Moves in this call">
+          <li data-move="ANSWER">Answer</li>
+          <li data-move="CLARIFY">Clarify</li>
+          <li data-move="VERIFY">Verify</li>
+          <li data-move="CONFIRM">Confirm</li>
+          <li data-move="ACT">Act</li>
+          <li data-move="TRANSFER">Transfer</li>
+        </ol>
+      </div>
     </div>
 
-    <div class="call-grid">
-      <!-- ================= caller ================= -->
-      <section class="panel phone" aria-labelledby="caller-h">
-        <div class="panel-head"><h2 id="caller-h">Caller</h2><span class="muted">Choose a customer, then call</span></div>
-
-        <div class="panel-body setup">
-          <div class="field">
-            <label for="customer">Calling as</label>
-            <select id="customer"></select>
-            <p id="hint" class="hint"></p>
-            <p class="hint">Simulated records, and this copy is yours alone: a card you block stays blocked on your next call. Refresh the page to start afresh.</p>
-            <div id="testRefs" class="test-refs" hidden>
-              <p class="test-refs-label"><span>Testing only</span> Say or type these last four digits when HaanJi asks</p>
-              <ul id="testRefsList"></ul>
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="engine">Voice</label>
-              <select id="engine">
-                <option value="browser">Browser (free, built in)</option>
-                <option value="sarvam" disabled>Server voice · Indian</option>
-                <option value="stream" disabled>Sarvam · live streaming</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="recLang">Speech language</label>
-              <select id="recLang">
-                <optgroup label="Available now">
-                <option value="en-IN">English / Hinglish</option>
-                <option value="hi-IN">हिंदी</option>
-                <option value="mr-IN">मराठी</option>
-                <option value="gu-IN">ગુજરાતી</option>
-                </optgroup>
-                <optgroup label="Coming soon · working on it">
-                  <option disabled>ਪੰਜਾਬੀ · coming soon</option>
-                  <option disabled>বাংলা · coming soon</option>
-                  <option disabled>தமிழ் · coming soon</option>
-                  <option disabled>తెలుగు · coming soon</option>
-                  <option disabled>ಕನ್ನಡ · coming soon</option>
-                  <option disabled>മലയാളം · coming soon</option>
-                  <option disabled>ଓଡ଼ିଆ · coming soon</option>
-                </optgroup>
-              </select>
-            </div>
-          </div>
-          <button id="callBtn" class="btn call" type="button">Call HaanJi</button>
-        </div>
-
-        <div class="convo-head"><h3>Conversation</h3><span class="muted small">Newest at the bottom</span></div>
-        <ol id="transcript" class="transcript" aria-live="polite"></ol>
-
-        <div class="phone-foot">
-          <div id="sms" class="sms hidden" role="status">
-            <strong>Messages · AU Bank</strong>
-            <p id="smsText"></p>
-          </div>
-
-          <div id="keypad" class="keypad hidden" aria-label="Phone keypad">
-            <p class="kp-title">Type the one-time code on the keypad. Don’t say it aloud.</p>
-            <input id="kpInput" inputmode="numeric" maxlength="8" readonly aria-label="Digits typed">
-            <div class="keys"></div>
-          </div>
-
-          <form id="typeForm" class="type-form">
-            <label for="typeInput" class="sr-only">Type what the caller says</label>
-            <input id="typeInput" placeholder="Or type what the caller says" autocomplete="off">
-            <button class="btn secondary" type="submit">Send</button>
-          </form>
-          <p class="note">Use headphones to talk hands-free and to interrupt the agent.</p>
-        </div>
-      </section>
-
-      <!-- ================= what the agent is doing ================= -->
-      <section class="hood" aria-label="What the agent is doing">
-        <div class="panel">
-          <div class="panel-head"><h2>Call progress</h2><span id="specialist" class="muted" aria-live="polite">The agent’s current move</span></div>
-          <ol id="moves" class="moves">
-            <li data-move="ANSWER">Answer</li>
-            <li data-move="CLARIFY">Clarify</li>
-            <li data-move="VERIFY">Verify</li>
-            <li data-move="CONFIRM">Confirm</li>
-            <li data-move="ACT">Act</li>
-            <li data-move="TRANSFER">Transfer</li>
-          </ol>
-          <h3 class="team-title">Ten specialists, one voice</h3>
-          <ol id="team" class="team">
-            <li data-specialist="savings"><button type="button">Savings accounts</button></li>
-            <li data-specialist="business"><button type="button">Current accounts and business</button></li>
-            <li data-specialist="deposits"><button type="button">Fixed deposits</button></li>
-            <li data-specialist="debit_card"><button type="button">Debit cards</button></li>
-            <li data-specialist="credit_card"><button type="button">Credit cards</button></li>
-            <li data-specialist="home_loan"><button type="button">Home and property loans</button></li>
-            <li data-specialist="loans"><button type="button">Vehicle, gold and personal loans</button></li>
-            <li data-specialist="investments"><button type="button">Mutual funds and 3-in-1</button></li>
-            <li data-specialist="insurance"><button type="button">Insurance</button></li>
-            <li data-specialist="safety"><button type="button">Fraud and safety</button></li>
-          </ol>
-          <div id="teamCard" class="team-card" aria-live="polite" hidden>
-            <p id="teamHandles"></p>
-            <p id="teamActions" class="muted small"></p>
-            <button id="teamTry" class="btn secondary sm" type="button"></button>
-          </div>
-        </div>
-
-        <div id="receiptCard" class="panel hidden">
-          <div class="panel-head"><h2>Call receipt</h2><span class="muted">Built from the call record</span></div>
-          <dl id="receipt" class="panel-body"></dl>
-        </div>
-
-        <div class="cols-2 tight">
-          <div class="panel">
-            <div class="panel-head"><h2>Authentication</h2></div>
-            <ol id="tiers" class="tiers">
-              <li data-tier="0"><span>Tier 0 · General information</span></li>
-              <li data-tier="1"><span>Tier 1 · Verified, personal details</span></li>
-              <li data-tier="2"><span>Tier 2 · Strong, actions</span></li>
-            </ol>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><h2>Call ledger</h2></div>
-            <div class="panel-body">
-              <p id="ledger" class="ledger">No call yet</p>
-              <p class="muted small" style="margin:6px 0 14px">Every event is redacted and hash-chained.</p>
-              <button id="ledgerBtn" class="btn secondary sm" type="button" disabled>View events</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head"><h2>Policy Gate decisions</h2><span class="muted">Rules decide; the model only phrases</span></div>
-          <ol id="gate" class="gate"></ol>
-          <p class="panel-note gate-empty">Decisions appear here, newest first, once the call starts.</p>
-        </div>
-
-        <div id="handoffCard" class="panel handoff hidden">
-          <div class="panel-head"><h2>Agent desk · incoming transfer</h2><a href="/desk" class="small">Open desk</a></div>
-          <dl id="handoff" class="panel-body"></dl>
-        </div>
-
-        <div id="eventsCard" class="panel hidden">
-          <div class="panel-head"><h2>Ledger events</h2><span class="muted">Redacted, hash-chained</span></div>
-          <ol id="events" class="events"></ol>
-        </div>
-      </section>
+    <div class="card">
+      <h2>Ten specialists, one voice</h2>
+      <ol id="team" class="team">
+        <li style="--o: url(/assets/obj/savings.webp)" data-specialist="savings"><button type="button">Savings accounts</button></li>
+        <li style="--o: url(/assets/obj/business.webp)" data-specialist="business"><button type="button">Current accounts and business</button></li>
+        <li style="--o: url(/assets/obj/deposits.webp)" data-specialist="deposits"><button type="button">Fixed deposits</button></li>
+        <li style="--o: url(/assets/obj/debit_card.webp)" data-specialist="debit_card"><button type="button">Debit cards</button></li>
+        <li style="--o: url(/assets/obj/credit_card.webp)" data-specialist="credit_card"><button type="button">Credit cards</button></li>
+        <li style="--o: url(/assets/obj/home_loan.webp)" data-specialist="home_loan"><button type="button">Home and property loans</button></li>
+        <li style="--o: url(/assets/obj/loans.webp)" data-specialist="loans"><button type="button">Vehicle, gold and personal loans</button></li>
+        <li style="--o: url(/assets/obj/investments.webp)" data-specialist="investments"><button type="button">Mutual funds and 3-in-1</button></li>
+        <li style="--o: url(/assets/obj/insurance.webp)" data-specialist="insurance"><button type="button">Insurance</button></li>
+        <li style="--o: url(/assets/obj/safety.webp)" data-specialist="safety"><button type="button">Fraud and safety</button></li>
+      </ol>
+      <div id="teamCard" class="team-card" aria-live="polite" hidden>
+        <p id="teamHandles"></p>
+        <p id="teamActions" class="muted small"></p>
+        <button id="teamTry" class="btn sm" type="button"></button>
+      </div>
     </div>
-  </main>
 
-  <footer class="site-foot">
-  <div class="wrap cols">
-    <div class="foot-brand">
-      <p class="foot-name">HaanJi</p>
-      <p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p>
+    <div id="receiptCard" class="card receipt hidden"><h2>Call receipt</h2><p class="muted small">Built from the call record</p><dl id="receipt"></dl></div>
+
+    <div class="pair">
+      <div class="card"><h2>Identity</h2>
+        <ol id="tiers" class="tiers">
+          <li data-tier="0"><span>Tier 0 · General information</span></li>
+          <li data-tier="1"><span>Tier 1 · Verified, personal details</span></li>
+          <li data-tier="2"><span>Tier 2 · Strong, actions</span></li>
+        </ol></div>
+      <div class="card"><h2>Call record</h2>
+        <p id="ledger" class="ledger">No call yet</p>
+        <p class="muted small">Every event is redacted and hash-chained.</p>
+        <button id="ledgerBtn" class="btn secondary sm" type="button" disabled>View events</button></div>
     </div>
-    <div><h2>Product</h2><ul><li><a href="/call">Live call</a></li><li><a href="/insights">Insights</a></li><li><a href="/dashboard">Live dashboard</a></li><li><a href="/desk">Agent desk</a></li></ul></div>
-    <div><h2>Trust</h2><ul><li><a href="/trust">Six controls</a></li><li><a href="/trust#checklist">Requirement checklist</a></li><li><a href="/trust#bench">Benchmark</a></li></ul></div>
-    <div><h2>Project</h2><ul><li><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></li></ul></div>
+
+    <div class="card"><h2>Policy Gate decisions</h2><p class="muted small">Rules decide; the model only phrases</p>
+      <ol id="gate" class="gate"></ol>
+      <p class="gate-empty">Decisions appear here, newest first, once the call starts.</p></div>
+
+    <div id="handoffCard" class="card handoff hidden"><h2>Handed to a person</h2><p class="small"><a href="/desk">Open the agent desk</a></p><dl id="handoff"></dl></div>
+
+    <div id="eventsCard" class="card hidden"><h2>Events in the record</h2><ol id="events" class="events"></ol></div>
+  </section>
+</div>
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="cols">
+    <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
+    <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
   </div>
-  <div class="wrap badges">
-    <div><p>Every action</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>Policy Gate checked</span></div>
-    <div><p>Every call record</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>AES-256-GCM at rest</span></div>
-    <div><p>Every event</p><span class="badge"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>SHA-256 hash chain</span></div>
-  </div>
-  <div class="wrap legal"><span>© 2026 Team Beyond Logic · HaanJi prototype</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
-</footer>
-
-  <script src="/static/server-voice.js?v=20261229"></script>
-  <script src="/static/stream-voice.js"></script>
-  <script src="/static/app.js?v=20261231"></script>
+  <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
+</div></footer>
+<script src="/assets/stage.js?v=20261225"></script>
+<script src="/assets/motion.js?v=20261225" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/static/server-voice.js?v=20261225"></script>
+<script src="/static/stream-voice.js?v=20261225"></script>
+<script src="/static/app.js?v=20261225"></script>
+<script src="/static/call-scene.js?v=20261225"></script>
 </body>
 </html>
