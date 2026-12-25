@@ -669,6 +669,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `ELEVENLABS_TTS_MODEL`, `ELEVENLABS_STT_MODEL` | optional; default `eleven_v4_turbo` and `scribe_v2` |
 | `HAANJI_STATE_KEY` | a long random string: the root key for call-state and ledger encryption |
 | `HAANJI_ADMIN_TOKEN` | restricts `/dashboard`, `/desk` and their data to staff (sign in at `/staff`, or `X-Admin-Token` for scripts) |
+| `HAANJI_STAFF_PIN` | optional short PIN for `/staff`, only on a single long-lived server; five wrong PINs switch it off for an hour, and the password above still works |
 | `HAANJI_NLU` | `rules` (default) or `hybrid` (rules first, the model only for unclear turns) |
 | `HAANJI_KB_SELECT`, `HAANJI_PHRASING` | `llm` lets the model pick among approved cards or reword low-risk replies, behind the guards (both off by default) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint, such as Groq) |

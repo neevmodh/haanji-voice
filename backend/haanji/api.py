@@ -813,13 +813,34 @@ class StaffLogin(BaseModel):
     token: str = Field(..., max_length=200)
 
 
+PIN_TRIES, PIN_LOCK_S = 5, 3600.0
+_pin_wrong: list[float] = []            # wrong PINs from anyone: many addresses together get no more tries than one
+
+
+def _pin_ok(said: str) -> bool:
+    """HAANJI_STAFF_PIN: a short code for signing in by hand. Four digits can be guessed, so five wrong ones, from any
+    address, switch the PIN off for an hour; the long staff password still works then. Needs one long-lived server."""
+    pin = os.environ.get("HAANJI_STAFF_PIN", "").strip()
+    if not (pin.isdigit() and said.isdigit() and len(said) == len(pin)):
+        return False
+    now = time.time()
+    with _lock:
+        _pin_wrong[:] = [t for t in _pin_wrong if now - t < PIN_LOCK_S]
+        if len(_pin_wrong) >= PIN_TRIES:
+            raise HTTPException(429, "too many wrong PINs: use the staff password, or wait an hour")
+        if hmac.compare_digest(said.encode(), pin.encode()):
+            return True
+        _pin_wrong.append(now)
+    return False
+
+
 @app.post("/api/staff/login")
 def staff_login(body: StaffLogin, request: Request, response: Response):
     """The staff password goes in the body once and comes back as a signed cookie, so it is never part of an address."""
     _limit(request, 5, "sign-in tries")
     want = os.environ.get("HAANJI_ADMIN_TOKEN")
-    if want and not hmac.compare_digest(body.token.encode(), want.encode()):
-        raise HTTPException(401, "wrong staff password")
+    if want and not hmac.compare_digest(body.token.encode(), want.encode()) and not _pin_ok(body.token.strip()):
+        raise HTTPException(401, "wrong staff password or PIN")
     if want:
         secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
         response.set_cookie(STAFF_COOKIE, _staff_pass(int(time.time()) + STAFF_S, want), max_age=STAFF_S, httponly=True,
