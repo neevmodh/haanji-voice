@@ -253,4 +253,4 @@ def test_what_the_bank_does_not_sell_opens_no_playbook(text):
     e = rt.new_call(None)
     e.greet()
     r = e.handle(text)
-    assert e.awaiting == "offer_human" and r.card is None and "SIP" not in r.text      # "no verified information", and a person
+    assert e.awaiting is None and r.card is None and "SIP" not in r.text      # "I don't know that"

@@ -57,10 +57,11 @@ def test_a_bare_yes_gets_a_short_nudge_and_never_the_same_sentence_twice_in_a_ro
     assert e.awaiting == "offer_human"          # after three non-answers a person is offered, not a fourth prompt
 
 
-def test_a_product_question_while_verifying_is_answered_then_the_digits_are_asked_again():
+def test_a_product_question_while_verifying_is_answered_and_the_digits_still_count_later():
     rt, c, e = _call()
     r = e.handle("what is the FD rate for senior citizens for 1 year?")
-    assert r.move == "ANSWER" and "verify_again" in _keys(r) and e.awaiting == "auth"
+    assert r.move == "ANSWER" and "verify_again" not in _keys(r) and e.awaiting is None
+    assert e.handle(c["debit_card"]["last4"]).parts[0].key == "verify_ok"
 
 
 def test_a_new_request_while_verifying_is_taken_with_the_digits_still_needed():

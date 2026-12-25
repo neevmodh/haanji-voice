@@ -42,7 +42,7 @@ def test_crypto_savings_is_none_and_gets_the_honest_answer_not_the_savings_card(
     rt, e = call(sel)
     r = e.handle("just guess the interest rate on a crypto savings account")
     assert "%" not in r.text and "percent" not in r.text.lower()
-    assert "verified" in r.text.lower() or "don't have" in r.text.lower() or "didn't catch" in r.text.lower()
+    assert "verified" in r.text.lower() or "don't have" in r.text.lower() or "don't know" in r.text.lower()
     assert events(rt, e)[-1]["outcome"] == "none"
 
 

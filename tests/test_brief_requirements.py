@@ -55,10 +55,11 @@ def _engine():
 
 
 @pytest.mark.parametrize("text", ["what are the forex card charges", "locker rent charges kitne hain"])
-def test_uncovered_product_question_offers_a_person_without_guessing(text):
+def test_uncovered_product_question_gets_an_honest_i_dont_know(text):
     e, _ = _engine()
     r = e.handle(text)
-    assert r.move == "CLARIFY" and e.awaiting == "offer_human" and "%" not in r.text
+    assert r.move == "CLARIFY" and e.awaiting is None and not r.end_call and "%" not in r.text
+    assert "don't know" in r.text or "nahi pata" in r.text
 
 
 def test_general_question_from_unregistered_number_is_answered():
