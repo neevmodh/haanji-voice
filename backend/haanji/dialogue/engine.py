@@ -307,7 +307,7 @@ _NUMBERS = {w: n for n, ws in {2: "two do दो दोन બે", 3: "three te
                                6: "six", 10: "ten das दस दहा દસ"}.items() for w in ws.split()}
 _READ_OUT = re.compile(r"\b(bol|bata|suna|padh|pad ke|read|tell|say)\w*|बोल|बता|सुना|पढ़|सांग|वाच|બોલ|કહ|વાંચ|સંભળાવ", re.I)
 # after one of these the last answer is still the one the caller means by "SMS that"
-_SMALL_REPLIES = {"anything_else", "anything_else_yes", "thanks", "lang_ok", "lead_declined", "lead_time_ok", "who_are_you", "sms_sent", "sms_only",
+_SMALL_REPLIES = {"anything_else", "anything_else_yes", "thanks", "lang_ok", "lead_declined", "lead_time_ok", "who_are_you", "listening", "sms_sent", "sms_only",
                   "sms_there", "sms_ask", "confirm_unclear", "sms_slow", "sms_again", "sms_limit", "sms_off", "csat_ask", "csat_again"}
 
 
@@ -1068,6 +1068,8 @@ class CallEngine:
                 and intent in ("unknown", "greeting", "thanks", "kb_question")
                 and len(text.split()) <= 4 and self.gate_consent(text) == "yes"):
             return self._r("anything_else_yes", "ANSWER")
+        if intent == "unknown" and len(text.split()) <= 3 and self.gate_consent(text) == "yes":
+            return self._r("listening", "ANSWER")             # "yes", "haan" with no question open: the caller checks the line
         if m := _CARD_FAILS.search(text):
             if intent in ("unknown", "kb_question", "debit_card_status", "transactions", "card_channel", "balance") and "credit" not in text.lower():
                 self._wants_channel = next(c for c, pat in _CHANNEL_WORDS if re.search(pat, m.group(), re.I))
