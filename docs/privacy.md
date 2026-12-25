@@ -13,6 +13,8 @@ HaanJi is a prototype on synthetic data. This page says what a production deploy
 | Customer data shown to the caller | rendered from minimal per-tool views | last 4 digits only; full account or card numbers never leave the gate |
 | Text sent to an optional language model | only on the turns that need it, and only when the model switches are on | see "What the model sees" below |
 | Gate decisions, actions, reference IDs, handoff packets, latency | ledger | hash-chained, tamper-evident |
+| One line for each call: time, length, language, topics, specialists, reference IDs, how it ended | `calls` table beside the ledger | an index only: no name, number, sentence or balance |
+| A random key made by the caller's browser | the browser; the `calls` table holds only a one-way code of it (HMAC-SHA-256) | lets that browser list and open its own calls |
 
 ## Proposed retention
 
@@ -24,6 +26,14 @@ HaanJi is a prototype on synthetic data. This page says what a production deploy
 | Analytics (intents, outcomes, latency) | aggregated, no free text | friction and capacity reporting |
 
 Bank of America's Erica keeps voice interactions for a fixed period and masks personal data in stored transcripts ([Erica FAQ](https://info.bankofamerica.com/en/digital-banking/erica)). HaanJi follows the same pattern: masking at write time, plus a fixed and documented retention period.
+
+## Who can open a past call
+
+`/calls` lists the calls made in the same browser. The browser sends its random key; the server compares its one-way code. Anybody else gets "no such call", even with the call's ID. Staff see every call after signing in. A phone call has no browser, so only staff can open it.
+
+"Forget my calls" removes the link between the browser and its calls for good. The redacted audit record stays, because a bank may not delete it, but it can no longer be tied to that browser. Clearing the browser's storage has the same effect for the caller.
+
+The page can check a record itself: it receives the rows as stored, still encrypted, and works out each SHA-256 seal in the browser. A server without an encryption key refuses to hand out its rows.
 
 ## Deleting without breaking the audit chain
 

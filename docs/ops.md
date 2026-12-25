@@ -333,6 +333,14 @@ Ratings cannot change pass rates, control checks, spoken facts or measured laten
 The caller and judge share a model, so ratings can be biased. Assess voice quality
 and pronunciation by ear.
 
+## Past calls (`ledger/calls.py`, `call_record.py`, `/calls`)
+
+- **Table:** `calls` in SQLite, `haanji_calls` in PostgreSQL, made at start-up. One row for each call, written when the call starts and filled in when it ends. The ledger stays the only truth: a row can always be made again from it.
+- **Late rows:** when somebody lists calls, rows behind the ledger are brought up to date first. A call that was never closed shows as "left" after 30 minutes. Calls recorded before the table existed get a row the first time staff list every call (up to 500 at a time, so that first list is slower).
+- **Failure:** if the table cannot be written, the call goes on, a warning is logged, and the row is made later.
+- **Live page:** `/api/calls/{id}/record` checks the call's own rows on every turn and the whole chain at most twice a minute, so its cost does not grow with the ledger on each turn.
+- **Endpoints:** `GET /api/history`, `GET /api/history/{id}`, `GET /api/history/{id}/sealed`, `POST /api/history/forget`. Header `X-HaanJi-Me` carries the browser's key; `everyone=true` needs a staff sign-in.
+
 ## Shared ledger database (`ledger/store.py`, PostgreSQL)
 
 On serverless hosting each instance has its own memory and its own `/tmp`, so a SQLite ledger there splits the

@@ -4,7 +4,7 @@
 
 window.StreamVoice = (() => {
   const RATE = 16000;
-  let ws, ctx, src, proc, mute, stream, queue = [], player = null, generation = 0, spoken = 0, quiet = null;
+  let ws, ctx, src, proc, mute, stream, queue = [], player = null, generation = 0, spoken = 0, quiet = null, micLevel = 0;
 
   async function start(callId, h) {
     spoken = 0; quiet = null;
@@ -28,8 +28,18 @@ window.StreamVoice = (() => {
     proc = new AudioWorkletNode(ctx, "pcm-capture", { processorOptions: { mode: "pcm16", targetRate: RATE } });
     mute = ctx.createGain(); mute.gain.value = 0;                // the node writes silence; this keeps the graph pulled
     src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
-    proc.port.onmessage = (ev) => { if (ws.readyState === 1) ws.send(ev.data); };
+    proc.port.onmessage = (ev) => { if (ws.readyState === 1) ws.send(ev.data); micLevel = loud(ev.data); };
   }
+
+  // how loud a block of 16-bit samples is, 0 to 1
+  function loud(data) {
+    const v = new Int16Array(data.buffer || data);
+    let sum = 0;
+    for (let i = 0; i < v.length; i += 4) sum += v[i] * v[i];
+    return v.length ? Math.min(1, (Math.sqrt(sum / (v.length / 4)) / 32768) * 7) : 0;
+  }
+  // muted: the microphone sends silence; the call and HaanJi's voice go on
+  const setMute = (off) => { if (stream) stream.getAudioTracks().forEach((t) => { t.enabled = !off; }); };
 
   function enqueue(ev, h) {
     if (!ev.audio_b64 && !ev.text) return;
@@ -83,5 +93,6 @@ window.StreamVoice = (() => {
     cut();
   }
 
-  return { start, stop, keypad, say, isOpen, whenQuiet, heard: () => spoken > 0, isPlaying: () => !!player };
+  return { start, stop, keypad, say, isOpen, whenQuiet, heard: () => spoken > 0, isPlaying: () => !!player, mute: setMute,
+    level: () => ({ mic: micLevel, voice: player ? null : 0 }) };         // null: speaking, loudness not measured
 })();

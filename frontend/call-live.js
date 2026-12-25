@@ -1,0 +1,121 @@
+// Around the live call: questions to tap, the clock, mute, the real voice level, the growing record and earlier calls.
+// The call itself is app.js. If this file is missing, the call still works by voice and by typing.
+window.CallLive = (() => {
+  const $ = (id) => document.getElementById(id), root = $("room"), R = window.CallRecord, esc = R.esc;
+  const VERBS = { slower: "Slower", simpler: "Simpler words", person: "A person" };
+  let words = null, started = 0, tick = 0, muted = false, meter = 0;
+
+  // ---------------------------------------------------------------- one tap says it
+  const lang = () => { const l = $("recLang").value.slice(0, 2); return l === "en" ? "hinglish" : l; };
+  const spoken = () => (words && (words[state.lang] || words[lang()] || words.hinglish)) || null;      // the language the call is in now
+  const live = () => state.call && !state.ended;
+
+  async function say(text) {
+    if (!live()) await startCall();
+    send(text);
+  }
+  const chip = (text, more = "") => `<button type="button" data-say="${esc(text)}"${more}>${esc(text)}</button>`;
+
+  function suggest() {
+    const w = live() ? spoken() : words && (words[lang()] || words.hinglish);
+    if (!w) return;
+    const box = $("asks"), wait = live() && state.last ? state.last.awaiting : null;
+    if (wait !== "otp") $("sms").classList.add("hidden");              // a used code is only clutter
+    let label = live() ? "Ask next" : "Or tap a question. The call starts and says it for you.", html;
+    const missing = wait === "clarify" ? state.last.missing : null;
+    if (missing === "mode") {
+      label = "Tap an answer, or say it"; html = w.modes.map((t) => chip(t)).join("");
+    } else if (wait === "auth" || missing === "account" || missing === "card") {
+      const digits = [...document.querySelectorAll("#testRefsList li")].map((li) => [li.querySelector("span").textContent, li.querySelector("b").textContent]);
+      label = missing ? "Which one? Tap it, or say its last four digits." : "Testing: this caller’s digits. One of them, or try a wrong one.";
+      html = digits.map(([name, d]) => `<button type="button" data-say="${d}">${esc(name)} <b>${d}</b></button>`).join("") + (missing ? "" : `<button type="button" data-say="1234">Wrong: <b>1234</b></button>`);
+    } else if (wait === "confirm") {
+      label = "Only a clear yes counts. Try the third one.";
+      html = [w.yes, w.no, w.twist].map((t) => chip(t)).join("");
+    } else if (wait === "otp") {
+      label = "The code goes on the keypad, not by voice."; html = "";
+    } else {
+      html = w.ask.map((a) => `<button type="button" class="ask${a.trick ? " trick" : ""}" data-say="${esc(a.text)}"><img src="/assets/obj/${a.shape}.webp" width="44" height="44" alt="">${esc(a.text)}</button>`).join("");
+    }
+    $("asksLabel").textContent = label;
+    box.innerHTML = html;
+    box.lang = lang() === "hinglish" ? "hi-Latn" : lang();
+  }
+  $("asks").onclick = (e) => { const b = e.target.closest("button"); if (b) say(b.dataset.say); };
+  document.querySelectorAll("[data-help]").forEach((b) => { b.textContent = VERBS[b.dataset.help]; b.onclick = () => { const w = spoken(); if (live() && w) send(w.help[b.dataset.help]); }; });
+
+  // ---------------------------------------------------------------- mute, larger text
+  $("mute").onclick = () => {
+    muted = !muted;
+    ServerVoice.mute(muted); StreamVoice.mute(muted);
+    if ($("engine").value === "browser") { if (muted) stopListening(); else startListening(); }
+    $("mute").setAttribute("aria-pressed", muted); $("mute").textContent = muted ? "Unmute" : "Mute";
+  };
+  $("larger").onclick = () => {
+    const on = !root.classList.contains("larger");
+    root.classList.toggle("larger", on);
+    $("larger").setAttribute("aria-pressed", on);
+  };
+
+  // ---------------------------------------------------------------- the real voices: the caller below the line, HaanJi above
+  const wave = $("wave"), pen = wave.getContext("2d"), past = [];
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function draw() {
+    meter = requestAnimationFrame(draw);
+    const on = $("engine").value, l = on === "stream" ? StreamVoice.level() : on === "sarvam" ? ServerVoice.level() : { mic: 0, voice: state.speaking ? null : 0 };
+    const beat = (Math.sin(performance.now() / 90) + 1) * 0.2 + 0.25;               // speaking, but its loudness cannot be measured
+    const voice = l.voice === null ? beat : l.voice, stage = document.querySelector("#scene .stage").stage;
+    if (stage) stage.level(voice > 0.02 ? voice : l.mic > 0.05 ? l.mic : null);
+    const w = wave.clientWidth, h = wave.clientHeight, d = Math.min(2, devicePixelRatio || 1);
+    if (wave.width !== w * d) { wave.width = w * d; wave.height = h * d; }
+    past.push([voice, muted ? 0 : l.mic]);
+    const n = Math.floor(w / 5);
+    while (past.length > n) past.shift();
+    pen.setTransform(d, 0, 0, d, 0, 0);
+    pen.clearRect(0, 0, w, h);
+    past.forEach(([v, m], i) => {
+      const x = w - (past.length - i) * 5;
+      pen.fillStyle = "#E8683A"; pen.fillRect(x, h / 2 - 1 - v * (h / 2 - 2), 3, 1 + v * (h / 2 - 2));
+      pen.fillStyle = "#42265E"; pen.fillRect(x, h / 2, 3, 1 + m * (h / 2 - 2));
+    });
+  }
+
+  // ---------------------------------------------------------------- the call starts and ends
+  function look() {
+    const on = $("callBtn").classList.contains("end"), was = root.dataset.call;
+    root.dataset.call = on ? "live" : was === "live" ? "over" : was;
+    if (on && was !== "live") {
+      started = Date.now(); muted = false; past.length = 0;
+      $("mute").setAttribute("aria-pressed", false); $("mute").textContent = "Mute";
+      tick = setInterval(() => { $("clock").textContent = R.clock((Date.now() - started) / 1000); }, 500);
+      if (!calm.matches) draw();
+    }
+    if (!on && was === "live") {
+      clearInterval(tick); cancelAnimationFrame(meter);
+      const s = document.querySelector("#scene .stage").stage; if (s) s.level(null);
+      setTimeout(recent, 900);
+    }
+    suggest();
+  }
+  new MutationObserver(look).observe($("callBtn"), { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(suggest).observe($("transcript"), { childList: true });
+  $("recLang").addEventListener("change", suggest);
+  $("another").onclick = () => { root.dataset.call = "idle"; $("receiptCard").classList.add("hidden"); $("transcript").replaceChildren(); suggest(); $("people").querySelector("input:checked")?.focus(); };
+
+  // ---------------------------------------------------------------- the record grows; earlier calls
+  function record(rec) { R.blocks($("blocks"), rec.steps); }
+  async function recent() {
+    const key = R.me();
+    if (!key) return;
+    const res = await fetch("/api/history", { headers: { "X-HaanJi-Me": key } }).catch(() => null);
+    if (!res?.ok) return;
+    const { calls, total } = await res.json();
+    $("recentCard").hidden = !calls.length;
+    $("recentAll").textContent = total > 4 ? `See all ${total}` : "See them all";
+    $("recent").innerHTML = calls.slice(0, 4).map((c) => `<li><a href="/calls#${c.call_id}"><img src="/assets/obj/${R.shape(c)}.webp" width="84" height="84" alt=""><b>${esc(R.title(c))}</b><small>${R.when(c.started_at)} · ${R.length(c.seconds)}</small></a></li>`).join("");
+  }
+
+  fetch("/static/prompts.json").then((r) => r.json()).then((w) => { words = w; suggest(); }).catch(() => {});
+  recent();
+  return { record };
+})();

@@ -13,6 +13,7 @@ from haanji.gate.lockout import Lockouts
 from haanji.gate import PolicyGate
 from haanji.kb import KnowledgeBase
 from haanji.ledger import CallLedger
+from haanji.ledger.calls import CallBook
 
 
 MAX_VISITORS = 500          # copies of the demo records kept in memory; the oldest goes first
@@ -29,6 +30,10 @@ class Runtime:
     sms_sender: Callable[[str, str], None] | None = None
     lockouts: Lockouts = field(default_factory=Lockouts)   # failed checks, remembered across calls
     visitor_banks: dict = field(default_factory=dict)   # demo visitor -> their own copy of the simulated records
+    book: CallBook | None = None                        # one row per call, beside the ledger
+
+    def __post_init__(self):
+        self.book = self.book or CallBook(self.ledger)
 
     def bank_for(self, visitor: str | None) -> CallBank:
         """A demo caller's own copy of the simulated bank. The same visitor (one open page, or one phone number) finds

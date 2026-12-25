@@ -9,43 +9,39 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
-  <link rel="stylesheet" href="/assets/site.css?v=20261225">
-  <link rel="stylesheet" href="/static/styles.css?v=20261225">
+  <link rel="stylesheet" href="/assets/site.css?v=call1">
+  <link rel="stylesheet" href="/static/record.css?v=call1">
+  <link rel="stylesheet" href="/static/styles.css?v=call1">
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="site-head"><div class="wrap">
   <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
-  <nav class="nav" aria-label="Main"><a href="/call" aria-current="page">Live call</a><a href="/specialists">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk">Agent desk</a></nav>
+  <nav class="nav" aria-label="Main"><a href="/call" aria-current="page">Live call</a><a href="/calls">Past calls</a><a href="/specialists">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk">Agent desk</a></nav>
   <a class="btn" href="/call">Call HaanJi</a>
 </div></header>
 <main id="main" class="live">
-<div class="wrap room">
+<div class="wrap room" id="room" data-call="idle">
   <section class="phone" aria-labelledby="caller-h">
-    <h1 id="caller-h">Live call</h1>
+    <div class="bar">
+      <h1 id="caller-h">Who is calling?</h1>
+      <span id="clock" class="clock" aria-hidden="true">00:00</span>
+      <canvas id="wave" class="wave" aria-hidden="true"></canvas>
+      <ol id="tiers" class="tiers" aria-label="How well HaanJi knows the caller">
+        <li data-tier="0">Anyone</li>
+        <li data-tier="1">Verified</li>
+        <li data-tier="2">Code checked</li>
+      </ol>
+      <button id="larger" class="ctl" type="button" aria-pressed="false" aria-label="Larger text">Aa</button>
+    </div>
     <div class="setup">
-      <div class="field">
-        <label for="customer">Calling as</label>
-        <select id="customer"></select>
-        <p id="hint" class="hint"></p>
-        <p class="hint">Simulated records, and this copy is yours alone: a card you block stays blocked on your next call. Refresh the page to start afresh.</p>
-        <div id="testRefs" class="test-refs" hidden>
-          <p class="test-refs-label"><span>Testing only</span> Say or type these last four digits when HaanJi asks</p>
-          <ul id="testRefsList"></ul>
-        </div>
-      </div>
+      <fieldset class="who-calls"><legend class="sr-only">Who is calling?</legend><div id="people" class="people"></div></fieldset>
+      <select id="customer" hidden aria-hidden="true" tabindex="-1"></select>
+      <p id="hint" class="hint"></p>
       <div class="field-row">
         <div class="field">
-          <label for="engine">Voice</label>
-          <select id="engine">
-            <option value="browser">Browser (free, built in)</option>
-            <option value="sarvam" disabled>Server voice · Indian</option>
-            <option value="stream" disabled>Sarvam · live streaming</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="recLang">Speech language</label>
+          <label for="recLang">Language</label>
           <select id="recLang">
             <optgroup label="Available now">
             <option value="en-IN">English / Hinglish</option>
@@ -64,10 +60,23 @@
             </optgroup>
           </select>
         </div>
+        <div class="field">
+          <label for="engine">Voice</label>
+          <select id="engine">
+            <option value="browser">Browser (free, built in)</option>
+            <option value="sarvam" disabled>Server voice · Indian</option>
+            <option value="stream" disabled>Sarvam · live streaming</option>
+          </select>
+        </div>
       </div>
-      <button id="callBtn" class="btn lg call" type="button">Call HaanJi</button>
+    </div>
+    <div id="testRefs" class="test-refs" hidden>
+      <p class="test-refs-label"><span>Testing only</span> Last four digits</p>
+      <ul id="testRefsList"></ul>
     </div>
     <ol id="transcript" class="transcript" aria-label="Conversation" aria-live="polite"></ol>
+    <div id="receiptCard" class="receipt hidden"><h2>Call saved in the database</h2><dl id="receipt"></dl>
+      <div class="acts"><a class="btn sm" id="recordLink" href="/calls">Open the full record</a><button class="btn secondary sm" id="another" type="button">Change the caller</button></div></div>
     <div class="phone-foot">
       <div id="sms" class="sms hidden" role="status"><strong>Messages · AU Bank</strong><p id="smsText"></p></div>
       <div id="keypad" class="keypad hidden" aria-label="Phone keypad">
@@ -75,12 +84,19 @@
         <input id="kpInput" inputmode="numeric" maxlength="8" readonly aria-label="Digits typed">
         <div class="keys"></div>
       </div>
+      <div class="controls">
+        <button id="callBtn" class="btn lg call" type="button">Call HaanJi</button>
+        <button id="mute" class="ctl" type="button" aria-pressed="false">Mute</button>
+        <button class="ctl" type="button" data-help="slower">Slower</button>
+        <button class="ctl" type="button" data-help="simpler">Simpler words</button>
+        <button class="ctl" type="button" data-help="person">A person</button>
+      </div>
+      <div class="ask-box"><p id="asksLabel" class="hint">Or tap a question. The call starts and says it for you.</p><div id="asks" class="asks"></div></div>
       <form id="typeForm" class="type-form">
         <label for="typeInput" class="sr-only">Type what the caller says</label>
         <input id="typeInput" placeholder="Or type what the caller says" autocomplete="off">
         <button class="btn" type="submit">Send</button>
       </form>
-      <p class="hint">Use headphones to talk hands-free and to interrupt HaanJi.</p>
     </div>
   </section>
 
@@ -100,67 +116,59 @@
         </ol>
       </div>
     </div>
-
-    <div class="card">
-      <h2>Ten specialists, one voice</h2>
-      <ol id="team" class="team">
-        <li style="--o: url(/assets/obj/savings.webp)" data-specialist="savings"><button type="button">Savings accounts</button></li>
-        <li style="--o: url(/assets/obj/business.webp)" data-specialist="business"><button type="button">Current accounts and business</button></li>
-        <li style="--o: url(/assets/obj/deposits.webp)" data-specialist="deposits"><button type="button">Fixed deposits</button></li>
-        <li style="--o: url(/assets/obj/debit_card.webp)" data-specialist="debit_card"><button type="button">Debit cards</button></li>
-        <li style="--o: url(/assets/obj/credit_card.webp)" data-specialist="credit_card"><button type="button">Credit cards</button></li>
-        <li style="--o: url(/assets/obj/home_loan.webp)" data-specialist="home_loan"><button type="button">Home and property loans</button></li>
-        <li style="--o: url(/assets/obj/loans.webp)" data-specialist="loans"><button type="button">Vehicle, gold and personal loans</button></li>
-        <li style="--o: url(/assets/obj/investments.webp)" data-specialist="investments"><button type="button">Mutual funds and 3-in-1</button></li>
-        <li style="--o: url(/assets/obj/insurance.webp)" data-specialist="insurance"><button type="button">Insurance</button></li>
-        <li style="--o: url(/assets/obj/safety.webp)" data-specialist="safety"><button type="button">Fraud and safety</button></li>
-      </ol>
-      <div id="teamCard" class="team-card" aria-live="polite" hidden>
-        <p id="teamHandles"></p>
-        <p id="teamActions" class="muted small"></p>
-        <button id="teamTry" class="btn sm" type="button"></button>
-      </div>
+    <div class="card saved">
+      <div class="saved-head"><p id="ledger" class="ledger" role="status">Each step of the call is saved here</p><button id="ledgerBtn" class="btn secondary sm" type="button" disabled>View events</button></div>
+      <div id="blocks" class="blocks" aria-hidden="true"></div>
+      <p class="key-line small"><span><i class="block caller"></i>caller</span><span><i class="block agent"></i>HaanJi</span><span><i class="block ok"></i>check</span><span><i class="block done"></i>done</span><span><i class="block stop"></i>refused</span></p>
     </div>
-
-    <div id="receiptCard" class="card receipt hidden"><h2>Call receipt</h2><p class="muted small">Built from the call record</p><dl id="receipt"></dl></div>
-
-    <div class="pair">
-      <div class="card"><h2>Identity</h2>
-        <ol id="tiers" class="tiers">
-          <li data-tier="0"><span>Tier 0 · General information</span></li>
-          <li data-tier="1"><span>Tier 1 · Verified, personal details</span></li>
-          <li data-tier="2"><span>Tier 2 · Strong, actions</span></li>
-        </ol></div>
-      <div class="card"><h2>Call record</h2>
-        <p id="ledger" class="ledger">No call yet</p>
-        <p class="muted small">Every event is redacted and hash-chained.</p>
-        <button id="ledgerBtn" class="btn secondary sm" type="button" disabled>View events</button></div>
-    </div>
-
-    <div class="card"><h2>Policy Gate decisions</h2><p class="muted small">Rules decide; the model only phrases</p>
-      <ol id="gate" class="gate"></ol>
-      <p class="gate-empty">Decisions appear here, newest first, once the call starts.</p></div>
-
-    <div id="handoffCard" class="card handoff hidden"><h2>Handed to a person</h2><p class="small"><a href="/desk">Open the agent desk</a></p><dl id="handoff"></dl></div>
-
-    <div id="eventsCard" class="card hidden"><h2>Events in the record</h2><ol id="events" class="events"></ol></div>
   </section>
+</div>
+
+<div class="wrap under">
+  <section id="recentCard" class="card recent" hidden><div class="saved-head"><h2>Your earlier calls</h2><a id="recentAll" href="/calls">See them all</a></div><ol id="recent"></ol></section>
+  <div id="handoffCard" class="card handoff hidden"><h2>Handed to a person</h2><p class="small"><a href="/desk">Open the agent desk</a></p><dl id="handoff"></dl></div>
+  <div id="eventsCard" class="card hidden"><h2>Events in the record</h2><ol id="events" class="events"></ol></div>
+  <div class="card">
+    <h2>Ten specialists, one voice</h2>
+    <ol id="team" class="team">
+      <li style="--o: url(/assets/obj/savings.webp)" data-specialist="savings"><button type="button">Savings accounts</button></li>
+      <li style="--o: url(/assets/obj/business.webp)" data-specialist="business"><button type="button">Current accounts and business</button></li>
+      <li style="--o: url(/assets/obj/deposits.webp)" data-specialist="deposits"><button type="button">Fixed deposits</button></li>
+      <li style="--o: url(/assets/obj/debit_card.webp)" data-specialist="debit_card"><button type="button">Debit cards</button></li>
+      <li style="--o: url(/assets/obj/credit_card.webp)" data-specialist="credit_card"><button type="button">Credit cards</button></li>
+      <li style="--o: url(/assets/obj/home_loan.webp)" data-specialist="home_loan"><button type="button">Home and property loans</button></li>
+      <li style="--o: url(/assets/obj/loans.webp)" data-specialist="loans"><button type="button">Vehicle, gold and personal loans</button></li>
+      <li style="--o: url(/assets/obj/investments.webp)" data-specialist="investments"><button type="button">Mutual funds and 3-in-1</button></li>
+      <li style="--o: url(/assets/obj/insurance.webp)" data-specialist="insurance"><button type="button">Insurance</button></li>
+      <li style="--o: url(/assets/obj/safety.webp)" data-specialist="safety"><button type="button">Fraud and safety</button></li>
+    </ol>
+    <div id="teamCard" class="team-card" aria-live="polite" hidden>
+      <p id="teamHandles"></p>
+      <p id="teamActions" class="muted small"></p>
+      <button id="teamTry" class="btn sm" type="button"></button>
+    </div>
+  </div>
+  <div class="card"><h2>Policy Gate decisions</h2><p class="muted small">Rules decide; the model only phrases</p>
+    <ol id="gate" class="gate"></ol>
+    <p class="gate-empty">Decisions appear here, newest first, once the call starts.</p></div>
 </div>
 </main>
 <footer class="site-foot"><div class="wrap">
   <div class="cols">
     <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
-    <nav aria-label="Product"><a href="/call">Live call</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/calls">Past calls</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
     <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
     <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
   </div>
   <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
 </div></footer>
-<script src="/assets/stage.js?v=20261225"></script>
-<script src="/assets/motion.js?v=20261225" onerror="document.documentElement.classList.remove('js')"></script>
-<script src="/static/server-voice.js?v=20261225"></script>
-<script src="/static/stream-voice.js?v=20261225"></script>
-<script src="/static/app.js?v=20261225"></script>
-<script src="/static/call-scene.js?v=20261225"></script>
+<script src="/assets/stage.js?v=call1"></script>
+<script src="/assets/motion.js?v=call1" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/static/server-voice.js?v=call1"></script>
+<script src="/static/stream-voice.js?v=call1"></script>
+<script src="/static/record.js?v=call1"></script>
+<script src="/static/app.js?v=call1"></script>
+<script src="/static/call-scene.js?v=call1"></script>
+<script src="/static/call-live.js?v=call1"></script>
 </body>
 </html>
