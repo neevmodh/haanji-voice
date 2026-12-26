@@ -2,7 +2,7 @@
 import array
 import math
 
-from haanji.voice.near import KEEP_BLOCKS, NearVoice, level_db
+from haanji.voice.near import GAP_PHONE_DB, KEEP_BLOCKS, NearVoice, level_db
 
 
 def tone(db: float, ms: int) -> list[bytes]:
@@ -64,3 +64,19 @@ def test_silence_keeps_its_length_so_the_end_of_a_turn_is_still_noticed():
     n = NearVoice()
     play(n, tone(-22, 1200) + tone(-60, 1000))
     assert len(n(tone(-60, 40)[0])) == 1280
+
+
+def test_a_phone_line_sends_half_blocks_and_nothing_is_lost():
+    n = NearVoice(GAP_PHONE_DB)
+    whole = b"".join(tone(-25, 1200))
+    out = b"".join(n(whole[i:i + 640]) for i in range(0, len(whole), 640))
+    assert out == whole
+
+
+def test_the_phone_is_gentler_with_a_soft_caller_and_still_drops_a_far_voice():
+    web, phone = NearVoice(), NearVoice(GAP_PHONE_DB)
+    for n in (web, phone):
+        play(n, tone(-24, 1200) + tone(-60, 1000))
+    assert play(web, tone(-35, 1000)) == 0.0 and play(phone, tone(-35, 1000)) == 1.0
+    play(phone, tone(-42, 40 * KEEP_BLOCKS))
+    assert play(phone, tone(-42, 4000)) == 0.0
