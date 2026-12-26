@@ -23,6 +23,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
 
 import httpx
@@ -49,6 +50,27 @@ _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 _OFFER = re.compile(r"\b(sak(ti|ta|te)\s+(hoon|hun|hu|hain)|i\s+(can|could)|able to|let me)\b|सक(ती|ता|ते)\s+(हूँ|हूं|हैं)", re.I)
 
 _CLAIMS = (r"salary|सैलरी|वेतन", r"\bending\b|आख़िरी अंक|आखिरी अंक")     # which account it is: only ever said by the template
+
+
+# About the caller's own money the model may only use the approved sentence's words and these. Asked "aur dusre khaate mein?"
+# it once added that the other account held the same amount: a false fact with no figure in it for any other check to find
+# (live, 26 Dec 2026). So no "other", "same", "both", "also", "because", "only" or "if" of its own.
+_PLAIN_WORDS = frozenset("""a an the is are was has have in on at of for to by with it its it's this that there and you your you've right now
+currently moment as today's account card loan
+hai hain mein me ka ke ki ko par pe se aur aap aapka aapke aapki is iska iski iske yeh ye jo wo woh abhi ab waqt samay tak ji liye khaata khaate khata khate
+है हैं में का के की को पर से और आप आपका आपके आपकी इस इसका इसकी इसके यह ये जो वह अभी अब वक़्त वक्त समय तक जी लिए खाता खाते""".split())
+_WORDS = re.compile(r"[a-z']+|[\u0900-\u097f]+")
+
+
+def new_words(candidate: str, template: str) -> list[str]:
+    """Words of the model's own that could carry a new claim."""
+    def words(t: str) -> list[str]:
+        return _WORDS.findall(unicodedata.normalize("NFC", _PLACEHOLDER.sub(" ", t).lower().replace("’", "'").replace("।", " ")))
+    known = set(words(template))
+    return sorted({w for w in words(candidate) if w not in known and w not in _PLAIN_NFC})
+
+
+_PLAIN_NFC = frozenset(unicodedata.normalize("NFC", w) for w in _PLAIN_WORDS)
 
 
 @dataclass
@@ -201,6 +223,8 @@ class Phraser:
             reject(reason)
             return None
         problem = self._template_problem(candidate or "", template)
+        if not problem and (added := new_words(candidate or "", template)):
+            problem = f"words of its own: {', '.join(added)[:60]}"
         if problem:
             reject(f"template: {problem}")
             return None

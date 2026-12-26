@@ -181,3 +181,29 @@ def test_the_written_answer_keeps_the_word_ending():
     src = "Account ending {n1} mein {n2} hain."
     assert "ending" in problem("Digital mein aapke {n1} hain {n2}.", src, "hinglish")
     assert problem("Is waqt account ending {n1} mein {n2} hain.", src, "hinglish") is None
+
+
+@pytest.mark.parametrize("said,added", [
+    ("Aapke {n1} account ending {n2} mein {n3} hain aur dusre khaate mein bhi utni hi rakam hai.", True),
+    ("Aapke {n1} account ending {n2} mein sirf {n3} hain.", True),
+    ("Is waqt aapke {n1} account ending {n2} mein {n3} hain.", False),
+    ("{n1} account ending {n2} mein {n3} hain.", False)])
+def test_no_claim_of_its_own_about_the_callers_money(said, added):
+    from haanji.dialogue.phrasing import new_words
+    from haanji.dialogue.writer import Writer
+    src = "Aapke {n1} account ending {n2} mein {n3} hain."
+    assert bool(new_words(said, src)) is added
+    values = {"n1": "Digital", "n2": "0018", "n3": "₹15,99,528"}
+    ok, why = Writer._checked(said, src, values, values, "hinglish", own=True)
+    assert (ok is None) is added, why
+
+
+def test_the_older_rewording_step_has_the_same_rule(monkeypatch):
+    from haanji.dialogue.phrasing import Part, Phraser
+    monkeypatch.setenv("HAANJI_PHRASING", "llm")
+    monkeypatch.setenv("SARVAM_API_KEY", "test")
+    ph, seen = Phraser(client=object()), []
+    monkeypatch.setattr(ph, "_ask", lambda *a: "{amount} hain, aur dusre khaate mein bhi utni hi rakam hai.")
+    part = Part("balance", "ANSWER", "Aapke account mein {amount} hain.", {"amount": "₹15,99,528"}, {"amount": "₹15,99,528"})
+    assert ph.rephrase([part], "hinglish", ["aur dusre khaate mein"], lambda k, e: seen.append(e), "c") is None
+    assert "words of its own" in seen[-1]["reason"]
