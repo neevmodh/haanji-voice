@@ -43,6 +43,8 @@ class CachedVoice:
     def _key(self, text: str, lang: str, kw: dict) -> str:
         who = (getattr(self.voice, "tts_model", ""), self.voice.speaker_for(lang) if hasattr(self.voice, "speaker_for") else "",
                getattr(self.voice, "dict_id", ""))
+        if "pace" in kw and (how := getattr(self.voice, "delivery", "")):
+            who = (*who, how)                  # the way "slowly" is asked for has changed: old slow audio is not used again
         return hashlib.sha256(repr((who, lang, sorted(kw.items()), text)).encode()).hexdigest()
 
     def synthesize(self, text: str, lang: str, **kw) -> TtsResult:

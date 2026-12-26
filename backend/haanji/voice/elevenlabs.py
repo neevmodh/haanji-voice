@@ -14,9 +14,11 @@ import os
 import threading
 import time
 import wave
+from functools import lru_cache
 
 import httpx
 
+from haanji.voice.chunking import sentences
 from haanji.voice.normalize import indian_english, plain_references, speakable
 from haanji.voice.sarvam import SarvamError, SttResult, TtsResult
 
@@ -61,6 +63,15 @@ _SLOTS = threading.BoundedSemaphore(max(1, int(os.environ.get("ELEVENLABS_CONCUR
 RETRY_AFTER_S = (0.25, 0.5, 0.8)        # another server may hold the slots, so a refused request is tried again
 
 
+@lru_cache(maxsize=1)
+def _brisk() -> frozenset[str]:
+    """The lines that only open a call or an answer. Said at an easy pace, they keep the caller waiting. The sentence with
+    HaanJi's name is left out: said fast, the name is lost."""
+    from haanji.dialogue.templates import T
+    lines = [t for k in ("greeting", "opener", "opener_2", "opener_3") for t in T[k].values()]
+    return frozenset(s for t in lines for s in sentences(t) if "HaanJi" not in s)
+
+
 class ElevenLabsVoice:
     name = "elevenlabs"
 
@@ -88,6 +99,20 @@ class ElevenLabsVoice:
 
     def _headers(self) -> dict:
         return {"xi-api-key": self.key}
+
+    delivery = "tags-1"                 # part of the audio cache's key for slow sentences: raise it when `_script` changes
+
+    def _script(self, text: str, lang: str, pace: float | None) -> str:
+        """What is sent to the voice. The v4 models ignore `speed`; they take their pace from a tag, which is not read aloud."""
+        say = plain_references(speakable(text))
+        if lang.split("-")[0].lower() == "en":
+            say = indian_english(say)
+        if self.tts_model.startswith("eleven_v4"):
+            if pace is not None and pace < 1:
+                return f"[slowly] {say}"
+            if text in _brisk():
+                return f"[speaking quickly] {say}"
+        return say
 
     def _post(self, path: str, **kw) -> httpx.Response:
         for wait in (*RETRY_AFTER_S, None):
@@ -122,9 +147,7 @@ class ElevenLabsVoice:
         t0 = time.perf_counter()
         rate = sample_rate if sample_rate in (16000, 22050, 24000, 44100) else 16000
         fmt = {"mp3": "mp3_44100_128", "mulaw": "ulaw_8000"}.get(codec, f"pcm_{rate}")   # mulaw: a phone line
-        say = plain_references(speakable(text))
-        if lang.split("-")[0].lower() == "en":
-            say = indian_english(say)
+        say = self._script(text, lang, pace)
         body = {"text": say, "model_id": self.tts_model,
                 "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": pace or 1.0}}
         code = tts_language(lang)
@@ -141,9 +164,7 @@ class ElevenLabsVoice:
     def stream(self, text: str, lang: str, pace: float | None = None):
         """The same sentence for a phone line (mu-law, 8 kHz), in pieces as they are made: the caller hears the first words
         while the rest is still being spoken by the model. Raises before the first piece, or not at all worth retrying."""
-        say = plain_references(speakable(text))
-        if lang.split("-")[0].lower() == "en":
-            say = indian_english(say)
+        say = self._script(text, lang, pace)
         body = {"text": say, "model_id": self.tts_model,
                 "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": pace or 1.0}}
         code = tts_language(lang)

@@ -7,9 +7,9 @@ from __future__ import annotations
 
 T: dict[str, dict[str, str]] = {
     "greeting": {
-        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, your AI assistant. This call is recorded. Tell me, how can I help you?",
-        "hinglish": "Namaste ji! AU Bank mein aapka swagat hai. Main HaanJi, aapki AI assistant. Yeh call record ho rahi hai. Boliye, main aapki kya madad karoon?",
-        "hi": "नमस्ते जी! AU बैंक में आपका स्वागत है। मैं HaanJi, आपकी AI असिस्टेंट। यह कॉल रिकॉर्ड हो रही है। बोलिए, मैं आपकी क्या मदद करूँ?",
+        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, your AI assistant. This call is recorded. How can I help?",
+        "hinglish": "Namaste ji, AU Bank mein swagat hai. Main HaanJi, AI assistant. Call record ho rahi hai. Boliye, kya madad karoon?",
+        "hi": "नमस्ते जी, AU बैंक में स्वागत है। मैं HaanJi, AI असिस्टेंट। कॉल रिकॉर्ड हो रही है। बोलिए, क्या मदद करूँ?",
     },
     "who_are_you": {
         "en": "I'm HaanJi, AU Bank's AI voice assistant, not a human. I can connect you to a person any time.",
@@ -966,18 +966,18 @@ T: dict[str, dict[str, str]] = {
     # a short sound before a looked-up answer, as a person at the counter makes; kept as audio, so it starts at once
     "opener": {
         "en": "Haan ji, sure.",
-        "hinglish": "Haan ji, dekhiye...",
-        "hi": "हाँ जी, देखिए...",
+        "hinglish": "Haan ji, dekhiye.",
+        "hi": "हाँ जी, देखिए।",
     },
     "opener_2": {
         "en": "Achha, okay.",
-        "hinglish": "Achha ji...",
-        "hi": "अच्छा जी...",
+        "hinglish": "Achha ji.",
+        "hi": "अच्छा जी।",
     },
     "opener_3": {
         "en": "Ji, one second.",
-        "hinglish": "Ji bilkul...",
-        "hi": "जी बिल्कुल...",
+        "hinglish": "Ji bilkul.",
+        "hi": "जी बिल्कुल।",
     },
     "listening": {
         "en": "Yes, I'm listening. You can ask about your balance, FD, loan or card.",

@@ -1,4 +1,5 @@
 """Behaviours taken from AU's reference calls: say the call is recorded, and close with a 1 to 5 rating."""
+import re
 import pytest
 
 from haanji.runtime import Runtime
@@ -24,7 +25,8 @@ def test_the_greeting_says_the_call_is_recorded_before_anything_is_asked():
 def test_the_recording_notice_is_in_every_greeting_before_the_question(lang, word):
     from haanji.dialogue.templates import say
     text = say("greeting", lang)
-    assert word in text and text.index(word) < len(text) - 25   # not tacked on after "how can I help"
+    question = re.split(r"[.।!]\s+", text)[-1]
+    assert question.endswith("?") and word in text.removesuffix(question)   # not tacked on after "how can I help"
 
 
 def test_goodbye_asks_for_a_rating_instead_of_hanging_up():
