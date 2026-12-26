@@ -208,7 +208,10 @@ _ABOUT_FD = re.compile(r"\W*(?:(?:mujhe|toh?|bas|please|zara|ji|haan|nahi|i|want
 # "ruko, card dhoondh raha hoon": they are fetching it, so wait; this is not "I don't have it"
 _LOOKING = re.compile(r"\b(dh?oo?n+dh?|dekh|nika+l|la|le)\w* rah[aei]\b|\b(looking for|getting|finding|fetching|let me (get|find|check))\b|(ढूंढ|ढूँढ|ढूंढ़|निकाल|देख|ला) रह|"
                       r"(शोधत|काढत|बघत) (आह|आहे)|(શોધ|કાઢ|જો)\S* (રહ્|છું)", re.I)
-_MY_OTHER = re.compile(r"\W*(?:(?:aur|and|what about|mera|mere|my|the)\s+)*(?:doosr[aei]|dusr[aei]|other|second|दूसरे|दूसरा|दुसऱ्या|બીજા)\s+(?:wale\s+)?"
+_OTHER_CARD = re.compile(r"(?<=\bdusre )cards?\b|(?<=\bdoosre )cards?\b|(?<=\bdusra )cards?\b|(?<=\bdoosra )cards?\b", re.I)
+_MY_NAME = re.compile(r"\W*(?:(?:ji|haan|hello|namaste)\W+)?(?:(?:mera|mara|maru|maaru|majhe|maza|my)\s+(?:naam|name|nav|naav)\s+(?:is\s+)?\S+(?:\s+\S+)?(?:\s+(?:hai|he|chhe|che|aahe|ahe))?"
+                      r"|(?:मेरा|माझे|माझं)\s+(?:नाम|नाव)\s+\S+(?:\s+\S+)?(?:\s+(?:है|आहे))?|મારું\s+નામ\s+\S+(?:\s+\S+)?(?:\s+છે)?)\W*", re.I)
+_MY_OTHER = re.compile(r"\W*(?:(?:aur|or|and|what about|mera|mere|my|the)\s+)*(?:doosr[aei]|dusr[aei]|other|second|दूसरे|दूसरा|दुसऱ्या|બીજા)\s+(?:wale\s+)?"
                        r"(?:account|kha+t[ae]|खाते|खाता|खात्या|અકાઉન્ટ|ખાતા)(?:\s+(?:ka|ki|mein|me|का|में|चा|નું|માં|kitna|hai|batao|bataiye|balance|transactions?|last|बैलेंस|कितना|है|बताओ))*\W*", re.I)
 _OTHER_ACCOUNT = re.compile(r"\b(other|another|second|both|all|every|total|doosr\w*|dusr\w*|dono|sab|saare|sabhi|which)\b|दूसर|दोनों|सभी|सारे|दुसर|दोन्ही|બીજ|બંને|બધ", re.I)
 _NOT_A_LIST = re.compile(r"\b(nahi|nahin|no|not|mat|just|only|sirf|bas|don['’]?t|sorry|matlab|mean|instead|actually|or|ya|galat|if|agar|kya hoga|ruko)\b|नहीं|मत|सिर्फ|मतलब|अगर|नको|નહીં", re.I)
@@ -473,6 +476,9 @@ class CallEngine:
                 and not re.search(_CARD_FACT, text, re.I):
             text = again                          # "only for Zenith Plus": the same question, for that card
         just_sent, self._fresh, self.texted = self.texted is not None, False, None
+        if (self.awaiting is None and self._last_asked() in ("balance", "transactions") and _OTHER_CARD.search(text)
+                and self._own_other_account(as_account := _OTHER_CARD.sub("khaate", text))):
+            text = as_account                     # a phone line turns "aur dusre khaate mein" into "aur dusre card mein"
         self._said = text
         p = parse(text)
         half, self._half = self._half, ""
@@ -500,6 +506,11 @@ class CallEngine:
             return self._repeat(text, "simpler")
         if p.intent == "repeat":
             return self._repeat(text)
+        if (self.awaiting in (None, "sms_offer") and p.intent == "unknown" and self._last_asked() in ("balance", "transactions")
+                and self._own_other_account(text)):
+            p = Parse(self._last_asked(), {}, 1.0, p.lang)      # "aur dusre khaate mein?": the same question, for the other one
+        if not self.guard_hit and self.awaiting is None and p.intent in ("unknown", "kb_question") and _MY_NAME.fullmatch(text):
+            p = Parse("greeting", {}, 1.0, p.lang)            # "mera naam Vikaas hai" is a name, not the Vikaas account
         if p.intent == "bereavement" or (self.guard_hit and self.guard_hit.kind == "third_party" and parse(text).intent == "bereavement"):
             p = Parse("bereavement", {}, 1.0, p.lang)      # no account is opened for them either way
         elif not self.guard_hit and self._nothing_more(text):
@@ -823,6 +834,10 @@ class CallEngine:
         if self._another_question(text, p) or p.intent in ("human", "goodbye", "repeat") or self._waiting_kind(text, p) in ("resend_code", "cant_verify"):
             return True
         return self.gate_consent(text) == "no" and len(text.split()) <= 4
+
+    def _last_asked(self) -> str | None:
+        """What the caller last asked for; "4861" and "first one" only answer HaanJi's own question."""
+        return next((i for i in reversed(self.intents) if i not in ("unknown", "digits")), None)
 
     def _own_other_account(self, text: str) -> bool:
         """ "Doosre account ka balance" right after one of the caller's own two accounts. The Policy Gate still opens nothing
@@ -1411,7 +1426,9 @@ class CallEngine:
         self._specialise(specialists.for_intent(intent))
         args = {k: v for k, v in args.items() if v is not None}
         if intent in ("balance", "transactions"):
-            if _OTHER_ACCOUNT.search(self._said):
+            if args.get("account_last4"):
+                pass                              # already chosen ("doosra khata" to "which one?")
+            elif _OTHER_ACCOUNT.search(self._said):
                 other = self._other_account() if self._account and _MY_OTHER.fullmatch(self._said) else None
                 self._account = other
                 if other:
@@ -1420,6 +1437,8 @@ class CallEngine:
                 args.setdefault("account_last4", self._account)
         self.pending = {"intent": intent, "tool": tool, "args": args}
         d = self._gate("request", tool, args)
+        if d.kind == "ALLOW" and intent in ("balance", "transactions") and args.get("account_last4"):
+            self._account = args["account_last4"]      # the gate opened it, so it is theirs: the next question is about this one
         if d.kind == "NEED_AUTH":
             if self.s.tier < Tier.VERIFIED:
                 if not self.s.candidate_cif:
