@@ -479,6 +479,7 @@ def _with_spare(speech, call_id: str):
 async def _stream(ws: WebSocket, call_id: str):
     import asyncio
 
+    from haanji.voice.near import NearVoice
     from haanji.voice.stream import VAD_WEB, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     e = calls.get(call_id)
     if not e or not voice.enabled:
@@ -509,6 +510,7 @@ async def _stream(ws: WebSocket, call_id: str):
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
                                                   **VAD_WEB), session)
     holder["ear"] = ear
+    near = NearVoice() if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
     goodbye = False                             # True once the caller hung up; a dropped line is not a goodbye
 
     async def go_on_turn_by_turn():
@@ -524,8 +526,9 @@ async def _stream(ws: WebSocket, call_id: str):
                 if msg.get("type") == "websocket.disconnect":
                     break
                 if msg.get("bytes"):
-                    session.feed(msg["bytes"])
-                    await ear.send_audio(msg["bytes"])
+                    pcm = near(msg["bytes"])            # a television or another person in the room becomes silence
+                    session.feed(pcm)
+                    await ear.send_audio(pcm)
                 elif msg.get("text"):
                     ctl = json.loads(msg["text"])
                     if ctl.get("type") == "keypad" and str(ctl.get("digits", "")).isdigit():
