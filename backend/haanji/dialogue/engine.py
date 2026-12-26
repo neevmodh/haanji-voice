@@ -208,6 +208,27 @@ _ABOUT_FD = re.compile(r"\W*(?:(?:mujhe|toh?|bas|please|zara|ji|haan|nahi|i|want
 # "ruko, card dhoondh raha hoon": they are fetching it, so wait; this is not "I don't have it"
 _LOOKING = re.compile(r"\b(dh?oo?n+dh?|dekh|nika+l|la|le)\w* rah[aei]\b|\b(looking for|getting|finding|fetching|let me (get|find|check))\b|(ढूंढ|ढूँढ|ढूंढ़|निकाल|देख|ला) रह|"
                       r"(शोधत|काढत|बघत) (आह|आहे)|(શોધ|કાઢ|જો)\S* (રહ્|છું)", re.I)
+# questions about HaanJi itself that any caller may ask, and "how does a block work" when nothing should be blocked
+_WHY = r"(?:kyu+n?|kyo+n?|kis ?liye|why|what for|क्यों|किसलिए|का|शा ?साठी|કેમ|શા માટે)"
+_CODES = r"(?:otp|o\.t\.p\.?|code|digits?|numbers?|verif\w*|ank|ओटीपी|अंक|नंबर|ઓટીપી|અંક)"
+_WHY_VERIFY = re.compile(rf"\b(?:why)\b.{{0,25}}\b(?:need|ask\w*|want|give|share|tell)\b.{{0,30}}\b{_CODES}\b|"
+                         rf"(?<!\w){_CODES}(?!\w).{{0,15}}(?<!\w){_WHY}(?!\w).{{0,8}}(?:maa?ng|chah?i|poo?ch|le |lete|dena|doo?n|du\b|bata|मांग|माँग|चाहिए|पूछ|दूं|दूँ|बता|हव|मागत|જોઈ|માગ|માંગ)", re.I)
+_DATA_SAFE = re.compile(r"\b(?:data|details|information|info|jaankari|jankari|privacy|recording)\b.{0,30}\b(?:safe|secure|surakshit|protect\w*|private|leak)\b|"
+                        r"\b(?:safe|secure|protect\w*)\b.{0,20}\b(?:data|details|information|info)\b|(?:डेटा|डाटा|जानकारी|माहिती|ડેટા|માહિતી).{0,25}(?:सुरक्षित|सेफ|સુરક્ષિત|સેફ)", re.I)
+_LOST = re.compile(r"\b(?:kho\w*|gum\w*|chori\w*|lost|stolen|missing|fraud|abhi|turant|now|right away)\b|खो|गुम|चोरी|हरव|ખોવ|ચોર", re.I)
+_HOW_BLOCK = re.compile(r"\bblock\w*\b.{0,60}\b(?:kaise|kese) (?:hota|hoti|hote|kaam)\b|\bhow (?:does|do) .{0,20}\bblock\w*\b.{0,20}\bwork\b|ब्लॉक.{0,50}कैसे होत", re.I)
+_BREAK_FD = re.compile(r"\b(?:fds?|fixed deposits?)\b.{0,30}\b(?:tod\w*|toot\w*|break|premature\w*|withdraw)\b.{0,20}(?:sakt|charge|penalty|kya|\?)|"
+                       r"\bcan i (?:break|withdraw)\b.{0,20}\b(?:fds?|fixed deposits?)\b|एफ ?डी.{0,30}(?:तोड़|तुड़).{0,12}सकत", re.I)
+
+
+def _about_haanji(text: str) -> str | None:
+    if _WHY_VERIFY.search(text):
+        return "why_verify"
+    if _DATA_SAFE.search(text):
+        return "data_safe"
+    return "how_block" if _HOW_BLOCK.search(text) and not _LOST.search(text) else None
+
+
 _OTHER_CARD = re.compile(r"(?<=\bdusre )cards?\b|(?<=\bdoosre )cards?\b|(?<=\bdusra )cards?\b|(?<=\bdoosra )cards?\b", re.I)
 _MY_NAME = re.compile(r"\W*(?:(?:ji|haan|hello|namaste)\W+)?(?:(?:mera|mara|maru|maaru|majhe|maza|my)\s+(?:naam|name|nav|naav)\s+(?:is\s+)?\S+(?:\s+\S+)?(?:\s+(?:hai|he|chhe|che|aahe|ahe))?"
                       r"|(?:मेरा|माझे|माझं)\s+(?:नाम|नाव)\s+\S+(?:\s+\S+)?(?:\s+(?:है|आहे))?|મારું\s+નામ\s+\S+(?:\s+\S+)?(?:\s+છે)?)\W*", re.I)
@@ -509,6 +530,8 @@ class CallEngine:
         if (self.awaiting in (None, "sms_offer") and p.intent == "unknown" and self._last_asked() in ("balance", "transactions")
                 and self._own_other_account(text)):
             p = Parse(self._last_asked(), {}, 1.0, p.lang)      # "aur dusre khaate mein?": the same question, for the other one
+        if not self.guard_hit and self.awaiting in (None, "auth", "otp", "clarify", "sms_offer") and (about := _about_haanji(text)):
+            p = Parse(about, {}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting is None and p.intent in ("unknown", "kb_question") and _MY_NAME.fullmatch(text):
             p = Parse("greeting", {}, 1.0, p.lang)            # "mera naam Vikaas hai" is a name, not the Vikaas account
         if p.intent == "bereavement" or (self.guard_hit and self.guard_hit.kind == "third_party" and parse(text).intent == "bereavement"):
@@ -754,7 +777,9 @@ class CallEngine:
         if self.awaiting == "clarify" and self.clarify and (self._resolve_option(p) or p.slots.get("salary")):
             # the rules already read the answer ("temporary", "the second one", "the salary one")
             return p
-        if self.awaiting is None and p.intent == "unknown" and _ABOUT_FD.fullmatch(text.strip()):
+        if self.awaiting is None and p.intent in ("why_verify", "data_safe", "how_block"):
+            return p
+        if self.awaiting is None and p.intent == "unknown" and (_ABOUT_FD.fullmatch(text.strip()) or _BREAK_FD.search(text)):
             return Parse("kb_question", {}, 1.0, p.lang)          # "about FD": the product, never a guess that it is their own deposit
         hits = self.kb.search(text)
         unknown = p.intent == "unknown" and (not hits or hits[0].score < KB_CONFIDENT)
@@ -1038,6 +1063,10 @@ class CallEngine:
             return self._r("take_time", "ANSWER")          # "ruko, ruko": they need a moment; the open question stays open
         if p.intent == "block_modes":
             return self._r("block_modes", "ANSWER") + self._ask_again()
+        if p.intent in ("why_verify", "data_safe", "how_block"):
+            if a == "sms_offer":
+                self.awaiting = None
+            return self._r(p.intent, "ANSWER") + self._ask_again()
         if p.intent == "language_request":
             code = asked_language(text)
             self.caller_lang, self.lang = code, reply_language(code, PACKS)
