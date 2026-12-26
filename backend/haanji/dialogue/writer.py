@@ -242,7 +242,7 @@ class Writer:
             return "", "timeout"
         except (httpx.HTTPError, KeyError, ValueError, IndexError, TypeError) as err:
             return "", type(err).__name__
-        said = _LEAD_IN.sub("", said)
+        said = re.sub(r"\b([Mm])eri paas\b", r"\1ere paas", _LEAD_IN.sub("", said))      # a slip the model makes in Hinglish
         return (said[:1].upper() + said[1:], None) if said else ("", f"status {r.status_code}")
 
     @staticmethod

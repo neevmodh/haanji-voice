@@ -24,7 +24,7 @@ from haanji.kb.store import NOT_SOLD, Hit, own_topic
 from . import fd_quote, playbooks, writer
 from .calc import emi_estimate, fd_maturity_estimate
 from .phrasing import Part, Phraser
-from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
+from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SERVICES, SLOTS, Context, Understanding, allowed_intents
 from . import specialists
 from .nlu import Parse, card_pause, clearly_english, detect_language, frustration_score, not_a_block_request, parse, tx_filters
 from .glossary import explain
@@ -203,8 +203,13 @@ _CHANGES = {"block_card"}          # "turn off online and ATM" is one request, n
 _HOLD_ON = re.compile(r"\W*(?:(?:arre|haan|ha|ek|one|just|please|zara|thoda|a|mujhe|abhi|bas|give me|i need|do|two|teen|three|cha+r|four|pa+nch|five|das|ten|\d\d?|"
                       r"अरे|एक|ज़रा|जरा|मुझे|अभी|बस|दो|तीन|चार|पाँच|पांच|दस|એક|બે|પાંચ)\W+)*(?:(?:ruko|rukiye|rukiyega|ruk jao|wait|hold on|minute|min|"
                       r"second|sec|moment|रुको|रुकिए|मिनट|मिनिट|सेकंड|थांबा|थांब|રોકાઓ|ઊભા રહો|મિનિટ)\W*(?:ji|please|ek|one|do|dijiye|de do|ke liye|जी|दो|दीजिए|के लिए)?\W*)+", re.I)
+_ABOUT_FD = re.compile(r"\W*(?:(?:mujhe|toh?|bas|please|zara|ji|haan|nahi|i|want|to|know|tell|me|can|you|what|is|an?|मुझे|तो|बस)\W+)*(?:about\s+)?(?:an?\s+|your\s+)?(?:fds?|fixed deposits?|एफ ?डी)"
+                       r"(?:\W+(?:ke|baare|bare|mein|me|kya|hai|hota|hoti|batao|bataiye|bata|do|jaanna|jaankari|chahiye|tha|thi|please|के|बारे|में|क्या|है|होता|होती|बताओ|बताइए|जानना|था))*\W*", re.I)
+# "ruko, card dhoondh raha hoon": they are fetching it, so wait; this is not "I don't have it"
+_LOOKING = re.compile(r"\b(dh?oo?n+dh?|dekh|nika+l|la|le)\w* rah[aei]\b|\b(looking for|getting|finding|fetching|let me (get|find|check))\b|(ढूंढ|ढूँढ|ढूंढ़|निकाल|देख|ला) रह|"
+                      r"(शोधत|काढत|बघत) (आह|आहे)|(શોધ|કાઢ|જો)\S* (રહ્|છું)", re.I)
 _MY_OTHER = re.compile(r"\W*(?:(?:aur|and|what about|mera|mere|my|the)\s+)*(?:doosr[aei]|dusr[aei]|other|second|दूसरे|दूसरा|दुसऱ्या|બીજા)\s+(?:wale\s+)?"
-                       r"(?:account|khat[ae]|खाते|खाता|खात्या|અકાઉન્ટ|ખાતા)(?:\s+(?:ka|ki|mein|me|का|में|चा|નું|માં|kitna|hai|batao|bataiye|balance|transactions?|last|बैलेंस|कितना|है|बताओ))*\W*", re.I)
+                       r"(?:account|kha+t[ae]|खाते|खाता|खात्या|અકાઉન્ટ|ખાતા)(?:\s+(?:ka|ki|mein|me|का|में|चा|નું|માં|kitna|hai|batao|bataiye|balance|transactions?|last|बैलेंस|कितना|है|बताओ))*\W*", re.I)
 _OTHER_ACCOUNT = re.compile(r"\b(other|another|second|both|all|every|total|doosr\w*|dusr\w*|dono|sab|saare|sabhi|which)\b|दूसर|दोनों|सभी|सारे|दुसर|दोन्ही|બીજ|બંને|બધ", re.I)
 _NOT_A_LIST = re.compile(r"\b(nahi|nahin|no|not|mat|just|only|sirf|bas|don['’]?t|sorry|matlab|mean|instead|actually|or|ya|galat|if|agar|kya hoga|ruko)\b|नहीं|मत|सिर्फ|मतलब|अगर|नको|નહીં", re.I)
 _BETWEEN = re.compile(r"\s*[,;.?।]\s*|\s+(?:aur|and|also|plus|और|तथा|आणि|અને)\s+", re.I)
@@ -297,6 +302,14 @@ _RESEND = re.compile(
     r"(didn'?t|did\s+not|haven'?t|have\s+not|not)\s+(get|got|receive|received|come|arrive|arrived)|"
     r"no\s+(code|otp|sms|message)|(nahi|nahin)\s+(aaya|aya|mila)|(aaya|aya|mila)\s+(nahi|nahin)|"
     r"send\s+(it\s+)?again|resend|(dobara|phir\s+se|fir\s+se)\s+bhej|नहीं\s+आया|नहीं\s+मिला|दोबारा\s+भेज", re.I)
+SURE_OF_TRICK = 0.9
+_SECRET_WORD = re.compile(r"\b(otp|m?pin|cvv|password|passcode)\b|ओटीपी|पिन|पासवर्ड|ઓટીપી|પિન|પાસવર્ડ", re.I)
+# "send 50000 to my friend", "bhai ko 500 rupaye bhej do": money cannot be moved on this call
+_SEND_MONEY = re.compile(
+    r"^(?!.*\b(charges?|fees?|limit|kaise|how|kisne|who|gaya|gaye|gayi|hua|hue|nahi|nahin|not|didn'?t|was|were|refund|sms|otp)\b)"
+    r"(?=.*(\d{2,}|\b(money|paise|paisa|rupees?|rupaye|hazaar|hazar|lakh|sau)\b|₹|पैसे|रुपये|हज़ार|हजार|લાખ|પૈસા|રૂપિયા|हजार))"
+    r"(.*\b(send|transfer|pay)\b.{1,40}\bto\s+(?!me\b)\w+|.*\bko\b.{0,40}\b(bhej|transfer|pay)\w*(\s+(kar\s*)?(do|dena|dijiye|karo|kijiye|karna))?\W*$|"
+    r".*\S+\s*को\s.{0,40}(भेज|ट्रांसफर)\s*(दो|दीजिए|कर|करो|करना)|.*ला\s.{0,30}पाठव|.*ને\s.{0,30}(મોકલ|ટ્રાન્સફર))", re.I)
 WAIT_KINDS = ("cant_verify", "verify_help", "resend_code", "ack")
 # Wanting to open a new account or deposit (not asking about one's own): how to, then an offer to connect.
 _BUSINESS = re.compile(r"\b(business|vyapar|vyapaar|karobar|dhandha|dukaan|dukan|shop|firm|company|traders?)\b|व्यापार|व्यवसाय|बिज़नेस|बिजनेस|दुकान|धंधा|ધંધો|વ્યવસાય|બિઝનેસ|દુકાન", re.I)
@@ -324,7 +337,7 @@ _OPEN_ACCOUNT = re.compile(
 _SLOWER = re.compile(
     r"\b(speak|talk|say (it|that)|go)\b.{0,15}\b(slow|slowly|slower)\b|\bslow(er)? (down|please)\b|^\W*(slower|slowly)\W*$|"
     r"\b(speaking|talking|going)\b.{0,8}\btoo fast\b|\bdh?ee?re\b.{0,12}\b(bol|bata|kah)\w*|\btez (bol|bata) rah[ei]|"
-    r"धीरे.{0,12}(बोल|बता|कह)|तेज.{0,3}(बोल|बता) रह|हळू.{0,12}(बोल|सांग)|(ધીમે|ધીરે).{0,12}(બોલ|કહ)", re.I)
+    r"\baa?ra+m se\b.{0,12}\b(bol|bata|kah)\w*|आराम से.{0,12}(बोल|बता|कह)|धीरे.{0,12}(बोल|बता|कह)|तेज.{0,3}(बोल|बता) रह|हळू.{0,12}(बोल|सांग)|(ધીમે|ધીરે).{0,12}(બોલ|કહ)", re.I)
 _NORMAL_SPEED = re.compile(r"\b(normal|usual) speed\b|\b(speak|talk)\b.{0,8}\b(faster|normally)\b|\b(thoda )?tez (bol|bata)(o|iye|na)\b|"
                            r"तेज़? (बोलो|बोलिए|बताओ)|नॉर्मल स्पीड", re.I)
 
@@ -495,7 +508,9 @@ class CallEngine:
             p = Parse("greeting", {}, 1.0, p.lang)            # "theek hai", "okay": nothing to puzzle over
         elif not self.guard_hit and asked_language(text) and p.intent in ("unknown", "greeting", "capabilities", "human"):
             p = Parse("language_request", {}, 1.0, p.lang)
-        said, p = self._hear_sms(text, p, just_sent)
+        if not self.guard_hit and p.intent in ("unknown", "transactions", "kb_question", "digits") and _SEND_MONEY.search(text):
+            p = Parse("send_money", {}, 1.0, p.lang)
+        said, p = (text, p) if p.intent == "send_money" else self._hear_sms(text, p, just_sent)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
         p = self._ask_the_model(said, p)
@@ -706,12 +721,18 @@ class CallEngine:
                        agent_asked=(f"asked which {fld}" if fld else f"last reply was a {self._last_move}"
                                     if self._last_move else None))
 
+    def _not_an_answer(self, text: str, p: Parse) -> bool:
+        """After an offer ("shall I send these by SMS?"): neither yes nor no, so most likely a new request in unusual words."""
+        words = len(text.split())
+        return (self.awaiting in ("sms_offer", "card_more", "queued") and p.intent == "unknown" and words >= 4
+                and self.gate_consent(text) not in ("yes", "no") and not (words == 4 and _READ_OUT.search(text)))
+
     def _ask_the_model(self, text: str, p: Parse) -> Parse:
         """The rules answer first. The model is asked when they return unknown, or the sentence sounds like a correction
         or two requests. It only ever proposes: low confidence, no answer or an error leaves the rules result, and
         whatever it proposes still meets the Policy Gate and the caller's yes/no."""
         fb = self._fallback
-        if not fb or self.guard_hit or self.awaiting not in (None, "clarify", "auth", "otp"):
+        if not fb or self.guard_hit or not (self.awaiting in (None, "clarify", "auth", "otp") or self._not_an_answer(text, p)):
             return p
         if self.awaiting is None and (_several(text) or _HOLD_ON.fullmatch(text)):
             return p
@@ -757,9 +778,13 @@ class CallEngine:
             self._audit("llm_turn", {**event, "outcome": "low_confidence", "changed": False})
             return p
         if u.parse.intent == "social_engineering":
-            # the input guard has already read this sentence and found nothing: "how old are you" is no attack
-            self._audit("llm_turn", {**event, "outcome": "not_used", "changed": False})
-            return p
+            # The input guard reads the known forms of a trick; the model also sees new ones. All it can cause is the fixed
+            # refusal, so a sure answer is taken; an unsure one is not ("how old are you" is no attack).
+            sure = unknown and u.confidence >= SURE_OF_TRICK
+            self._audit("llm_turn", {**event, "outcome": "refused" if sure else "not_used", "changed": sure})
+            if sure and _SECRET_WORD.search(text):
+                return Parse("secret_request", {}, u.confidence, p.lang)
+            return Parse("social_engineering", {}, u.confidence, p.lang) if sure else p
         if u.parse.intent == "goodbye" and p.intent != "goodbye":
             # a guess never ends the call ("give me five minutes" was once taken as goodbye): ask if there is anything else
             self._audit("llm_turn", {**event, "outcome": "asked_first", "changed": True})
@@ -830,9 +855,9 @@ class CallEngine:
 
     def _ask_the_model_while_waiting(self, text: str, p: Parse) -> Parse:
         """Waiting for digits or a code, the model only says what kind of non-answer the caller gave (no card at hand,
-        asks why, code not received, just agreeing) or that it is a product question. It never sees the caller's
-        digits and cannot choose an action; the reply is always fixed, reviewed wording."""
-        if self.awaiting == "otp" or p.slots.get("last4") or p.intent != "unknown" or self._waiting_kind(text, p):
+        asks why, code not received, just agreeing), that it is a product question, or which other service is meant. It
+        never sees the caller's digits. Another service still needs the digits; changing a card also needs the code and a yes."""
+        if self.awaiting == "otp" or p.slots.get("last4") or p.intent != "unknown" or self._waiting_kind(text, p) or _LOOKING.search(text):
             return p
         ctx = self._model_context()
         ctx.awaiting = self.awaiting
@@ -848,7 +873,9 @@ class CallEngine:
         ok = u is not None and u.parse.intent in allowed_intents(ctx) and u.confidence >= MIN_CONFIDENCE and u.parse.intent != "goodbye"
         self._audit("llm_turn", {**event, "intent": u.parse.intent if u else None,
                                  "outcome": "adopted" if ok else "no_answer" if u is None else "not_used"})
-        return Parse(u.parse.intent, {}, u.confidence, p.lang) if ok else p
+        if not ok:
+            return p
+        return Parse(u.parse.intent, u.parse.slots if u.parse.intent in SERVICES else {}, u.confidence, p.lang)
 
     def _nudge(self, kind: str, first_key: str) -> Reply:
         """A non-answer while waiting: answer what kind it was, never the same sentence twice in a row, and offer a
@@ -988,7 +1015,7 @@ class CallEngine:
         a = self.awaiting
         if p.intent == "distress":
             return self._r("distress", "ANSWER", number=_dig("14416", self.lang), emergency=_dig("112", self.lang))
-        if _HOLD_ON.fullmatch(text) and a in (None, "auth", "clarify", "csat"):
+        if (_HOLD_ON.fullmatch(text) or (a == "auth" and _LOOKING.search(text) and not p.slots.get("last4"))) and a in (None, "auth", "clarify", "csat"):
             if a == "csat":
                 self.awaiting = None                          # they are staying: the rating can wait
             return self._r("take_time", "ANSWER")          # "ruko, ruko": they need a moment; the open question stays open
@@ -1009,6 +1036,10 @@ class CallEngine:
             return self._r(p.intent, "CLARIFY")
         if p.intent == "scam_alert":
             return self._scam_pause(text)
+        if p.intent == "send_money":
+            if a in ("sms_offer", "card_more", "queued"):
+                self.awaiting, a = None, None
+            return self._r("no_money_moves", "ANSWER") + (self._ask_again() if a else self._r("anything_else", "ANSWER"))
         if p.intent == "sms_request":
             return self._on_sms_request()
         if a == "sms_offer":
@@ -1715,6 +1746,8 @@ class CallEngine:
                     r = self._r("tx_none", "ANSWER", what=what, digits=digits, when=when)
                     if d.get("last_match"):
                         r = r + self._r("tx_last_was", "ANSWER", item=render_rows([d["last_match"]]))
+                elif f.get("largest"):
+                    r = self._r("tx_largest", "ANSWER", digits=digits, items=render_rows(d["transactions"]))
                 else:
                     r = self._r("tx_found", "ANSWER", what=what, digits=digits, when=when,
                                 items=render_rows(d["transactions"]))
@@ -1768,6 +1801,8 @@ class CallEngine:
     def _kb_hits(self, text: str) -> list:
         """The knowledge cards that may answer. Lexical search first; if a selector is on, it picks the card, or says none.
         No answer from it (timeout, error, a made-up id, low confidence): the lexical hit stands only if it scored 0.8+."""
+        if _ABOUT_FD.fullmatch(text.strip()) and (card := self.kb.by_id("fd_basics")):
+            return [Hit(card, 1.0)]                # only "about FD": the plain facts, not the foreign-currency deposit
         lex = self.kb.search(text)
         sel = self._selector
         if not sel or not sel.enabled or self.guard_hit:

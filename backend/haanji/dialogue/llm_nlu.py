@@ -51,6 +51,10 @@ WAITING_INTENTS = {
     "ack": "only agrees or acknowledges (yes, okay, fine) and gives nothing else",
 }
 ALL_INTENTS = {**INTENTS, **WAITING_INTENTS}
+# While HaanJi waits for the card digits the caller may ask for another service ("dukaan pe swipe nahi ho raha, chalu kar
+# do"). Naming it starts nothing: it needs the same digits, and a card change also the code, the read-back and a yes.
+SERVICES = {"balance", "transactions", "fd_info", "fd_maturity_amount", "loan_info", "credit_card_info", "debit_card_status",
+            "block_card", "unblock_card", "card_channel"}
 SLOTS = {"card": ("debit", "credit"), "mode": ("temporary", "permanent"), "channel": ("ecom", "pos", "atm")}
 # A second request is only ever offered back to the caller ("shall I do that next?") if it is one of these. Never
 # fraud, a human, or anything the model could use to jump the queue.
@@ -87,7 +91,7 @@ def allowed_intents(ctx: Context | None) -> set[str]:
     if ctx is not None and ctx.awaiting == "clarify":
         return {i for i in (ctx.pending_intent, "human", "goodbye", "unknown") if i}
     if ctx is not None and ctx.awaiting in ("auth", "otp"):
-        waiting = {"cant_verify", "verify_help", "ack"} | ({"resend_code"} if ctx.awaiting == "otp" else set())
+        waiting = {"cant_verify", "verify_help", "ack"} | ({"resend_code"} if ctx.awaiting == "otp" else SERVICES)
         return waiting | {"kb_question", "human", "goodbye", "unknown"}
     return set(INTENTS)
 

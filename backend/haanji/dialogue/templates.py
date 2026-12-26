@@ -184,6 +184,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Yeh kaam hamari team karti hai, kyunki pehle aapke documents check hote hain. Maine kuch nahi badla. Kya main aapko unse jod doon?",
         "hi": "यह काम हमारी टीम करती है, क्योंकि पहले आपके दस्तावेज़ जाँचे जाते हैं। मैंने कुछ नहीं बदला। क्या मैं आपको उनसे जोड़ दूँ?",
     },
+    "no_money_moves": {
+        "en": "I can't send money on this call. I haven't moved anything.",
+        "hinglish": "Is call par main paise nahi bhej sakti. Maine kuch nahi bheja.",
+        "hi": "इस कॉल पर मैं पैसे नहीं भेज सकती। मैंने कुछ नहीं भेजा।",
+    },
     "block_modes": {
         "en": "A temporary block can be opened again later. A permanent block can't be undone, and you'd need a new card.",
         "hinglish": "Temporary block baad mein khul sakta hai. Permanent block wapas nahi khulta, uske baad naya card lena padta hai.",
@@ -709,6 +714,11 @@ T: dict[str, dict[str, str]] = {
         "en": "Your last {n} transactions on the account ending {digits}: {items}.",
         "hinglish": "Account ending {digits} ke pichhle {n} transactions: {items}.",
         "hi": "खाते (आख़िरी अंक {digits}) के पिछले {n} लेनदेन: {items}।",
+    },
+    "tx_largest": {
+        "en": "On the account ending {digits}, the largest one is {items}.",
+        "hinglish": "Account ending {digits} mein sabse bada: {items}.",
+        "hi": "खाते (आख़िरी अंक {digits}) में सबसे बड़ा: {items}।",
     },
     "tx_latest": {
         "en": "On the account ending {digits}, the latest transaction is {items}.",
