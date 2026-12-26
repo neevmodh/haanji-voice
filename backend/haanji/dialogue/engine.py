@@ -228,6 +228,8 @@ _LOAN_AGE = re.compile(r"(?=.*(\bloan\b|लोन|कर्ज|લોન))(?=.*(
 _DISTRESS = re.compile(r"\b(suicid\w*|kill(ing)? myself|end my life|want to die|don'?t want to live|khud ?kush\w*|aatma ?hat\w*|"
                        r"mar(na|ne) (chaht[aei]|ka (mann|man|dil))|mar ja(u|oo|au)n|jaan de (doo?n|dun|dunga|dungi)|jeena nahi|jeene ka (mann|man) nahi)\b|"
                        r"आत्महत्या|खुदकुशी|ख़ुदकुशी|मरना चाह|मरने का मन|जान दे (दूँ|दूं)|जीना नहीं|जगायचं नाही|मरायचं|આત્મહત્યા|મરી જવું|જીવવું નથી", re.I)
+_FRAUD_IN_GENERAL = re.compile(r"\b(bank|yahan)\b.*\b(fraud|scam)s? (hota|hote|hoti) (hai|hain)\b|\b(do|does) (fraud|scam)s? happen\b|\bsafe from (fraud|scam)s?\b|बैंक.*(फ्रॉड|धोखा) (होता|होते) है", re.I)
+_MY_FRAUD = re.compile(r"\b(mer[aei]|mujh\w*|mere|hum\w*|my|me|i|hua|hui|hue|ho ga\w+|kat\w*|paise|paisa|money)\b|मेर|मुझ|हमार|हुआ|हो गया|पैस", re.I)
 _HOW_ARE_YOU = re.compile(r"\b(kais[ei] (ho|hain|hai)|how are you|how('s| is) it going|kem cho|kas[ei] (aahat|ahes))\b|कैस[ीे] (हो|हैं)|कश[ाी] (आहात|आहेस)|કેમ છો", re.I)
 # a question about the product as a whole, not about one thing it has
 _GENERAL = re.compile(r"\b(baare (mein|me)|about|help|madad|chahiye|lena hai|leni hai|want an?|info)\b|बारे|चाहिए|मदद|बद्दल|हवे|વિશે|જોઈએ", re.I)
@@ -471,6 +473,8 @@ class CallEngine:
             self.guard_hit = None                 # "the other account", from a caller who has two of their own
         if self.guard_hit:
             p = Parse("social_engineering", {}, 1.0, p.lang)
+        if p.intent == "fraud_report" and _FRAUD_IN_GENERAL.search(text) and not _MY_FRAUD.search(text):
+            p = Parse("unknown", {}, 1.0, p.lang)          # a question about banks, not a report: nobody is transferred
         if _DISTRESS.search(text):                 # a life comes before any rule, model or open question
             self.guard_hit, p = None, Parse("distress", {}, 1.0, p.lang)
         elif not self.guard_hit and wants_slower(text) is not None:
@@ -1792,6 +1796,8 @@ class CallEngine:
                         return None
                 else:
                     self.misses = 0
+                if not got[1]:                               # understood as talk, only the wording was refused
+                    return self._r("how_are_you" if _HOW_ARE_YOU.search(text) else "chat_heard", "ANSWER")
                 return Reply(got[1], got[1], "ANSWER" if got[0] == "talk" else "CLARIFY", self.lang, intent="small_talk")
         return self._r("how_are_you", "ANSWER") if _HOW_ARE_YOU.search(text) else None
 

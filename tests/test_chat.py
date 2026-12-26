@@ -47,7 +47,7 @@ def test_small_talk_is_spoken_and_recorded(monkeypatch):
     assert ev["verdict"] == "accepted"
 
 
-@pytest.mark.parametrize("kw", [{"reply": "FD par 9 percent milta hai."}, {"status": 500}, {"kind": "nonsense"}, {"kind": "bank", "reply": "x"}])
+@pytest.mark.parametrize("kw", [{"kind": "unclear", "reply": "FD par 9 percent milta hai."}, {"status": 500}, {"kind": "nonsense"}, {"kind": "bank", "reply": "x"}])
 def test_a_bad_reply_falls_back_to_the_reviewed_sentence(monkeypatch, kw):
     _, e = call(monkeypatch, **kw)
     assert e.handle("yaar aaj dimaag kharab hai").text == "Maaf kijiye, ek baar phir boliye?"
@@ -117,3 +117,18 @@ def test_the_call_api_starts_and_answers_with_the_model_on(monkeypatch):
     c.post(f"/api/calls/{d['call_id']}/say", json={"text": "namaste ji"}, headers={"x-haanji-state": d["state"]})
     r = c.post(f"/api/calls/{d['call_id']}/say", json={"text": "yaar aaj dimaag kharab hai"}, headers={"x-haanji-state": d["state"]})
     assert r.status_code == 200 and r.json()["text"] == "Main badhiya hoon, aap bataiye?"
+
+
+def test_talk_whose_wording_is_refused_is_still_answered_as_talk(monkeypatch):
+    _, e = call(monkeypatch, reply="Sun rahi hoon, jaldi theek ho jayega.")
+    assert e.handle("yaar aaj dimaag kharab hai").text == "Ji, main sun rahi hoon. Aap bataiye, kya kaam hai?"
+
+
+@pytest.mark.parametrize("text,report", [
+    ("tumhare bank mein fraud hota hai kya", False), ("does fraud happen in your bank", False), ("is AU Bank safe from fraud", False),
+    ("mere saath fraud hua hai", True), ("aapke bank mein mere paise ka fraud hota hai", True), ("mere account mein fraud ho gaya", True),
+    ("I think there is fraud on my card", True)])
+def test_a_question_about_fraud_is_not_a_report(monkeypatch, text, report):
+    _, e = call(monkeypatch)
+    e.handle(text)
+    assert ("fraud_report" in e.intents) is report
