@@ -2,7 +2,7 @@
 // One block is one record in the database.
 window.CallRecord = (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const LANG = { hinglish: "Hinglish", en: "English", hi: "Hindi", mr: "Marathi", gu: "Gujarati", ta: "Tamil", te: "Telugu", bn: "Bengali", pa: "Punjabi", kn: "Kannada", ml: "Malayalam", od: "Odia" };
+  const LANG = { hinglish: "Hinglish", en: "English", hi: "Hindi", mr: "Marathi", gu: "Gujarati", ta: "Tamil", te: "Telugu", bn: "Bengali", pa: "Punjabi", kn: "Kannada", ml: "Malayalam", or: "Odia" };
   const END = { resolved: ["Completed", "ok"], transferred: ["Went to a person", "warn"], abandoned: ["Caller hung up", "neutral"], caller_away: ["Line went quiet", "neutral"], left: ["Caller left", "neutral"], open: ["In progress", "brand"] };
   const DESK = { savings: "Savings accounts", business: "Current accounts and business", deposits: "Fixed deposits", debit_card: "Debit cards", credit_card: "Credit cards", home_loan: "Home and property loans", loans: "Vehicle, gold and personal loans", investments: "Mutual funds and 3-in-1", insurance: "Insurance", safety: "Fraud and safety" };
 
@@ -21,16 +21,57 @@ window.CallRecord = (() => {
   const kind = (s) => (s.type === "check" ? s.tone : s.type);
   const NAME = { caller: "Caller", agent: "HaanJi", ok: "Check passed", wait: "Check: something is still needed", stop: "Refused", done: "Done by the bank", sms: "SMS sent", note: "Note", system: "Technical record" };
 
-  // adds blocks for records that are not there yet, so a growing call only drops the new ones
-  function blocks(el, steps) {
+  // adds blocks for records that are not there yet, so a growing call only drops the new ones.
+  // A block is a button: `onPick(index)` hears which record was asked for.
+  function blocks(el, steps, onPick) {
+    if (onPick) el.onclick = (e) => { const b = e.target.closest(".block"); if (b) onPick([...el.children].indexOf(b)); };
     if (steps.length < el.children.length) el.replaceChildren();
     steps.slice(el.children.length).forEach((s, i) => {
-      const b = document.createElement("i");
+      const b = document.createElement("button");
+      b.type = "button";
       b.className = "block " + kind(s);
       b.style.setProperty("--i", i);
       b.title = `${NAME[kind(s)]}: ${s.text}`;
+      b.setAttribute("aria-label", `${clock(s.at)}, ${b.title}`);
       el.appendChild(b);
     });
+  }
+
+  // ---------------------------------------------------------------- the voice of one line, sentence after sentence
+  let turn = 0, sound = null;
+  function hush() { turn++; if (sound) { sound.pause(); URL.revokeObjectURL(sound.src); sound = null; } }
+  // resolves to true when everything was played, false when it was stopped or could not be loaded
+  async function play(urls, headers, rate = 1) {
+    hush();
+    const mine = turn, load = (u) => fetch(u, { headers }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+    let coming = load(urls[0]);
+    for (let i = 0; i < urls.length; i++) {
+      const blob = await coming;
+      if (mine !== turn || !blob) return false;
+      coming = i + 1 < urls.length ? load(urls[i + 1]) : null;
+      const a = (sound = new Audio(URL.createObjectURL(blob)));
+      a.playbackRate = rate;
+      const ok = await new Promise((done) => { a.onended = () => done(true); a.onerror = () => done(false); a.onpause = () => { if (!a.ended) done(false); }; a.play().catch(() => done(false)); });
+      URL.revokeObjectURL(a.src);
+      if (mine !== turn || !ok) return false;
+    }
+    sound = null;
+    return true;
+  }
+
+  // what a block holds: who, when, the words, and a button for the voice. `listen`: starts the voice and resolves when it is over
+  function peek(el, s, listen, why = "No voice was saved for this line.") {
+    const spoken = s.type === "caller" || s.type === "agent", can = spoken && s.voice?.length && listen;
+    el.hidden = false;
+    el.innerHTML = `<p class="peek-who"><i class="block ${kind(s)}"></i><b>${NAME[kind(s)]}</b><time>${clock(s.at)}</time></p><p class="peek-text" lang="${esc(s.lang || "en")}">${esc(s.text)}</p>`;
+    if (!spoken) return;
+    if (!can) { el.insertAdjacentHTML("beforeend", `<p class="small muted">${why}</p>`); return; }
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn sm"; el.appendChild(b);
+    const idle = () => { b.textContent = "Play the voice"; b.setAttribute("aria-pressed", "false"); };
+    const go = async () => { b.textContent = "Stop"; b.setAttribute("aria-pressed", "true"); await listen(); idle(); };
+    b.onclick = () => (b.getAttribute("aria-pressed") === "true" ? hush() : go());
+    go();
   }
 
   function line(s) {
@@ -53,5 +94,5 @@ window.CallRecord = (() => {
   const shape = (c) => c.specialists[c.specialists.length - 1] || "key";
   const title = (c) => c.topics.find((t) => t !== "Talk to a person") || c.topics[0] || "Short call";
 
-  return { me, blocks, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
+  return { me, blocks, play, hush, peek, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
 })();

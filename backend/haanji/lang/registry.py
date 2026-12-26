@@ -120,7 +120,46 @@ _ASKS_LANGUAGE = re.compile(r"\b(speak|talk|reply|answer|baat|bol\w*|bola|bolu|j
 def asked_language(text: str) -> str | None:
     """The language a caller asks HaanJi to speak ("marathi mein baat karo"); None when the sentence is about something else."""
     named = [code for code, names in _NAMES.items() if re.search(names, text, re.I)]
-    return named[-1] if named and len(text.split()) <= 8 and _ASKS_LANGUAGE.search(text) else None
+    if named and (len(text.split()) <= 8 and _ASKS_LANGUAGE.search(text) or _WANTS_IT.search(text)):
+        return named[-1]
+    return "hinglish" if not named and _NOT_THIS.search(text) else None
+
+
+# "I want a proper Hindi response", at any length
+_L = r"(?:hindi|english|marathi|gujarati|tamil|telugu|bengali|bangla|punjabi|kannada|malayalam|odia|oriya)"
+_WANTS_IT = re.compile(rf"\b(want|need|give me|prefer|only)\b[^.?!]*\b{_L} (response|reply|replies|answer|language|only|me|mein)\b|"
+                       rf"\b{_L} (me|mein|main) (hi )?(baat|bol\w*|jawab|batao|bataiye|chahiye)\b|\b(speak|talk|reply|answer|respond)\b[^.?!]*\bin {_L}\b", re.I)
+# "I don't want this language", "yeh kaunsi bhasha hai", with no language named: back to everyday Hindi
+_NOT_THIS = re.compile(r"\b(don'?t|do not|not|nahi|mat|stop|why|which|what|kaun ?s[ai]|kya)\b[^.?!]*\b(this|ye|yeh|is|are you) ?(speaking )?(language|bhasha|zabaan|zuban)\b|"
+                       r"\bwhich language (are you|is this)\b|\b(ye|yeh) (kaun ?si|konsi|kya) (bhasha|language)\b|(ये|यह) (कौन ?सी|क्या) भाषा", re.I)
+
+
+_HINDI_ROMAN = set("""hai hain hoon hu ho mera meri mere mujhe mujhko aap aapka aapki aapke aapko kya kyun kyon kitna kitni kitne kaise kaisa kab kahan batao bataiye
+    bata nahi nahin haan karo karna kar dijiye chahiye ka ki ke mein se aur abhi raha rahi wala wali lagegi lagega gaya gayi tha thi""".split())
+
+
+def trusted_guess(guess: str | None, roman: str) -> str | None:
+    """The speech service's language guess for one sentence, or None when the words do not bear it out.
+
+    Four digits were once heard as Odia, and the whole call turned Odia. A new regional language needs at least four words,
+    or three with a Marathi or Gujarati word among them, that are neither plain English nor plain Hindi. `roman`: the words in Roman letters."""
+    if guess in (None, "en", "hi", "hinglish"):
+        return None
+    if script_of(roman) != "latin":
+        return guess if sum(any(c.isalpha() for c in w) for w in roman.split()) >= 2 else None
+    words = re.findall(r"[a-z']+", roman.lower())
+    if guess in ("mr", "gu") and len(words) >= 3 and set(words) & _REGIONAL_ROMAN:
+        return guess
+    if len(words) < 4 or sum(w in _HINDI_ROMAN for w in words) >= 2 or sum(w in _ENGLISH_ROMAN for w in words) >= 2:
+        return None
+    return guess
+
+
+_ENGLISH_ROMAN = set("""the my is are i i'm you your what which how when where why who show tell give want need please can could do does did of for in on to
+    last only and not don't this that it with was have has much many speak""".split())
+# Marathi and Gujarati words that show the language even beside English banking words ("maru balance ketlu che")
+_REGIONAL_ROMAN = set("""maru mari mara mane che chhe ketlu ketla ketli shu su tamaru tamari joiye karvu karjo majha majhe majhi mazha mazhe mazhi mala aahe ahe
+    kiti kay kaay tumhi sanga pahije nako hava karaycha""".split())
 
 
 # Languages whose own words the understanding rules read. Everything else is heard through

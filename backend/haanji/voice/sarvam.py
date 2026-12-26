@@ -164,10 +164,13 @@ def hear(voice: SarvamVoice, audio: bytes, filename: str, content_type: str,
     Gujarati, translation to English for the rest). `lang_hint` is set when the transcript is
     a translation, so replies and logs still use the caller's own language.
     """
-    from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, stt_plan
+    from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, stt_plan, trusted_guess
+    if known_lang in ("en", "hi", "hinglish"):
+        known_lang = None                          # these three are heard the same way, and the caller may still change
     mode, code = stt_plan(known_lang)
     stt = voice.transcribe(audio, filename, content_type, mode=mode, language_code=code)
-    lang = known_lang or from_sarvam(stt.language_code)
+    guess = from_sarvam(stt.language_code)
+    lang = known_lang or (guess if guess in ("en", "hi") else trusted_guess(guess, stt.transcript))
     if lang and lang not in ("en", "hi") and known_lang is None:
         mode, code = stt_plan(lang)
         again = voice.transcribe(audio, filename, content_type, mode=mode, language_code=code)

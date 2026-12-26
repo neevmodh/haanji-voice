@@ -58,7 +58,7 @@
       ...(waits.length ? { "Voice started": `after ${(waits[Math.floor(waits.length / 2)] / 1000).toFixed(1)} s, in the middle case` } : {}),
     }).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     $("lines").innerHTML = d.steps.map(R.line).join("") || "<li>No words were recorded.</li>";
-    $("tape").replaceChildren(); R.blocks($("tape"), d.steps);
+    $("tape").replaceChildren(); R.blocks($("tape"), d.steps, pick); $("peek").hidden = true;
     $("scrub").max = d.steps.length - 1;
     $("seals").textContent = `${d.records} records. ${d.intact ? "The server says every seal holds." : "THE SERVER FOUND A BROKEN SEAL."}`;
     $("seals").className = d.intact ? "" : "bad";
@@ -87,16 +87,33 @@
       if (li) box.scrollTo({ top: li.offsetTop - box.offsetTop - box.clientHeight * 0.55, behavior: calm() ? "auto" : "smooth" });
     }
   }
-  function stop() { clearTimeout(timer); timer = 0; $("run").textContent = "Play it again"; $("run").setAttribute("aria-pressed", "false"); if (open) stage.mode("idle"); }
-  function next() {
+  const voices = (s) => (s.voice || []).map((c) => `/api/history/${encodeURIComponent(open.call_id)}/voice/${c}`);
+  // one block, or one line of the conversation: its words, and its voice
+  function pick(i) {
+    if (i < 0) return;
+    stop(); move(i);
+    const s = open.steps[i];
+    R.peek($("peek"), s, () => R.play(voices(s), H(), Number($("speed").value)), "No voice was saved for this line: it was typed, or the call is from before voices were saved.");
+  }
+  $("lines").onclick = (e) => { const li = e.target.closest("li[data-seq]"); if (li && !getSelection().toString()) pick(open.steps.findIndex((s) => s.seq === Number(li.dataset.seq))); };
+  function stop() { clearTimeout(timer); timer = 0; R.hush(); $("run").textContent = "Play it again"; $("run").setAttribute("aria-pressed", "false"); if (open) stage.mode("idle"); }
+  async function next() {
     if (at >= open.steps.length - 1) { stop(); return; }
     move(at + 1);
-    const s = open.steps[at], read = s.type === "agent" || s.type === "caller" ? 700 + Math.min(2600, s.text.length * 26) : s.type === "system" ? 160 : 1000;
+    const s = open.steps[at], id = open.call_id, here = at;
+    if (s.voice?.length) {                    // the real voices, one after the other
+      const mark = (timer = setTimeout(() => {}, 0));
+      const played = await R.play(voices(s), H(), Number($("speed").value));
+      if (timer !== mark || open.call_id !== id || at !== here) return;       // stopped, or moved elsewhere meanwhile
+      if (played) { timer = setTimeout(next, 250); return; }
+    }
+    const read = s.type === "agent" || s.type === "caller" ? 700 + Math.min(2600, s.text.length * 26) : s.type === "system" ? 160 : 1000;
     timer = setTimeout(next, read / Number($("speed").value));
   }
   $("run").onclick = () => {
     if (timer) { stop(); return; }
     if (at >= open.steps.length - 1) move(0);
+    $("peek").hidden = true;
     $("run").textContent = "Pause"; $("run").setAttribute("aria-pressed", "true");
     timer = setTimeout(next, 500);
   };

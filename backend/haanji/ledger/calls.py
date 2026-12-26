@@ -144,6 +144,9 @@ class CallBook:
         self._run("UPDATE {t} SET owner=NULL WHERE owner=?", (owner,))
         return n
 
+    def ids_of(self, owner: str) -> list[str]:
+        return [r[0] for r in self._run("SELECT call_id FROM {t} WHERE owner=?", (owner,))]
+
     # ------------------------------------------------------------------ reading
     def owner_of(self, call_id: str) -> str | None:
         rows = self._run("SELECT owner FROM {t} WHERE call_id=?", (call_id,))

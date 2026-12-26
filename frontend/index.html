@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
   <link rel="stylesheet" href="/assets/site.css?v=sharp1">
-  <link rel="stylesheet" href="/static/record.css?v=sharp1">
-  <link rel="stylesheet" href="/static/styles.css?v=width1">
+  <link rel="stylesheet" href="/static/record.css?v=voice1">
+  <link rel="stylesheet" href="/static/styles.css?v=voice1">
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -118,7 +118,8 @@
     </div>
     <div class="card saved">
       <div class="saved-head"><p id="ledger" class="ledger" role="status">Each step of the call is saved here</p><button id="ledgerBtn" class="btn secondary sm" type="button" disabled>View events</button></div>
-      <div id="blocks" class="blocks" aria-hidden="true"></div>
+      <div id="blocks" class="blocks" role="group" aria-label="Records of this call: choose one to read and hear it"></div>
+      <div id="peek" class="peek" role="status" hidden></div>
       <p class="key-line small"><span><i class="block caller"></i>caller</span><span><i class="block agent"></i>HaanJi</span><span><i class="block ok"></i>check</span><span><i class="block done"></i>done</span><span><i class="block stop"></i>refused</span></p>
     </div>
   </section>
@@ -164,11 +165,11 @@
 </div></footer>
 <script src="/assets/stage.js?v=sharp1"></script>
 <script src="/assets/motion.js?v=sharp1" onerror="document.documentElement.classList.remove('js')"></script>
-<script src="/static/server-voice.js?v=sharp1"></script>
-<script src="/static/stream-voice.js?v=sharp1"></script>
-<script src="/static/record.js?v=sharp1"></script>
-<script src="/static/app.js?v=sharp1"></script>
-<script src="/static/call-scene.js?v=sharp1"></script>
-<script src="/static/call-live.js?v=sharp1"></script>
+<script src="/static/server-voice.js?v=voice1"></script>
+<script src="/static/stream-voice.js?v=voice1"></script>
+<script src="/static/record.js?v=voice1"></script>
+<script src="/static/app.js?v=voice1"></script>
+<script src="/static/call-scene.js?v=voice1"></script>
+<script src="/static/call-live.js?v=voice1"></script>
 </body>
 </html>
