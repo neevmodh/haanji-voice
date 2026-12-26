@@ -27,6 +27,8 @@ def _all(*parts: str, no: str = r"(?!)") -> tuple[tuple[re.Pattern, ...], re.Pat
 
 # (what the sentence must hold, what it must not; the card). The first match wins.
 _ROUTES: list[tuple[tuple, str]] = [
+    (_all(r"\b(repo|crr|slr) rate\b|रेपो रेट|રેપો રેટ"), NO_CARD),                              # the RBI's own rates
+    (_all(r"\b(interest|tds|balance) certificate\b"), NO_CARD),
     (_all(_CREDIT, r"\b(foreign|international|forex|abroad|videsh|currency)\b|विदेश|વિદેશ", no=r"\b(off|band|chalu|enable\w*|disable\w*)\b"), "credit_card_forex"),
     (_all(_CREDIT, r"\b(interest|byaj|penalty|late|revolving|cash (nika\w*|withdraw\w*|advance))\b|ब्याज|जुर्मान|लेट|व्याज|વ્યાજ",
           no=r"\bannual\b|\bemi\b|\bzenith\b"), "credit_card_charges"),

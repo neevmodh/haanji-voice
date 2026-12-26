@@ -28,7 +28,7 @@ from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SERVICES, SLOTS, Context, Unders
 from . import specialists
 from .nlu import Parse, card_pause, clearly_english, detect_language, frustration_score, not_a_block_request, parse, tx_filters
 from .glossary import explain
-from .speech import format_inr, spoken_amount, spoken_date, spoken_digits
+from .speech import format_inr, number_words, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.voice.turns import is_hesitation
 from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, asked_language, reply_language
@@ -309,6 +309,19 @@ class Reply:
 _SPOKEN_ORDER = {"mode": ["temporary", "permanent"], "channel": ["ecom", "pos", "atm"], "enabled": [True, False]}
 
 
+# The caller checks the line, which phone callers do often
+_CAN_YOU_HEAR = re.compile(r"\b(sunai|sun) (de|aa|pa) ?rah\w+\b|\b(aawaa?z|awaa?z) aa rah\w+\b|\bcan you hear\b|\bare you there\b|सुनाई दे रह|आवाज़? आ रह|ऐकू येत|સંભળાય", re.I)
+# Money that left while the payment or the cash machine failed: look at the debits first; not a theft, no reason to block a card
+_PAYMENT_FAILED = re.compile(
+    r"(?=.*\b(upi|atm|payment|transaction|transfer|recharge)\b)(?=.*\b(fail\w*|atak\w*|stuck|declined|(paise|paisa|cash) nah?in? (nik\w+|mil\w+|aay\w+)|nah?in? nikl\w+|did ?n.t (come|get|dispense))\b)"
+    r"(?=.*\b(kat|kata|kate|cut|debited|deducted|wapas|refund)\b)|(?=.*(यूपीआई|एटीएम|पेमेंट|ट्रांजैक्शन))(?=.*(फेल|अटक|नहीं निकल))(?=.*(कट|वापस))", re.I)
+_A_LINK = re.compile(r"\blinks?\b|लिंक|લિંક", re.I)
+_FILLED_IN = re.compile(r"\b(bhar|daal|dal|de|enter|kar|khol) (di\w+|chuk\w+)\b|\b(filled|entered|submitted|clicked|typed)\b|(भर|डाल|दे|कर|खोल) (दि|दी|चुक)|भरल|टाकल|ભર્ય|ભરી દી|નાખ્ય", re.I)
+# "Which account?": both of them, the fuller one (hearing both answers it), or any
+_BOTH = re.compile(r"\b(dono\w*|both|sab|saare|all|zyada|jyada|more money)\b|दोनों|दोन्ही|ज़्यादा|ज्यादा|जास्त|બંને|બન્ને|વધારે", re.I)
+_ANY = re.compile(r"\b(koi (bhi|sa bhi)|any( one)?|either)\b|कोई (भी|सा भी)|कोणतेही|કોઈ પણ", re.I)
+
+
 # Words that mean the digits in a sentence are the verification factor, not just a card ending ("my credit card ending 4455").
 _OFFERED_DIGITS = re.compile(r"(last|aakhri|akhri|antim)\s*(4|four|chaar|char)|\bdigits?\b|\bank\b|अंक|आखिरी|आख़िरी|અંક|છેલ્લા|अंक", re.I)
 
@@ -360,7 +373,7 @@ _OPEN_ACCOUNT = re.compile(
 
 _SLOWER = re.compile(
     r"\b(speak|talk|say (it|that)|go)\b.{0,15}\b(slow|slowly|slower)\b|\bslow(er)? (down|please)\b|^\W*(slower|slowly)\W*$|"
-    r"\b(speaking|talking|going)\b.{0,8}\btoo fast\b|\bdh?ee?re\b.{0,12}\b(bol|bata|kah)\w*|\btez (bol|bata) rah[ei]|"
+    r"\b(speaking|talking|going)\b.{0,8}\btoo fast\b|\bdh?(ee?|i)re\b.{0,12}\b(bol|bata|kah)\w*|\btez (bol|bata) rah[ei]|"
     r"\baa?ra+m se\b.{0,12}\b(bol|bata|kah)\w*|आराम से.{0,12}(बोल|बता|कह)|धीरे.{0,12}(बोल|बता|कह)|तेज.{0,3}(बोल|बता) रह|हळू.{0,12}(बोल|सांग)|(ધીમે|ધીરે).{0,12}(બોલ|કહ)", re.I)
 _NORMAL_SPEED = re.compile(r"\b(normal|usual) speed\b|\b(speak|talk)\b.{0,8}\b(faster|normally)\b|\b(thoda )?tez (bol|bata)(o|iye|na)\b|"
                            r"तेज़? (बोलो|बोलिए|बताओ)|नॉर्मल स्पीड", re.I)
@@ -1082,6 +1095,18 @@ class CallEngine:
             return self._r(p.intent, "CLARIFY")
         if p.intent == "scam_alert":
             return self._scam_pause(text)
+        if p.intent in ("unknown", "greeting") and len(text.split()) <= 8 and _CAN_YOU_HEAR.search(text):
+            return self._r("hear_you", "CLARIFY") + self._ask_again() if a in ("auth", "otp", "clarify") else self._r("listening", "ANSWER")
+        if a is None and p.intent in ("unknown", "fraud_report", "transactions", "kb_question") and _PAYMENT_FAILED.search(text):
+            f = tx_filters(text)                              # first look whether the money really left
+            return self._r("payment_failed", "ANSWER") + self._run("transactions", self._args_for("transactions", {
+                **{k: f[k] for k in ("amount", "days", "kind") if k in f}, "direction": "D", **({} if "amount" in f else {"latest": True})}))
+        if "scam_link" in self._last_keys and a is None and p.intent in ("unknown", "thanks", "greeting"):
+            # "if you filled something in, tell me": a yes gets the card block and the fraud team, a no gets on with the call
+            if (ans := self.gate_consent(text)) == "yes" or (ans != "no" and _FILLED_IN.search(text)):
+                return self._scam_pause(text, filled=True)
+            if ans == "no":
+                return self._r("anything_else", "ANSWER")
         if p.intent == "send_money":
             if a in ("sms_offer", "card_more", "queued"):
                 self.awaiting, a = None, None
@@ -1244,6 +1269,17 @@ class CallEngine:
                 args = {k: v for k, v in self.pending["args"].items() if k != "last4"} | {"card": other} | resolved
                 self.awaiting, self.clarify, self.pending["args"] = None, None, args
                 return self._run(self.pending["intent"], args)
+            if (not resolved and self.clarify.get("field") == "account" and self.pending and self.pending["intent"] == "balance"
+                    and p.intent in ("unknown", "balance") and _BOTH.search(text)):
+                ends = [o["last4"] for o in self.clarify["options"]][:3]
+                self.awaiting, self.clarify = None, None
+                r = self._run("balance", {"account_last4": ends[0]})
+                for end in ends[1:]:
+                    if r.parts and r.parts[-1].key == "anything_else":       # "anything else?" comes once, at the end
+                        tail = r.parts.pop()
+                        r.text, r.speak = r.text.removesuffix(tail.render()).rstrip(), r.speak.removesuffix(tail.render(True)).rstrip()
+                    r = r + self._run("balance", {"account_last4": end})
+                return r
             if resolved:
                 self.awaiting, self.clarify = None, None
                 self.pending["args"].update(resolved)
@@ -1305,6 +1341,9 @@ class CallEngine:
             if intent in ("unknown", "kb_question", "debit_card_status", "transactions", "card_channel", "balance") and "credit" not in text.lower():
                 self._wants_channel = next(c for c, pat in _CHANNEL_WORDS if re.search(pat, m.group(), re.I))
                 return self._run("debit_card_status", {})
+        if intent == "unknown" and len(text.split()) <= 5 and self.topic == "loans" and self._gold_open():
+            if amount := playbooks.read("loans", text, "amount").get("amount"):       # "gold loan chahiye" - "2 lakh"
+                return self._r("gold_amount", "ANSWER", amount=_amt(amount, self.lang))
         sid = playbooks.start(text, intent) or playbooks.sum_asked(text, intent)
         if sid:
             self._pb = {"id": sid, "facts": {}, "asked": [], "said": text}
@@ -1320,7 +1359,7 @@ class CallEngine:
             self.awaiting, self.offered_human = "offer_human", True
             return r + self._r("offer_open", "ANSWER")
         if intent == "greeting":
-            return self._r("anything_else", "ANSWER")
+            return self._r("listening", "ANSWER")
         if intent == "maybe_human":
             self.awaiting, self.offered_human = "offer_human", True
             return self._r("offer_person", "CLARIFY")
@@ -1596,6 +1635,9 @@ class CallEngine:
                               asked=_dig(c["asked"], L))
         if f == "account":
             opts = c["options"]
+            if c.get("tries") and not missing and len(opts) == 2:       # not understood once: a shorter question, answered by digits
+                a, b = (_dig(o["last4"], L) for o in opts)
+                return self._r("which_account_again", "CLARIFY", a=a, b=b)
             r = self._r("which_account", "CLARIFY", n=len(opts), options=self._options(
                 [(o["last4"], o["type"]) for o in opts]))
             return missing + r if missing else r
@@ -1619,6 +1661,15 @@ class CallEngine:
             return sep.join(f'{word("ending", L)} {_dig(d, L)(mode)} ({label})' for d, label in pairs)
         return render
 
+    def _ending_said(self, opts: list[dict]) -> str | None:
+        """ "17 wala", "seventeen", "satrah wala": the one offered account that ends so."""
+        said = self._said.lower()
+        nums = re.findall(r"(?<!\d)\d{2,3}(?!\d)", said)
+        hits = {o["last4"] for o in opts for n in [int(o["last4"][-2:])] if n >= 10 and (
+            any(o["last4"].endswith(x) for x in nums)
+            or any(re.search(rf"(?<!\w){re.escape(number_words(n, lang))}(?!\w)", said) for lang in ("en", "hinglish", "hi")))}
+        return hits.pop() if len(hits) == 1 else None
+
     def _resolve_option(self, p) -> dict:
         f, opts, s = self.clarify["field"], self.clarify.get("options", []), p.slots
         if f == "account":
@@ -1634,6 +1685,8 @@ class CallEngine:
                 m = [o for o in opts if o.get("salary")]
                 if len(m) == 1:
                     return {"account_last4": m[0]["last4"]}
+            if (end := self._ending_said(opts)) or (opts and _ANY.search(self._said)):
+                return {"account_last4": end or opts[0]["last4"]}
         elif f == "card":
             if s.get("last4") and any(o["last4"] == s["last4"] for o in opts):
                 return {"last4": s["last4"]}
@@ -2024,6 +2077,11 @@ class CallEngine:
         return (sid == "loans" and bool(re.search(playbooks.LOAN_CARDS[0][0], said, re.I))) or (
             sid == "business" and self._business_loan(said))
 
+    def _gold_open(self) -> bool:
+        """The caller's sentence before this one was about a gold loan."""
+        said = [t for role, t in self.history if role == "caller" and t != redact(self._said)]
+        return bool(said and re.search(playbooks.LOAN_CARDS[0][0], said[-1], re.I))
+
     @staticmethod
     def _business_loan(said: str) -> bool:
         return bool(_LOAN_WORD.search(said.lower()) or _NEEDS_MONEY.search(said))
@@ -2089,12 +2147,15 @@ class CallEngine:
             return r + more if r else more
         return more
 
-    def _scam_pause(self, text: str) -> Reply:
+    def _scam_pause(self, text: str, filled: bool = False) -> Reply:
         """AnyDesk, a shared screen, secrecy, someone coaching the caller: every change stops, only a card block stays."""
         self._gate("hold")
         self.pending = self.token = self.clarify = self.queued = self.queued_offer = self._pb = self._next_card = None
         self._specialise("safety")
         self._audit("security_event", {"call_id": self.s.call_id, "type": "possible_scam"})
+        if not filled and _A_LINK.search(text) and not _FILLED_IN.search(text):
+            self.awaiting = None                          # only received so far: the advice they asked for, no transfer
+            return self._r("scam_link", "ANSWER")
         self.awaiting = "offer_block"
         return self._r("scam_pause", "CLARIFY")
 

@@ -118,7 +118,7 @@ def _extract(text: str) -> dict:
     elif _any(t, r"\b(enable|start|chalu|shuru|activate|allow|resume)\b", r"\b(turn|switch|put|keep) (it |them |this )?on\b",
               r"\bon (kar|karo|kardo|kar do|kijiye|karein)\b", r"\bon\W*$", r"चालू", r"सुरू", r"ચાલુ"):
         slots["enabled"] = True
-    ordinals = {"pehla": 0, "pehle": 0, "first": 0, "dusra": 1, "doosra": 1, "second": 1, "teesra": 2, "third": 2,
+    ordinals = {"pehla": 0, "pehle": 0, "pahla": 0, "pahle": 0, "pehela": 0, "pahela": 0, "pela": 0, "paila": 0, "first": 0, "dusra": 1, "doosra": 1, "second": 1, "teesra": 2, "third": 2,
                 "पहला": 0, "दूसरा": 1, "तीसरा": 2, "पहिले": 0, "पहिला": 0, "दुसरे": 1, "तिसरे": 2,
                 "પહેલું": 0, "પહેલા": 0, "બીજું": 1, "બીજા": 1, "ત્રીજું": 2}
     for w, i in ordinals.items():
@@ -172,6 +172,7 @@ def tx_filters(text: str) -> dict:
         f.pop("kind", None)  # Either channel could explain the debit.
     if not re.search(r"\b(maine|mai ne|humne|i)\b|मैंने|हमने", t) and re.search(r"\bne\b.{0,25}\bbhej[eai]\b|ने.{0,25}भेजे", t):
         f["direction"] = "C"                 # "ek dost ne paise bheje the, aaye kya": money towards the caller
+        f["latest"] = True                   # the newest credit answers "did it come?"; a list of old ones does not
     if re.search(r"\b(biggest|largest|highest|sabse (bad[aei]|zyada|jyada))\b|सबसे (बड़|बड|ज़्यादा|ज्यादा)|सर्वात मोठ|સૌથી મોટ", t):
         f["largest"] = True
     m = _AMOUNT.search(t)
@@ -250,6 +251,17 @@ _RULES: list[tuple[str, list[str]]] = [
         r"^(?!.*\b(clicked|click (kar di\w*|ho ga\w+|ki\w+))\b)(?=.*\b(sms|messages?|msg|links?|e-?mail|whatsapp)\b)(?=.*\b(kyc|expir\w*|suspend\w*|will be (blocked|closed)|click)\b)"
         r"(?!.*\b(send|bhej\w*|update|karna|karwana)\b)",
         r"^(?=.*(लिंक|मैसेज|एसएमएस|मेसेज|લિંક|મેસેજ))(?=.*(केवाईसी|केवायसी|क्लिक करूं|क्लिक करूँ|કેવાયસી|ક્લિક કરું))",
+        # any link the caller was sent, whatever it promises ("KYC update", "loan approved"); asking HaanJi to send one is not this
+        r"^(?!.*\b(clicked|click (kar di\w*|ho ga\w+|ki\w+)|bhej (do|dijiye|dena)|send me|de do)\b)(?=.*\blinks?\b)"
+        r"(?=.*\b(aaya|aya|aayi|aai|mila|mili|bheja|received|got|came|sent|click|khol\w*|sahi|asli|fake|genuine|safe)\b)",
+        r"^(?!.*(भेज दो|भेज दीजिए|पाठवा))(?=.*लिंक)(?=.*(आया|आई|मिला|मिली|आली|आला|क्लिक|खोल))", r"^(?!.*મોકલો)(?=.*લિંક)(?=.*(આવી|મળી|ક્લિક|ખોલ))",
+        r"\b(refund|cashback|prize|receive|paise? (lene|paane|milne))\b.{0,30}\b(pin|otp)\b.{0,15}\b(daal\w*|dal[no]\w*|enter|maang\w*|bata\w*)\b",
+        r"\b(bijli|light|electricity)\b.{0,50}\b(kat|cut|disconnect\w*)\b.{0,40}\b(call|number|link|pay)\b",
+        r"\b(koi|kisi ne|someone|somebody)\b.{0,40}\bdoubl\w*\b",
+        r"\b(job|naukri|work from home)\b.{0,50}\b(fees?|deposit|advance|paise|paisa|\d+)\b.{0,20}\b(ma+ng (rah\w+|li\w*)|ma+nge|asking|asked)\b",
+        r"\b(bet[ae]|beti|papa|rishtedaar|son|daughter|relative|dost)\b.{0,12}\b(ke naam se|ban ?kar|ki aawaz|voice)\b.{0,40}\b(paise|money)\b",
+        r"\b(woh|wo|vo|he|she|they|unhone|usne)\b.{0,25}\b(otp|pin|cvv|password)\b.{0,15}\b(ma+ng\w*|poo?ch\w*|puch\w*)\b",
+        r"\bsim\b.{0,25}\b(band|block\w*|close\w*)\b.{0,40}\b(dabao|press|bol rah\w+)\b",
         # a caller who asked for a code or PIN in the bank's name
         r"\b(call|phone|caller|kisi ne|someone|somebody)\b.{0,60}\b(otp|pin|cvv|password)\b.{0,12}\b(ma+ng\w*|poo?ch\w*|puch\w*)\b|\b(call\w*|someone|somebody)\b.{0,40}\b(asked|asking|wants?|wanted)\b.{0,20}\b(otp|pin|cvv|password)\b",
         r"\bdigital arrest\b|डिजिटल अरेस्ट|\b(police|cbi|customs|ed officer|court)\b.{0,30}\b(arrest|parcel|video call|fine)\b",
@@ -259,7 +271,8 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\b(account|khata|khaata)\b.{0,12}\b(band|bandh|close) (karna|karwana|karvana|karana|karo|kar do|kar dijiye|karwa)",
         r"(खाता|खाते|अकाउंट|अकाऊंट).{0,12}(बंद|क्लोज) (कर|करवा|करना|करायच)", r"(ખાતું|ખાતા|એકાઉન્ટ).{0,12}બંધ કર",
         r"\b(name|naam)\b.{0,15}\b(change|correct|correction|badal\w*|badl\w*|galat|theek)\b", r"\b(change|correct) (my |the )?name\b", r"(नाम|नाव).{0,12}(बदल|ग़लत|गलत|चुक|सुधार)", r"નામ.{0,12}(બદલ|ખોટું|સુધાર)",
-        r"\b(re)?-?kyc\b.{0,25}\b(update|karna|karwana|karana|pending|expired?|renew|kaise)\b", r"\b(update|complete|renew) (my )?(re)?-?kyc\b", r"(केवाईसी|केवायसी|કેવાયસી|કેવાયસી).{0,15}(अपडेट|कर|અપડેટ|કર)",
+        r"\b(re)?-?kyc\b.{0,25}\b(update|karna|karwana|karana|pending|expired?|renew|kaise)\b", r"\b(update|complete|renew) (my )?(re)?-?kyc\b", r"\b(mobile|phone|registered)\b.{0,12}\bnumber\b.{0,12}\b(change|badal\w*|badl\w*|update)\b|\b(change|update) (my )?(registered )?(mobile|phone) number\b",
+        r"\b(nominee|address|pata)\b.{0,10}\b(add|change|badal\w*|badl\w*|update|jod\w*)\b|\b(add|change|update) (a |my |the )?(nominee|address)\b", r"\bkyc\b.{0,15}\blink\b.{0,12}\b(bhej|send)\w*|\bsend\b.{0,15}\bkyc link\b", r"(केवाईसी|केवायसी|કેવાયસી|કેવાયસી).{0,15}(अपडेट|कर|અપડેટ|કર)",
     ]),
     ("block_modes", [
         r"^(?=.*(temporar|permanent|टेम्पररी|अस्थायी|परमानेंट|पर्मानेंट|स्थायी|तात्पुरत|कायम|ટેમ્પરરી|કામચલાઉ|કાયમ))(?=.*(differen|\bfarak|\bfark|\bfaraq|antar\b|matlab|\bmeans?\b|kya hota|फर्क|फ़र्क|अंतर|मतलब|फरक|તફાવત|ફરક|ફેર|અર્થ))",
@@ -283,8 +296,8 @@ _RULES: list[tuple[str, list[str]]] = [
         r"मैंने नहीं कि(या|ए)", r"मैंने नहीं की", r"मैंने नहीं निकाल", r"transaction याद नहीं",
         r"मैंने.{0,6}(ट्रांज|ट्रान्ज|लेन ?देन).{0,10}नहीं (कि|की)", r"मैंने (यह|ये|वह|वो|ऐसा|ऐसी|कोई) .{0,14}नहीं (कि|की)",
         # "paise kat gaye" in the scripts speech-to-text writes; a question about a charge, an instalment or "how much" is not a report
-        _NOT_A_CHARGE + r"(पैसे|पैसा|रुपये|रुपए|रकम|राशि).{0,12}(कट|निकल|चले|उड़) ?ग(ए|ये|या|ई)",
-        _NOT_A_CHARGE + r"(पैसे|रक्कम|रुपये).{0,12}(कापल|कट झाल|वजा झाल|गेले|गेली)", _NOT_A_CHARGE + r"(પૈસા|રૂપિયા|રકમ).{0,12}(કપાઈ|નીકળી|ઉપડી|જતા) ?(ગ|રહ્ય)",
+        _NOT_A_CHARGE + r"(पैसे|पैसा|रुपये|रुपए|रकम|राशि|₹ ?[\d,]+).{0,12}(कट|निकल|चले|उड़) ?ग(ए|ये|या|ई)",
+        _NOT_A_CHARGE + r"(पैसे|रक्कम|रुपये|₹ ?[\d,]+).{0,12}(कापल|कट झाल|वजा झाल|गेले|गेली)", _NOT_A_CHARGE + r"(પૈસા|રૂપિયા|રકમ|₹ ?[\d,]+).{0,12}(કપાઈ|નીકળી|ઉપડી|જતા) ?(ગ|રહ્ય)",
         r"^(?!.*\b(kitn\w*|emi|charges?)\b).*\b(paise|paisa|rupaye)\b.{0,12}\bnikal ga(ye|e|ya|yi)\b",
         # an unknown person used the card or took money: a report, not a balance or transaction question
         r"(?<!can )(?<!could )(?<!if )\b(someone|some one|somebody|a stranger|unknown person)( else)? (has |have |had |is |was |just )*"
