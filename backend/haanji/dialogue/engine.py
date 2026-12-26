@@ -375,6 +375,7 @@ class CallEngine:
     _account = None                  # the account the caller chose: not asked for again on this call
     _card_question = ""              # the last question answered from a card about cards
     _said = ""
+    _asked_hindi = False                  # "Hindi mein baat karo": stays until another language is asked for
     _chat = None                          # optional: everyday talk in a model's own words (never a fact or an action)
     _more = ""                            # the rest of a long card, offered after its first sentence
     _phraser = None                       # class defaults, so a call saved by an older version still loads
@@ -501,6 +502,8 @@ class CallEngine:
         caller = lang_hint if lang_hint in LANGS else p.lang
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
+        if caller == "hinglish" and self._asked_hindi:
+            caller = "hi"        # they asked for Hindi: spoken Hindi arrives in Roman letters, the answers stay in Hindi
         if only_digits:
             caller = self.caller_lang
         elif caller == "en" and self.caller_lang != "en" and lang_hint is None and not clearly_english(text):
@@ -994,6 +997,7 @@ class CallEngine:
         if p.intent == "language_request":
             code = asked_language(text)
             self.caller_lang, self.lang = code, reply_language(code, PACKS)
+            self._asked_hindi = code == "hi"
             if self.lang != code:                # a language that is only a preview: say what HaanJi answers in
                 self._lang_noted = True
                 return self._r("language_note", "GREET", name=LANGS[code].name) + self._ask_again()

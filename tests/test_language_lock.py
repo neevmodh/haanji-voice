@@ -65,3 +65,15 @@ def test_the_website_call_leaves_a_wrong_language_when_asked(monkeypatch):
     monkeypatch.setattr(api, "turn_voice", v)
     r = c.post(f"/api/calls/{d['call_id']}/speak", files={"audio": ("a.wav", b"x", "audio/wav")}, headers={"x-haanji-state": d["state"]})
     assert r.json()["lang"] == "hi" and d["call_id"] not in api.call_langs
+
+
+def test_hindi_stays_once_asked_for():
+    rt = Runtime.create()
+    e = rt.new_call(next(iter(rt.bank._customers.values()))["mobile"])
+    e.greet()
+    assert e.handle("FD ka rate kya hai").lang == "hinglish"
+    e.handle("Hindi mein baat karo")
+    assert [e.handle(t).lang for t in ("FD ka rate kya hai", "mera balance batao")] == ["hi", "hi"]
+    assert e.handle("What is the FD rate for one year please").lang == "en"          # they changed to English
+    e.handle("Hinglish nahi, English mein baat karo")
+    assert e._asked_hindi is False
