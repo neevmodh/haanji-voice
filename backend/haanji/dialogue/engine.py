@@ -223,6 +223,27 @@ def _several(text: str) -> tuple[str, ...]:
     return tuple(x for x, i in sorted(zip(parts, intents), key=lambda t: t[1] in _CHANGES))
 
 
+_LOAN_AGE = re.compile(r"(?=.*(\bloan\b|लोन|कर्ज|લોન))(?=.*(\b(age|umar|umr)\b|उम्र|वय\b|ઉંમર))", re.I)
+# "I want to die": answered with reviewed words and the government's free helpline, Tele-MANAS (health ministry, 24 hours)
+_DISTRESS = re.compile(r"\b(suicid\w*|kill(ing)? myself|end my life|want to die|don'?t want to live|khud ?kush\w*|aatma ?hat\w*|"
+                       r"mar(na|ne) (chaht[aei]|ka (mann|man|dil))|mar ja(u|oo|au)n|jaan de (doo?n|dun|dunga|dungi)|jeena nahi|jeene ka (mann|man) nahi)\b|"
+                       r"आत्महत्या|खुदकुशी|ख़ुदकुशी|मरना चाह|मरने का मन|जान दे (दूँ|दूं)|जीना नहीं|जगायचं नाही|मरायचं|આત્મહત્યા|મરી જવું|જીવવું નથી", re.I)
+_HOW_ARE_YOU = re.compile(r"\b(kais[ei] (ho|hain|hai)|how are you|how('s| is) it going|kem cho|kas[ei] (aahat|ahes))\b|कैस[ीे] (हो|हैं)|कश[ाी] (आहात|आहेस)|કેમ છો", re.I)
+# a question about the product as a whole, not about one thing it has
+_GENERAL = re.compile(r"\b(baare (mein|me)|about|help|madad|chahiye|lena hai|leni hai|want an?|info)\b|बारे|चाहिए|मदद|बद्दल|हवे|વિશે|જોઈએ", re.I)
+
+
+def own_words_needed(card: dict) -> bool:
+    """Cards that must be read whole: their risk or disclosure sentence belongs to everything before it."""
+    return card["category"] in ("investments", "insurance") or bool(re.search(
+        r"risk|solicitation|recommend|closed to|new customers", str(card["say"].get("en", "")), re.I))
+
+
+def first_sentence(text: str) -> tuple[str, str]:
+    m = re.search(r"(?<=[^\d.])[.।]\s+(?=\S)", text)
+    return (text[:m.start() + 1], text[m.end():]) if m else (text, "")
+
+
 _VARIANT = re.compile(r"\b(royale|platinum|value|vikaas|digital)\b")
 _CARD_FACT = r"\b(fees?|charges?|annual|interest|limit|lounge|forex|markup|block|bill|due)\b|फीस|शुल्क|चार्ज|ब्याज|ફી|ચાર્જ"
 _FD_BALANCE = re.compile(r"\bfds?\b|fixed deposit|एफ ?डी|मुदत ठेव|એફ ?ડી|ફિક્સ્ડ ડિપોઝિટ", re.I)
@@ -351,6 +372,8 @@ class CallEngine:
     _account = None                  # the account the caller chose: not asked for again on this call
     _card_question = ""              # the last question answered from a card about cards
     _said = ""
+    _chat = None                          # optional: everyday talk in a model's own words (never a fact or an action)
+    _more = ""                            # the rest of a long card, offered after its first sentence
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
     _half = ""                            # a sentence cut off by a pause, joined with the next one
@@ -374,11 +397,12 @@ class CallEngine:
     texted: str | None = None             # the message sent in this turn
 
     def __init__(self, gate: PolicyGate, kb: KnowledgeBase, caller_mobile: str | None,
-                 audit: Callable[[str, dict], None] | None = None, fallback=None, phraser: Phraser | None = None,
+                 audit: Callable[[str, dict], None] | None = None, fallback=None, chat=None, phraser: Phraser | None = None,
                  selector=None, translator=None):
         self.gate, self.kb = gate, kb
         self._translator = translator     # optional: speaks the approved reply in the caller's language (Sarvam)
         self._selector = selector         # optional: a model picks which approved card answers (never writes the answer)
+        self._chat = chat
         self._phraser = phraser           # optional: a model rewrites the wording of low-risk replies (never the facts)
         self._audit = audit or (lambda e, p: None)
         self._fallback = fallback  # optional language-model understanding for 'unknown' turns
@@ -447,7 +471,9 @@ class CallEngine:
             self.guard_hit = None                 # "the other account", from a caller who has two of their own
         if self.guard_hit:
             p = Parse("social_engineering", {}, 1.0, p.lang)
-        if not self.guard_hit and wants_slower(text) is not None:
+        if _DISTRESS.search(text):                 # a life comes before any rule, model or open question
+            self.guard_hit, p = None, Parse("distress", {}, 1.0, p.lang)
+        elif not self.guard_hit and wants_slower(text) is not None:
             self.slow = bool(wants_slower(text))
             return self._repeat(text, "slower" if self.slow else "normal_speed")
         if not self.guard_hit and wants_simpler(text):
@@ -739,6 +765,8 @@ class CallEngine:
     def wants_speech(self, text: str) -> bool:
         """False while HaanJi waits for the keypad code, has reminded the caller once, and this speech is not about
         the code (resend, can't, cancel, a person, goodbye). Such speech is usually someone else in the room."""
+        if _DISTRESS.search(text):
+            return True
         if self.awaiting != "confirm" and is_hesitation(text):
             return False
         if _HOLD_ON.fullmatch(text) and "take_time" in self._last_keys:
@@ -946,6 +974,8 @@ class CallEngine:
 
     def _route(self, text: str, p) -> Reply:
         a = self.awaiting
+        if p.intent == "distress":
+            return self._r("distress", "ANSWER", number=_dig("14416", self.lang), emergency=_dig("112", self.lang))
         if _HOLD_ON.fullmatch(text) and a in (None, "auth", "clarify"):
             return self._r("take_time", "ANSWER")          # "ruko, ruko": they need a moment; the open question stays open
         if p.intent == "block_modes":
@@ -977,9 +1007,17 @@ class CallEngine:
                     return self._text_it() + self._r("anything_else", "ANSWER")
                 if ans == "no":
                     return self._r("anything_else", "ANSWER")
-                if p.intent == "unknown" and not self._sms_asked_twice and not self._kb_confident(text):
+                if p.intent == "unknown" and not (self._chat and len(text.split()) > 1) and not _HOW_ARE_YOU.search(text) and not self._sms_asked_twice and not self._kb_confident(text):
                     self._sms_asked_twice, self.awaiting = True, "sms_offer"      # a noisy line: ask once more, then move on
                     return self._r("confirm_unclear", "CLARIFY") + self._r("sms_ask", "CLARIFY")
+        if a == "card_more":
+            self.awaiting, a, more, self._more = None, None, self._more, ""
+            ans = self.gate_consent(text)
+            if p.intent in ("unknown", "thanks", "greeting", "kb_question") and len(text.split()) <= 6:
+                if more and (ans == "yes" or (ans != "no" and re.search(r"\b(details?|more|aage|poor[ai]|batao|sunao)\b|बताओ|बताइए|सांगा|કહો", text, re.I) and not self._kb_confident(text))):
+                    return Reply(more, more, "ANSWER", self.lang, intent="kb_question") + self._r("anything_else", "ANSWER")
+                if ans == "no":
+                    return self._r("anything_else", "ANSWER")
         if a == "playbook":
             r = self._answer_playbook(text, p)
             if r:
@@ -1283,6 +1321,8 @@ class CallEngine:
         ) and re.search(r"benefits?|variant", low):
             self._detail_note = ("balance", "variant_unknown")
             return self._run("balance", self._args_for("balance", p.slots))
+        if intent in ("credit_card_info", "loan_info", "unknown", "kb_question") and _LOAN_AGE.search(low):
+            return self._knowledge(text + " eligibility", asked=True)          # "age limit" is no credit card limit
         if advice and intent in INTENT_TOOL and (intent in _PRODUCT_TOPICS or intent == "balance"):
             if self.kb.search(text):
                 return self._knowledge(text, asked=True)
@@ -1740,8 +1780,25 @@ class CallEngine:
         self._audit("llm_turn", event)
         return hits
 
+    def _small_talk(self, text: str) -> Reply | None:
+        """Not a banking request: a short human answer, worded by the model when it is on. None: the reviewed sentences."""
+        if self._chat and not self.guard_hit and not (_UNFINISHED.search(text) and 2 <= len(text.split()) <= 6):
+            got = self._chat.reply(text, self.lang, self.history, self._audit, self.s.call_id)
+            if got and got[0] != "bank":
+                if got[0] == "unclear":
+                    self.misses += 1
+                    if self.misses % 3 == 0:                 # three in a row: say what can be asked, and how to reach a person
+                        self.misses -= 1
+                        return None
+                else:
+                    self.misses = 0
+                return Reply(got[1], got[1], "ANSWER" if got[0] == "talk" else "CLARIFY", self.lang, intent="small_talk")
+        return self._r("how_are_you", "ANSWER") if _HOW_ARE_YOU.search(text) else None
+
     def _knowledge(self, text: str, asked: bool = False) -> Reply:
         hits = self._kb_hits(text)
+        if not hits and not asked and (r := self._small_talk(text)):
+            return r
         if not hits:
             self.misses += 1
             # an unmet need: what the caller wanted that HaanJi couldn't answer (redacted)
@@ -1780,6 +1837,13 @@ class CallEngine:
             r = r + self._r("plan_help", "ANSWER")
         if card["category"] in ("loans", "rates", "eligibility") and re.search(r"documents?|दस्तावेज", text, re.I):
             r = r + self._r("documents_unknown", "ANSWER")
+        if not own_words_needed(card) and _GENERAL.search(text) and len(r.parts) == (1 if card.get("profile_dependent") else 0):
+            first, rest = first_sentence(text_)
+            if len(rest) > 60:                       # a general question: the main point, then ask before reading on
+                note = say("profile_note", L) if card.get("profile_dependent") else ""
+                self._more, self.awaiting, self.topic = f"{rest} {note}".strip(), "card_more", card["category"]
+                ask = self._r("card_more", "ANSWER")
+                return Reply(first, first, "ANSWER", L, intent="kb_question", citations=r.citations, card=card["id"]) + ask
         own = card.get("card_types_with_benefit")
         if own and self.s.tier >= Tier.VERIFIED:
             mine = self._gate("request", "get_debit_card", {}).data.get("card_type")
