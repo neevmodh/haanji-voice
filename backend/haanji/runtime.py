@@ -99,13 +99,14 @@ class Runtime:
         if fallback is None:
             from haanji.dialogue.fallback import build
             fallback = build()
+        from haanji.dialogue.chat import Chat
         from haanji.dialogue.phrasing import Phraser
         from haanji.kb.select import CardSelector
-        phraser, selector = Phraser(), CardSelector()
+        phraser, selector, chat = Phraser(), CardSelector(), Chat()
         if translator is None:
             from haanji.lang.translate import shared
             t = shared()
             translator = t if t.enabled else None
         return CallEngine(gate, self.kb, caller_mobile, audit=self.ledger, fallback=fallback,
-                          phraser=phraser if phraser.enabled else None, selector=selector if selector.enabled else None,
+                          phraser=phraser if phraser.enabled else None, chat=chat if chat.enabled else None, selector=selector if selector.enabled else None,
                           translator=translator)

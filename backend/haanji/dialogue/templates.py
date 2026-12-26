@@ -842,6 +842,21 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Card ke liye code keypad par type kar dijiye.",
         "hi": "कार्ड के लिए कोड कीपैड पर टाइप कर दीजिए।",
     },
+    "how_are_you": {
+        "en": "I'm doing well, thank you! Tell me, what do you need?",
+        "hinglish": "Main badhiya hoon ji, shukriya! Aap bataiye, kya kaam hai?",
+        "hi": "मैं बढ़िया हूँ जी, शुक्रिया! आप बताइए, क्या काम है?",
+    },
+    "card_more": {
+        "en": "Shall I tell you more?",
+        "hinglish": "Aur details bataoon?",
+        "hi": "और जानकारी दूँ?",
+    },
+    "distress": {
+        "en": "I'm really sorry you're feeling this way. You don't have to face it alone. Please call Tele Manas now on {number}. It's free, any time. If you are in danger, call {emergency}.",
+        "hinglish": "Mujhe bahut afsos hai ki aap itni takleef mein hain. Aap akele nahi hain. Abhi Tele Manas par {number} dial kijiye, yeh free hai, din raat. Khatra ho to {emergency} dial kijiye.",
+        "hi": "मुझे बहुत अफ़सोस है कि आप इतनी तकलीफ़ में हैं। आप अकेले नहीं हैं। अभी टेली मानस पर {number} डायल कीजिए, यह मुफ़्त है, दिन रात। ख़तरा हो तो {emergency} डायल कीजिए।",
+    },
     "go_on": {
         "en": "Yes, please go on.",
         "hinglish": "Ji, boliye, main sun rahi hoon.",
