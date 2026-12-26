@@ -90,3 +90,30 @@ def test_ordinary_words_are_not_distress(monkeypatch):
     _, e = call(monkeypatch)
     for t in ("FD mar gayi kya", "loan ki kist ne maar diya", "kill my card"):
         assert "14416" not in e.handle(t).text
+
+
+def test_a_call_with_the_model_on_is_saved_and_restored(monkeypatch):
+    from haanji.state import dump, load
+    monkeypatch.setenv("HAANJI_CHAT", "llm")
+    monkeypatch.setenv("SARVAM_API_KEY", "test")
+    rt = Runtime.create()
+    e = rt.new_call(next(iter(rt.bank._customers.values()))["mobile"])
+    e.greet()
+    saved = dump(rt, e)
+    assert e._chat and load(rt, saved, e.s.call_id)[0]._chat.enabled
+    monkeypatch.setenv("HAANJI_CHAT", "off")                     # the switch also works for calls already open
+    assert load(rt, saved, e.s.call_id)[0]._chat is None
+
+
+def test_the_call_api_starts_and_answers_with_the_model_on(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from haanji import api
+    monkeypatch.setenv("HAANJI_CHAT", "llm")
+    monkeypatch.setenv("SARVAM_API_KEY", "test")
+    monkeypatch.setattr(Chat, "reply", lambda self, *a: ("talk", "Main badhiya hoon, aap bataiye?"))
+    c = TestClient(api.app)
+    d = c.post("/api/calls", json={"customer_index": 0, "visitor": "visitor-one-two"}).json()
+    c.post(f"/api/calls/{d['call_id']}/say", json={"text": "namaste ji"}, headers={"x-haanji-state": d["state"]})
+    r = c.post(f"/api/calls/{d['call_id']}/say", json={"text": "yaar aaj dimaag kharab hai"}, headers={"x-haanji-state": d["state"]})
+    assert r.status_code == 200 and r.json()["text"] == "Main badhiya hoon, aap bataiye?"
