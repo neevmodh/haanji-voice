@@ -38,6 +38,7 @@ Rules for reply:
 - Never say you did, will do, sent, checked, blocked, noted or arranged anything. Never offer a transfer, a message or a call back.
 - Never ask for a PIN, OTP, CVV, password, card or account number.
 - You do not know whether the caller is a man or a woman. Never write anything that assumes it, and never sir or madam.
+- Never say that things will be fine, get better or work out.
 - Never tell the caller to hang up, call later or go elsewhere.
 - Do not repeat your last reply.
 - The whole reply is in @LANGUAGE@. Not one sentence in another language, whatever language <so_far> is in.
@@ -107,7 +108,8 @@ class Chat:
         return os.environ.get("HAANJI_CHAT", "off") == "llm" and bool(self.key)
 
     def reply(self, text: str, lang: str, history: list[tuple[str, str]], audit, call_id: str) -> tuple[str, str] | None:
-        """(kind, reply), or None: the reviewed sentence is spoken. ("bank", "") when it is a banking question after all."""
+        """(kind, reply), or None: the reviewed sentence is spoken. ("bank", "") when it is a banking question after all;
+        ("talk", "") when it was talk but the reply may not be spoken."""
         if not self.enabled or lang not in LANGS or _NOT_CHAT.search(text):
             return None
         def masked(t):
@@ -130,4 +132,6 @@ class Chat:
             why = (None if kind == "bank" else problem(said, lang, before)) if kind in ("talk", "unclear", "dont_know", "bank") else "no kind"
         audit("llm_turn", {"call_id": call_id, "kind": "chat", "model": self.model, "ms": round((time.perf_counter() - t0) * 1000, 1),
                            "verdict": "rejected" if why else "accepted", "reason": why or kind, "candidate": redact(said)})
-        return None if why else (kind, "" if kind == "bank" else said)
+        if why:
+            return ("talk", "") if kind == "talk" else None
+        return kind, "" if kind == "bank" else said

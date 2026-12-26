@@ -857,6 +857,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Mujhe bahut afsos hai ki aap itni takleef mein hain. Aap akele nahi hain. Abhi Tele Manas par {number} dial kijiye, yeh free hai, din raat. Khatra ho to {emergency} dial kijiye.",
         "hi": "मुझे बहुत अफ़सोस है कि आप इतनी तकलीफ़ में हैं। आप अकेले नहीं हैं। अभी टेली मानस पर {number} डायल कीजिए, यह मुफ़्त है, दिन रात। ख़तरा हो तो {emergency} डायल कीजिए।",
     },
+    "chat_heard": {
+        "en": "I hear you. Tell me, what can I do for you?",
+        "hinglish": "Ji, main sun rahi hoon. Aap bataiye, kya kaam hai?",
+        "hi": "जी, मैं सुन रही हूँ। आप बताइए, क्या काम है?",
+    },
     "go_on": {
         "en": "Yes, please go on.",
         "hinglish": "Ji, boliye, main sun rahi hoon.",
