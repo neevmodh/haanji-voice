@@ -22,7 +22,7 @@ import time
 import httpx
 
 from haanji.dialogue.chat import _GENDER, _HINDI_WORDS, _LEAVE, _WILL_DO
-from haanji.dialogue.phrasing import LANGUAGE_NAME, PHRASE_MOVES, PHRASEABLE, Part, Phraser
+from haanji.dialogue.phrasing import LANGUAGE_NAME, PHRASE_MOVES, PHRASEABLE, Part, Phraser, new_words
 from haanji.gate import output_guard
 from haanji.gate.masking import redact
 from haanji.http import http_client
@@ -252,10 +252,12 @@ class Writer:
         return (said[:1].upper() + said[1:], None) if said else ("", f"status {r.status_code}")
 
     @staticmethod
-    def _checked(said: str, template: str, disp: dict, spk: dict, lang: str) -> tuple[tuple[str, str] | None, str | None]:
+    def _checked(said: str, template: str, disp: dict, spk: dict, lang: str, own: bool = False) -> tuple[tuple[str, str] | None, str | None]:
         """((shown, said), None), or (None, why it may not be spoken)"""
         if why := problem(said, template, lang):
             return None, why
+        if own and (added := new_words(said, template)):          # an answer about the caller's own accounts
+            return None, f"words of your own: {', '.join(added)[:60]}"
         n, out = len(re.findall(r"[.!?।]+(?:\s|$)", template)) + 1, []
         for values in (disp, spk):
             reply, fact = said.format(**values), template.format(**values)
@@ -287,7 +289,7 @@ class Writer:
             began = time.perf_counter()
             said, why = self._ask(body, self.timeout - (began - t0))
             if why is None:
-                out, why = self._checked(said, template, disp, spk, lang)
+                out, why = self._checked(said, template, disp, spk, lang, own=not card)
             audit("llm_turn", {"call_id": call_id, "kind": "write", "model": self.model, "ms": round((time.perf_counter() - began) * 1000, 1),
                                "keys": [p.key for p in parts] or [card], "verdict": "rejected" if why else "accepted", "reason": why or "",
                                "attempt": attempt, "candidate": redact(said)})

@@ -47,7 +47,7 @@ def turns(rt, e):
     return [ev["payload"] for ev in rt.ledger.events(e.s.call_id) if ev["event"] == "llm_turn" and "verdict" in ev["payload"]]
 
 
-BALANCE = "Aapke {acc_type} account (ending {digits}) mein abhi {amount} hain. Aur kuch chahiye?"
+BALANCE = "Aapke {acc_type} account (ending {digits}) mein abhi {amount} hain."
 
 
 def test_an_accepted_rewrite_is_filled_by_code_for_screen_and_speech(monkeypatch):
@@ -103,7 +103,9 @@ def test_a_rewrite_that_claims_an_outcome_fails_the_output_guard(monkeypatch):
     rt, e, c = verified_call(prov.phraser(monkeypatch))
     r = e.handle("mera balance batao")
     assert "block kar diya" not in r.text
-    assert "outcome" in turns(rt, e)[-1]["reason"]
+    assert "words of its own" in turns(rt, e)[-1]["reason"]          # refused before it is even filled
+    from haanji.gate import output_guard
+    assert "outcome" in output_guard.check("Maine aapka card block kar diya.", [r.speak], "hinglish").reason      # and by the guard behind it
 
 
 def test_a_timeout_means_the_template(monkeypatch):
@@ -246,8 +248,8 @@ def test_two_parts_that_use_the_same_placeholder_name_are_numbered_so_values_can
                   {"n": "3", "amount": "₹40.00"}, {"n": "three", "amount": "forty rupees"})]
     tpl, disp, spk = Phraser._assemble(parts)
     assert "{p0_amount}" in tpl and "{p1_amount}" in tpl and disp["p0_amount"] == "₹100.00" and disp["p1_amount"] == "₹40.00"
-    prov = Provider("Aapke {p0_acc_type} account (ending {p0_digits}) mein {p0_amount} hain, aur {p1_n} mein {p1_amount} hue.")
-    out = prov.phraser(monkeypatch).rephrase(parts, "hinglish", ["mera balance"], lambda *a: None, "c1")
+    prov = Provider("Your {p0_acc_type} account ending {p0_digits} has {p0_amount}, and that is {p1_n} in all, {p1_amount} together.")
+    out = prov.phraser(monkeypatch).rephrase(parts, "en", ["my balance"], lambda *a: None, "c1")
     assert out is not None and "₹100.00" in out.text and "₹40.00" in out.text and "one hundred rupees" in out.speak
 
 
