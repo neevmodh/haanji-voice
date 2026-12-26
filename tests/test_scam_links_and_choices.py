@@ -145,3 +145,18 @@ def test_changes_that_need_papers_go_to_the_team(e, said):
 def test_no_neighbouring_answer(e, said):
     r = e.handle(said)
     assert not r.citations and r.move == "CLARIFY"
+
+
+def test_a_model_is_not_asked_about_a_gold_loan_amount(e):
+    class Wrong:                                    # the live AWS model took "2 lakh" for a question it could not place
+        model = "test"
+        asked = []
+
+        def understand(self, text, ctx=None):
+            self.asked.append(text)
+            return None
+
+    e._fallback = Wrong()
+    e.handle("gold loan chahiye")
+    e.handle("2 lakh")
+    assert e._last_keys == ["gold_amount"] and "2 lakh" not in Wrong.asked

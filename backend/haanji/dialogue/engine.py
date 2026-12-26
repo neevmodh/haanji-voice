@@ -794,6 +794,8 @@ class CallEngine:
             return p
         if self.awaiting is None and p.intent == "unknown" and (_ABOUT_FD.fullmatch(text.strip()) or _BREAK_FD.search(text)):
             return Parse("kb_question", {}, 1.0, p.lang)          # "about FD": the product, never a guess that it is their own deposit
+        if p.intent == "unknown" and self._gold_sum(text):
+            return p                                               # already understood: a model's guess adds nothing
         hits = self.kb.search(text)
         unknown = p.intent == "unknown" and (not hits or hits[0].score < KB_CONFIDENT)
         marker = p.intent in QUEUEABLE and len(text.split()) >= 4 and bool(_CORRECTION_OR_AND.search(text))
@@ -1341,9 +1343,8 @@ class CallEngine:
             if intent in ("unknown", "kb_question", "debit_card_status", "transactions", "card_channel", "balance") and "credit" not in text.lower():
                 self._wants_channel = next(c for c, pat in _CHANNEL_WORDS if re.search(pat, m.group(), re.I))
                 return self._run("debit_card_status", {})
-        if intent == "unknown" and len(text.split()) <= 5 and self.topic == "loans" and self._gold_open():
-            if amount := playbooks.read("loans", text, "amount").get("amount"):       # "gold loan chahiye" - "2 lakh"
-                return self._r("gold_amount", "ANSWER", amount=_amt(amount, self.lang))
+        if intent == "unknown" and (amount := self._gold_sum(text)):
+            return self._r("gold_amount", "ANSWER", amount=_amt(amount, self.lang))
         sid = playbooks.start(text, intent) or playbooks.sum_asked(text, intent)
         if sid:
             self._pb = {"id": sid, "facts": {}, "asked": [], "said": text}
@@ -2077,10 +2078,14 @@ class CallEngine:
         return (sid == "loans" and bool(re.search(playbooks.LOAN_CARDS[0][0], said, re.I))) or (
             sid == "business" and self._business_loan(said))
 
-    def _gold_open(self) -> bool:
-        """The caller's sentence before this one was about a gold loan."""
+    def _gold_sum(self, text: str) -> int | None:
+        """ "Gold loan chahiye" - "2 lakh": the sum, when the caller's sentence before this one was about a gold loan."""
+        if len(text.split()) > 5 or self.topic != "loans" or self.awaiting is not None:
+            return None
         said = [t for role, t in self.history if role == "caller" and t != redact(self._said)]
-        return bool(said and re.search(playbooks.LOAN_CARDS[0][0], said[-1], re.I))
+        if not said or not re.search(playbooks.LOAN_CARDS[0][0], said[-1], re.I):
+            return None
+        return playbooks.read("loans", text, "amount").get("amount")
 
     @staticmethod
     def _business_loan(said: str) -> bool:
