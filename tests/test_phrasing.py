@@ -217,7 +217,9 @@ def test_a_repeat_question_reuses_the_rewritten_template_and_the_cache_holds_no_
     assert len(prov.requests) == n                    # served from the cache
     assert turns(rt, e)[-1]["cached"] is True
     assert "mein abhi" in r2.text and "₹" in r2.text   # still filled with this call's own facts
-    blob = json.dumps(list(ph._cache.values()), ensure_ascii=False)
+    kept = list(ph._cache.values())
+    assert kept and all(len(v) == 2 and sum(isinstance(x, str) for x in v) == 1 for v in kept)      # a text and a clock time
+    blob = json.dumps([[x for x in v if isinstance(x, str)] for v in kept], ensure_ascii=False)      # a time can hold any digits
     assert "₹" not in blob and not any(a["account_number"][-4:] in blob for a in c["savings_accounts"])
 
 

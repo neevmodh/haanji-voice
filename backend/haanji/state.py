@@ -67,6 +67,8 @@ class _Pickler(pickle.Pickler):
             return "llm"
         if type(obj).__name__ == "Phraser":
             return "phraser"
+        if type(obj).__name__ == "Chat":
+            return "chat"
         if type(obj).__name__ == "CardSelector":
             return "selector"
         if type(obj).__name__ == "Translator":
@@ -97,6 +99,10 @@ class _Unpickler(pickle.Unpickler):
         if pid == "llm":
             from haanji.dialogue.fallback import build
             return build()
+        if pid == "chat":
+            from haanji.dialogue.chat import Chat
+            chat = Chat()
+            return chat if chat.enabled else None      # switched off since this call was saved: off for it too
         if pid == "selector":
             from haanji.kb.select import CardSelector
             return CardSelector()
