@@ -46,6 +46,7 @@ Write only what you say aloud: no quotes, no remarks.
   sentences up. Answer what they just asked. Not longer than the NOTE.
 - Begin with the answer. No greeting and no "haan ji", "zaroor", "dekhiye", "achha" or "sure" at the start.
 - What the caller says about themselves may be wrong: never repeat it as a fact, and never say which product suits them.
+- Never say "your" card, account or loan unless the NOTE does: the caller may only be asking about it.
 - Say all that is in the NOTE and nothing more: no new fact, advice, offer, promise, reason or question.
 - {n1}, {n2} and so on are blanks that the bank's computer fills in. You do not know what is in them. Copy each one exactly once, braces
   included, in the same order, with the same unit words beside it. Never put a figure, a date or # in its place.
@@ -101,6 +102,7 @@ _TOPICS = [re.compile(p, re.I) for p in (
     r"\b(online|net ?banking)\b|ऑनलाइन", r"\b(sms|email|message)\b|एसएमएस", r"\b(refund|discount|offers?)\b|रिफंड|छूट|ऑफ़?र", r"\b(insured|safe|secure|surakshit)\b|सुरक्षित",
     r"\b(monthly|har mahine|mahin[ae]|per month|a month|every month|each month)\b|महीन|मासिक", r"\b(yearly|annual\w*|saalana|per year|a year|har saal|every year|each year)\b|सालाना|हर साल|वार्षिक",
     r"\b(quarter\w*|timahi)\b|तिमाही", r"\b(daily|roz\w*|per day|a day)\b|रोज़|प्रतिदिन", r"\batms?\b|एटीएम")]
+_YOURS = re.compile(r"\b(your|yours|aapk[aei]|aapne)\b|आपक[ाीे]|आपने", re.I)      # "your Zenith Plus card", to a caller who has none
 _LEAD_IN = re.compile(r"^\s*(haan? ?ji|ji haan?|ji|zaroor|dekhiye|achha|sure|okay|ok|certainly|of course|हाँ जी|जी हाँ|जी|ज़रूर|देखिए|अच्छा)\b[\s,.!।]*", re.I)
 _ROMAN_HINDI = re.compile(r"\b(chahiye|par|ki|ka|ke|ko|mein|se|tak|aur|ya|liye|milta|milte|hota|saal|byaj)\b", re.I)
 _SELF = re.compile(r"\b(bata|bol|keh|de) (rahi|deti|sakti) (hoon|hun|hu)\b|(बता|बोल|कह) (रही|देती|सकती) (हूँ|हूं)|\bi('m| am) telling\b|i can tell you", re.I)
@@ -165,6 +167,8 @@ def problem(reply: str, source: str, lang: str) -> str | None:
     for name, pattern in _MEANING.items():
         if bool(pattern.search(bare)) != bool(pattern.search(base)):
             return f"meaning: '{name}'"
+    if _YOURS.search(bare) and not _YOURS.search(base):
+        return "says that the caller has it"
     if any(p.search(bare) and not p.search(base) for p in _TOPICS):
         return "a subject the answer does not have"
     names = {w for w in re.findall(r"\b[A-Z][A-Z0-9]+\b|(?<=[a-z,] )[A-Z][a-z]{2,}\b", base)}
@@ -200,7 +204,14 @@ class Writer:
     @staticmethod
     def source(text: str, speak: str, parts: list[Part], card: str | None, move: str, lang: str) -> tuple[str, dict, dict, str] | None:
         """(approved answer with markers, values to show, values to say, words kept as they are), or None: not for the model."""
-        if lang not in LANGUAGE_NAME or move not in PHRASE_MOVES or any(p.key not in WRITABLE for p in parts if not p.template.rstrip().endswith("?")):
+        if lang not in LANGUAGE_NAME or move not in PHRASE_MOVES or not (parts or card):
+            return None
+        parts, kept = [p for p in parts if p.render(False) in text], ""          # "anything else?" may have been taken off
+        if card and text == speak:
+            while parts and parts[-1].key not in WRITABLE and text.endswith(parts[-1].render(False)):
+                kept = f"{parts[-1].render(False)} {kept}".strip()               # an offer that asks for consent, for example
+                text = speak = text[:-len(parts.pop().render(False))].rstrip()
+        if any(p.key not in WRITABLE for p in parts if len(_split_question(p.template)[0])):
             return None
         shown = " ".join(p.render(False) for p in parts)
         if parts and shown == text and " ".join(p.render(True) for p in parts) == speak:
@@ -220,7 +231,7 @@ class Writer:
             return None                                     # part of this reply is neither a template nor a product answer
         body, question = _split_question(text)
         template, values = hide_figures(body)
-        return (template, values, values, question) if body else None
+        return (template, values, values, f"{question} {kept}".strip()) if body else None
 
     def _ask(self, body: dict, seconds: float) -> tuple[str, str | None]:
         """(what the model wrote, why there is nothing)"""

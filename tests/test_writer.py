@@ -141,3 +141,21 @@ def test_the_callers_claims_and_advice_are_not_added():
     src = "डिजिटल सेविंग्स खाता में कोई न्यूनतम बैलेंस नहीं चाहिए।"
     assert problem("आपके लिए डिजिटल सेविंग्स खाता सही रहेगा, क्योंकि कोई न्यूनतम बैलेंस नहीं चाहिए।", src, "hi")
     assert not writer.WRITABLE & {"transactions", "tx_found", "debit_card", "ask_verify", "otp_sent", "confirm_block", "done_block", "greeting", "transfer"}
+
+
+def test_a_consent_line_behind_a_product_answer_keeps_its_words():
+    from haanji.dialogue.phrasing import Part
+    from haanji.dialogue.templates import T, say
+    offer = Part("lead_offer", "ANSWER", T["lead_offer"]["hinglish"], {"what": "home loan"}, {"what": "home loan"})
+    ask = Part("anything_else", "ANSWER", T["anything_else"]["hinglish"])
+    text = "Home loan ka byaj 22 percent saalana tak hai. " + say("lead_offer", "hinglish", what="home loan")
+    template, values, _, kept = Writer.source(text, text, [ask, offer], "home_loan", "ANSWER", "hinglish")
+    assert template == "Home loan ka byaj {n1} percent saalana tak hai." and values == {"n1": "22"}
+    assert kept == say("lead_offer", "hinglish", what="home loan")
+    assert Writer.source(kept, kept, [offer], None, "ANSWER", "hinglish") is None
+
+
+def test_the_caller_is_not_said_to_own_the_product():
+    src = "Zenith Plus credit card ki saalana fee {n1} plus tax hai."
+    assert problem("Aapke Zenith Plus credit card ki saalana fee {n1} hai, plus tax.", src, "hinglish")
+    assert problem("Zenith Plus credit card ki saalana fee {n1} hai, plus tax.", src, "hinglish") is None
