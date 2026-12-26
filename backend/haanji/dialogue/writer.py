@@ -148,11 +148,17 @@ def _beside(text: str, words: re.Pattern) -> set[str]:
     return out
 
 
+_ENDING = re.compile(r"\bending(?: in| with)? \{(\w+)\}", re.I)
+
+
 def problem(reply: str, source: str, lang: str) -> str | None:
     """Why this reply does not say what the approved answer says, or None. Both still hold their markers."""
     wrong = Phraser._template_problem(reply, source)
     if wrong:
         return wrong
+    ends = set(_ENDING.findall(source))
+    if ends - set(_ENDING.findall(reply)):
+        return "an account or card ending without the word 'ending'"      # "Digital mein aapke 0018 hain ₹15,99,528"
     said, given = _units(reply), _units(source)
     if len(said) != len(given) or dict(said) != dict(given):
         return "a figure with another unit, or said twice"
