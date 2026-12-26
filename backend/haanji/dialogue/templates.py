@@ -97,6 +97,11 @@ T: dict[str, dict[str, str]] = {
         "hi": "आपकी सुरक्षा के लिए मैं इस कॉल पर सत्यापन आगे नहीं बढ़ा सकती। मैं आपको हमारी टीम से जोड़ रही हूँ।",
     },
     # ---- clarifications
+    "which_account_again": {
+        "en": "Please say just the last four digits: {a} or {b}?",
+        "hinglish": "Sirf aakhri chaar digit boliye: {a} ya {b}?",
+        "hi": "सिर्फ़ आख़िरी चार अंक बोलिए: {a} या {b}?",
+    },
     "which_account": {
         "en": "You have {n} savings accounts: {options}. Which one?",
         "hinglish": "Aapke {n} savings account hain: {options}. Kaunsa wala?",
@@ -289,6 +294,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "EMI main tab bata paungi jab hamari loans team aapko rate de degi.",
         "hi": "ईएमआई मैं तब बता पाऊँगी जब हमारी लोन टीम आपको दर दे देगी।",
     },
+    "gold_amount": {
+        "en": "Whether you can get {amount} depends on the check of your gold. Our team will tell you the exact amount.",
+        "hinglish": "{amount} ka loan aapke sone ki jaanch par depend karta hai. Sahi rakam hamari team batayegi.",
+        "hi": "{amount} का लोन आपके सोने की जाँच पर निर्भर करता है। सही रकम हमारी टीम बताएगी।",
+    },
     "gold_by_weight": {
         "en": "I can't work out the loan amount from the weight on this call. Our team will tell you.",
         "hinglish": "Wajan se loan ki rakam main is call par nahi bata sakti. Yeh hamari team batayegi.",
@@ -323,6 +333,21 @@ T: dict[str, dict[str, str]] = {
         "en": "Please stop, and don't do what they say. The bank never asks you to install an app, share your screen, scan a code to get money, or give an OTP. I've stopped every change on this call except blocking your card. Shall I block your card and connect you to our fraud team?",
         "hinglish": "Kripya rukiye, aur unki baat mat maniye. Bank kabhi app install karne, screen share karne, paise lene ke liye code scan karne ya OTP dene ko nahi kehta. Maine is call par card block ke alawa har badlaav rok diya hai. Kya main card block karke aapko fraud team se jod doon?",
         "hi": "कृपया रुकिए, और उनकी बात मत मानिए। बैंक कभी ऐप इंस्टॉल करने, स्क्रीन शेयर करने, पैसे लेने के लिए कोड स्कैन करने या ओटीपी देने को नहीं कहता। मैंने इस कॉल पर कार्ड ब्लॉक के अलावा हर बदलाव रोक दिया है। क्या मैं कार्ड ब्लॉक करके आपको फ्रॉड टीम से जोड़ दूँ?",
+    },
+    "hear_you": {
+        "en": "Yes, I can hear you.",
+        "hinglish": "Ji, aapki aawaaz aa rahi hai.",
+        "hi": "जी, आपकी आवाज़ आ रही है।",
+    },
+    "payment_failed": {
+        "en": "I'm sorry about that. Let me first check whether the money left your account.",
+        "hinglish": "Maaf kijiye ki aapko pareshani hui. Pehle dekhti hoon ki paisa kata ya nahi.",
+        "hi": "माफ़ कीजिए कि आपको परेशानी हुई। पहले देखती हूँ कि पैसा कटा या नहीं।",
+    },
+    "scam_link": {
+        "en": "Please don't open that link, and don't enter an OTP or PIN anywhere. If you've already filled something in, tell me now.",
+        "hinglish": "Us link par click mat kijiye, aur OTP ya PIN kahin mat bhariye. Agar kuch bhar diya hai, to mujhe abhi bataiye.",
+        "hi": "उस लिंक पर क्लिक मत कीजिए, और ओटीपी या पिन कहीं मत भरिए। अगर कुछ भर दिया है, तो मुझे अभी बताइए।",
     },
     "scam_held": {
         "en": "For your safety I've stopped changes on this call. I can still block your card. Shall I connect you to our fraud team?",
