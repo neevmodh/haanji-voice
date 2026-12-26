@@ -394,6 +394,13 @@ class StreamSession:
             self.caller_lang = self._lang_sent = None     # they asked for Hindi or English: hear it that way again
             if self.on_language:
                 self.on_language("hi")
+        asked = getattr(self.e, "caller_lang", None)
+        if getattr(self.e, "turn_intent", None) != "language_request":
+            asked = None
+        if asked and asked not in ("en", "hi", "hinglish") and asked != self.caller_lang:
+            self.caller_lang = self._lang_sent = asked        # "Gujarati mein baat karo": listen for Gujarati from now on
+            if self.on_language:
+                self.on_language(asked)
         self._open_with = reply if done and heard is not None else None
         await self._deliver(reply, t0)
 

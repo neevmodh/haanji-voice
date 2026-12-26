@@ -712,8 +712,10 @@ async def _twilio(ws: WebSocket):
             rt.sms_route[e.s.call_id] = reach        # one-time codes and details are texted to the phone on the line
         speech = _with_spare(for_call(voice), e.s.call_id)
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
-                                lock=call_lock(e.s.call_id), turn_model=_turn_model(), tape=CallTape(recordings, e))
-        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=32000)
+                                lock=call_lock(e.s.call_id), turn_model=_turn_model(), tape=CallTape(recordings, e),
+                                on_language=lambda lang: asyncio.create_task(ear.reconfigure(lang)))
+        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang, **STT_FORMAT, **VAD_PHONE), session,
+                            bytes_per_s=32000)
         await session.greet()
         listener = asyncio.create_task(ear.run())
         watcher = asyncio.create_task(watch_caller(session, AWAY_PHONE_S))
