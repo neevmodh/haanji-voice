@@ -21,7 +21,7 @@ from haanji.kb.short import heard, own_fact, same_question, short as one_fact_of
 from haanji.kb.routes import NO_CARD, about_another_bank, card_for
 from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
-from . import fd_quote, playbooks
+from . import fd_quote, playbooks, writer
 from .calc import emi_estimate, fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SLOTS, Context, Understanding, allowed_intents
@@ -2162,6 +2162,11 @@ class CallEngine:
     def _phrase(self, r: Reply) -> Reply:
         """Natural wording for low-risk replies. The reply must be exactly the parts we know (no KB text mixed in), and the
         rewrite must pass the output guard; otherwise the template is spoken."""
+        if not (self.guard_hit or r.end_call or r.handoff):
+            written = writer.shared().write(r.text, r.speak, r.parts, r.card, r.move, r.lang, self.history, self._audit, self.s.call_id)
+            if written:
+                r.text, r.speak = written
+                return r
         ph = self._phraser
         if not ph or not ph.enabled or self.guard_hit or r.end_call or r.handoff or not ph.eligible(r.parts, r.lang):
             return r
