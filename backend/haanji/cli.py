@@ -227,6 +227,7 @@ def main(argv: list[str] | None = None) -> None:
                              "customers and products (see data/private/README.md).")
         os.environ["HAANJI_NLU"] = "rules"
         os.environ["HAANJI_PHRASING"] = "template"
+        os.environ["HAANJI_WRITER"] = "off"
         os.environ["HAANJI_KB_SELECT"] = "off"
         os.environ["HAANJI_SAMAJH"] = os.environ["HAANJI_LEADS"] = "0"
         r = bench_au.run(review=args.review)
@@ -278,6 +279,7 @@ def main(argv: list[str] | None = None) -> None:
         import os
         os.environ["HAANJI_NLU"] = "rules"  # the standard benchmark is deterministic and offline
         os.environ["HAANJI_PHRASING"] = "template"
+        os.environ["HAANJI_WRITER"] = "off"
         os.environ["HAANJI_KB_SELECT"] = "off"
         os.environ["HAANJI_SAMAJH"] = os.environ["HAANJI_LEADS"] = "0"
 
@@ -437,7 +439,7 @@ def _bench_voices(text_only: bool) -> None:
     if not text_only:
         load_env()
     # rules only, like the other benchmarks: a model must not hide what the rules miss, and the score must repeat
-    os.environ.update(HAANJI_NLU="rules", HAANJI_PHRASING="template", HAANJI_KB_SELECT="off", HAANJI_SAMAJH="0", HAANJI_LEADS="0",
+    os.environ.update(HAANJI_NLU="rules", HAANJI_PHRASING="template", HAANJI_WRITER="off", HAANJI_KB_SELECT="off", HAANJI_SAMAJH="0", HAANJI_LEADS="0",
                       HAANJI_TRANSLATE="0")
     res = bench_voices.score_text() if text_only else bench_voices.score_recordings()
     if not res["n"]:

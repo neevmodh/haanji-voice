@@ -671,6 +671,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_ADMIN_TOKEN` | restricts `/dashboard`, `/desk` and their data to staff (sign in at `/staff`, or `X-Admin-Token` for scripts) |
 | `HAANJI_STAFF_PIN` | optional short PIN for `/staff`, only on a single long-lived server; five wrong PINs switch it off for an hour, and the password above still works |
 | `HAANJI_NLU` | `rules` (default) or `hybrid` (rules first, the model only for unclear turns) |
+| `HAANJI_WRITER` | `llm`: the AI words every informing answer from the approved one, with the figures hidden from it and the meaning checked; needs `SARVAM_API_KEY` (off by default) |
 | `HAANJI_KB_SELECT`, `HAANJI_PHRASING` | `llm` lets the model pick among approved cards or reword low-risk replies, behind the guards (both off by default) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint, such as Groq) |
 | `LLM2_API_KEY`, `LLM2_MODEL`, `LLM2_BASE_URL` | an optional second hosted model, asked when the first is resting or fails |
