@@ -20,8 +20,9 @@ window.StreamVoice = (() => {
       else if (ev.type === "stop") { cut(); h.onBargeIn && h.onBargeIn(); }
       else h.onEvent && h.onEvent(ev);
     };
+    // no automatic volume: it turns a television up whenever the caller is quiet, and the server tells them apart by loudness
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } });
     ctx = new AudioContext();
     await ctx.audioWorklet.addModule("/static/pcm-worklet.js");   // capture and downsample off the main thread
     src = ctx.createMediaStreamSource(stream);

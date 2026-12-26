@@ -169,6 +169,12 @@ It is never asked while a deterministic step is waiting (verification, one-time 
 - **Ledger:** every ask is an `llm_turn` event with `kind: understand`, model, ms, confidence, the rules intent, the model's intent, `changed`, and `outcome` (`adopted`, `kept_rules`, `low_confidence`, `no_answer`, `not_offered`). The caller's words are not stored in it.
 - **Measure it:** `uv run haanji bench --hybrid` prints rules against hybrid for sets A, B and D, with wrong actions for both. The normal `bench` never calls a provider.
 
+## Other voices in the room (`voice/near.py`)
+
+Browser noise suppression removes hum, not people: on 26 December 2026 a film playing behind a web caller was answered as if the caller had said it. On streaming web calls HaanJi now learns how loud the caller is and turns anything 9 dB or more quieter into silence before it is transcribed or recorded. `HAANJI_NEAR_VOICE=0` turns it off.
+
+Checked with a computer voice as the caller and another one, muffled and echoing, as the television: at 20 dB quieter nothing false was heard, at 15 dB one line in eight was spoiled, at 12 dB several were. Someone speaking as loudly as the caller is still heard, and phone calls do not use this yet.
+
 ## Natural phrasing (`dialogue/phrasing.py`)
 Off by default. `HAANJI_PHRASING=llm` plus `SARVAM_API_KEY` turn it on; the standard benchmark and the tests pin it off.
 

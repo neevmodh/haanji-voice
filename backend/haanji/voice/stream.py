@@ -35,7 +35,7 @@ FILLER_AFTER_S = 0.6        # say "one second" if a turn takes longer than this 
 RESUME_AFTER_S = 1.4        # HaanJi was cut off but no words followed for this long: it was not a real interruption
 # What the speech model is asked to treat as speech, per channel (Sarvam's production guide, noisy phone line stricter).
 # The browser waits 500 ms before ending a turn, not the guide's 300 ms, until semantic end-of-turn (#63) lands.
-VAD_WEB = {"silence_ms": 500, "min_speech_ms": 80, "threshold": 0.5}
+VAD_WEB = {"silence_ms": 500, "min_speech_ms": 120, "threshold": 0.6}
 VAD_PHONE = {"silence_ms": 500, "min_speech_ms": 200, "threshold": 0.7}
 MARK_GRACE_S = 1.0          # a lost "played" acknowledgement is given up on this long after its audio should have ended
 # bytes of audio per second, to estimate how long a sentence plays (mu-law 8 kHz is exact; mp3 and others ~128 kbit/s)

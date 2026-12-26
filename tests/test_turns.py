@@ -189,7 +189,7 @@ def test_speech_is_not_resumed_while_the_caller_is_still_talking():
 def test_voice_detection_settings_differ_for_the_web_and_the_phone():
     web = SarvamRealtimeStt("k", **VAD_WEB)._url()
     phone = SarvamRealtimeStt("k", encoding="mulaw", sample_rate=8000, **VAD_PHONE)._url()
-    assert "threshold=0.5" in web and "min_speech_duration_ms=80" in web
+    assert "threshold=0.6" in web and "min_speech_duration_ms=120" in web
     assert "threshold=0.7" in phone and "min_speech_duration_ms=200" in phone and "silence_duration_ms=500" in phone
 
 
