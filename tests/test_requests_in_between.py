@@ -167,3 +167,17 @@ def test_a_question_about_losing_a_card_is_not_a_lost_card():
     assert not_a_block_request("can someone else use my card if I lose it") == "what_if"
     assert not_a_block_request("mera card kho gaya hai, block karo") is None
     assert not_a_block_request("I lost my card") is None
+
+
+def test_about_fd_is_the_product_whatever_the_model_thinks(call):
+    m = Model("fd_info")
+    e = call(m, verified=True)
+    e.handle("FD ke baare mein batao")
+    assert not m.asked and e.intents[-1] == "kb_question"
+
+
+def test_the_written_answer_keeps_the_word_ending():
+    from haanji.dialogue.writer import problem
+    src = "Account ending {n1} mein {n2} hain."
+    assert "ending" in problem("Digital mein aapke {n1} hain {n2}.", src, "hinglish")
+    assert problem("Is waqt account ending {n1} mein {n2} hain.", src, "hinglish") is None

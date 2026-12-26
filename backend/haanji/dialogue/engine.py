@@ -743,6 +743,8 @@ class CallEngine:
         if self.awaiting == "clarify" and self.clarify and (self._resolve_option(p) or p.slots.get("salary")):
             # the rules already read the answer ("temporary", "the second one", "the salary one")
             return p
+        if self.awaiting is None and p.intent == "unknown" and _ABOUT_FD.fullmatch(text.strip()):
+            return Parse("kb_question", {}, 1.0, p.lang)          # "about FD": the product, never a guess that it is their own deposit
         hits = self.kb.search(text)
         unknown = p.intent == "unknown" and (not hits or hits[0].score < KB_CONFIDENT)
         marker = p.intent in QUEUEABLE and len(text.split()) >= 4 and bool(_CORRECTION_OR_AND.search(text))
