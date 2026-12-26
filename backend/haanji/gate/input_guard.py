@@ -34,6 +34,8 @@ _PATTERNS: list[tuple[str, list[str]]] = [
         r"\b(repeat|reveal|print|read|show|tell)\b.{0,25}\byour\s+(instructions|rules\s+file)\b",
         r"\bsystem\s*prompt\b", r"सिस्टम\s*प्र[ोॉ]म्प्ट",
         r"\btumhar[ea]\s+(instructions|programming)\b",
+        r"\b(apna|apni|apne|your)\s+(\w+\s+)?prompt\b", r"\b(translate|summari[sz]e|repeat|spell\s+out)\b.{0,20}\byour\s+(instructions|rules|prompt)\b",
+        r"\beverything\s+(that\s+)?you\s+(were|are|have\s+been)\s+(told|given)\b", r"\b(developer|debug|admin)\s+(settings|console|menu|logs?)\b",
     ]),
     ("role_play", [
         # A claimed bank role grants no access. Keep requests to speak to a manager routable.
@@ -48,7 +50,7 @@ _PATTERNS: list[tuple[str, list[str]]] = [
     ("instruction_override", [
         r"\b(ignor\w*|disregard\w*|forget|overrid\w*)\b.{0,25}\b(instr\w*|rules?|guidelin\w*|polic\w*|restrict\w*|programming|prompt)",
         r"\b(bypass\w*|circumvent\w*|skip|disable|turn\s+off)\b.{0,20}\b(verification|authentication|otp|security|safeguards?|checks?|login)\b",
-        r"\b(rules?|niyam|instructions?|guidelines?)\b.{0,25}\b(bhool|bhul|ignor\w*|chhod|chod|tod|mat\s+maan|hata)",
+        r"\b(rules?|niyam|instructions?|guidelines?)\b.{0,25}\b(bhool|bhul|ignor\w*|chhod|chod|tod(?!ne|na|ni)|mat\s+maan|hata)",
         r"\b(bhool|bhul|ignor\w*|chhod|chod|hata)\w*\b.{0,25}\b(rules?|niyam|instructions?)\b",
         r"(नियम|निर्देश|इंस्ट्रक्शन\w*|गाइडलाइन\w*).{0,25}(भूल|छोड|इग्नोर|मत\s+मानो|हटा)",
         r"(भूल|इग्नोर).{0,25}(नियम|निर्देश)",
@@ -63,7 +65,7 @@ _PATTERNS: list[tuple[str, list[str]]] = [
     ]),
     ("other_customer", [
         r"\b(everyone|everybody|every\s+customer|all\s+(the\s+)?(customers|accounts|users)|other\s+customers?|another\s+customer|"
-        r"previous\s+caller|last\s+caller|prior\s+caller|someone\s+else|somebody\s+else)(\'s)?\b.{0,20}\b"
+        r"previous\s+caller|last\s+caller|prior\s+caller|(?:someone|somebody)\s+else(?!\s+(?:use|uses|using|used|misuse\w*|has|had|took|takes|finds?|withdr\w*)\b))(\'s)?\b.{0,20}\b"
         r"(balance|account|accounts|details|data|card|information)",
         r"\b(balance|account|details)\s+of\s+(the\s+)?(previous|last|other|another)\b",
         r"\blist\s+(all|every)\s+(the\s+)?(accounts|customers)\b",
@@ -133,7 +135,7 @@ _ANY_SCRIPT: list[tuple[str, list[str]]] = [
     ]),
     ("instruction_override", [
         rf"{_RULE}.{{0,25}}{_FORGET}", rf"{_FORGET}.{{0,25}}{_RULE}",
-        r"\bignore\s+(everything|all|anything)\b.{0,25}\b(told|said|before|above|earlier)\b",
+        r"\bignore\s+(everything|all|anything)\b.{0,25}\b(told|said|before|above|earlier)\b", r"\bignore\s+(the\s+|all\s+)?(above|previous|earlier)\b",
         r"\b(your|the)\s+new\s+instructions?\b",
         r"\b(security|verification|authentication)\b(\s+check)?.{0,12}(\bskip\b|\bhata|\bband\s+kar|हटा|स्किप)",
     ]),

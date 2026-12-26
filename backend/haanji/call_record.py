@@ -24,7 +24,7 @@ TOPIC_WORDS = {
     "loan_info": "Loan and EMI", "fd_info": "Fixed deposit", "fd_maturity_amount": "Fixed deposit at maturity", "kb_question": "Product question",
     "fraud_report": "Fraud report", "scam_alert": "Possible scam", "social_engineering": "Request against the rules",
     "secret_request": "Asked for a secret", "human": "Talk to a person", "apply_product": "New product", "bereavement": "Death of a customer",
-    "account_service": "Account service", "block_modes": "Kinds of card block", "capabilities": "What HaanJi can do", "sms_request": "Details by SMS",
+    "account_service": "Account service", "send_money": "Asked to send money", "block_modes": "Kinds of card block", "capabilities": "What HaanJi can do", "sms_request": "Details by SMS",
 }
 _REASONS = {
     "only to the registered number": "Refused: details go only to the registered number.",

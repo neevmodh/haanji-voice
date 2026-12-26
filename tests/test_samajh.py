@@ -46,7 +46,8 @@ def test_an_unknown_person_is_never_read_as_a_plain_request(monkeypatch, line):
 
 def test_only_intents_that_fit_the_step(monkeypatch):
     monkeypatch.setattr(M, "scores", lambda t: [("block_card", 0.9)])
-    assert M.understand("zzz", Context(awaiting="auth")) is None
+    assert M.understand("zzz", Context(awaiting="otp")) is None
+    assert M.understand("zzz", Context(awaiting="auth")).parse.intent == "block_card"     # it still needs the digits, the code and a yes
     assert M.understand("zzz", Context(awaiting="clarify", pending_intent="balance")) is None
 
 

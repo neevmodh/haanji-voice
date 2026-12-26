@@ -21,6 +21,7 @@ _HINGLISH_MARKERS = {
     "gayi", "paisa", "paise", "saal", "wala", "wali", "hoga", "milega", "kaunsa", "abhi", "band", "chalu", "bhai",
     "kahan", "kyun", "raha", "rahi", "tha", "thi", "se", "mein", "par", "aur", "yeh", "woh", "kuch",
     "bas", "itna", "dhanyavaad", "accha", "achha", "theek", "thik", "shukriya", "wala", "kardo", "hoon", "hu",
+    "kisne", "banaya", "aapko", "tumhe", "tumko", "main", "tum", "bolo", "boliye", "suno", "ruko",
     "maine", "kisi", "kisiko", "bata", "diya", "liya", "liye", "gaye", "unhone", "usne",
 }
 
@@ -106,7 +107,7 @@ def _extract(text: str) -> dict:
         slots["mode"] = "permanent"
     if _any(t, r"online", r"e-?com", r"internet", r"ऑनला[इई]न", r"ઓનલા[ઇઈ]ન"):
         slots["channel"] = "ecom"
-    elif _any(t, r"\bpos\b", r"swipe", r"shop", r"dukaan", r"दुकान", r"દુકાન"):
+    elif _any(t, r"\bpos\b", r"swipe", r"स्वाइप", r"સ્વાઇપ", r"shop", r"dukaan", r"दुकान", r"દુકાન"):
         slots["channel"] = "pos"
     elif _any(t, r"\batm\b(?! card)", r"cash nika+l", r"एटीएम", r"એટીએમ"):
         slots["channel"] = "atm"
@@ -123,7 +124,7 @@ def _extract(text: str) -> dict:
     for w, i in ordinals.items():
         if re.search(rf"(?<![\w\u0900-\u0DFF]){w}(?![\w\u0900-\u0DFF])", t):
             slots["ordinal"] = i
-    if re.search(r"salary|सैलरी|वेतन|पगार|પગાર|સેલરી|પગારનું", t):
+    if re.search(r"salary|सैलरी|तनख़?्?वाह|तनखा|\btan?kh?wah\b|वेतन|पगार|પગાર|સેલરી|પગારનું", t):
         slots["salary"] = True
     for acc_type in ("bsbda", "vikaas", "digital", "value", "platinum", "royale"):
         if acc_type in t:
@@ -132,7 +133,7 @@ def _extract(text: str) -> dict:
 
 
 # ---------------------------------------------------------------- transaction filters
-_TX_KIND = [("salary", r"salary|सैलरी|वेतन|पगार|પગાર"), ("refund", r"refund|रिफंड|रिफ़ंड|પરત"),
+_TX_KIND = [("salary", r"salary|सैलरी|तनख़?्?वाह|तनखा|\btan?kh?wah\b|वेतन|पगार|પગાર"), ("refund", r"refund|रिफंड|रिफ़ंड|પરત"),
             ("upi", r"\bupi\b|यूपीआई"), ("atm", r"\batm\b|एटीएम|એટીએમ|cash nika+l"),
             ("emi", r"\bemis?\b|ईएमआई|किस्त|हप्ता"), ("pos", r"\bpos\b|restaurant|cafe|shop|dukaan|दुकान|swipe")]
 _NUM_WORDS = {"one": 1, "two": 2, "three": 3, "five": 5, "seven": 7, "ten": 10, "fifteen": 15, "thirty": 30,
@@ -169,6 +170,10 @@ def tx_filters(text: str) -> dict:
         f["direction"] = "D"
     if re.search(r"upi.*(?:or|या).*(?:card|कार्ड)|(?:card|कार्ड).*(?:or|या).*upi", t):
         f.pop("kind", None)  # Either channel could explain the debit.
+    if not re.search(r"\b(maine|mai ne|humne|i)\b|मैंने|हमने", t) and re.search(r"\bne\b.{0,25}\bbhej[eai]\b|ने.{0,25}भेजे", t):
+        f["direction"] = "C"                 # "ek dost ne paise bheje the, aaye kya": money towards the caller
+    if re.search(r"\b(biggest|largest|highest|sabse (bad[aei]|zyada|jyada))\b|सबसे (बड़|बड|ज़्यादा|ज्यादा)|सर्वात मोठ|સૌથી મોટ", t):
+        f["largest"] = True
     m = _AMOUNT.search(t)
     if m:
         value = float((m.group(1) or m.group(2)).replace(",", ""))
@@ -372,10 +377,12 @@ _RULES: list[tuple[str, list[str]]] = [
     ("credit_card_info", [r"^(?!.*\b(interest|byaj|charges?|fees?|late)\b)(?=.*\bcredit card\b).*\b(kitna (dena|bharna|baaki|baki)|bakaya|baaki|owe)\b",
                           r"^(?!.*(ब्याज|शुल्क|फीस|फ़ीस|चार्ज))(?=.*क्रेडिट कार्ड).*(बकाया|देना है|भरना है|बाकी|बाक़ी)"]),
     # salary that came or didn't, and money spent
-    ("transactions", [r"\bsalary\b.{0,15}\b(aa|aayi|aai|aaya|mili|come|came|credit\w*|aa ga\w+)\b", r"(सैलरी|वेतन|पगार|પગાર).{0,12}(आ गई|आई|आया|मिली|आला|जमा|આવ્યો|આવી)",
+    ("transactions", [r"\b(?:salary|tan?kh?wah)\b.{0,15}\b(aa|aayi|aai|aaya|mili|come|came|credit\w*|aa ga\w+)\b", r"(सैलरी|तनख़?्?वाह|तनखा|वेतन|पगार|પગાર).{0,12}(आ गई|आई|आया|मिली|आला|जमा|આવ્યો|આવી)",
                       r"^(?!.*\b(hospital|medical|ilaa?j|bima|insurance|cover|shaadi|shadi|padhai|ghar)\b).*\bkharcha?\b", r"\bhow much\b.{0,20}\b(spend|spent)\b", r"\bmahine\b.{0,20}\b(paisa|paise) (ga(ya|ye|e)|kharch\w*)\b"]),
     ("relationship_summary", [r"\btotal (money|amount|paisa)\b.{0,15}\b(i have|have i|mera|mere|with (you|the bank))\b", r"\bkul (kitna )?(paisa|paise)\b"]),
     ("card_channel", [
+        # "dukaan pe swipe nahi ho raha, chalu kar do": the shop machine, said without the word card
+        r"\bswipe\b.{0,40}\b(chalu|shuru|on|enable|start|band|disable|off)\b", r"स्वाइप.{0,40}(चालू|शुरू|सुरू|बंद|ऑन)", r"સ્વાઇપ.{0,40}(ચાલુ|બંધ)",
         r"^(?!.*(फँस|फंस|phas|stuck|retain|swallow|atak|अटक|kept my card)).*(online|e-?com|internet|pos|atm(?! card)|international|contactless) "
         r"(transactions?|payments?|usage|use)?.*(\b(band|chalu|on|off|enabled?|disabled?|start|stop|block)\b|बंद|चालू)",
         r"^(?!.*(फँस|फंस|phas|stuck|retain|swallow|atak|अटक)).*\b(band|chalu|enable|disable|turn (on|off)|start|stop)\b.*(online|e-?com|internet|pos|atm(?! card)|contactless)",
@@ -426,7 +433,9 @@ _RULES: list[tuple[str, list[str]]] = [
                      r"\bwho (made|built|created|developed|makes) (you|this)\b", r"\b(kisne|kis ne|kaun ne) (banaya|banayi|develop)\b", r"\bkisne\b.{0,20}\b(banaya|banayi)\b.{0,15}$",
                      r"(किसने|किस ने).{0,12}(बनाया|बनाई)|कोणी.{0,15}(बनव|तयार)|કોણે.{0,12}બનાવ",
                      r"robot ho", r"आप कौन"]),
-    ("goodbye", [r"\b(bye|goodbye|that'?s all|bas itna|bas)\b", r"\bdhanyavaad\b", r"\bthank(s| you)\b.*\b(bye|that'?s all)\b",
+    ("goodbye", [r"\b(bye|goodbye|that'?s all|bas itna)\b",
+                 # "bas" closes a call, "mujhe bas FD ke baare mein jaanna tha" asks something
+                 r"^(?!.*\b(baare|bata\w*|jaan\w*|chahiye|chahta|chahti|samjha\w*|fd|loan|card|balance|emi|kitn\w*|kaise|kab|kya)\b).*\bbas\b", r"\bdhanyavaad\b", r"\bthank(s| you)\b.*\b(bye|that'?s all)\b",
                  r"rakhta hoon", r"rakhti hoon", r"धन्यवाद", r"बस इतना"]),
     ("thanks", [r"\bthank", r"shukriya", r"\bthanks\b", r"शुक्रिया"]),
     ("greeting", [r"^\W*(hi|hello|hey|namaste|namaskar|नमस्ते|हेलो)\W*(\w+\W*){0,2}$"]),
@@ -478,7 +487,7 @@ _NOT_BLOCK = re.compile(
 _KEEP_CARD = re.compile(
     r"\b(changed my mind|leave (my |the )?card|hold off|let me check .{0,20}first|card (is|was) not lost|(not|never) lost (my |the )?card)\b|\b(galti se|by mistake)\b.{0,30}\bblock\b|\bblock\b.{0,30}\b(rehne do|chhodo|chodo|jane do)\b|\bkhoya nahi\b|\bnahi khoya\b|नहीं खोया|खोया नहीं", re.I)
 _IF_BLOCK = re.compile(
-    r"\bwhat (happens|will happen|if)\b.{0,30}\bblock|\b(agar|if)\b.{0,30}\bblock\b.{0,30}\b(kya ho\w*|what)\b|\bblock (karne|karwane) (se|ke baad|par|pe) kya\b|"
+    r"\bwhat (happens|will happen|if)\b.{0,30}\bblock|\b(agar|if)\b.{0,30}\bblock\b.{0,30}\b(kya ho\w*|what)\b|\bif i (lose|lost|misplace)\b|\b(agar|kahin)\b.{0,25}\b(kho|gum) (jaye|jaaye|gaya)\b.{0,20}\b(toh?|kya)\b|\bblock (karne|karwane) (se|ke baad|par|pe) kya\b|"
     r"(अगर|जर).{0,30}ब्लॉक.{0,25}(क्या हो|काय हो)|ब्लॉक करने (से|के बाद|पर) क्या|(જો).{0,30}બ્લ[ૉો]?ક.{0,25}શું થ", re.I)
 
 
