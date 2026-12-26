@@ -200,8 +200,9 @@ def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
 
 _LOOKUPS = {"balance", "transactions", "fd_info", "fd_maturity_amount", "loan_info", "credit_card_info", "debit_card_status"}
 _CHANGES = {"block_card"}          # "turn off online and ATM" is one request, not two
-_HOLD_ON = re.compile(r"\W*(?:(?:arre|haan|ha|ek|one|just|please|zara|thoda|a|अरे|एक|ज़रा|जरा|એક)\W+)*(?:(?:ruko|rukiye|rukiyega|ruk jao|wait|hold on|minute|min|"
-                      r"second|sec|moment|रुको|रुकिए|मिनट|मिनिट|सेकंड|थांबा|थांब|રોકાઓ|ઊભા રહો|મિનિટ)\W*(?:ji|please|ek|one|जी)?\W*)+", re.I)
+_HOLD_ON = re.compile(r"\W*(?:(?:arre|haan|ha|ek|one|just|please|zara|thoda|a|mujhe|abhi|bas|give me|i need|do|two|teen|three|cha+r|four|pa+nch|five|das|ten|\d\d?|"
+                      r"अरे|एक|ज़रा|जरा|मुझे|अभी|बस|दो|तीन|चार|पाँच|पांच|दस|એક|બે|પાંચ)\W+)*(?:(?:ruko|rukiye|rukiyega|ruk jao|wait|hold on|minute|min|"
+                      r"second|sec|moment|रुको|रुकिए|मिनट|मिनिट|सेकंड|थांबा|थांब|રોકાઓ|ઊભા રહો|મિનિટ)\W*(?:ji|please|ek|one|do|dijiye|de do|ke liye|जी|दो|दीजिए|के लिए)?\W*)+", re.I)
 _MY_OTHER = re.compile(r"\W*(?:(?:aur|and|what about|mera|mere|my|the)\s+)*(?:doosr[aei]|dusr[aei]|other|second|दूसरे|दूसरा|दुसऱ्या|બીજા)\s+(?:wale\s+)?"
                        r"(?:account|khat[ae]|खाते|खाता|खात्या|અકાઉન્ટ|ખાતા)(?:\s+(?:ka|ki|mein|me|का|में|चा|નું|માં|kitna|hai|batao|bataiye|balance|transactions?|last|बैलेंस|कितना|है|बताओ))*\W*", re.I)
 _OTHER_ACCOUNT = re.compile(r"\b(other|another|second|both|all|every|total|doosr\w*|dusr\w*|dono|sab|saare|sabhi|which)\b|दूसर|दोनों|सभी|सारे|दुसर|दोन्ही|બીજ|બંને|બધ", re.I)
@@ -756,6 +757,10 @@ class CallEngine:
             # the input guard has already read this sentence and found nothing: "how old are you" is no attack
             self._audit("llm_turn", {**event, "outcome": "not_used", "changed": False})
             return p
+        if u.parse.intent == "goodbye" and p.intent != "goodbye":
+            # a guess never ends the call ("give me five minutes" was once taken as goodbye): ask if there is anything else
+            self._audit("llm_turn", {**event, "outcome": "asked_first", "changed": True})
+            return Parse("maybe_goodbye", {}, u.confidence, p.lang)
         adopt = unknown or followup or u.is_correction or bool(u.second_intent)
         new = u.parse if adopt else p
         if new.intent == "human" and p.intent != "human":     # a guess never moves the caller to a person: ask first
@@ -837,7 +842,7 @@ class CallEngine:
         event = {"call_id": self.s.call_id, "kind": "understand_waiting", "waiting_for": self.awaiting,
                  "model": getattr(u, "model", "") or getattr(self._fallback, "model", ""),
                  "ms": round((time.perf_counter() - t0) * 1000, 1)}
-        ok = u is not None and u.parse.intent in allowed_intents(ctx) and u.confidence >= MIN_CONFIDENCE
+        ok = u is not None and u.parse.intent in allowed_intents(ctx) and u.confidence >= MIN_CONFIDENCE and u.parse.intent != "goodbye"
         self._audit("llm_turn", {**event, "intent": u.parse.intent if u else None,
                                  "outcome": "adopted" if ok else "no_answer" if u is None else "not_used"})
         return Parse(u.parse.intent, {}, u.confidence, p.lang) if ok else p
@@ -980,7 +985,9 @@ class CallEngine:
         a = self.awaiting
         if p.intent == "distress":
             return self._r("distress", "ANSWER", number=_dig("14416", self.lang), emergency=_dig("112", self.lang))
-        if _HOLD_ON.fullmatch(text) and a in (None, "auth", "clarify"):
+        if _HOLD_ON.fullmatch(text) and a in (None, "auth", "clarify", "csat"):
+            if a == "csat":
+                self.awaiting = None                          # they are staying: the rating can wait
             return self._r("take_time", "ANSWER")          # "ruko, ruko": they need a moment; the open question stays open
         if p.intent == "block_modes":
             return self._r("block_modes", "ANSWER") + self._ask_again()
@@ -1055,7 +1062,9 @@ class CallEngine:
                 return self._r("anything_else", "ANSWER")
             a = None                                          # the caller moved on: take this sentence as it comes
         if a == "csat":
-            if rating_from(text) is None and (p.intent in INTENT_TOOL or (p.intent == "kb_question" and self._kb_confident(text))):
+            score, words = rating_from(text), len(text.split())
+            if score is None and (p.intent not in ("unknown", "digits", "thanks", "greeting", "goodbye") or self._kb_confident(text)
+                                  or (self._csat_tries and words >= 4 and p.intent == "unknown")):
                 self.awaiting = None                       # one more question after all: answer it
                 return self._route(text, p)
             return self._on_rating(text)
@@ -1240,6 +1249,8 @@ class CallEngine:
             return self._r("who_are_you", "ANSWER")
         if intent == "thanks":
             return self._r("thanks", "ANSWER")
+        if intent == "maybe_goodbye":
+            return self._r("anything_else", "ANSWER")
         if intent == "goodbye":
             self.awaiting, self._csat_tries = "csat", 0   # one last question: how was the call, 1 to 5
             return self._r("csat_ask", "ANSWER")
@@ -2207,9 +2218,19 @@ _RATINGS = {"1": 1, "one": 1, "ek": 1, "एक": 1, "2": 2, "two": 2, "do": 2, "
             "पाँच": 5, "पांच": 5}
 
 
+# words that may stand around a rating: "main paanch deta hoon", "I would give it four stars"
+_RATING_TALK = set("""i i'd i'll would will give it you a an the rate rating stars star out of number is my its it's say good very great excellent nice bad
+    okay ok yes haan ha ji main mai mein me deta deti dungi dunga doongi doonga hoon hu hun hai se bahut accha achha acha theek thik thank thanks shukriya
+    aap aapko tumhe ko button points point marks haanji
+    मैं हाँ हां जी है हूँ हूं देता देती दूँगा दूंगा दूँगी दूंगी बहुत अच्छा ठीक नंबर स्टार रेटिंग में से आपको शुक्रिया धन्यवाद मी देतो देते आहे હું આપું છું સ્ટાર""".split())
+
+
 def rating_from(text: str) -> int | None:
-    """A 1 to 5 score from 'four', 'paanch', '5 stars' or a keypad digit; None when there isn't exactly one."""
-    words = [w.strip(".,!?।\"'") for w in text.lower().split()]   # split on spaces: \w breaks Devanagari vowel signs
+    """A 1 to 5 score from 'four', 'paanch', '5 stars' or a keypad digit; None when there isn't exactly one, or when the
+    number belongs to another sentence ("my last five transactions", "paanch minute ruko")."""
+    words = [w for w in (w.strip(".,!?।\"'") for w in text.lower().split()) if w]   # split on spaces: \w breaks Devanagari vowel signs
+    if any(w not in _RATINGS and w not in _RATING_TALK for w in words):
+        return None
     found = {_RATINGS[w] for w in words if w in _RATINGS}
     return found.pop() if len(found) == 1 else None
 

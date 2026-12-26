@@ -55,8 +55,16 @@ def test_a_rating_outside_one_to_five_is_asked_again_once_then_skipped():
     e.handle("bye")
     r = e.handle("nine")
     assert not e.ended and "1" in r.text
-    e.handle("what is the weather")
+    e.handle("nine")
     assert e.ended and _scores(rt) == [] and e.outcome == "resolved"
+
+
+def test_a_question_in_place_of_a_rating_never_ends_the_call():
+    rt, e, _ = _call()
+    e.handle("bye")
+    e.handle("nine")
+    e.handle("what is the weather")
+    assert not e.ended and _scores(rt) == []
 
 
 def test_hanging_up_during_the_rating_is_still_a_resolved_call():
