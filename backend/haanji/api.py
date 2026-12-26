@@ -527,8 +527,9 @@ async def _stream(ws: WebSocket, call_id: str):
                     break
                 if msg.get("bytes"):
                     pcm = near(msg["bytes"])            # a television or another person in the room becomes silence
-                    session.feed(pcm)
-                    await ear.send_audio(pcm)
+                    if pcm:
+                        session.feed(pcm)
+                        await ear.send_audio(pcm)
                 elif msg.get("text"):
                     ctl = json.loads(msg["text"])
                     if ctl.get("type") == "keypad" and str(ctl.get("digits", "")).isdigit():
@@ -665,6 +666,7 @@ async def twilio_stream(ws: WebSocket):
 async def _twilio(ws: WebSocket):
     import asyncio
 
+    from haanji.voice.near import GAP_PHONE_DB, NearVoice
     from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
     from haanji.voice.telephony import (STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164, mulaw8k_to_pcm16k,
                                         valid_stream_token)
@@ -719,6 +721,7 @@ async def _twilio(ws: WebSocket):
                                 on_language=lambda lang: asyncio.create_task(ear.reconfigure(lang)))
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang, **STT_FORMAT, **VAD_PHONE), session,
                             bytes_per_s=32000)
+        near = NearVoice(GAP_PHONE_DB) if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
         await session.greet()
         listener = asyncio.create_task(ear.run())
         watcher = asyncio.create_task(watch_caller(session, AWAY_PHONE_S))
@@ -728,8 +731,9 @@ async def _twilio(ws: WebSocket):
                 ev = m.get("event")
                 if ev == "media":
                     pcm16 = mulaw8k_to_pcm16k(base64.b64decode(m["media"]["payload"]))
-                    session.feed(pcm16)
-                    await ear.send_audio(pcm16)
+                    if pcm16 := near(pcm16):            # other voices around the phone become silence
+                        session.feed(pcm16)
+                        await ear.send_audio(pcm16)
                 elif ev == "dtmf":
                     code = bridge.digit(m["dtmf"]["digit"])
                     if code:
