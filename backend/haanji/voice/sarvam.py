@@ -55,7 +55,9 @@ def slow_pace(lang: str) -> float:
 
 
 KEYTERMS = ["AU Bank", "HaanJi", "FD", "EMI", "debit card", "credit card", "RuPay", "Royale", "Vikaas",
-            "BSBDA", "Platinum", "OTP", "ATM", "POS", "online"]
+            "BSBDA", "Platinum", "OTP", "ATM", "POS", "online",
+            # misheard on a real phone call, 26 Dec 2026 ("dusre khaate mein" came back as "dusri baat")
+            "balance", "transaction", "kharcha", "khaata", "pehla wala", "doosra wala", "dusre khaate mein"]
 
 
 @dataclass

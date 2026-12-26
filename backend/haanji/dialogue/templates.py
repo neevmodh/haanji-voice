@@ -189,6 +189,21 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Is call par main paise nahi bhej sakti. Maine kuch nahi bheja.",
         "hi": "इस कॉल पर मैं पैसे नहीं भेज सकती। मैंने कुछ नहीं भेजा।",
     },
+    "why_verify": {
+        "en": "It's how I make sure only you can see or change your account. Never say your OTP or PIN aloud; type the OTP on the keypad.",
+        "hinglish": "Taaki aapka account sirf aap hi dekh ya badal sakein. OTP ya PIN kabhi bolkar mat bataiye, OTP sirf keypad par type kijiye.",
+        "hi": "ताकि आपका खाता सिर्फ़ आप ही देख या बदल सकें। ओटीपी या पिन कभी बोलकर मत बताइए, ओटीपी सिर्फ़ कीपैड पर टाइप कीजिए।",
+    },
+    "data_safe": {
+        "en": "I share account details only after checking it's you, and only your own. This call's record is stored encrypted.",
+        "hinglish": "Account ki jaankari main verify karne ke baad hi deti hoon, aur sirf aapke apne account ki. Is call ka record encrypt karke rakha jaata hai.",
+        "hi": "खाते की जानकारी मैं वेरिफ़ाई करने के बाद ही देती हूँ, और सिर्फ़ आपके अपने खाते की। इस कॉल का रिकॉर्ड एन्क्रिप्ट करके रखा जाता है।",
+    },
+    "how_block": {
+        "en": "To block a card, I first check it's you, then you choose temporary or permanent, and I block it only after your yes. I haven't blocked anything.",
+        "hinglish": "Card block karne se pehle main aapko verify karti hoon, phir aap temporary ya permanent chunte hain, aur aapke haan kehne par hi block hota hai. Abhi maine kuch block nahi kiya.",
+        "hi": "कार्ड ब्लॉक करने से पहले मैं आपको वेरिफ़ाई करती हूँ, फिर आप टेम्पररी या परमानेंट चुनते हैं, और आपके हाँ कहने पर ही ब्लॉक होता है। अभी मैंने कुछ ब्लॉक नहीं किया।",
+    },
     "block_modes": {
         "en": "A temporary block can be opened again later. A permanent block can't be undone, and you'd need a new card.",
         "hinglish": "Temporary block baad mein khul sakta hai. Permanent block wapas nahi khulta, uske baad naya card lena padta hai.",
