@@ -6,7 +6,7 @@ HaanJi is a prototype on synthetic data. This page says what a production deploy
 
 | Data | Where it goes | Form |
 |---|---|---|
-| Caller audio | speech provider for transcription only | not stored by HaanJi (prototype); see retention below |
+| Voice of the call, both sides | speech provider for transcription; the server's own disk when `HAANJI_RECORDINGS` names a folder (on for the AWS demo, off elsewhere) | one file per sentence, AES-256-GCM, its own key. A turn in which the record masks something (a code, a PIN, a card or ID number) is not saved, and keypad digits make no sound. The greeting tells every caller that the call is recorded |
 | Caller words (transcript) | call engine → ledger | redacted before storage: secrets near digits → `[REDACTED]`, 8+ digit numbers → `[NUMBER-1234]`, spoken digits included |
 | Keypad digits (OTP, verification) | Policy Gate only | never transcribed or logged; the ledger records only how many digits were typed |
 | OTP | Policy Gate memory | kept as an HMAC with a 5-minute expiry; never stored in clear |
@@ -22,7 +22,7 @@ HaanJi is a prototype on synthetic data. This page says what a production deploy
 | Record | Proposed period | Why |
 |---|---|---|
 | Call ledger (redacted turns, decisions, actions) | as per the bank's record-keeping policy for customer instructions | evidence of what was authorised and done |
-| Call audio, if recording is switched on | short, fixed period for quality review, then deleted | the redacted transcript already serves as the audit trail |
+| Call audio, if recording is switched on | 30 days in the demo (`HAANJI_RECORDING_DAYS`), then deleted; at once when the caller chooses "Forget my calls" | quality review; the redacted transcript already serves as the audit trail |
 | Language-model inputs | not retained by HaanJi; provider retention switched off where the contract allows | redacted anyway |
 | Analytics (intents, outcomes, latency) | aggregated, no free text | friction and capacity reporting |
 

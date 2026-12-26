@@ -108,7 +108,20 @@ window.CallLive = (() => {
   $("another").onclick = () => { root.dataset.call = "idle"; $("receiptCard").classList.add("hidden"); $("transcript").replaceChildren(); suggest(); $("people").querySelector("input:checked")?.focus(); };
 
   // ---------------------------------------------------------------- the record grows; earlier calls
-  function record(rec) { R.blocks($("blocks"), rec.steps); }
+  let steps = [], theCall = null;
+  async function pick(i) {
+    await refreshLedger();                    // the newest voices are saved a moment after they are spoken
+    const s = steps[i];
+    if (!s) return;
+    [...$("blocks").children].forEach((b, n) => b.classList.toggle("picked", n === i));
+    const urls = (s.voice || []).map((c) => `/api/calls/${theCall}/voice/${c}`);
+    R.peek($("peek"), s, state.ended ? () => R.play(urls) : null, s.voice?.length ? "You can play the voice when the call is over." : undefined);
+  }
+  function record(rec) {
+    steps = rec.steps; theCall = state.call;
+    if (!steps.length) { R.hush(); $("peek").hidden = true; }
+    R.blocks($("blocks"), steps, pick);
+  }
   async function recent() {
     const key = R.me();
     if (!key) return;

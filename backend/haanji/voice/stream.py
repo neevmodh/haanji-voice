@@ -138,7 +138,8 @@ class StreamSession:
     def __init__(self, engine, tts, send: Send, ledger=None, *, clock: Callable[[], float] = time.perf_counter,
                  filler_after: float = FILLER_AFTER_S, tts_format: dict | None = None, min_words: int = 1,
                  resume_after: float = RESUME_AFTER_S, hold: bool = True, turn_model=None, lock=None,
-                 on_language: Callable[[str], Any] | None = None):
+                 on_language: Callable[[str], Any] | None = None, tape=None):
+        self.tape = tape                        # recordings.CallTape, or None: nothing is recorded
         self.e, self.tts, self.send, self.ledger = engine, tts, send, ledger
         self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
         self.clock, self.filler_after = clock, filler_after
@@ -213,6 +214,8 @@ class StreamSession:
         if text.strip():
             self.activity += 1
             self._last_partial = self._stt_partial = time.monotonic()
+            if self.tape:
+                self.tape.talking()
         if not self.speaking:
             return
         verdict = classify(text, " ".join(self._spoken), self.min_words)
@@ -268,7 +271,9 @@ class StreamSession:
     PCM_KEEP_BYTES = 8 * 16000 * 2             # the last 8 s of 16 kHz 16-bit caller audio
 
     def feed(self, pcm: bytes) -> None:
-        """Keep the caller's recent audio for the optional turn model. Only kept when a model is set."""
+        """Keep the caller's recent audio for the optional turn model and for the recording of the call."""
+        if self.tape:
+            self.tape.hear(pcm)
         if self.turn_model is not None:
             self.pcm = (self.pcm + pcm)[-self.PCM_KEEP_BYTES:]
 
@@ -299,13 +304,15 @@ class StreamSession:
         self.activity += 1
         self._ignored = False
         self._no_resume()
-        from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam
+        from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, trusted_guess
         guess = from_sarvam(language_code)
         if guess and guess not in ("en", "hi", "hinglish") and not _non_latin(text):
             # Roman-script words ("Mera card kho gaya, block karo") with a regional guess: on a noisy phone line the
             # recognizer guessed Punjabi for plain Hinglish. Trust the words, not the guess.
             self._log("voice_metric", {"name": "language_guess_ignored", "value": 1})
             guess = None
+        if guess not in (None, "en", "hi", "hinglish"):
+            guess = trusted_guess(guess, text)            # one word or a few digits never change the language
         lang = self.caller_lang or guess
         if lang and lang not in ("en", "hi"):
             self.caller_lang = lang
@@ -318,7 +325,20 @@ class StreamSession:
             # someone else in the room. Stay quiet; the keypad, "send it again", "agent" and "cancel" still work.
             self._log("voice_metric", {"name": "speech_ignored_waiting_for_keypad", "value": 1})
             return
-        self._start(lambda: self.e.handle(text, lang_hint=hint), heard=text)
+        sound = self.tape.cut() if self.tape else b""
+        self._start(self._recorded(lambda: self.e.handle(text, lang_hint=hint), text, sound), heard=text)
+
+    def _recorded(self, work: Callable[[], Any], text: str, sound: bytes) -> Callable[[], Any]:
+        """The turn, and then its sound: only once the engine has read the words is it known whether they may be kept."""
+        if not sound:
+            return work
+
+        def run():
+            before, awaiting = self.tape.turns("caller"), self.e.awaiting
+            reply = work()
+            self.tape.heard(text, sound, "pcm", before, awaiting)
+            return reply
+        return run
 
     async def on_typed(self, text: str) -> None:
         """Words typed on the call page: the same turn as spoken ones, and what HaanJi was saying stops."""
@@ -370,6 +390,10 @@ class StreamSession:
         if not done:
             await self._filler()
         reply = await job
+        if self.caller_lang and getattr(self.e, "caller_lang", None) in ("en", "hi", "hinglish"):
+            self.caller_lang = self._lang_sent = None     # they asked for Hindi or English: hear it that way again
+            if self.on_language:
+                self.on_language("hi")
         self._open_with = reply if done and heard is not None else None
         await self._deliver(reply, t0)
 
@@ -463,6 +487,8 @@ class StreamSession:
             self._spoken = (self._spoken + [text])[-4:]
         await self.send({"type": "audio", "audio_b64": audio.audio_b64, "codec": audio.codec, "tag": tag, "seq": seq,
                          "mark": mark})
+        if self.tape and tag == "reply" and audio.audio_b64:
+            await asyncio.to_thread(self.tape.said, base64.b64decode(audio.audio_b64), audio.codec)
 
     async def _say_in_pieces(self, text: str, lang: str, seq: int, tag: str) -> bool:
         """On a phone line, send a sentence while it is still being made. False when nothing was sent: the caller of this
@@ -472,7 +498,7 @@ class StreamSession:
         pieces = self.tts.pieces(text, lang, slow_pace(lang) if getattr(self.e, "slow", False) else None)
         if pieces is None:
             return False
-        done, broke, mark, sent = object(), object(), None, False
+        done, broke, mark, sent, kept = object(), object(), None, False, bytearray()
 
         def following():
             try:
@@ -480,7 +506,7 @@ class StreamSession:
             except SarvamError:
                 return broke                   # half an amount must never stand: the whole sentence is said again
         self._spoken = (self._spoken + [text])[-4:]
-        step = None
+        step, reply_n = None, self.tape.turns("agent") if self.tape and tag == "reply" else 0
         try:
             while True:
                 step = asyncio.ensure_future(asyncio.to_thread(following))
@@ -489,6 +515,7 @@ class StreamSession:
                     return False
                 if chunk is done:
                     break
+                kept += chunk
                 audio = base64.b64encode(chunk).decode()
                 last, mark = mark, self._track(audio, "mulaw")
                 if last is not None:
@@ -496,11 +523,17 @@ class StreamSession:
                     self._mark_text.pop(last, None)
                 self._mark_text[mark], sent = text, True
                 await self.send({"type": "audio", "audio_b64": audio, "codec": "mulaw", "tag": tag, "seq": seq, "mark": mark})
+        except asyncio.CancelledError:
+            if reply_n and kept:                           # the caller cut in: keep what was said until then
+                threading.Thread(target=self.tape.said, args=(bytes(kept), "mulaw", reply_n), daemon=True).start()
+            raise
         finally:
             if step is not None and not step.done():       # the caller cut in: close the request once its read returns
                 step.add_done_callback(lambda _: threading.Thread(target=pieces.close, daemon=True).start())
             else:
                 await asyncio.to_thread(pieces.close)
+        if reply_n and kept:
+            await asyncio.to_thread(self.tape.said, bytes(kept), "mulaw", reply_n)
         return sent
 
     # ------------------------------------------------------------------ a false alarm: carry on
@@ -523,7 +556,7 @@ class StreamSession:
         self._sending = True
         try:
             for part in texts:
-                await self._say(part, lang, track=True)
+                await self._say(part, lang, tag="again", track=True)
         finally:
             self._sending = False
 

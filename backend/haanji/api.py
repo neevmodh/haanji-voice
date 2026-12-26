@@ -26,6 +26,7 @@ from haanji import call_record
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.ledger.calls import owner_code
+from haanji.recordings import CallTape, Recordings
 from haanji.runtime import Runtime, phone_details
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
@@ -59,6 +60,7 @@ def _runtime(database_url: str | None = DATABASE_URL, ledger_path: str = LEDGER_
 
 
 rt = _runtime()
+recordings = Recordings()             # the voice of each call; off unless HAANJI_RECORDINGS names a folder
 
 
 @app.middleware("http")
@@ -174,7 +176,11 @@ async def _start_eviction():
     import asyncio
 
     async def loop():
+        minute = 0
         while True:
+            if minute % 60 == 0:
+                await asyncio.to_thread(recordings.prune)      # recordings past their time are deleted, checked every hour
+            minute += 1
             await asyncio.sleep(60)
             evict_calls()
     asyncio.create_task(loop())
@@ -375,7 +381,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
         stt, lang, lang_hint = hear(turn_voice, data, name, ctype, call_langs.get(call_id))
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
-    if lang and lang not in ("en", "hi"):
+    if lang and lang not in ("en", "hi", "hinglish"):
         call_langs[call_id] = lang  # later turns go straight to the right mode
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
@@ -386,8 +392,14 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
         rt.ledger.append("voice_metric", {"call_id": call_id, "name": "self_echo_dropped", "value": 1})
         return {"heard": "", "empty": True, "echo": True}
     t0 = time.perf_counter()
+    tape = CallTape(recordings, e)
     with call_lock(call_id):
+        before, awaiting = tape.turns("caller"), e.awaiting
         r = e.handle(stt.transcript, lang_hint=lang_hint)
+        if data[:4] == b"RIFF":
+            tape.heard(stt.transcript, data, "wav", before, awaiting)
+    if e.caller_lang in ("en", "hi", "hinglish"):
+        call_langs.pop(call_id, None)       # they asked for Hindi or English, or went back to it: hear it that way again
     engine_ms = (time.perf_counter() - t0) * 1000
     out = _reply(e, r)
     first, rest = first_and_rest(r.speak)
@@ -395,6 +407,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
         # speak the first sentence as soon as it's ready; the browser fetches the rest meanwhile
         tts = turn_voice.synthesize(first, r.lang, **({"pace": slow_pace(r.lang)} if e.slow else {}))
         out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec, speak_rest=rest)
+        tape.said(base64.b64decode(tts.audio_b64 or ""), tts.codec)
         tts_ms = tts.ms
     except SarvamError:
         out.update(audio_b64=None)
@@ -490,7 +503,8 @@ async def _stream(ws: WebSocket, call_id: str):
             event = {**event, **await asyncio.to_thread(_now, e)}
         await ws.send_json(event)
     session = StreamSession(e, speech, send, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
-                            on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)))
+                            on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)),
+                            tape=CallTape(recordings, e))
     # reopened if Sarvam closes it; the caller's language so far is used each time
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
                                                   **VAD_WEB), session)
@@ -698,7 +712,7 @@ async def _twilio(ws: WebSocket):
             rt.sms_route[e.s.call_id] = reach        # one-time codes and details are texted to the phone on the line
         speech = _with_spare(for_call(voice), e.s.call_id)
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
-                                lock=call_lock(e.s.call_id), turn_model=_turn_model())
+                                lock=call_lock(e.s.call_id), turn_model=_turn_model(), tape=CallTape(recordings, e))
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session, bytes_per_s=32000)
         await session.greet()
         listener = asyncio.create_task(ear.run())
@@ -759,7 +773,8 @@ def metric(call_id: str, m: Metric, x_haanji_state: str | None = Header(None)):
 
 
 @app.post("/api/tts")
-def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = False):
+def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = False, call: str | None = None,
+             x_haanji_state: str | None = Header(None)):
     """Speak a reply with the server voice (used for the greeting and keypad turns)."""
     if not turn_voice.enabled:
         raise HTTPException(503, "server voice not configured")
@@ -768,6 +783,9 @@ def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = F
         t = turn_voice.synthesize(body.text, lang, **({"pace": slow_pace(lang)} if slow else {}))
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
+    if call and x_haanji_state and call in calls:          # the rest of a reply on the call page: part of its recording
+        _own_call(call, x_haanji_state)
+        CallTape(recordings, calls[call]).said(base64.b64decode(t.audio_b64 or ""), t.codec)
     return {"audio_b64": t.audio_b64, "audio_codec": t.codec, "ms": round(t.ms)}
 
 
@@ -923,13 +941,42 @@ def live_record(call_id: str, x_haanji_state: str | None = Header(None)):
     reads every record there is, at most twice a minute."""
     _own_call(call_id, x_haanji_state)
     events, intact = rt.ledger.call(call_id)
-    return {**call_record.build(events, intact and _chain_ok()), "encrypted_at_rest": rt.ledger.encrypted}
+    rec = call_record.build(events, intact and _chain_ok())
+    recordings.attach(call_id, rec["steps"])
+    return {**rec, "encrypted_at_rest": rt.ledger.encrypted}
+
+
+def _clip(call_id: str, clip: str) -> Response:
+    found = recordings.read(call_id, clip)
+    if not found:
+        raise HTTPException(404, "no such recording")
+    return Response(found[0], media_type=found[1], headers={"Cache-Control": "private, no-store"})
+
+
+@app.get("/api/calls/{call_id}/voice/{clip}")
+def live_voice(request: Request, call_id: str, clip: str, x_haanji_state: str | None = Header(None)):
+    """One recorded sentence of the call on this page."""
+    _limit(request, 240, "recordings")
+    _own_call(call_id, x_haanji_state)
+    return _clip(call_id, clip)
+
+
+@app.get("/api/history/{call_id}/voice/{clip}")
+def past_voice(request: Request, call_id: str, clip: str, x_haanji_me: str | None = Header(None)):
+    """One recorded sentence of a past call: for the browser that made the call, and for staff."""
+    _limit(request, 240, "recordings")
+    _may_read(request, call_id, x_haanji_me)
+    return _clip(call_id, clip)
 
 
 # ------------------------------------------------------------------ past calls: your own, or all of them for staff
 def _reader(request: Request, call_id: str, me: str | None) -> None:
     """A past call opens for the browser that made it, and for staff. Anyone else is told that there is no such call."""
     _limit(request, 90, "record requests")
+    _may_read(request, call_id, me)
+
+
+def _may_read(request: Request, call_id: str, me: str | None) -> None:
     owner = owner_code(me)
     if not _is_staff(request) and not (owner and hmac.compare_digest(rt.book.owner_of(call_id) or "", owner)):
         raise HTTPException(404, "no such call")
@@ -954,10 +1001,14 @@ def history(request: Request, everyone: bool = False, outcome: str | None = None
 
 @app.post("/api/history/forget")
 def forget(request: Request, x_haanji_me: str | None = Header(None)):
-    """This browser gives up its calls: they leave its list for good. The redacted audit records stay, tied to nobody."""
+    """This browser gives up its calls: they leave its list for good and their voice recordings are deleted. The redacted
+    audit records stay, tied to nobody."""
     _limit(request, 90, "record requests")
     owner = owner_code(x_haanji_me)
-    return {"forgotten": rt.book.forget(owner) if owner else 0}
+    if not owner:
+        return {"forgotten": 0}
+    recordings.forget(rt.book.ids_of(owner))
+    return {"forgotten": rt.book.forget(owner)}
 
 
 @app.get("/api/history/{call_id}")
@@ -969,7 +1020,9 @@ def past_call(call_id: str, request: Request, x_haanji_me: str | None = Header(N
     if not events:
         raise HTTPException(404, "no such call")
     whole = intact and _chain_ok()
-    return {"call_id": call_id, "started_at": events[0]["ts"], **call_record.build(events, whole), "receipt": build(events, whole),
+    rec = call_record.build(events, whole)
+    recordings.attach(call_id, rec["steps"])
+    return {"call_id": call_id, "started_at": events[0]["ts"], **rec, "receipt": build(events, whole),
             "store": rt.ledger.backend, "encrypted_at_rest": rt.ledger.encrypted}
 
 

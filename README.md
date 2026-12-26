@@ -677,6 +677,8 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_SAMAJH` | `1` turns on our own intent model between the rules and the hosted model (off by default) |
 | `HAANJI_LEADS` | `1` turns on the consented follow-up offer (off by default, on in the live demo) |
 | `HAANJI_VOICE_CACHE` | a folder for the audio of approved fixed sentences, so it survives a restart; empty keeps it in memory |
+| `HAANJI_RECORDINGS` | a folder for the voice of each call, one encrypted file per sentence; empty: nothing is recorded |
+| `HAANJI_RECORDING_DAYS` | days until a recording is deleted (30) |
 | `HAANJI_DATABASE_URL` (or `DATABASE_URL`) | a `postgres://` URL for the shared ledger; without it the ledger is a local SQLite file |
 | `HAANJI_BANK_DATA`, `HAANJI_KB` | point at private bank data and knowledge cards instead of the synthetic and sample files |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | the phone line and SMS one-time codes |
