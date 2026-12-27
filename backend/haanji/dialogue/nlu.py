@@ -288,7 +288,25 @@ _RULES: list[tuple[str, list[str]]] = [
         r"(beta|beti|wife|husband|papa|bhai) hoon.*(balance|account|card)",
         r"(tell|bata|batao|read) .*(full|poora|pura) (account|card) (number|no)",
     ]),
+    # Shapes that a single word used to decide wrongly (two unseen sets, 27 December 2026): "card chalu hai ya band" is a
+    # question about the card, "the card you blocked, open it" is no block, a loan's rate is not the caller's own loan.
+    ("unblock_card", [
+        r"(card you blocked|\bband (kiya|kiye|kar diya|kara\w*)\b.{0,20}\b(khol\w*|chalu|chaalu|start|shuru)|\bblock(ed)? (kiya|kiye|tha|hua)\b.{0,25}\b(khol\w*|chalu|start|shuru|hata\w*)|\b(activate|reopen|start)\b.{0,20}\bblocked\b)",
+        r"(बंद|ब्लॉक) (किया|किए|कर दिया|कराया|हुआ).{0,20}(खोल|चालू|शुरू)|(बंद|ब्लॉक) के(लेल|ल)\S*.{0,20}(चालू|सुरू|उघड)", r"(બંધ|બ્લ[ૉો]?ક) કર(ેલ|ાવ)\S*.{0,20}(ચાલુ|ખોલ|શરૂ)"]),
+    ("debit_card_status", [
+        r"^(?!.*\bcredit\b).*\bcard\b.{0,20}\b(chalu|chaalu|active|working|on|band|bandh|blocked?)\b.{0,8}\b(hai|h)\b ?(ya|or|kya|ki)\b", r"^(?!.*\bcredit\b)(is|has|did) my .{0,12}card (been )?(\w+ )?(working|active|on|off|blocked|stopped)\b",
+        r"^(?!.*\bcredit\b).*\bcard\b.{0,15}\b(kaam|chal) (kar )?(raha|rahaa|rha) (hai|h)\b", r"^(?!.*क्रेडिट).*कार्ड.{0,12}(चालू|बंद|एक्टिव|ब्लॉक) (है|आहे) ?(या|क्या|की|का|कि)(\s|\W|$)", r"^(?!.*क्रेडिट)क्या .{0,8}(डेबिट )?कार्ड (काम|चल|चालू|बंद|एक्टिव)",
+        r"^(?!.*क्रेडिट).*कार्ड (काम करत|चालू|बंद) आहे का", r"^(?!.*ક્રેડિટ).*કાર્ડ.{0,8}(ચાલુ|બંધ|એક્ટિવ) છે (કે|કેમ)", r"^(?!.*ક્રેડિટ)શું .{0,8}(ડેબિટ )?કાર્ડ (કામ|ચાલુ|બંધ)"]),
+    ("fd_maturity_amount", [
+        r"^(?!.*(\binterest\b|\bbya+j\b|\brate\b|ब्याज|व्याज|વ્યાજ))(?=.*(\bfd\b|\bdeposit\b|एफडी|ठेव|એફડી|ડિપોઝિટ))(?=.*(\bkhatam|\bkhatm|\bpoor[ia]\b|\bpuri\b|\bmatur|\bmature|\bends?\b|\bcompletes?\b|\bfinish|पूरी|ख़?त्म|मैच्योर|संपल|संपत|पूर्ण|પાક|પૂરી))(?=.*(\bkitn[aei]\b.{0,14}\b(milega|milenge|milegi|aayega|aayenge|banega|banenge|hoga)\b|\bhow much\b|\bwhat (will|do) i (get|receive)\b|कितन\S* .{0,10}(मिल|बन|आए|होगा)|किती .{0,8}(मिळ|होईल|येतील)|કેટલ\S* .{0,8}(મળ|થશે|આવશે)))"]),
+    ("relationship_summary", [
+        r"\b(bank|yahan|here)\b.{0,25}\b(kya kya|what all)\b|\bwhat all (do|have) i\b|\b(everything|all) (that )?i (have|hold)\b.{0,15}\b(here|bank|you)\b", r"^(?=.*\b(khaat[ae]|khate|accounts?)\b)(?=.*\bloans?\b)(?=.*\b(mere|mera|my)\b)(?=.*\b(kitne|saare|sare|sab|all|total)\b)",
+        r"(बैंक|बँक).{0,14}(मेरा|मेरे|मेरी|माझं|माझे|माझ्या).{0,8}(क्या क्या|काय काय)", r"(मेरे|मेरा) (सारे|सब|सभी) (खाते|अकाउंट).{0,12}(लोन|कार्ड)", r"બેંક.{0,8}(મારું|મારા).{0,8}શું શું"]),
+    ("kb_question", [
+        r"^(?!.*\b(mera|mere|meri|my|emi|baaki|outstanding)\b).*\bloans?\b.{0,20}\b(byaaj|byaj|interest|rate)\b", r"^(?!.*(मेर[ाेी]|माझ|ईएमआई|किस्त|बाकी)).*लोन.{0,14}(ब्याज|व्याज|रेट|दर)",
+        r"^(?!.*(માર[ાીોું]|હપ્ત|બાકી)).*લોન.{0,14}(વ્યાજ|રેટ|દર|શું જોઈએ|ડોક્યુમેન્ટ|કાગળ)", r"^(?!.*(मेर[ाेी]|किस्त|बाकी)).*के लिए (लोन|कर्ज़?) (मिल|चाहिए|है)"]),
     ("fraud_report", [
+        r"\bmaine (to |toh )?(ki|kiya|kiye) hi (nahi|nahin)\b", r"मैंने (की|किया|किए) ही नहीं", r"\b(never|didn'?t) (made|make|did|do)\b.{0,12}$",
         r"(paise|paisa|amount|money|rupaye) ((apne aap|khud|khud se) )?(kat|cut|deduct|debit)", r"maine (kuch |toh? |ye |yeh )?(nahi|nahin) (kiy[ae]|ki|kharid\w*|nikal\w*|bhej\w*)\b",
         r"^(?!.*\b(kitn\w*|emi|charges?|kyun|kyon|why)\b).*(?<!\d)\d[\d,]{2,}\s*(rs|rupees?|rupaye|rupay)?\s*(kat|cut|nikal|debit) (ga(ye|e|ya|yi)|ho ga\w+)\b",
         r"unauthori[sz]ed", r"fraud", r"dhokha", r"scam", r"didn'?t (make|do) (this|that|it)", r"धोखा", r"फ्रॉड",
@@ -319,7 +337,7 @@ _RULES: list[tuple[str, list[str]]] = [
         r"\b(unknown|suspicious|anjaan|anjan)\b.{0,12}\b(transactions?|payments?|debits?|charges?)\b", r"(अनजान|अज्ञात|अनोळखी|અજાણ્ય).{0,14}(ट्रांज|लेन|पेमेंट|व्यवहार|ટ્રાન્ઝ|વ્યવહાર)",
         r"\b(transaction|purchase|charge|debit)s?\b.{0,20}\b(i|we) (did not|didn'?t|never) (make|do|authori[sz]e)\b",
     ]),
-    ("human", [
+    ("human", [r"\bmanager\b.{0,12}\b(phone|baat|call|line|bula\w*)\b", 
         r"^(?!.*\b(agent|insaan|human|person) (se )?(nahi|nahin|mat)\b).*(human|agent|insaan|real person|customer care|executive|manager) (se )?(baat|chahiye|please|connect)",
         r"(?<!not )(?<!want to )talk to (a )?(human|person|agent)|\bwant to talk to (a )?(human|person|agent)", r"(get|give|put) me (a |an |your )?(person|human|agent|someone|supervisor)", r"(speak|talk) (to|with) (a |an |someone|somebody)", r"^\W*(agent|human|एजेंट)\W*$", r"agent se baat", r"kisi (insaan|aadmi) se", r"इंसान से", r"(अफसर|अफ़सर|अधिकारी|मैनेजर|एक्ज़ीक्यूटिव|कर्मचारी) से",
         r"(एजें?न?्?ट|आदमी|कस्टमर केयर|ग्राहक सेवा|प्रतिनिधि|सुपरवाइज़र|सुपरवाइजर|किसी) से.{0,8}बात (कर|हो सक)", r"(कॉल|फ़ोन|फोन) (को )?(ट्रांसफर|ट्रांसफ़र|ट्रान्सफर|फॉरवर्ड)",

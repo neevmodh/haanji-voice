@@ -56,6 +56,16 @@ window.CallLive = (() => {
     if ($("engine").value === "browser") { if (muted) stopListening(); else startListening(); }
     $("mute").setAttribute("aria-pressed", muted); $("mute").textContent = muted ? "Unmute" : "Mute";
   };
+  // customer view shows only the call; judge view, the default, also shows every decision. ?view=customer opens it directly
+  function view(customer) {
+    root.closest(".live").classList.toggle("customer", customer);
+    $("viewBtn").textContent = customer ? "Judge view" : "Customer view";
+    $("viewBtn").setAttribute("aria-pressed", customer);
+    try { localStorage.setItem("haanji-view", customer ? "customer" : "judge"); } catch (_) {}
+  }
+  let kept = null; try { kept = localStorage.getItem("haanji-view"); } catch (_) {}
+  view((new URLSearchParams(location.search).get("view") || kept) === "customer");
+  $("viewBtn").onclick = () => view(!root.closest(".live").classList.contains("customer"));
   $("larger").onclick = () => {
     const on = !root.classList.contains("larger");
     root.classList.toggle("larger", on);

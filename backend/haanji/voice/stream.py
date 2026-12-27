@@ -39,9 +39,17 @@ VAD_WEB = {"silence_ms": 500, "min_speech_ms": 120, "threshold": 0.6}
 VAD_PHONE = {"silence_ms": 500, "min_speech_ms": 200, "threshold": 0.7}
 MARK_GRACE_S = 1.0          # a lost "played" acknowledgement is given up on this long after its audio should have ended
 # bytes of audio per second, to estimate how long a sentence plays (mu-law 8 kHz is exact; mp3 and others ~128 kbit/s)
-BYTES_PER_S = {"mulaw": 8000, "mp3": 16000}
+BYTES_PER_S = {"mulaw": 8000, "mp3": 16000, "pcm24": 48000}
 
 Send = Callable[[dict], Awaitable[None]]
+
+
+def _to_keep(sound: bytearray, codec: str) -> tuple[bytes, str]:
+    """Pieces joined into something the recording can store."""
+    if codec != "pcm24":
+        return bytes(sound), codec
+    from haanji.voice.elevenlabs import _wav
+    return _wav(bytes(sound[:len(sound) // 2 * 2]), 24000), "wav"
 
 
 class SarvamRealtimeStt:
@@ -140,6 +148,8 @@ class StreamSession:
         self.clock, self.filler_after = clock, filler_after
         self._sending = False                  # still sending sentences of a reply
         self._fillers = self._lookups = 0
+        self.piece_codec = "mulaw" if (tts_format or {}).get("codec") == "mulaw" else None   # "pcm24": a page that can play pieces
+        self._sound_at: tuple[float, float] | None = None      # when the first sound of this reply was sent
         self._open_with = None                 # the reply that may start with a short "haan ji"
         self._marks: dict[int, float] = {}     # sentence mark -> time its audio should have finished playing
         self._mark_n = 0
@@ -422,7 +432,7 @@ class StreamSession:
             await self._opener(r)              # before `_sending`: a caller who cuts in here must not leave it set
         self._sending = True
         self._reply_lang = r.lang
-        first_ms = None
+        first_ms = self._sound_at = None
         parts = sentences(r.speak)
         self._parts_left = list(parts)
         try:
@@ -430,9 +440,10 @@ class StreamSession:
                 await self._say(part, r.lang, seq=i, track=True)
                 self._parts_left = parts[i + 1:]
                 if first_ms is None and measure:
-                    first_ms = (self.clock() - t0) * 1000
+                    heard, heard_mono = self._sound_at or (self.clock(), time.monotonic())   # the first piece, not the whole sentence
+                    first_ms = (heard - t0) * 1000
                     since = {} if self._word_at is None else {
-                        "since_last_word_ms": round((time.monotonic() - self._word_at) * 1000)}
+                        "since_last_word_ms": round((heard_mono - self._word_at) * 1000)}
                     self._word_at = None
                     self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True, **since})
         finally:
@@ -462,18 +473,24 @@ class StreamSession:
             self._spoken = (self._spoken + [text])[-4:]
         await self.send({"type": "audio", "audio_b64": audio.audio_b64, "codec": audio.codec, "tag": tag, "seq": seq,
                          "mark": mark})
+        self._first_sound(track)
         if self.tape and tag == "reply" and audio.audio_b64:
             await asyncio.to_thread(self.tape.said, base64.b64decode(audio.audio_b64), audio.codec)
+
+    def _first_sound(self, track: bool) -> None:
+        if track and self._sound_at is None:
+            self._sound_at = (self.clock(), time.monotonic())
 
     def _pace(self, lang: str) -> float | None:
         return pace_for(lang, getattr(self.e, "slow", False), getattr(self.e, "calm", False))
 
     async def _say_in_pieces(self, text: str, lang: str, seq: int, tag: str) -> bool:
-        """On a phone line, send a sentence while it is still being made. False when nothing was sent: the caller of this
+        """On a phone line, or a page that can play pieces, send a sentence while it is still being made. False when nothing was sent: the caller of this
         then makes the whole sentence, with the spare voice if need be."""
-        if self.tts_format.get("codec") != "mulaw" or not hasattr(self.tts, "pieces"):
+        codec = self.piece_codec
+        if codec is None or not hasattr(self.tts, "pieces"):
             return False
-        pieces = self.tts.pieces(text, lang, self._pace(lang))
+        pieces = self.tts.pieces(text, lang, self._pace(lang), **({} if codec == "mulaw" else {"codec": codec}))
         if pieces is None:
             return False
         done, broke, mark, sent, kept = object(), object(), None, False, bytearray()
@@ -495,15 +512,16 @@ class StreamSession:
                     break
                 kept += chunk
                 audio = base64.b64encode(chunk).decode()
-                last, mark = mark, self._track(audio, "mulaw")
+                last, mark = mark, self._track(audio, codec)
                 if last is not None:
                     self._marks.pop(last, None)            # one open mark a sentence: its newest piece
                     self._mark_text.pop(last, None)
                 self._mark_text[mark], sent = text, True
-                await self.send({"type": "audio", "audio_b64": audio, "codec": "mulaw", "tag": tag, "seq": seq, "mark": mark})
+                await self.send({"type": "audio", "audio_b64": audio, "codec": codec, "tag": tag, "seq": seq, "mark": mark})
+                self._first_sound(True)
         except asyncio.CancelledError:
             if reply_n and kept:                           # the caller cut in: keep what was said until then
-                threading.Thread(target=self.tape.said, args=(bytes(kept), "mulaw", reply_n), daemon=True).start()
+                threading.Thread(target=self.tape.said, args=(*_to_keep(kept, codec), reply_n), daemon=True).start()
             raise
         finally:
             if step is not None and not step.done():       # the caller cut in: close the request once its read returns
@@ -511,7 +529,7 @@ class StreamSession:
             else:
                 await asyncio.to_thread(pieces.close)
         if reply_n and kept:
-            await asyncio.to_thread(self.tape.said, bytes(kept), "mulaw", reply_n)
+            await asyncio.to_thread(self.tape.said, *_to_keep(kept, codec), reply_n)
         return sent
 
     # ------------------------------------------------------------------ a false alarm: carry on

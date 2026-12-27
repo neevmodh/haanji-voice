@@ -1,0 +1,103 @@
+# A second set for the text hold, written on 27 December 2026 by an AI assistant before the rules were changed for the first set's misses.
+split:
+- lang: en
+  first: I want to know about
+  second: home loans
+- lang: en
+  first: my savings account
+  second: balance please
+- lang: en
+  first: please switch on
+  second: online payments
+- lang: en
+  first: can you tell me how much
+  second: is in my account
+- lang: en
+  first: I lost my card and
+  second: I am worried
+- lang: hinglish
+  first: mera savings account
+  second: ka balance batao
+- lang: hinglish
+  first: mujhe gold loan ki details
+  second: chahiye
+- lang: hinglish
+  first: jo FD maine karayi thi
+  second: wo kab mature hogi
+- lang: hinglish
+  first: mere card se
+  second: paise kat gaye
+- lang: hinglish
+  first: main yeh poochna chahta tha
+  second: ki FD ka rate kya hai
+- lang: hi
+  first: मेरा क्रेडिट कार्ड
+  second: ब्लॉक कर दो
+- lang: hi
+  first: मुझे होम लोन का रेट
+  second: जानना है
+- lang: hi
+  first: जो पैसा कल आया था
+  second: वो किसका है
+- lang: hi
+  first: अगर मैं दो लाख
+  second: जमा करूँ तो
+- lang: hi
+  first: मैं यह पूछना चाहता था
+  second: कि रेट क्या है
+- lang: mr
+  first: मला गोल्ड लोनचा दर
+  second: सांगा
+- lang: mr
+  first: माझं डेबिट कार्ड
+  second: बंद करा
+- lang: mr
+  first: जी एफडी मी केली होती
+  second: ती कधी संपते
+- lang: gu
+  first: મને હોમ લોનનો રેટ
+  second: જણાવો
+- lang: gu
+  first: મારું ડેબિટ કાર્ડ
+  second: બંધ કરો
+whole:
+- lang: en
+  text: block my debit card
+- lang: en
+  text: turn it off
+- lang: en
+  text: yes please
+- lang: en
+  text: what is my balance
+- lang: hinglish
+  text: mera balance batao
+- lang: hinglish
+  text: mujhe FD ka rate batao
+- lang: hinglish
+  text: card band kar do
+- lang: hinglish
+  text: haan ji
+- lang: hinglish
+  text: pehla wala
+- lang: hinglish
+  text: savings account
+- lang: hinglish
+  text: jo mera card hai use band karo
+- lang: hi
+  text: मेरा बैलेंस बताओ
+- lang: hi
+  text: मुझे एजेंट से बात करनी है
+- lang: hi
+  text: मेरी एफडी कब पूरी होगी
+- lang: hi
+  text: क्रेडिट कार्ड
+- lang: mr
+  text: माझा बॅलन्स सांगा
+- lang: mr
+  text: मला माणसाशी बोलायचं आहे
+- lang: gu
+  text: મારું બેલેન્સ જણાવો
+- lang: gu
+  text: મને લોન જોઈએ છે
+- lang: en
+  text: I need help

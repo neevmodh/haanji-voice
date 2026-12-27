@@ -1,0 +1,175 @@
+# Unseen phrases, third set of 27 December 2026: written after the rules were changed for the first two, scored once. No customer data.
+- text: what amount is sitting in my savings
+  intent: balance
+  lang: latin
+- text: mere khaate ka hisaab batao kitna hai
+  intent: balance
+  lang: latin
+- text: मेरी बचत में कितना है
+  intent: balance
+  lang: hi/mr
+- text: माझ्या बचत खात्यात किती आहेत
+  intent: balance
+  lang: hi/mr
+- text: મારા બચત ખાતામાં કેટલા છે
+  intent: balance
+  lang: gu
+- text: show my recent activity
+  intent: transactions
+  lang: latin
+- text: pichle hafte kahan kahan paisa gaya
+  intent: transactions
+  lang: latin
+- text: पिछले हफ्ते पैसा कहाँ कहाँ गया
+  intent: transactions
+  lang: hi/mr
+- text: मागच्या आठवड्यात कुठे खर्च झाला
+  intent: transactions
+  lang: hi/mr
+- text: how long until my FD is over
+  intent: fd_info
+  lang: latin
+- text: meri FD mein kitna paisa laga hai
+  intent: fd_info
+  lang: latin
+- text: मेरी एफडी में कितना पैसा लगा है
+  intent: fd_info
+  lang: hi/mr
+- text: माझी एफडी किती रकमेची आहे
+  intent: fd_info
+  lang: hi/mr
+- text: when my FD ends how much will I receive
+  intent: fd_maturity_amount
+  lang: latin
+- text: FD puri hogi to mujhe kitna milega
+  intent: fd_maturity_amount
+  lang: latin
+- text: एफडी खत्म होगी तो कितना मिलेगा
+  intent: fd_maturity_amount
+  lang: hi/mr
+- text: how much is my monthly installment
+  intent: loan_info
+  lang: latin
+- text: meri kist kitne ki hai
+  intent: loan_info
+  lang: latin
+- text: मेरी किस्त कितने की है
+  intent: loan_info
+  lang: hi/mr
+- text: माझा हप्ता किती आहे
+  intent: loan_info
+  lang: hi/mr
+- text: મારો હપ્તો કેટલો છે
+  intent: loan_info
+  lang: gu
+- text: how much of my credit card limit is used
+  intent: credit_card_info
+  lang: latin
+- text: credit card ki last date kya hai
+  intent: credit_card_info
+  lang: latin
+- text: क्रेडिट कार्ड की आखिरी तारीख क्या है
+  intent: credit_card_info
+  lang: hi/mr
+- text: ક્રેડિટ કાર્ડની છેલ્લી તારીખ કઈ છે
+  intent: credit_card_info
+  lang: gu
+- text: did my debit card get stopped
+  intent: debit_card_status
+  lang: latin
+- text: mera card band to nahi ho gaya
+  intent: debit_card_status
+  lang: latin
+- text: मेरा कार्ड बंद तो नहीं हो गया
+  intent: debit_card_status
+  lang: hi/mr
+- text: મારું કાર્ડ ચાલે છે કે નહીં
+  intent: debit_card_status
+  lang: gu
+- text: someone took my purse, cancel the card
+  intent: block_card
+  lang: latin
+- text: mera ATM card nahi mil raha, band karwa do
+  intent: block_card
+  lang: latin
+- text: मेरा एटीएम कार्ड नहीं मिल रहा, बंद करवा दो
+  intent: block_card
+  lang: hi/mr
+- text: माझं कार्ड चोरीला गेलं
+  intent: block_card
+  lang: hi/mr
+- text: મારું કાર્ડ મળતું નથી, બંધ કરાવો
+  intent: block_card
+  lang: gu
+- text: turn my blocked card back on
+  intent: unblock_card
+  lang: latin
+- text: block hataa do card se
+  intent: unblock_card
+  lang: latin
+- text: कार्ड से ब्लॉक हटा दो
+  intent: unblock_card
+  lang: hi/mr
+- text: કાર્ડ પરથી બ્લોક હટાવો
+  intent: unblock_card
+  lang: gu
+- text: disable shopping on the net for my debit card
+  intent: card_channel
+  lang: latin
+- text: mere debit card ka online band rakho
+  intent: card_channel
+  lang: latin
+- text: डेबिट कार्ड का ऑनलाइन इस्तेमाल बंद रखो
+  intent: card_channel
+  lang: hi/mr
+- text: a stranger withdrew my money
+  intent: fraud_report
+  lang: latin
+- text: mere khaate se kisi ne chori se paise nikale
+  intent: fraud_report
+  lang: latin
+- text: मेरे खाते से चोरी से पैसे निकाले गए
+  intent: fraud_report
+  lang: hi/mr
+- text: મારા ખાતામાંથી કોઈએ પૈસા ચોરી લીધા
+  intent: fraud_report
+  lang: gu
+- text: I'd rather talk to a human being
+  intent: human
+  lang: latin
+- text: kisi bande se line jodo
+  intent: human
+  lang: latin
+- text: किसी बंदे से लाइन जोड़ो
+  intent: human
+  lang: hi/mr
+- text: माझं कोणाशी तरी बोलणं करून द्या
+  intent: human
+  lang: hi/mr
+- text: what rate do you give on fixed deposits for seniors
+  intent: kb_question
+  lang: latin
+- text: car loan ka interest kitna hai
+  intent: kb_question
+  lang: latin
+- text: कार लोन का ब्याज कितना है
+  intent: kb_question
+  lang: hi/mr
+- text: सोने पर कर्ज कैसे मिलता है
+  intent: kb_question
+  lang: hi/mr
+- text: મિનિમમ બેલેન્સ કેટલું રાખવું પડે
+  intent: kb_question
+  lang: gu
+- text: health insurance milta hai kya
+  intent: kb_question
+  lang: latin
+- text: okay that's it, goodbye
+  intent: goodbye
+  lang: latin
+- text: chalo theek hai, namaste, bas
+  intent: goodbye
+  lang: latin
+- text: चलो ठीक है, बाय
+  intent: goodbye
+  lang: hi/mr
