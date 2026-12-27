@@ -76,9 +76,9 @@ def test_turn_taking_is_empty_not_a_crash_without_voice_events():
 
 def test_cost_is_shared_over_the_calls_finished_alone():
     from haanji.ledger.analytics import cost_summary
-    c = cost_summary({"est_inr_per_call": 3.0}, {"est_inr_per_call": None, "tokens": 900}, calls=4, resolved=3)
-    assert c == {"est_inr_per_call": 3.0, "est_inr_per_resolved_call": 4.0, "tokens_per_call": 225, "ai_priced": False}
-    assert cost_summary({"est_inr_per_call": None}, {"est_inr_per_call": None, "tokens": 0}, 0, 0)["est_inr_per_resolved_call"] is None
+    c = cost_summary({"est_inr_per_call": 3.0}, {"est_inr_per_call": None, "tokens": 900}, calls=40, resolved=3, transferred=1)
+    assert c == {"est_inr_per_call": 3.0, "est_inr_per_resolved_call": 4.0, "tokens_per_call": 22, "ai_priced": False}
+    assert cost_summary({"est_inr_per_call": None}, {"est_inr_per_call": None, "tokens": 0}, 0, 0, 0)["est_inr_per_resolved_call"] is None
 
 
 def test_each_streaming_stage_is_reported():
