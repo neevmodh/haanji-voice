@@ -5,7 +5,7 @@
 | **Product** | HaanJi, a multilingual inbound voice agent for banking |
 | **Context** | AUreka by AU Small Finance Bank, Track 3 (Use Case 3: Multilingual Inbound Voice Agent) |
 | **Team** | Beyond Logic: Neev Modh (lead), Prachi Patel |
-| **Status** | Prototype, live at [haanji-psi.vercel.app](https://haanji-psi.vercel.app). Submission due 20 December 2026, 11:59 PM IST |
+| **Status** | Prototype, live at [haanji.13-126-20-52.sslip.io](https://haanji.13-126-20-52.sslip.io). Submission due 20 December 2026, 11:59 PM IST |
 | **Updated** | 17 December 2026 |
 
 ## 1. Problem

@@ -16,7 +16,7 @@ def test_landing_shows_twilio_proof_banner_before_the_hero():
 def test_landing_lists_the_tech_stack():
     assert 'class="tech-stack"' in INDEX
     stack = INDEX[INDEX.index('class="tech-stack"'):]
-    for name in ("Twilio", "ElevenLabs", "Sarvam", "Groq", "FastAPI", "Python", "Vercel", "Neon"):
+    for name in ("Twilio", "ElevenLabs", "Sarvam", "Groq", "FastAPI", "Python", "AWS", "SQLite"):
         assert name in stack[:4000], name
 
 
@@ -31,7 +31,7 @@ def test_site_claims_only_live_languages():
 def test_readme_top_has_call_proof_and_tech_badges():
     top = README[:README.index("## Try it in two minutes")]
     assert "Tested on real phone calls" in top and "Twilio" in top
-    for logo in ("logo=twilio", "logo=python", "logo=fastapi", "logo=vercel", "logo=elevenlabs", "logo=postgresql"):
+    for logo in ("logo=twilio", "logo=python", "logo=fastapi", "logo=elevenlabs", "logo=postgresql"):
         assert logo in top, logo
 
 
