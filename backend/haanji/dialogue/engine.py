@@ -595,7 +595,8 @@ class CallEngine:
         said, p = (text, p) if p.intent == "send_money" else self._hear_sms(text, p, just_sent)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
-        p = self._ask_the_model(said, p)
+        if not self._changes_the_sum(said):       # "nahi, 3 lakh" after a sum: nothing to puzzle over
+            p = self._ask_the_model(said, p)
         caller = lang_hint if lang_hint in LANGS else spoken or (self.caller_lang if self.caller_lang in ("gu", "mr") else p.lang)
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
@@ -1141,10 +1142,16 @@ class CallEngine:
         said.move = r.move                           # still the question or the check it was
         return said
 
+    def _changes_the_sum(self, text: str) -> dict:
+        """The figures that change in the sum HaanJi has just given; empty for anything else."""
+        if self.guard_hit or self.awaiting is not None or not self._last_sum or not {"emi_quote", "fd_quote", "fd_quote_months"} & set(self._last_keys):
+            return {}
+        return followups.sum_change(text)
+
     def _sum_again(self, text: str) -> Reply | None:
         """ "Sorry, I meant 7 lakh" right after a sum: the same sum with that figure."""
-        last = self._last_sum
-        if not last or not {"emi_quote", "fd_quote", "fd_quote_months"} & set(self._last_keys) or not (new := followups.sum_change(text)):
+        last, new = self._last_sum, self._changes_the_sum(text)
+        if not new:
             return None
         facts = {**last["facts"], **new}
         if last["kind"] == "emi":
