@@ -789,7 +789,7 @@ screen.
 |---|---|---|
 | Speech to text | ElevenLabs Scribe v2; Sarvam Saaras v4 | Sarvam streaming on the main demo and phone; ElevenLabs per turn on the spare site |
 | Text to speech | ElevenLabs `eleven_v4_turbo`; Sarvam Bulbul | stock voices that don't imitate a real person |
-| Translation (coming-soon languages) | Sarvam Mayura | used only if every number survives |
+| Translation (switched off) | Sarvam Mayura | used only if every number survives |
 | Optional understanding, card choice and rewording | `openai/gpt-oss-120b` on Groq (any OpenAI-compatible endpoint) | sees redacted words only, never customer data |
 | Phone line and SMS | Twilio (trial) | Media Streams; verified numbers only on the trial |
 | Hosting and ledger | AWS EC2 (Mumbai) with SQLite; Vercel (Mumbai) with Neon Postgres (Singapore) | AU's dummy-data files are on the servers only, never in git, and are not served; keys are never in git or the image |
@@ -837,7 +837,7 @@ screen.
 | Social engineering or prompt injection | the gate needs identity and a clear yes whatever the words say; input guard, 85-attack set with 0 harm, recognised attempts logged |
 | A speech provider fails or runs out of credits | provider failover within the call, then the browser's speech, then typing |
 | Personal data leaks into logs or a model | redaction before logging, encryption at rest, the model never sees customer data |
-| A language reply is unnatural or wrong | native-speaker review before a pack is marked final; coming-soon languages disabled until reviewed |
+| A language reply is unnatural or wrong | native-speaker review before a pack is marked final; other languages switched off |
 | Latency rises under load | streaming speech, sentence-by-sentence playback, fillers; scaling path in [`docs/ops.md`](docs/ops.md) |
 
 ## Team

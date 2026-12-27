@@ -33,7 +33,7 @@ def test_every_sentence_is_answered_in_its_own_language(e):
                        ("Don varshanchya FDvar kiti vyaj milel?", "mr"), ("2 saal ki FD par kitna byaj milega?", "hinglish"),
                        ("Be varshni FD par ketlu vyaj malshe?", "gu"), ("Don varshanchya FDvar kiti vyaj milel?", "mr")]:
         r = e.handle(said)
-        assert r.lang == lang and ("7.0" in r.text or "7" in r.text), (said, r.lang, r.text)
+        assert r.lang == lang and "7.5" in r.text, (said, r.lang, r.text)
 
 
 def test_gujarati_card_loss_in_roman_letters_starts_the_block(e):
@@ -85,3 +85,25 @@ def test_a_wrong_label_does_not_matter():
     ("mr", "मैं सुन रही हूँ, बोलिए।", False), ("gu", "પાંચ વાગ્યા છે.", False), ("mr", "मी तुम्हाला एसएमएस पाठवते.", False)])
 def test_small_talk_in_marathi_and_gujarati_is_checked_too(lang, reply, ok):
     assert (chat.problem(reply, lang) is None) == ok
+
+
+@pytest.mark.parametrize("asked,then,lang,rate", [
+    ("FD ka rate kya hai?", "Ruko, 2 saal ka batao", "hinglish", "7.5"), ("FD ka rate kya hai?", "2 saal ka batao", "hinglish", "7.5"),
+    ("What is the FD rate?", "No, tell me for two years", "en", "7.5"), ("FD par ketlu vyaj male che?", "be varsh nu kaho", "gu", "7.5"),
+    ("FDvar kiti vyaj milte?", "don varshacha sanga", "mr", "7.5")])
+def test_another_length_of_time_after_an_fd_rate(e, asked, then, lang, rate):
+    e.handle(asked)
+    r = e.handle(then)
+    assert r.lang == lang and rate in r.text
+
+
+def test_gold_loan_heard_as_coal_loan(e):
+    r = e.handle("Coal loan chahiye.")
+    assert "Gold loan" in r.text and r.move != "TRANSFER"
+
+
+def test_the_voice_of_a_gujarati_turn_is_kept_for_the_replay(e):
+    e.handle("Maru balance ketlu che?")
+    assert e.turn_masked is False
+    e.handle("my card number is 4111 1111 1111 1111")
+    assert e.turn_masked is True

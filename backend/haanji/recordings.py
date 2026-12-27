@@ -172,7 +172,8 @@ class CallTape:
             return
         written = next(t for who, t in reversed(self.e.history) if who == "caller")
         from haanji.lang.digits import normalize_spoken_digits
-        if written != words or (awaiting == "otp" and re.search(r"\d", normalize_spoken_digits(words))):
+        # Roman Gujarati is written down in its own script, so the words may differ without anything being hidden
+        if getattr(self.e, "turn_masked", written != words) or (awaiting == "otp" and re.search(r"\d", normalize_spoken_digits(words))):
             return                              # the record masks something here: its sound is not kept either
         self.store.save(self.e.s.call_id, f"caller-{self.turns('caller')}", wav(sound) if kind == "pcm" else sound, "wav")
 
