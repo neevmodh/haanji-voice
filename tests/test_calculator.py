@@ -119,3 +119,18 @@ def test_the_highest_rate_is_said_and_the_callers_own_is_asked(kb):
 def test_the_next_question_is_about_the_same_deposit(kb, said, words):
     r = talk(kb, "तीन लाख रुपये का दो साल में कितना?", said)[1]
     assert r.move == "ANSWER" and all(w in r.text for w in words), r.text
+
+
+@pytest.mark.parametrize("said", ["aur savings account ka byaj?", "और सेविंग्स अकाउंट का ब्याज?", "what about the interest on a savings account?", "home loan ka byaj kitna hai?"])
+def test_interest_of_another_product_is_not_the_part_of_this_sum(kb, said):
+    assert "44,665" not in talk(kb, "3 lakh ki FD 2 saal ke liye kitna milega?", said)[1].text
+
+
+@pytest.mark.parametrize("said", ["usme byaj kitna hai?", "FD mein byaj kitna hai?", "how much of that is interest?"])
+def test_interest_of_this_sum_is_still_told(kb, said):
+    assert "44,665" in talk(kb, "3 lakh ki FD 2 saal ke liye kitna milega?", said)[1].text
+
+
+def test_the_total_of_this_loan_is_still_told(kb):
+    r = talk(kb, "ghar ka loan 35 lakh, 20 saal, kist kitni banegi", "8.5 percent", "is loan ka total kitna dena padega?")[2]
+    assert "72,89,760" in r.text, r.text

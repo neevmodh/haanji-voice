@@ -425,6 +425,8 @@ _SUMS = {"emi_quote", "emi_quote_term", "emi_upto", "emi_total", "fd_quote", "fd
 _HIGHEST = {"emi_upto", "emi_total"}            # the bank's highest rate was just used, and the caller's own was asked for
 _TWO_WHEELS = re.compile(r"\b(bikes?|scooty|scooter|two.?wheeler|motorcycle)\b|बाइक|स्कूट|બાઇક|સ્કૂટ", re.I)
 _USED = re.compile(r"\b(used|second.?hand|old|puran[iae]|pre.?owned)\b|पुरान|सेकंड|जुन[ीाे]|જૂન|સેકન્ડ", re.I)
+_OTHER_PRODUCT = {"fd": r"\bf\.?d\b|fixed deposit|एफ\W?डी|એફ\W?ડી", "savings": r"\bsavings? (account|a/c|khat\w*|rate|ka|ki|par|mein|interest)|सेविंग|सेव्हिंग|बचत खा|સેવિંગ|બચત ખા",
+                  "emi": r"\bloans?\b|लोन|કર્જ|લોન|कर्ज", "card": r"\bcards?\b|कार्ड|કાર્ડ", "rd": r"\br\.?d\b|recurring|आर\W?डी|આર\W?ડી"}
 _PART = re.compile(r"\b(interest|byaj|vyaj|total|kul|extra|profit|fayda)\b|ब्याज|व्याज|વ્યાજ|कुल|टोटल|एकूण|કુલ|फायदा|ફાયદો", re.I)
 
 
@@ -2567,6 +2569,8 @@ class CallEngine:
                 fd_quote.senior_in(text) or _ELDER.search(text)) and not fd_quote.term_in(text):
             f = self._last_sum["facts"]              # "and for my mother, she is a senior citizen?": the same sum at the senior rate
             return self._fd_estimate(f["amount"], (round(f["years"] * 12), f["days"]), True)
+        if self._last_sum and any(re.search(p, text, re.I) for kind, p in _OTHER_PRODUCT.items() if kind != self._last_sum["kind"]):
+            return None                              # "aur savings account ka byaj?" after an FD sum is about savings
         if not self._last_sum or not _SUMS & set(self._last_keys) or not _PART.search(text) or re.search(r"\d", text) or len(text.split()) > 9:
             return None
         last, L = self._last_sum, self.lang
