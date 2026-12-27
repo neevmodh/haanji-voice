@@ -65,7 +65,7 @@ _SCRIPT_LANG = {"bengali": "bn", "gurmukhi": "pa", "gujarati": "gu", "oriya": "o
 _SARVAM_TO_CODE = {l.sarvam: l.code for l in LANGS.values() if l.code not in ("hinglish",)}
 
 # Words that are Marathi and not Hindi (or far more common in Marathi).
-_MARATHI = {"मिळेल", "मिळते", "मिळतं", "मिळतो", "ठेवून", "दागिने", "झाला", "झाली", "झाले", "केले", "मोडली", "आहे", "आहेत", "माझे", "माझा", "माझी", "मला", "काय", "नाही", "नको", "नका", "वर्षांच्या", "वर्षाच्या", "एफडीचा", "एफडीवर", "खात्यातील", "कर्जाचा", "लोनचा", "करा", "किती", "हवे", "पाहिजे",
+_MARATHI = {"त्यावर", "त्याचा", "त्याची", "त्याचे", "मिळेल", "मिळते", "मिळतं", "मिळतो", "ठेवून", "दागिने", "झाला", "झाली", "झाले", "केले", "मोडली", "आहे", "आहेत", "माझे", "माझा", "माझी", "मला", "काय", "नाही", "नको", "नका", "वर्षांच्या", "वर्षाच्या", "एफडीचा", "एफडीवर", "खात्यातील", "कर्जाचा", "लोनचा", "करा", "किती", "हवे", "पाहिजे",
             "तुम्ही", "आणि", "झाले", "झाला", "गेले", "गेला", "शिल्लक", "होय", "सांगा", "कसे", "कधी", "मध्ये",
             "माझ्या", "खाते", "करायचे", "हरवले", "हरवला", "बोलायचे", "आहात", "पण", "कसा", "कशी", "बदलायचा", "करण्यासाठी", "आली", "आला", "बदलायची", "बदलायचे", "सोप्या", "साध्या", "सांगितला", "दिला"}
 _HINDI = {"है", "हैं", "मेरा", "मेरी", "मेरे", "मुझे", "क्या", "नहीं", "करो", "कितना", "कितनी", "और", "चाहिए",
@@ -91,8 +91,10 @@ def detect_indic(text: str) -> str | None:
     if script == "latin":
         return None
     if script == "devanagari":
-        words = set(re.findall(r"[ऀ-ॿ]+", text))
-        return "mr" if len(words & _MARATHI) > len(words & _HINDI) else "hi"
+        said = re.findall(r"[ऀ-ॿ]+", text)
+        words = set(said[:-1] if said and said[-1] == "का" else said)       # "... आहे का?": at the end it is the Marathi question word
+        marathi = len(words & _MARATHI) + sum(len(w) > 4 and w.endswith("साठी") for w in words)
+        return "mr" if marathi > len(words & _HINDI) else "hi"
     return _SCRIPT_LANG.get(script)
 
 

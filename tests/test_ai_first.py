@@ -2,11 +2,13 @@
 import time
 
 import pytest
+import yaml
 
 from haanji.bench import bench_kb
 from haanji.dialogue.llm_nlu import Understanding
 from haanji.dialogue.nlu import Parse
 from haanji.kb.select import Selection
+from haanji.kb.store import SAMPLE_KB, KnowledgeBase
 from haanji.runtime import Runtime
 
 
@@ -110,3 +112,45 @@ def test_a_question_that_points_back_is_picked_with_the_sentence_before(call, te
     e.handle("could I borrow against my jewellery please")
     e.handle(text)
     assert bool(picker.asked[-1][1]) is told and picker.asked[-1][0] == text
+
+
+@pytest.mark.parametrize("text, lang", [("वयस्कर आईसाठी एफडी आहे का?", "mr"), ("त्यावर किती व्याज मिळते?", "mr"), ("लोन का ब्याज क्या है", "hi"), ("यह किस का", "hi")])
+def test_marathi_question_endings_are_not_hindi(text, lang):
+    from haanji.lang.registry import detect_indic
+    assert detect_indic(text) == lang
+
+
+def home_loan_kb(tmp_path):
+    """The sample cards with made-up home loan and FD cards of the shape AU's cards have."""
+    data = yaml.safe_load(SAMPLE_KB.read_text(encoding="utf-8"))
+    data["cards"] = [c for c in data["cards"] if c["id"] not in ("home_loan_rate", "fd_basics")] + [
+        {"id": "home_loan_rate", "category": "loans", "aliases": ["home loan", "home loan rate"], "value": {"rate": "11", "years": "20", "upto": "11", "fee": "1", "min": "3", "max": "400"},
+         "unit": "percent_pa", "source": {"doc": "test", "section": "test"}, "say": {k: "Home loan {upto} percent" for k in ("en", "hinglish", "hi")}},
+        {"id": "fd_basics", "category": "deposits", "aliases": ["about fixed deposits"], "value": {"min": "1000"}, "unit": "inr",
+         "source": {"doc": "test", "section": "test"}, "say": {k: "FD from {min}" for k in ("en", "hinglish", "hi")}}]
+    path = tmp_path / "kb.yaml"
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    return KnowledgeBase(path)
+
+
+@pytest.mark.parametrize("before, card", [("does my elderly mother get a deposit with you", "fd_rate_senior_1y"), ("do you keep money for a fixed time", "fd_rate_general_1y")])
+def test_interest_on_that_deposit_is_its_rate_not_the_leaflet(monkeypatch, tmp_path, before, card):
+    monkeypatch.setenv("HAANJI_NLU", "ai")
+    rt = Runtime.create(kb=home_loan_kb(tmp_path))
+    e = rt.new_call(next(iter(rt.bank._customers.values()))["mobile"], fallback=Model("kb_question"))
+    e._selector = Picker("fd_basics")
+    e.greet("en")
+    assert e.handle(before).card == "fd_basics"
+    assert e.handle("and what interest does that pay").card == card
+
+
+@pytest.mark.parametrize("asked", ["uska byaj kitna lagega mujhe batao na", "interest rate kitna hai batao"])
+def test_a_question_instead_of_an_answer_is_answered(monkeypatch, tmp_path, asked):
+    monkeypatch.setenv("HAANJI_NLU", "rules")
+    rt = Runtime.create(kb=home_loan_kb(tmp_path))
+    e = rt.new_call(next(iter(rt.bank._customers.values()))["mobile"])
+    e.greet("en")
+    e.handle("ghar kharidna hai, home loan milega kya?")
+    assert e.awaiting == "playbook"
+    r = e.handle(asked)
+    assert r.card == "home_loan_rate" and r.citations
