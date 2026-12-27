@@ -16,6 +16,7 @@ from typing import Callable
 from haanji.gate import PolicyGate, Tier, details, input_guard
 from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
+from haanji.lang.amounts import in_figures, only_number, only_scale
 from haanji.kb import KnowledgeBase
 from haanji.kb.short import heard, own_fact, same_question, short as one_fact_of
 from haanji.kb.routes import NO_CARD, about_another_bank, card_for
@@ -380,7 +381,7 @@ _CARD_FAILS = re.compile(r"^(?=.*(\bcard\b|कार्ड|કાર્ડ))(?=.
 _NEEDS_MONEY = re.compile(r"\b(money|funds?|paisa|paise|capital) (for|chahiye|ki zaroorat|for my)\b|\bneed (some )?(money|funds|capital)\b|पैसे? (चाहिए|की ज़रूरत)|પૈસા જોઈએ", re.I)
 _APPLIES = re.compile(r"\bapply\b|\bapplication\b|आवेदन|अप्लाई|अर्ज|અરજી", re.I)
 # a sentence that stops at one of these words was cut by a pause
-_UNFINISHED = re.compile(r"(?:^|\s)(?:mera|meri|mere|mujhe|aakhri|akhri|aakhiri|last|my|the|ka|ki|ke|aur|and|of|मेरा|मेरी|मेरे|मुझे|"
+_UNFINISHED = re.compile(r"\b(want|like|need) to (know|ask)( you)?( something| about)?\W*$|\b(jaanna|janna|poochna|puchna) (tha|hai|chahta|chahti)( hoon| hun)?\W*$|(जानना|पूछना) (था|है|चाहता|चाहती)( हूँ| हूं)?\W*$|(?:^|\s)(?:mera|meri|mere|mujhe|aakhri|akhri|aakhiri|last|my|the|ka|ki|ke|aur|and|of|मेरा|मेरी|मेरे|मुझे|"
                          r"आखिरी|आख़िरी|का|की|के|और|माझा|माझी|माझे|आणि|મારું|મારી|મારા|અને)[\s.,!…]*$", re.I)
 _QUESTION = re.compile(r"\?|\b(?:who|what|when|where|why|how|which|kaun|kon|kya|kab|kahan|kyon|kyun|kaise|kitna|kitne|kitni|kidhar|kaunsa)\b|"
                        r"कौन|क्या|कब|कहाँ|कहां|क्यों|कैसे|कितन|कोण|काय|कधी|कुठे|किती|કોણ|શું|ક્યારે|ક્યાં|કેટલ", re.I)
@@ -398,8 +399,13 @@ _SLOWER = re.compile(
     r"\b(speak|talk|say (it|that)|go)\b.{0,15}\b(slow|slowly|slower)\b|\bslow(er)? (down|please)\b|^\W*(slower|slowly)\W*$|"
     r"\b(speaking|talking|going)\b.{0,8}\btoo fast\b|\bdh?(ee?|i)re\b.{0,12}\b(bol|bata|kah)\w*|\btez (bol|bata) rah[ei]|"
     r"\baa?ra+m se\b.{0,12}\b(bol|bata|kah)\w*|आराम से.{0,12}(बोल|बता|कह)|धीरे.{0,12}(बोल|बता|कह)|तेज.{0,3}(बोल|बता) रह|हळू.{0,12}(बोल|सांग)|(ધીમે|ધીરે).{0,12}(બોલ|કહ)", re.I)
-_NORMAL_SPEED = re.compile(r"\b(normal|usual) speed\b|\b(speak|talk)\b.{0,8}\b(faster|normally)\b|\b(thoda )?tez (bol|bata)(o|iye|na)\b|"
-                           r"तेज़? (बोलो|बोलिए|बताओ)|नॉर्मल स्पीड", re.I)
+_NORMAL_SPEED = re.compile(
+    r"\b(normal|usual|medium|regular|full|fast|faster) (speed|voice|pace)\b|\b(speak|talk|go|say (it|that))\b.{0,20}\b(fast|faster|quick\w*|normal\w*|medium)\b|"
+    r"(\bnot\b|n'?t\b|\bstop\b|\bno need to\b).{0,14}\b(slow|slowly|slower)\b|^\W*(a (bit|little) )?(fast|faster|quickly|normal)( please)?\W*$|"
+    r"(\btez|\bjaldi|\bfast|तेज़|तेज|जल्दी|फास्ट)( se| से)?\s+(bol|bata|kah|बोल|बता|कह)(?!\w* ?(rah|रह))|(जलद|वेगाने|भरभर|लवकर) (बोल|सांग)|(ઝડપથી|જલ્દી|ઝડપી) (બોલ|કહ)|"
+    r"(नॉर्मल|सामान्य|નોર્મલ|સામાન્ય) (स्पीड|गति|वेग|સ્પીડ|ગતિ)", re.I)
+_TOO_FAST = re.compile(r"(\b(too|so|very|not|stop)\b|n'?t\b).{0,14}\b(fast|quick\w*)\b|\b(itna|itni|bahut|zyada)\b.{0,6}\b(tez|fast|jaldi)\b|(इतना|इतनी|बहुत|ज़्यादा) (तेज|जल्दी)|(खूप|फार) (जलद|वेगाने|भरभर)|(બહુ|ખૂબ) (ઝડપ|જલ્દી)", re.I)
+_SUMS = {"emi_quote", "fd_quote", "fd_quote_months", "which_scale"}
 
 
 _SIMPLER = re.compile(
@@ -422,7 +428,9 @@ def wants_slower(text: str) -> bool | None:
     "speak slowly and block my card" stays a request about the card."""
     if len(text.split()) > 9 or parse(text).intent not in ("unknown", "repeat", "kb_question"):
         return None
-    return True if _SLOWER.search(text) else False if _NORMAL_SPEED.search(text) else None
+    if _TOO_FAST.search(text) and re.search(r"\b(speak|talk|bol|voice|fast)|बोल|બોલ", text, re.I):
+        return True
+    return False if _NORMAL_SPEED.search(text) else True if _SLOWER.search(text) else None      # "don't speak slowly" is not "slowly"
 
 
 _PLAIN_YES = re.compile(r"\b(yes|yeah|sure|haa+n?|han|zaroor)\b|हाँ|हां|होय|હા", re.I)
@@ -478,6 +486,7 @@ class CallEngine:
     _sms_wanted: int | None = None        # "... SMS kar do" said before the answer could be given: the turn it was asked in
     _sms_offered = False                  # at most one offer in a call
     _sms_asked_twice = False              # an unclear answer to it is asked about once
+    _sum_part: int | None = None          # "Seventy three.", said alone after a sum: 73 of what is asked, and the next word completes it
     _tx_count: int | None = None          # "last three transactions"
     texted: str | None = None             # the message sent in this turn
 
@@ -540,6 +549,13 @@ class CallEngine:
         spoken = spoken_language(text, self.caller_lang)      # each sentence is answered in its own language
         if (regional := spoken or self.caller_lang) in ("gu", "mr"):
             text = to_native(text, regional)      # speech arrives in Roman letters: "maru balance ketlu che"
+        text = in_figures(text)                   # "seventy three thousand" is 73 thousand, not three thousand
+        half_sum, self._sum_part = self._sum_part, None
+        if half_sum and self.awaiting is None and (scale := only_scale(text)):
+            text = f"{half_sum} {scale}"          # "Seventy three." ... "Thousand."
+        elif self.awaiting is None and _SUMS & set(self._last_keys) and (n := only_number(text)) and 10 <= n < 1000:
+            self._sum_part = n
+            return self._quick(text, "digits", self._r("which_scale", "CLARIFY", n=str(n)), ["which_scale"])
         text = heard(text)                        # "Genis Plus card" on a phone line is the Zenith Plus card
         if self.topic == "cards" and (again := same_question(self._card_question, text)) and parse(text).intent in ("unknown", "kb_question") \
                 and not re.search(_CARD_FACT, text, re.I):
@@ -572,10 +588,13 @@ class CallEngine:
             self.guard_hit, p = None, Parse("distress", {}, 1.0, p.lang)
         elif not self.guard_hit and wants_slower(text) is not None:
             self.slow = bool(wants_slower(text))
-            if self.slow and self.awaiting is None and (_ELDER.search(text) or not any(who == "caller" for who, _ in self.history)):
-                self.caller_lang = spoken or p.lang        # nothing worth saying again yet: a promise, not the welcome once more
+            last = next((t for who, t in reversed(self.history) if who == "agent"), "")
+            new = not any(who == "caller" for who, _ in self.history)
+            if self.awaiting in (None, "offer_human") and (new or not re.search(r"\d", last) or _ELDER.search(text)):
+                self.awaiting = None                       # nothing worth saying again: a promise, not the last line once more
+                self.caller_lang = spoken or (p.lang if new or len(text.split()) > 2 else self.caller_lang)
                 self.lang = reply_language(self.caller_lang, PACKS)
-                return self._repeat(text, "slower", self._r("slow_ok", "ANSWER"))
+                return self._repeat(text, "slower" if self.slow else "normal_speed", self._r("slow_ok" if self.slow else "speed_ok", "ANSWER"))
             return self._repeat(text, "slower" if self.slow else "normal_speed")
         if not self.guard_hit and wants_simpler(text):
             self.slow = True
@@ -806,6 +825,12 @@ class CallEngine:
         keys, tries = self._last_keys, self._wait_tries
         self._log_reply(r)
         self._last_keys, self._wait_tries = keys, tries
+        return r
+
+    def _quick(self, text: str, intent: str, r: Reply, keys: list[str]) -> Reply:
+        """A reply that needs no request: logged like any turn, with the keys the next turn looks at."""
+        r = self._repeat(text, intent, r)
+        self._last_keys = keys
         return r
 
     # ================================================================= language-model understanding
@@ -1170,7 +1195,7 @@ class CallEngine:
 
     def _changes_the_sum(self, text: str) -> dict:
         """The figures that change in the sum HaanJi has just given; empty for anything else."""
-        if self.guard_hit or self.awaiting is not None or not self._last_sum or not {"emi_quote", "fd_quote", "fd_quote_months"} & set(self._last_keys):
+        if self.guard_hit or self.awaiting is not None or not self._last_sum or not _SUMS & set(self._last_keys):
             return {}
         return followups.sum_change(text)
 

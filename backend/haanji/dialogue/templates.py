@@ -760,6 +760,16 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Account ending {digits} mein sabse bada: {items}.",
         "hi": "खाते (आख़िरी अंक {digits}) में सबसे बड़ा: {items}।",
     },
+    "speed_ok": {
+        "en": "Okay, normal speed. What can I help you with?",
+        "hinglish": "Theek hai, ab normal speed mein bolungi. Bataiye, kya madad karoon?",
+        "hi": "ठीक है, अब सामान्य गति से बोलूँगी। बताइए, क्या मदद करूँ?",
+    },
+    "which_scale": {
+        "en": "{n} thousand or {n} lakh?",
+        "hinglish": "{n} hazaar ya {n} lakh?",
+        "hi": "{n} हज़ार या {n} लाख?",
+    },
     "slow_ok": {
         "en": "Of course. I'll speak slowly and keep it simple. What can I help you with?",
         "hinglish": "Zaroor. Main dheere aur aasan bhasha mein bolungi. Bataiye, kya madad karoon?",
