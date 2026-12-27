@@ -15,6 +15,8 @@ _PUT = re.compile(r"\b(rakh\w*|daal\w*|dal\w*|jama|put|keep|deposit|invest|get b
 _NOT_PUT = re.compile(r"\b(loans?|emi|borrow|sip|mutual|insurance|salary)\b|लोन|कर्ज|ईएमआई|લોન")
 # a deposit the caller already has is their own data, and stays behind verification
 _HELD = re.compile(r"\b(my|mera|meri|mere|i have|matures?|matured|existing)\b|मेर[ाीे]|माझ|માર[ાીોુ]")
+# "mera naam Neha hai, FD 2 lakh ki...": their name, not their deposit
+_NAME = re.compile(r"\b(mera|my) (naam|name)( is)? \w+( hai)?\b|मेरा नाम \S+( है)?|माझे नाव \S+( आहे)?|મારું નામ \S+( છે)?")
 _YEARS = {"1": 1, "one": 1, "a": 1, "ek": 1, "एक": 1, "એક": 1, "2": 2, "two": 2, "do": 2, "दो": 2, "दोन": 2, "બે": 2,
           "3": 3, "three": 3, "teen": 3, "तीन": 3, "ત્રણ": 3}
 _TENURE = re.compile(r"([\w.\u0900-\u0AFF]+)[\s-]*(years?|yrs?|saal|sal|साल|वर्षे|वर्षां|वर्ष|વર્ષ)")
@@ -96,7 +98,7 @@ def month_card(kb, months: int, senior: bool) -> tuple[Decimal, dict] | None:
 
 def asked(text: str, about_deposits: bool) -> bool:
     """A question about money the caller might put in, not about a deposit they hold."""
-    t = text.lower()
+    t = _NAME.sub(" ", text.lower())
     return bool(_GROW.search(t) and not _HELD.search(t) and (
         _FD.search(t) or about_deposits or (_PUT.search(t) and not _NOT_PUT.search(t) and years_in(t) is not None)) and amount_in(t))
 
