@@ -77,6 +77,7 @@ SURE_OF_MISTAKE = 0.9
 # rules alone were right on 67, the model with the rules behind it on 98. A report of fraud is never talked down.
 CHECKED = CORRECTIONS - {"fraud_report"} | {"fd_info", "fd_maturity_amount"}
 _MINE = re.compile(r"\b(my|mer[aei]|maz[aie]|mar[aiou])\b|मेर[ाीे]|माझ|માર[ાીોુ]", re.I)
+_POINTS_BACK = re.compile(r"\b(that|it|its|this|those|them|us(k[aei]|me|mein|pe|par| par| pe)|is(k[aei]|me|mein|pe|par| par| pe))\b|(उस|इस)(का|की|के|में|पर| पर| में)|(त्या|या)(चा|ची|चे|वर|साठी)|(તે|એ|આ)(ના|ની|નો|નું|માં)", re.I)
 _TOGETHER = ThreadPoolExecutor(max_workers=16, thread_name_prefix="pick")
 
 
@@ -2169,7 +2170,7 @@ class CallEngine:
         cards = self.kb.index_for(text, self.kb.cards)
         if not cards:
             return []
-        before = next((t for who, t in reversed(self.history) if who == "caller" and t != text), "") if len(text.split()) <= 6 else ""
+        before = next((t for who, t in reversed(self.history) if who == "caller" and t != text), "") if len(text.split()) <= 6 or (len(text.split()) <= 12 and _POINTS_BACK.search(text)) else ""
         s = sel.select(redact(text), cards, self.lang, **({"before": before} if before and _ai_first() else {}))
         strong = lex if lex and lex[0].score >= 0.8 else []
         event = {"call_id": self.s.call_id, "kind": "kb_select", "model": getattr(s, "model", "") or getattr(sel, "model", ""),
