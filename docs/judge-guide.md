@@ -2,7 +2,7 @@
 
 HaanJi is one voice agent for a bank's inbound calls, in English, Hindi, Hinglish, Marathi and Gujarati. The core banking system and all customers are simulated.
 
-**Call it:** <https://haanji.13-126-20-52.sslip.io/call> (live streaming voice; Chrome, with headphones). Spare: <https://haanji-psi.vercel.app/call>. You can also type, or tap a question: the call starts and says it for you, and the page offers the digits, the code and the answers when HaanJi asks for them. Between the sentences you see what HaanJi understood and what the Policy Gate decided.
+**Call it:** <https://haanji.13-126-20-52.sslip.io/call> (live streaming voice; Chrome, with headphones). You can also type, or tap a question: the call starts and says it for you, and the page offers the digits, the code and the answers when HaanJi asks for them. Between the sentences you see what HaanJi understood and what the Policy Gate decided.
 
 ## Five-minute script
 
