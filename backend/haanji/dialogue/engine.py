@@ -89,6 +89,17 @@ _NEW = re.compile(r"\b(first|new|open|opening|kholna|kholni|khol)\b|पहली
 _LOAN_WORD = re.compile(r"\bloans?\b|लोन|कर्ज|લોન")
 _ONLY_A_TIME = re.compile(r"^\W*(for |and |aur |और |आणि |અને )?(\d{1,3}|a|one|two|three|four|five|ek|do|teen|char|chaar|paanch|एक|दो|तीन|चार|पांच|पाँच|दोन|पाच|એક|બે|ત્રણ|ચાર|પાંચ) ?"
                           r"(days?|din|months?|mahin\w*|years?|saal|दिन|महीन\S*|साल|दिवस|महिन\S*|वर्ष\S*|દિવસ|મહિન\S*|વર્ષ\S*)( ka| ki| ke liye| का| की| के लिए)?\W*$", re.I)
+# "ruko, 2 saal ka batao", "no, tell me for two years": what may stand around a bare length of time
+_AROUND_A_TIME = re.compile(r"(?<!\w)(ruko|rukiye|wait|no|nahi|nahin|sorry|please|and|then|phir|to|tell|me|give|what|about|how|say|mujhe|zara|batao|bataiye|bata|dijiye|do na|bolo|"
+                            r"boliye|kitna|milega|kaho|sanga|रुको|रुकिए|नहीं|बताओ|बताइए|बता|दीजिए|बोलो|कितना|मिलेगा|थांबा|नको|नाही|मला|सांगा|किती|मिळेल|ઊભા|રહો|ના|નહીં|મને|કહો|જણાવો|બતાવો|કેટલું|મળશે|નું)(?!\w)", re.I)
+
+
+def _only_a_time(text: str) -> str | None:
+    """The length of time, when the caller said nothing else."""
+    left = " ".join(_AROUND_A_TIME.sub(" ", text).replace(",", " ").split())
+    return left if _ONLY_A_TIME.search(left) else None
+
+
 _FINE = re.compile(r"^\W*((ok|okay|accha|achha|acha|thik|theek|fine|alright|hmm+|got it|samajh ga(ya|yi)|hai|h|ठीक|है|अच्छा|ओके|समझ गया|समझ गई|आहे|बरं|बरोबर|ઠીક|છે|સારું|બરાબર)\W*)+$", re.I)
 _LOAN_ASK = re.compile(r"\bfor (my|a|an|the)\b|\bke liye\b|के लिए|साठी|માટે|\b(interest|byaj|rate)\b|ब्याज|व्याज|વ્યાજ|\beligib|\b(can|could) i get\b|\bmil (sakt|jaye|jay)|\bmilega\b|मिल सकत|मिलेगा|पात्र|मिळेल|मिळू शक|મળશે|મળી શક")
 _LOAN_TYPES = [
@@ -490,6 +501,7 @@ class CallEngine:
         self.outcome: str | None = None
         self._name: str | None = None
         self._turn_gate: list[dict] = []
+        self.turn_masked = False                  # something in this turn's words is hidden in the record
         self.turn_intent: str | None = None       # what this turn's words were taken to be about; None when there were no words
 
     # ================================================================= public API
@@ -523,8 +535,8 @@ class CallEngine:
         if half and p.intent == "unknown" and parse(f"{half} {text}").intent != "unknown":
             text = self._said = f"{half} {text}"        # "Kya mujhe mera aakhri..." + "chaar transaction batao"
             p = parse(text)
-        if self.awaiting is None and self.topic == "deposits" and p.intent == "unknown" and _ONLY_A_TIME.search(text):
-            text = self._said = f"{text.strip(' .,!?।')} fd rate"             # "1 year." after "what is the FD rate?"
+        if self.awaiting is None and self.topic == "deposits" and p.intent == "unknown" and (length := _only_a_time(text)):
+            text = self._said = f"{length.strip(' .,!?।')} fd rate"             # "1 year." after "what is the FD rate?"
             p = replace(parse(text), lang=self.caller_lang)      # so few words do not change the language
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
@@ -583,6 +595,7 @@ class CallEngine:
             self.caller_lang = caller
             self.lang = reply_language(caller, PACKS)
         clean = redact(text)
+        self.turn_masked = clean != text
         self.history.append(("caller", clean))
         self.intents.append(p.intent)
         self.turn_intent = p.intent

@@ -12,6 +12,7 @@ _F = re.I
 _MISHEARD = [(re.compile(p, _F), r) for p, r in (
     (r"\b(z|j|g|s)[aei]n+[aei](th?|ts?|s|d|ck?)h?e?\b(?= (plus|card|credit)\b)", "zenith"), (r"\bzenith ?\+", "zenith plus"),
     (r"(ज़|ज़|ज|झ)[ेै]न[िी][थतटस]", "zenith"), (r"[ઝજ][ેૅ]નિ[થટસ]", "zenith"), (r"(?<=zenith )(प्लस|પ્લસ)", "plus"),
+    (r"\b(coal|cold|goal|gol|coll?)\b(?= loan\b)", "gold"),
     (r"\b(al+t(u|oo|o)r+a|alto ra)\b|अल्टूरा|ऑल्टुरा|आल्टुरा", "altura"), (r"(?<=altura )(प्लस|પ્લસ)", "plus"),
     (r"\b(vet+a|weta)(?= (card|credit))|वेट्टा", "vetta"), (r"\broyal\b(?! (challenge|enfield))|रॉयल|રોયલ", "royale"), (r"प्लैटिनम|प्लेटिनम|પ્લેટિનમ", "platinum"))]
 
