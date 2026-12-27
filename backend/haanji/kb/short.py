@@ -166,6 +166,9 @@ _OWN = {
 _OWN_ASKS = {i: tuple((k, re.compile(p, _F)) for k, p in facts) for i, facts in _OWN.items()}
 
 
+_PAID = re.compile(r"\b(paid|bhar[ie]?|chuk[aei]|de di)\b|भर|चुक|भरल|ભર", _F)
+
+
 def own_fact(intent: str, text: str) -> str | None:
     """The template with only the fact asked for, or None for the whole picture (two facts, or none, were named)."""
     if _ALL.search(text):
@@ -179,4 +182,6 @@ def own_fact(intent: str, text: str) -> str | None:
         asked.remove("fd_amount")
     if "loan_left" in asked and "loan_balance" in asked:
         asked.remove("loan_balance")
+    if asked == ["loan_left"] and _PAID.search(text):
+        return "loan_paid_left"               # "how many have I paid, and how many are left": both numbers
     return asked[0] if len(asked) == 1 else None

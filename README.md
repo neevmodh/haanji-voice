@@ -82,8 +82,8 @@
 
 <p align="center">
   <img alt="Twilio" src="https://img.shields.io/badge/Twilio-phone%20line%20%2B%20SMS-F22F46?style=for-the-badge&logo=twilio&logoColor=white">
-  <img alt="ElevenLabs" src="https://img.shields.io/badge/ElevenLabs-Scribe%20v2%20%2B%20v4%20turbo-000000?style=for-the-badge&logo=elevenlabs&logoColor=white">
-  <img alt="Sarvam AI" src="https://img.shields.io/badge/Sarvam%20AI-Saaras%20·%20Bulbul%20·%20Mayura-E8590C?style=for-the-badge">
+  <img alt="ElevenLabs" src="https://img.shields.io/badge/ElevenLabs-v4%20turbo%20voice-000000?style=for-the-badge&logo=elevenlabs&logoColor=white">
+  <img alt="Sarvam AI" src="https://img.shields.io/badge/Sarvam%20AI-Saaras%20·%20Gemma%204%20·%20105B-E8590C?style=for-the-badge">
   <img alt="Groq" src="https://img.shields.io/badge/Groq-gpt--oss--120b-F55036?style=for-the-badge">
   <br>
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
@@ -108,11 +108,11 @@
 | Layer | Platform and tech |
 |---|---|
 | 📞 **Phone line** | Twilio Programmable Voice + Media Streams (8 kHz μ-law), Twilio SMS for one-time codes, ngrok tunnel to the voice host |
-| 💬 **WhatsApp** | text and voice notes through a WhatsApp test number (Meta Cloud API or Twilio); same engine and Policy Gate; cards are never changed in a chat |
-| 🎙️ **Hearing** | Sarvam Saaras v4 streaming (main web demo and phone), ElevenLabs Scribe v2 (spare site), browser Web Speech API as a free fallback |
-| 🗣️ **Speaking** | Sarvam Bulbul v4 flash, ElevenLabs `eleven_v4_turbo`; provider failover within a call |
+| 💬 **WhatsApp** | text and voice notes through a WhatsApp test number (Meta Cloud API or Twilio); same engine and Policy Gate; cards are never changed in a chat. Tested with signed test messages only: no message from a real WhatsApp phone has reached it yet |
+| 🎙️ **Hearing** | Sarvam Saaras v4 streaming (web and phone), browser Web Speech API as a free fallback |
+| 🗣️ **Speaking** | ElevenLabs `eleven_v4_turbo` (stock Indian voice "Zara"); Sarvam Bulbul v4 flash takes over within a call |
 | 🌐 **Languages** | language packs as YAML data; the language is decided sentence by sentence from the words (`lang/roman.py`) |
-| 🧠 **Understanding** | rules and concept matching first; optional `openai/gpt-oss-120b` on Groq for unclear turns only |
+| 🧠 **Understanding** | Gemma 4 (on Sarvam) for longer sentences, rules for short ones and as the safety net; `openai/gpt-oss-120b` on Groq as the spare; Sarvam 105B words the replies |
 | 🛡️ **Controls** | deterministic Policy Gate in Python, single-use consent tokens, input and output guards |
 | 🔐 **Security** | AES-256-GCM call state and ledger rows, HMAC key derivation, SHA-256 hash chain, admin token |
 | ⚙️ **Backend** | Python 3.12, FastAPI, Pydantic, Uvicorn, uv |
@@ -298,7 +298,7 @@ saw, and the attack set checks what a caller can force.
 | Held-out B with the model fallback (Groq) | **87.5%** (35/40), 1 wrong intent, 0 wrong actions ([recorded run](bench/hybrid_results.json)) |
 | Audio: 8 kHz phone-band speech, 8 languages, clean to 5 dB noise | **60/60** understood |
 | Whole calls through the streaming session (scripted caller) | **26/26**, 3 tries each, 0 violations ([report](bench/calls_report.md)) |
-| AU's own test cases on AU's data (private run) | **184/184** turns routed, 0 invented figures |
+| AU's own test cases on AU's data (private run) | **184/184** turns routed, 0 invented figures: with rules only, and with the live AI settings (27 Dec 2026; the first AI run was 182, then one question was fixed in both languages). This checks where a turn goes, not every word said |
 | Real phone calls (Twilio, Indian mobiles) | replies began a median 0.62 s after the end of the caller's turn was detected ([calls](docs/real-calls.md)) |
 | Main web demo, streaming (scripted audio over the internet, 24 Dec 2026) | first word **0.88–0.89 s** after a question and 0.74–0.77 s after an interruption when the sentence was already kept as audio (3 runs); **1.6 s and 1.4 s** the first time, and for sentences with the caller's own details. HaanJi stops about 0.55 s after the caller interrupts |
 | Turn-by-turn mode, without streaming (ElevenLabs) | 0.5–0.7 s to hear, 0.25–0.65 s to start speaking |
@@ -417,15 +417,15 @@ HaanJi : Main aapko abhi hamari cards team se jod rahi hoon. Unhe is call ki saa
 
 ```mermaid
 flowchart LR
-    C([Caller]) -- voice --> STT[Speech to text<br/>Sarvam Saaras or ElevenLabs Scribe]
-    STT --> NLU[Understanding<br/>rules first, model only for unclear turns]
+    C([Caller]) -- voice --> STT[Speech to text<br/>Sarvam Saaras]
+    STT --> NLU[Understanding<br/>Gemma 4 for longer sentences,<br/>rules for short ones and as safety net]
     NLU --> E[Move engine<br/>answer · clarify · verify · confirm · act · transfer]
     E -- product question --> KB[(Fact-card KB<br/>cited, validated)]
     E -- data or action request --> G{{Policy Gate<br/>plain code}}
     G -- allowed, minimum fields, masked --> B[(Simulated core banking)]
     K([Keypad one-time code]) -. never via speech .-> G
     E --> T[Templates + Indian<br/>number speech]
-    T --> TTS[Text to speech<br/>Sarvam Bulbul or ElevenLabs v4 turbo] -- voice --> C
+    T --> TTS[Text to speech<br/>ElevenLabs v4 turbo, Sarvam as spare] -- voice --> C
     G --> L[(Hash-chained,<br/>encrypted ledger)]
     E --> L
     L --> D[Dashboard and insights]
@@ -436,9 +436,9 @@ flowchart LR
 
 | Layer | What it does | Code |
 |---|---|---|
-| Voice in | speech-to-text over a stream on the main web demo and the phone (Sarvam), or per turn on the spare site (ElevenLabs Scribe v2); end-of-turn hold for unfinished sentences; barge-in; HaanJi's own voice coming back through the mic is ignored | `voice/`, `frontend/server-voice.js`, `voice/echo.py` |
+| Voice in | speech-to-text over a stream on the main web demo and the phone (Sarvam); end-of-turn hold for unfinished sentences; barge-in; HaanJi's own voice coming back through the mic is ignored | `voice/`, `frontend/server-voice.js`, `voice/echo.py` |
 | Input guard | redacts PAN, Aadhaar, card and account numbers; refuses prompt injection and secret requests | `gate/input_guard.py`, `gate/masking.py` |
-| Understanding | rules and concepts in every supported language; a model only for turns the rules can't read, with a second hosted model and our own small model as optional steps | `dialogue/nlu.py`, `dialogue/concepts.py`, `dialogue/llm_nlu.py`, `dialogue/fallback.py`, `dialogue/samajh.py` |
+| Understanding | rules and concepts in every supported language; a model for longer sentences, with a second hosted model and our own small model as optional steps | `dialogue/nlu.py`, `dialogue/concepts.py`, `dialogue/llm_nlu.py`, `dialogue/fallback.py`, `dialogue/samajh.py` |
 | Engine | picks one move, keeps multi-turn context, asks when unsure | `dialogue/engine.py` |
 | Specialists | ten product scopes: which requests, cards, actions and transfer team belong together; the Policy Gate checks the scope | `dialogue/specialists.py` |
 | Knowledge | approved fact cards, cited and validated | `kb/` |
@@ -460,10 +460,10 @@ Deeper detail: [`docs/architecture.md`](docs/architecture.md).
 | Follow-up (verified, clear yes) | one offer per call to have the bank's team contact the caller about the product they asked about |
 | Escalation | fraud report (block offered first, then the Fraud team); new applications to Loans, Cards or Deposits; frustration or low confidence to a person, with context |
 
-**Tech stack.** Python 3.12, FastAPI and Pydantic; ElevenLabs Scribe v2 and `eleven_v4_turbo`, or Sarvam Saaras and
-Bulbul, for voice (whichever is configured first; the other takes over on failure), with the browser's Web Speech API
-as a free fallback; Twilio Media Streams for the phone line; rules and concept matching, with an optional
-OpenAI-compatible model (Groq) for unclear turns; AES-256-GCM, HMAC key derivation and a SHA-256 hash chain; Postgres
+**Tech stack.** Python 3.12, FastAPI and Pydantic; Sarvam Saaras to listen and ElevenLabs
+`eleven_v4_turbo` to speak (Sarvam Bulbul takes over on failure), with the browser's Web Speech API
+as a free fallback; Twilio Media Streams for the phone line; Gemma 4 and Sarvam 105B on Sarvam's API, with
+rules as the safety net and Groq as the spare model; AES-256-GCM, HMAC key derivation and a SHA-256 hash chain; Postgres
 (Neon) or SQLite for the ledger; plain HTML, CSS and JavaScript pages; AWS EC2 in Mumbai; pytest and
 HaanJi-Bench.
 
@@ -481,10 +481,9 @@ if they switch between English, Hinglish and Hindi mid-call.
 Amounts, dates and masked numbers are spoken the Indian way ("do lakh pachaas hazaar"), and a turn that is only digits
 keeps the caller's language.
 
-**Voice.** The main web demo and the phone line stream with Sarvam: Saaras hears and Bulbul speaks, with Indian
-voices. If Sarvam fails to speak a sentence, ElevenLabs says it in the same call. The spare site works turn by turn with
-ElevenLabs (Scribe v2 and `eleven_v4_turbo`), whose stock voice on the free plan has a non-Indian accent. The voice
-never imitates a real person.
+**Voice.** The main web demo and the phone line stream: Sarvam Saaras hears, and ElevenLabs
+`eleven_v4_turbo` speaks with a stock Indian voice called Zara. If ElevenLabs fails to speak a sentence, Sarvam Bulbul says
+it in the same call. The voice never imitates a real person.
 
 ## What is AI and what is not
 
@@ -777,10 +776,11 @@ screen.
 
 | Used for | Service or model | Notes |
 |---|---|---|
-| Speech to text | ElevenLabs Scribe v2; Sarvam Saaras v4 | Sarvam streaming on the main demo and phone; ElevenLabs per turn on the spare site |
-| Text to speech | ElevenLabs `eleven_v4_turbo`; Sarvam Bulbul | stock voices that don't imitate a real person |
+| Speech to text | Sarvam Saaras v4 | streaming on the web and the phone; ElevenLabs Scribe v2 is built in as another choice |
+| Text to speech | ElevenLabs `eleven_v4_turbo` (voice "Zara"); Sarvam Bulbul as the spare | stock voices that don't imitate a real person |
 | Translation (switched off) | Sarvam Mayura | used only if every number survives |
-| Optional understanding, card choice and rewording | `openai/gpt-oss-120b` on Groq (any OpenAI-compatible endpoint) | sees redacted words only, never customer data |
+| Understanding and card choice | Gemma 4 on Sarvam; `openai/gpt-oss-120b` on Groq as the spare | sees redacted words only, never customer data |
+| Wording of replies and small talk | `sarvam-105b-conversations` on Sarvam | figures are hidden from it and the meaning is checked; sees redacted words only, never customer data |
 | Phone line and SMS | Twilio (trial) | Media Streams; verified numbers only on the trial |
 | Hosting and ledger | AWS EC2 (Mumbai) with SQLite | AU's dummy-data files are on the server only, never in git, and are not served; keys are never in git or the image |
 | Bank data and knowledge | AU's dummy-data package (private); synthetic customers and sample cards (public) | no real customer data anywhere |
@@ -798,11 +798,12 @@ screen.
   a median 0.62 s after the end of the caller's turn was detected (slowest 2.8 s), so about 1.4 s after their last sound. Verification, the SMS one-time code,
   interruptions and transfers to the right team worked; the card block itself has been completed on the web call, not
   yet on a phone line. It is a Twilio trial: verified numbers only, a trial notice first, and live transfer to a care
-  number not yet tried. Every call is in [docs/real-calls.md](docs/real-calls.md).
+  number not yet tried on that day. Every call is in [docs/real-calls.md](docs/real-calls.md).
 - **New attack wording.** Word patterns recognised only 9 of 24 new attacks on the first try. HaanJi relies on the
   Policy Gate, not on spotting every attack.
 - **HaanJi Samajh** is built but off until it is scored on sentences we have not seen.
-- **Transfer passes context, not audio.** The desk receives the call's summary; a person does not join the call.
+- **Transfer to a person** worked on the phone line on 27 Dec 2026: the call was passed to a team member's phone. It needs a
+  verified number while Twilio is on trial. On the web call the desk receives the summary only; no person joins.
 - **Answers come only from approved cards.** A question outside the cards gets "I don't have verified information"
   and an offer of a person. Coverage grows by adding cards.
 - **Marathi and Gujarati** replies are drafts awaiting native-speaker review; pronunciation has not been checked by ear. Where a card has no
