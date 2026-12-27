@@ -86,13 +86,8 @@ class SarvamRealtimeStt:
         if self._ws:
             await self._ws.close()
 
-    async def update_language(self, language: str) -> None:
-        mode, code = stt_plan(language)
-        self.language = language
-        msg = {"event": "config.update", "language_code": "auto" if code == "unknown" else code}
-        if mode:
-            msg["mode"] = mode
-        await self._ws.send(json.dumps(msg))
+    async def listen_for_any_language(self) -> None:
+        await self._ws.send(json.dumps({"event": "config.update", "language_code": "auto"}))
 
     async def send_audio(self, pcm: bytes) -> None:
         """Raises if the socket is closed; the supervisor catches that and keeps the audio."""
@@ -138,7 +133,7 @@ class StreamSession:
     def __init__(self, engine, tts, send: Send, ledger=None, *, clock: Callable[[], float] = time.perf_counter,
                  filler_after: float = FILLER_AFTER_S, tts_format: dict | None = None, min_words: int = 1,
                  resume_after: float = RESUME_AFTER_S, hold: bool = True, turn_model=None, lock=None,
-                 on_language: Callable[[str], Any] | None = None, tape=None):
+                 tape=None):
         self.tape = tape                        # recordings.CallTape, or None: nothing is recorded
         self.e, self.tts, self.send, self.ledger = engine, tts, send, ledger
         self.tts_format = tts_format or {}      # e.g. {"codec": "mulaw", "sample_rate": 8000} for a phone line
@@ -163,10 +158,7 @@ class StreamSession:
         self._delivering = 0                   # replies being sent right now (a closing reply must finish)
         self.activity = 0                      # counts caller sounds, so the away timer can tell they spoke
         self._turn: asyncio.Task | None = None
-        self.caller_lang: str | None = None
         self.lock = lock                       # the call's lock, shared with the REST endpoints
-        self.on_language = on_language         # called once, the first time a regional language is heard
-        self._lang_sent: str | None = None
         self.hold = hold                       # wait briefly after a final that ends mid-thought (voice/turns.is_unfinished)
         self.turn_model = turn_model           # optional Smart Turn model; None by default
         self.pcm = b""                         # the last seconds of caller audio, for the turn model
@@ -304,22 +296,9 @@ class StreamSession:
         self.activity += 1
         self._ignored = False
         self._no_resume()
-        from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, trusted_guess
-        guess = from_sarvam(language_code)
-        if guess and guess not in ("en", "hi", "hinglish") and not _non_latin(text):
-            # Roman-script words ("Mera card kho gaya, block karo") with a regional guess: on a noisy phone line the
-            # recognizer guessed Punjabi for plain Hinglish. Trust the words, not the guess.
-            self._log("voice_metric", {"name": "language_guess_ignored", "value": 1})
-            guess = None
-        if guess not in (None, "en", "hi", "hinglish"):
-            guess = trusted_guess(guess, text)            # one word or a few digits never change the language
-        lang = self.caller_lang or guess
-        if lang and lang not in ("en", "hi"):
-            self.caller_lang = lang
-            if self.on_language and lang != "hinglish" and lang != self._lang_sent:
-                self._lang_sent = lang
-                self.on_language(lang)
-        hint = lang if lang and lang not in NATIVE_UNDERSTANDING else None
+        # The service's language label stays on the language of the sentence before, so the engine goes by the words.
+        from haanji.lang.registry import other_language
+        hint = other_language(language_code, text)
         if not self.e.wants_speech(text):
             # waiting for the keypad code, already reminded once: talk that is not about the code is most likely
             # someone else in the room. Stay quiet; the keypad, "send it again", "agent" and "cancel" still work.
@@ -390,17 +369,6 @@ class StreamSession:
         if not done:
             await self._filler()
         reply = await job
-        if self.caller_lang and getattr(self.e, "caller_lang", None) in ("en", "hi", "hinglish"):
-            self.caller_lang = self._lang_sent = None     # they asked for Hindi or English: hear it that way again
-            if self.on_language:
-                self.on_language("hi")
-        asked = getattr(self.e, "caller_lang", None)
-        if getattr(self.e, "turn_intent", None) != "language_request":
-            asked = None
-        if asked and asked not in ("en", "hi", "hinglish") and asked != self.caller_lang:
-            self.caller_lang = self._lang_sent = asked        # "Gujarati mein baat karo": listen for Gujarati from now on
-            if self.on_language:
-                self.on_language(asked)
         self._open_with = reply if done and heard is not None else None
         await self._deliver(reply, t0)
 
@@ -603,12 +571,11 @@ class SttSupervisor:
         while len(self._buf) > 1 and sum(map(len, self._buf)) > self._cap:
             self._buf.pop(0)
 
-    async def reconfigure(self, language: str) -> None:
-        """The caller's language is now known: change the live socket's mode and language without reconnecting
-        (Sarvam `config.update`; it applies from the next utterance). Quietly does nothing if there is no socket."""
-        if self._stt is not None:
-            with contextlib.suppress(Exception):
-                await self._stt.update_language(language)
+    async def forget_language(self) -> None:
+        """After every sentence. Left alone, the service hears the next one as the language of the last: "I lost my card" after
+        Marathi became "Mi lost my card" (measured 27 December 2026). Quietly does nothing if there is no socket."""
+        with contextlib.suppress(Exception):
+            await self._stt.listen_for_any_language()
 
     async def _flush(self) -> None:
         pending, self._buf = self._buf, []
@@ -626,6 +593,7 @@ class SttSupervisor:
                         await self.session.on_partial(ev[1])
                     elif ev[0] == "final":
                         self.session.on_final(ev[1], ev[2])
+                        await self.forget_language()
                     elif ev[0] == "error":
                         self.session._log("voice_metric", {"name": "stt_error", "value": 1})
                     elif ev[0] == "closed":

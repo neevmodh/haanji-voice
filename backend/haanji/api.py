@@ -94,7 +94,6 @@ load_env()
 calls: dict[str, CallEngine] = {}
 voice = SarvamVoice()   # streaming and phone calls (Sarvam websockets)
 turn_voice = build_voice()   # turn-by-turn web voice: Sarvam first, ElevenLabs if it fails (HAANJI_VOICE=elevenlabs flips it)
-call_langs: dict[str, str] = {}  # call_id -> caller language once the speech model has heard it
 _lock = threading.Lock()
 call_seen: dict[str, float] = {}                # call_id -> last time anything touched it
 call_locks: dict[str, threading.Lock] = {}      # one lock per call: a long turn on one call never blocks another
@@ -144,7 +143,7 @@ def evict_calls(now: float | None = None) -> list[str]:
             seen = call_seen.setdefault(cid, now)
             if (e.ended and now - seen > ENDED_KEEP_S) or now - seen > IDLE_KEEP_S:
                 e.hangup()
-                for table in (calls, call_seen, call_locks, call_langs):
+                for table in (calls, call_seen, call_locks):
                     table.pop(cid, None)
                 dropped.append(cid)
     return dropped
@@ -212,7 +211,7 @@ def _now(e: CallEngine) -> dict:
             "texted": e.texted, "can_text": e.can_text,          # details by SMS: the message sent in this turn; whether the last answer can be sent
             "specialist": e.specialist_name, "specialist_id": e.specialist, "slow": e.slow, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
             # encrypted snapshot of the call, so any server instance can take the next turn
-            "state": dump_state(rt, e, {"lang": call_langs.get(cid)})}
+            "state": dump_state(rt, e)}
 
 
 def _reply(e: CallEngine, r: Reply) -> dict:
@@ -230,15 +229,13 @@ def _call(call_id: str, state: str | None = None) -> CallEngine:
         # the browser sends back. The snapshot wins when it has more turns; an equal or newer copy in
         # memory (for example a streaming call running on this instance) is kept.
         try:
-            sent, extra = load_state(rt, state, call_id)
+            sent, _ = load_state(rt, state, call_id)
         except StateError as err:
             raise HTTPException(409, str(err)) from err
         if e is None or len(sent.history) > len(e.history):
             e = sent
             with _lock:
                 calls[call_id] = e
-                if extra.get("lang"):
-                    call_langs[call_id] = extra["lang"]
     if not e:
         raise HTTPException(404, "unknown call")
     call_seen[call_id] = time.time()
@@ -319,8 +316,6 @@ def start_call(body: StartCall, request: Request):
         e = rt.new_call(mobile, bank=rt.bank_for(body.visitor),
                         callers=((f"visitor:{body.visitor}",) if body.visitor else ()) + (f"ip:{_ip(request)}",))
         calls[e.s.call_id] = e
-    if body.lang and body.lang not in ("en", "hinglish"):
-        call_langs[e.s.call_id] = body.lang   # speech-to-text hears this language from the first turn
     out = _reply(e, e.greet(body.lang))
     rt.book.open(e.s.call_id, owner_code(body.me), "web")
     return out
@@ -378,11 +373,9 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
         raise HTTPException(413, "audio turn too long")
     name, ctype = audio.filename or "turn.wav", audio.content_type or "audio/wav"
     try:
-        stt, lang, lang_hint = hear(turn_voice, data, name, ctype, call_langs.get(call_id))
+        stt, lang_hint = hear(turn_voice, data, name, ctype)
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
-    if lang and lang not in ("en", "hi", "hinglish"):
-        call_langs[call_id] = lang  # later turns go straight to the right mode
     if not stt.transcript.strip():
         return {"heard": "", "empty": True}
     shown = next((t for role, t in reversed(e.history) if role == "agent"), None)
@@ -398,8 +391,6 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
         r = e.handle(stt.transcript, lang_hint=lang_hint)
         if data[:4] == b"RIFF":
             tape.heard(stt.transcript, data, "wav", before, awaiting)
-    if e.caller_lang in ("en", "hi", "hinglish"):
-        call_langs.pop(call_id, None)       # they asked for Hindi or English, or went back to it: hear it that way again
     engine_ms = (time.perf_counter() - t0) * 1000
     out = _reply(e, r)
     first, rest = first_and_rest(r.speak)
@@ -504,11 +495,9 @@ async def _stream(ws: WebSocket, call_id: str):
             event = {**event, **await asyncio.to_thread(_now, e)}
         await ws.send_json(event)
     session = StreamSession(e, speech, send, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
-                            on_language=lambda lang: asyncio.create_task(holder["ear"].reconfigure(lang)),
                             tape=CallTape(recordings, e))
     # reopened if Sarvam closes it; the caller's language so far is used each time
-    ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang or call_langs.get(call_id),
-                                                  **VAD_WEB), session)
+    ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **VAD_WEB), session)
     holder["ear"] = ear
     near = NearVoice() if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
     goodbye = False                             # True once the caller hung up; a dropped line is not a goodbye
@@ -717,9 +706,8 @@ async def _twilio(ws: WebSocket):
             rt.sms_route[e.s.call_id] = reach        # one-time codes and details are texted to the phone on the line
         speech = _with_spare(for_call(voice), e.s.call_id)
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
-                                lock=call_lock(e.s.call_id), turn_model=_turn_model(), tape=CallTape(recordings, e),
-                                on_language=lambda lang: asyncio.create_task(ear.reconfigure(lang)))
-        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, language=session.caller_lang, **STT_FORMAT, **VAD_PHONE), session,
+                                lock=call_lock(e.s.call_id), turn_model=_turn_model(), tape=CallTape(recordings, e))
+        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session,
                             bytes_per_s=32000)
         near = NearVoice(GAP_PHONE_DB) if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
         await session.greet()

@@ -32,6 +32,7 @@ from .speech import format_inr, number_words, spoken_amount, spoken_date, spoken
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.voice.turns import is_hesitation
 from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, asked_language, reply_language
+from haanji.lang.roman import spoken_language, to_native
 
 from .templates import DEPARTMENTS, PACKS, T, card_label, say, word
 
@@ -505,6 +506,9 @@ class CallEngine:
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
         self._turn_gate = []
+        spoken = spoken_language(text, self.caller_lang)      # each sentence is answered in its own language
+        if (regional := spoken or self.caller_lang) in ("gu", "mr"):
+            text = to_native(text, regional)      # speech arrives in Roman letters: "maru balance ketlu che"
         text = heard(text)                        # "Genis Plus card" on a phone line is the Zenith Plus card
         if self.topic == "cards" and (again := same_question(self._card_question, text)) and parse(text).intent in ("unknown", "kb_question") \
                 and not re.search(_CARD_FACT, text, re.I):
@@ -561,7 +565,7 @@ class CallEngine:
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
         p = self._ask_the_model(said, p)
-        caller = lang_hint if lang_hint in LANGS else p.lang
+        caller = lang_hint if lang_hint in LANGS else spoken or (self.caller_lang if self.caller_lang in ("gu", "mr") else p.lang)
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
         if caller == "hinglish" and self._asked_hindi:
@@ -572,7 +576,7 @@ class CallEngine:
             pass      # Roman words of another language ("kujh vi kaho") look like English to a word list: stay put
         elif caller == "hi" and self.caller_lang == "mr" and lang_hint is None and len(text.split()) <= 2:
             pass      # "हो", "नको", "ठीक आहे": two languages share the script, and so few words cannot say which one it is
-        elif len(text.split()) > 2 or caller not in ("en", "hinglish") or (
+        elif len(text.split()) > (1 if spoken else 2) or caller not in ("en", "hinglish") or (
                 caller == "en" and not any(who == "caller" for who, _ in self.history) and re.search(r"\b(my|the|please|what|help)\b", text, re.I)):
             # (a call that opens with "my balance" is in English; "balance" alone could be anyone's)
             # mirror the caller; very short Roman-script replies keep the current language

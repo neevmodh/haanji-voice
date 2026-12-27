@@ -37,8 +37,8 @@ def test_recordings_are_scored_and_the_report_names_nobody(tmp_path, monkeypatch
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).write_bytes(b"x")
     heard = {"hinglish-2.webm": ("mera debit card kho gaya block kar do", "hi"), "en-16.webm": ("4 8 2 7", "en")}
-    monkeypatch.setattr("haanji.voice.sarvam.hear", lambda v, audio, name, kind, known: (
-        SimpleNamespace(transcript=heard[name][0], ms=300), heard[name][1], None))
+    monkeypatch.setattr("haanji.voice.sarvam.hear", lambda v, audio, name, kind: (
+        SimpleNamespace(transcript=heard[name][0], ms=300), None))
     res = bench_voices.score_recordings(tmp_path, voice=object())
     assert res["n"] == 2 and res["understood"] == 1                       # a wrong digit is a miss, never "close enough"
     text = bench_voices.report(res)

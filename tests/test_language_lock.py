@@ -25,7 +25,7 @@ class Voice:
     ("pa", "Mera card kho gaya block karo"), ("mr", "3 2 5 7"), ("ta", "Kitni der lagegi aapko?"), ("gu", "card block karo")])
 def test_a_guess_the_words_do_not_bear_out_is_ignored(guess, text):
     assert trusted_guess(guess, text) is None
-    assert hear(Voice((text, guess + "-IN" if guess != "or" else "od-IN")), b"", "a.wav", "audio/wav", None)[1:] == (None, None)
+    assert hear(Voice((text, guess + "-IN" if guess != "or" else "od-IN")), b"", "a.wav", "audio/wav")[1] is None
 
 
 @pytest.mark.parametrize("guess,text", [
@@ -58,13 +58,12 @@ def test_the_website_call_leaves_a_wrong_language_when_asked(monkeypatch):
     from haanji import api
     c = TestClient(api.app)
     d = c.post("/api/calls", json={"customer_index": 0, "visitor": "visitor-lang-1"}).json()
-    api.call_langs[d["call_id"]] = "or"
     v = Voice(("Speak in Hindi.", "od-IN"))
     v.enabled = True
     v.synthesize = lambda *a, **k: SimpleNamespace(audio_b64="AAAA", codec="mp3", ms=1.0)
     monkeypatch.setattr(api, "turn_voice", v)
     r = c.post(f"/api/calls/{d['call_id']}/speak", files={"audio": ("a.wav", b"x", "audio/wav")}, headers={"x-haanji-state": d["state"]})
-    assert r.json()["lang"] == "hi" and d["call_id"] not in api.call_langs
+    assert r.json()["lang"] == "hi"
 
 
 def test_hindi_stays_once_asked_for():

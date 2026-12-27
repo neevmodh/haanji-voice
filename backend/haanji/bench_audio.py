@@ -25,6 +25,7 @@ from pathlib import Path
 
 import httpx
 
+from haanji.lang.roman import spoken_language
 from haanji.dialogue.nlu import parse
 from haanji.kb import KnowledgeBase
 from haanji.lang.registry import sarvam_code
@@ -111,12 +112,12 @@ def run(write: bool = True) -> dict:
         clean = _speak(v, text, lang, speaker)
         for snr in NOISE_DB:
             audio = to_wav(add_noise(clean, snr, seed=i))
-            stt, heard_lang, _hint = hear(v, audio, "turn.wav", "audio/wav", None)
+            stt, _hint = hear(v, audio, "turn.wav", "audio/wav")
             ok, got = _understood(stt.transcript, expect, kb)
             same_script = lang in ("en", "hinglish", "gu", "mr")
             sim = SequenceMatcher(None, text.lower(), stt.transcript.lower()).ratio() if same_script else None
             rows.append({"lang": lang, "snr_db": snr, "text": text, "heard": stt.transcript, "expected": expect,
-                         "got": got, "ok": ok, "lang_heard": heard_lang, "stt_ms": round(stt.ms),
+                         "got": got, "ok": ok, "lang_heard": spoken_language(stt.transcript, "hinglish"), "stt_ms": round(stt.ms),
                          "similarity": round(sim, 2) if sim is not None else None})
     out = {"rows": rows, "summary": _summary(rows)}
     if write:

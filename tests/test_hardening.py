@@ -89,27 +89,33 @@ def test_a_turn_holds_the_calls_lock():
     assert seen == [True]
 
 
-def test_the_first_gujarati_final_updates_the_speech_socket():
+def test_after_every_sentence_the_listener_is_open_to_any_language():
     from haanji.voice.stream import SarvamRealtimeStt, SttSupervisor
     sent = []
 
-    class Ws:
-        async def send(self, m):
-            sent.append(json.loads(m))
-    stt = SarvamRealtimeStt("k")
-    stt._ws = Ws()
+    class Stt(SarvamRealtimeStt):
+        async def __aenter__(self):
+            async def send(m):
+                sent.append(json.loads(m))
+            self._ws = type("Ws", (), {"send": staticmethod(send)})()
+            return self
+
+        async def __aexit__(self, *exc):
+            pass
+
+        async def events(self):
+            yield ("final", "Maru balance ketlu che?", "en-IN")
+            yield ("final", "What is my balance?", "gu-IN")
+            yield ("closed", None)
 
     async def go():
         from test_turns import make
         rt, out, s = make()
-        sup = SttSupervisor(lambda: stt, s)
-        sup._stt = stt
-        s.on_language = lambda lang: asyncio.create_task(sup.reconfigure(lang))
-        s.on_final("મારું બેલેન્સ કેટલું છે", "gu-IN")
-        s.on_final("મારું કાર્ડ બ્લોક કરો", "gu-IN")          # a second time: no second update
-        await asyncio.sleep(0.05)
+        await SttSupervisor(lambda: Stt("k"), s)._once()
+        await s.wait()
     asyncio.run(go())
-    assert sent == [{"event": "config.update", "language_code": "gu-IN", "mode": "transcribe"}]
+    assert sent == [{"event": "config.update", "language_code": "auto"}] * 2
+    assert "language_code=auto" in Stt("k")._url() and "mode=translit" in Stt("k")._url()
 
 
 def test_rest_turns_take_the_same_per_call_lock_as_the_stream():

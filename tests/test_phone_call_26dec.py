@@ -77,20 +77,12 @@ class Voice:
         return SimpleNamespace(audio_b64="AAAA", codec="mp3")
 
 
-def test_asking_for_gujarati_switches_the_listener_too_and_hindi_switches_it_back(call):
+def test_asking_for_gujarati_and_then_hindi_changes_the_language(call):
     e, _ = call
-    heard = []
-
-    async def go():
-        async def send(_):
-            pass
-        s = StreamSession(e, Voice(), send, on_language=heard.append)
-        await s._run(lambda: e.handle("Gujarati mein baat karo."), "x")
-        assert s.caller_lang == "gu"
-        await s._run(lambda: e.handle("હિન્દીમાં વાત કરો"), "x")
-        assert s.caller_lang is None
-    asyncio.run(go())
-    assert heard == ["gu", "hi"]
+    e.handle("Gujarati mein baat karo.")
+    assert e.lang == "gu"
+    e.handle("હિન્દીમાં વાત કરો")
+    assert e.lang == "hi"
 
 
 @pytest.mark.parametrize("said,code", [("હિન્દીમાં વાત કરો", "hi"), ("હિન્દી મેં બાત કરો", "hi"), ("ઇંગ્લિશમાં વાત કરો", "en"), ("हिंदीत बोला", "hi")])
