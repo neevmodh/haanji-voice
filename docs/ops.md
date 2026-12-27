@@ -175,7 +175,7 @@ HaanJi talks in English, Hindi, Marathi and Gujarati, and answers each sentence 
 
 - After every sentence the service is told to listen for any language again. In a 10-sentence test that changed language each time, all but one word was right ("gold" heard as "coal").
 - The label is not used. Speech arrives in Roman letters and `spoken_language` counts the words that only one language uses (`data/lang/roman_words.yaml`). Digits, a bare yes or no and one-word replies stay in the language of the call.
-- `to_native` turns Roman Gujarati and Marathi into their own script by the sound of each word, offline, so the understanding rules read what they were written for. Over 149 test lines in casual spelling, the meaning was right in 143 (91 without it).
+- `to_native` turns Roman Gujarati and Marathi into their own script by the sound of each word, offline, so the understanding rules read what they were written for. Over 149 test lines in casual spelling, the meaning was right in 141 (91 without it).
 - Small talk is written by the model in Marathi and Gujarati too, with its own checks. Banking replies in these two are the reviewed sentences.
 - For another language HaanJi names the four it talks in. `HAANJI_OTHER_LANGUAGES=1` brings translated replies back.
 
