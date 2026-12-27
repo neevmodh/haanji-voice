@@ -39,7 +39,9 @@ def test_one_balance_still_asks_which():
 
 
 @pytest.mark.parametrize("ask", ["Is this interest rate fixed for everyone, or will my actual rate depend on my profile?",
-                                 "क्या यह interest rate सभी के लिए fixed है, या मेरा actual rate मेरी profile पर depend करेगा?"])
+                                 "क्या यह interest rate सभी के लिए fixed है, या मेरा actual rate मेरी profile पर depend करेगा?",
+                                 "हा व्याजदर सगळ्यांसाठी सारखा असतो का?", "શું આ વ્યાજદર બધા માટે સરખો છે?",
+                                 "kya yeh interest rate sabke liye same hai?"])
 def test_a_rate_is_not_the_same_for_everyone(ask):
     e, _ = start()
     r = e.handle(ask)
