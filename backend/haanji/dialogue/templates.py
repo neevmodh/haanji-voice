@@ -947,6 +947,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Main samajhti hoon ki aap kisi ki madad kar rahe hain. Unki suraksha ke liye main account sirf account holder ke liye khol sakti hoon, jab woh apne registered mobile number se call karein. Chahein to main aapko hamari team se jod doon?",
         "hi": "मैं समझती हूँ कि आप किसी की मदद कर रहे हैं। उनकी सुरक्षा के लिए मैं खाता सिर्फ़ खाताधारक के लिए खोल सकती हूँ, जब वे अपने रजिस्टर्ड मोबाइल नंबर से कॉल करें। चाहें तो मैं आपको हमारी टीम से जोड़ दूँ?",
     },
+    "loan_kind": {
+        "en": "Sure. Home, personal, vehicle, gold or business: which loan do you need?",
+        "hinglish": "Zaroor. Home, personal, vehicle, gold ya business: kaunsa loan chahiye?",
+        "hi": "ज़रूर। होम, पर्सनल, वाहन, गोल्ड या बिज़नेस: कौन सा लोन चाहिए?",
+    },
     "which_loan": {
         "en": "Our loans team checks eligibility, so I can't confirm it on this call. I can tell you about a home, personal, vehicle, gold or business loan. Which one do you need?",
         "hinglish": "Eligibility hamari loans team check karti hai, isliye main is call par pakka nahi bata sakti. Main home, personal, vehicle, gold ya business loan ki jaankari de sakti hoon. Aapko kaunsa loan chahiye?",

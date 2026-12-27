@@ -110,6 +110,9 @@ _LOAN_TYPES = [
     ("vehicle loan", r"\b(vehicle|car|auto|bike|two.?wheeler|gaadi|gadi|scooty|scooter)\b|गाड़ी|वाहन|कार |गाडी|વાહન|ગાડી"),
     ("personal loan", r"\bpersonal\b|पर्सनल|व्यक्तिगत|वैयक्तिक|પર્સનલ"),
 ]
+# "mujhe loan chahiye", "I need a loan": which one is asked first; nobody is transferred and no digits are needed for it
+_WANTS_LOAN = re.compile(r"\b(chahiye|chaahiye|need|want|looking for|apply|le ?na|leni|lena hai|get a|take a)\b|चाहिए|लेना|अप्लाई|જોઈએ|લેવી|લેવું|पाहिजे|हवे|हवं|हवा|घ्यायच", re.I)
+_HAS_LOAN = re.compile(r"\b(my|mera|meri|mere|emi|kist|balance|baki|baaki|left|due|statement|details?|status|close|band|human|person|agent|insaan)\b|मेरा|मेरी|मेरे|माझ|મારી|મારા|મારું|હપ્ત|हप्त|ईएमआई|बाकी|બાકી", re.I)
 _LOAN_NAMED = re.compile("|".join(p for _, p in _LOAN_TYPES) + r"|\b(education|student|tractor|commercial|truck|equipment|"
                          r"against|machinery|consumer|term)\b|एजुकेशन|शिक्षा|ट्रैक्टर|શિક્ષણ")
 
@@ -1399,6 +1402,10 @@ class CallEngine:
         if intent == "secret_request":
             self._audit("security_event", {"call_id": self.s.call_id, "type": "secret_requested"})
             return self._r("never_secrets", "ANSWER") + self._r("anything_else", "ANSWER")
+        if intent in ("apply_product", "loan_info", "kb_question", "unknown") and _LOAN_WORD.search(text.lower()) and _WANTS_LOAN.search(text) and not (
+                _LOAN_NAMED.search(text.lower()) or _HAS_LOAN.search(text) or _LOAN_ASK.search(re.sub(r"\bke liye\b|\bfor (a|the)\b|માટે|साठी|के लिए", "", text.lower())) or own_topic(text)):
+            self.awaiting = "loan_type"
+            return self._r("loan_kind", "CLARIFY")
         if intent == "apply_product":
             t = text.lower()
             if own_topic(text) and not _APPLIES.search(text):
