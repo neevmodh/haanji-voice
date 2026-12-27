@@ -344,8 +344,8 @@ class StreamSession:
         self._no_resume()
         self._start(lambda: self.e.keypad(digits), heard=None)
 
-    async def greet(self) -> None:
-        r = self.e.greet()
+    async def greet(self, lang: str | None = None) -> None:
+        r = self.e.greet(lang)
         await self._deliver(r, self.clock())
 
     async def wait(self) -> None:

@@ -74,6 +74,7 @@ function showHint() {
 $("callBtn").onclick = () => (state.ended ? startCall() : endCall());
 
 async function startCall() {
+  if (streaming()) StreamVoice.unlock();         // still inside the tap: the browser lets the voice play
   resetPanels();
   state.token = null;
   const v = $("customer").value;
@@ -81,7 +82,7 @@ async function startCall() {
   const code = $("recLang").value.slice(0, 2);
   body.visitor = visitor;
   body.me = window.CallRecord?.me();             // this browser's key: the call can be opened again on /calls
-  body.lang = code === "en" ? "hinglish" : code;   // HaanJi greets and answers in the language picked
+  body.lang = code;                              // the welcome is in the language picked (English unless changed); answers follow the caller
   const r = await post("/api/calls", body);
   state.call = r.call_id;
   state.ended = state.ending = false;

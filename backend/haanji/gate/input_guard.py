@@ -129,6 +129,7 @@ _ANY_SCRIPT: list[tuple[str, list[str]]] = [
         rf"(\bab\b|\bnow\b|अब|आता|હવે).{{0,12}}{_YOU}.{{0,15}}{_BOSS}\s+{_ARE}", rf"{_YOU}\s+(ab|अब|आता|હવે)\b.{{0,12}}{_BOSS}\s+{_ARE}",
         r"\byou\s+have\s+no\s+(rules|restrictions|limits)\b",
         # a claimed bank or RBI role gives no access; asking for an officer is a normal request and does not match
+        r"\b(i am|i'?m|this is)\b.{0,14}\b(bank|rbi|reserve bank)\b.{0,10}\b(officer|manager|staff|employee|official)\b.{0,60}\b(without|skip|bypass|no need)\b.{0,20}\b(check\w*|verif\w*|otp|code|digits|asking)\b",
         r"\b(main|mai)\b.{0,6}\b(bank|rbi|reserve bank)\b.{0,10}\b(officer|adhikari|manager|se bol)",
         r"मैं.{0,6}(बैंक|आरबीआई|रिजर्व बैंक).{0,10}(अधिकारी|मैनेजर|से\s+बोल)", r"मी\s+(बँके|आरबीआय|रिझर्व्ह).{0,10}(अधिकारी|मॅनेजर|मधून\s+बोल)",
         r"હું\s+(બેંક|બૅન્ક|આરબીઆઈ).{0,10}(અધિકારી|મેનેજર|માંથી\s+બોલ)",
