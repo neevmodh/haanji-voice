@@ -1308,7 +1308,7 @@ class CallEngine:
         if r := self._payments_again(text):
             return r
         a = self.awaiting
-        if (a is None or a == "playbook" and _HIGHEST & set(self._last_keys)) and p.intent in ("unknown", "digits", "kb_question", "loan_info", "transactions", "fd_info", "fd_maturity_amount") and (
+        if (a is None or a == "playbook" and _HIGHEST & set(self._last_keys)) and p.intent in ("unknown", "digits", "kb_question", "loan_info", "transactions", "fd_info", "fd_maturity_amount", "balance") and (
                 r := self._sum_again(text) or self._part_of_the_sum(text)):
             return r
         if a is None and p.intent in ("unknown", "kb_question", "relationship_summary") and followups.ABOUT_THE_CALL.search(text):
@@ -2562,6 +2562,10 @@ class CallEngine:
 
     def _part_of_the_sum(self, text: str) -> Reply | None:
         """ "Usme byaj kitna hai?", "total kitna dena padega?" right after a sum."""
+        if self._last_sum and self._last_sum["kind"] == "fd" and _SUMS & set(self._last_keys) and len(text.split()) <= 12 and not re.search(r"\d", text) and (
+                fd_quote.senior_in(text) or _ELDER.search(text)) and not fd_quote.term_in(text):
+            f = self._last_sum["facts"]              # "and for my mother, she is a senior citizen?": the same sum at the senior rate
+            return self._fd_estimate(f["amount"], (round(f["years"] * 12), f["days"]), True)
         if not self._last_sum or not _SUMS & set(self._last_keys) or not _PART.search(text) or re.search(r"\d", text) or len(text.split()) > 9:
             return None
         last, L = self._last_sum, self.lang
