@@ -207,6 +207,12 @@ def tx_filters(text: str) -> dict:
                 f["approx"] = True
     elif bare := re.search(_ABOVE + r"\s+(\d[\d,]{2,})|(\d[\d,]{2,})\s+" + _ABOVE, t):      # "above 5000", nobody said rupees
         f["min_amount"] = float((bare.group(2) or bare.group(3)).replace(",", ""))
+    if not {"amount", "min_amount"} & set(f):
+        from .fd_quote import _SCALE, amount_in
+        from haanji.lang.amounts import in_figures
+        said = in_figures(t)
+        if re.search(rf"\d\s*({'|'.join(_SCALE)})", said) and (big := amount_in(said)):
+            f["min_amount" if re.search(_ABOVE, t) else "amount"] = float(big)
     n = re.search(r"(?:last|past|next|coming|pichhle|pichle|agle|पिछले|अगले)\s+(\d+|\S+)\s+(?:days?|din|दिन|दिनों)", t)
     if n:
         k = n.group(1)

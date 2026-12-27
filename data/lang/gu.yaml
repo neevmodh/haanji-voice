@@ -7,6 +7,8 @@ meta:
   status: draft-pending-native-review
 templates:
   tx_largest: "ખાતા (છેલ્લા અંક {digits}) માં સૌથી મોટો વ્યવહાર: {items}."
+  speed_ok: "ઠીક છે, હવે સામાન્ય ગતિએ બોલીશ. જણાવો, શું મદદ કરું?"
+  which_scale: "{n} હજાર કે {n} લાખ?"
   slow_ok: "ચોક્કસ. હું ધીમે અને સરળ ભાષામાં બોલીશ. જણાવો, શું મદદ કરું?"
   spend: "{date} થી અત્યાર સુધી ખાતા (છેલ્લા અંક {digits}) માંથી {total} ખર્ચ થયા. સૌથી વધુ {kind} માં, {amount}."
   spend_next: "ત્યાર પછી {kind}, {amount}."
