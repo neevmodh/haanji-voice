@@ -62,3 +62,21 @@ def test_the_queue_item_carries_a_timeline_built_from_the_ledger():
     assert any(s.startswith("caller asked:") for s in item["timeline"])
     assert any(s.startswith("gate:") for s in item["timeline"]) or any(s.startswith("HaanJi: TRANSFER") for s in item["timeline"])
     assert all(len(s) < 120 for s in item["timeline"])           # no free text from the caller
+
+
+def test_pick_up_target_agent_and_handling_time():
+    t0 = datetime(2026, 12, 27, 10, 0, tzinfo=timezone.utc)
+
+    def ev(name, cid, at, **p):
+        return {"event": name, "call_id": cid, "ts": (t0 + timedelta(seconds=at)).isoformat(), "payload": {"call_id": cid, **p}}
+    events = [ev("handoff", "A", 0, department="CARDS", reason="asked"), ev("handoff", "B", 0, department="FRAUD", reason="fraud reported"),
+              ev("handoff", "C", 0, department="LOANS", reason="asked"),
+              ev("desk_action", "A", 40, action="accept", agent="Asha"), ev("desk_action", "B", 90, action="accept", agent="Ravi"),
+              ev("desk_action", "A", 160, action="resolve", agent="Asha", note="done")]
+    items = {i["call_id"]: i for i in desk.queue(events, t0 + timedelta(seconds=400))}
+    a, b, c = items["A"], items["B"], items["C"]
+    assert (a["agent"], a["answered_s"], a["handled_s"], a["late"]) == ("Asha", 40, 120, False)
+    assert b["target_s"] == 60 and b["late"] and b["handled_s"] is None        # urgent: 90 s is too slow
+    assert c["late"] and c["agent"] is None and c["waiting_s"] == 400
+    s = desk.stats(list(items.values()))
+    assert (s["in_time_pct"], s["avg_handled_s"], s["late_now"]) == (50, 120, 1)

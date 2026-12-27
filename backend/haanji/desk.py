@@ -11,6 +11,12 @@ from datetime import datetime, timezone
 
 ACTIONS = {"accept": "accepted", "resolve": "resolved"}
 URGENT_DEPTS = {"FRAUD"}
+# Our own targets for picking up a call, in seconds; the bank sets the real ones.
+ANSWER_WITHIN_S, URGENT_WITHIN_S = 300, 60
+
+
+def _seconds(a: str, b: str) -> int:
+    return max(0, int((datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds()))
 
 
 def _age_s(ts: str, now: datetime) -> int:
@@ -55,10 +61,16 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
         if e["event"] == "handoff":
             p = e["payload"]
             items[cid] = {**p, "queued_at": e["ts"], "status": "queued", "history": [],
-                          "priority": priority(p)}
+                          "priority": priority(p), "agent": None, "answered_s": None, "handled_s": None,
+                          "target_s": URGENT_WITHIN_S if priority(p) >= 40 else ANSWER_WITHIN_S}
         elif e["event"] == "desk_action" and cid in items:
             it = items[cid]
             it["status"] = ACTIONS.get(e["payload"].get("action"), it["status"])
+            if it["answered_s"] is None:
+                it["answered_s"], it["_from"] = _seconds(it["queued_at"], e["ts"]), e["ts"]
+            it["agent"] = e["payload"].get("agent") or it["agent"]
+            if it["status"] == "resolved" and it["_from"] != e["ts"]:       # closed without being taken first: no handling time
+                it["handled_s"] = _seconds(it["_from"], e["ts"])
             it["history"].append({"ts": e["ts"], "agent": e["payload"].get("agent"),
                                   "action": e["payload"].get("action"), "note": e["payload"].get("note", "")})
     out = []
@@ -66,6 +78,8 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
         it["timeline"] = steps.get(cid, [])[-30:]
     for it in items.values():
         it["waiting_s"] = _age_s(it["queued_at"], now) if it["status"] == "queued" else 0
+        it.pop("_from", None)
+        it["late"] = (it["waiting_s"] if it["answered_s"] is None else it["answered_s"]) > it["target_s"]
         out.append(it)
     order = {"queued": 0, "accepted": 1, "resolved": 2}
     out.sort(key=lambda i: (order[i["status"]], -i["priority"], -i["waiting_s"]))
@@ -89,7 +103,11 @@ def stats(items: list[dict]) -> dict:
     for i in items:
         by[i["status"]] += 1
     waits = [i["waiting_s"] for i in items if i["status"] == "queued"]
-    return {**by, "longest_wait_s": max(waits, default=0)}
+    answered = [i for i in items if i["answered_s"] is not None]
+    handled = [i["handled_s"] for i in items if i["handled_s"] is not None]
+    return {**by, "longest_wait_s": max(waits, default=0), "late_now": sum(i["late"] for i in items if i["status"] == "queued"),
+            "in_time_pct": round(100 * sum(not i["late"] for i in answered) / len(answered)) if answered else None,
+            "avg_handled_s": round(sum(handled) / len(handled)) if handled else None}
 
 
 def record(ledger, items: list[dict], call_id: str, action: str, agent: str, note: str = "") -> dict:

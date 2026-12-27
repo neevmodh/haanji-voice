@@ -433,6 +433,7 @@ class StreamSession:
         self._sending = True
         self._reply_lang = r.lang
         first_ms = self._sound_at = None
+        ready = self.clock()                   # the reply is decided and worded: from here on it is the voice's time
         parts = sentences(r.speak)
         self._parts_left = list(parts)
         try:
@@ -445,7 +446,9 @@ class StreamSession:
                     since = {} if self._word_at is None else {
                         "since_last_word_ms": round((heard_mono - self._word_at) * 1000)}
                     self._word_at = None
-                    self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True, **since})
+                    self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True, **since,
+                                          "think_ms": round((ready - t0) * 1000), "voice_ms": round((heard - ready) * 1000),
+                                          **({} if self._stt_tail_ms is None else {"listen_ms": round(self._stt_tail_ms)})})
         finally:
             self._sending, self._parts_left = False, []
         if r.end_call:
