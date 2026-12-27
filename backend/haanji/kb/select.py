@@ -75,7 +75,8 @@ class CardSelector:
         self.reasoning_effort = os.environ.get("LLM_REASONING_EFFORT", "")
         self.mode = os.environ.get("HAANJI_KB_SELECT", "off")
         try:
-            self.budget = float(os.environ.get("LLM_TIMEOUT_S", "1.2"))
+            # With the model reading every question, a slow pick is worth a moment more than a wrong "I don't know".
+            self.budget = float(os.environ.get("LLM_TIMEOUT_S") or ("2.0" if os.environ.get("HAANJI_NLU") == "ai" else "1.2"))
         except ValueError:
             self.budget = 1.2
         self._client = client or http_client(self.budget, min(self.budget, 0.6))

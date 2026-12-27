@@ -78,6 +78,7 @@ SURE_OF_MISTAKE = 0.9
 CHECKED = CORRECTIONS - {"fraud_report"} | {"fd_info", "fd_maturity_amount"}
 _MINE = re.compile(r"\b(my|mer[aei]|maz[aie]|mar[aiou])\b|मेर[ाीे]|माझ|માર[ાીોુ]", re.I)
 _POINTS_BACK = re.compile(r"\b(that|it|its|this|those|them|us(k[aei]|me|mein|pe|par| par| pe)|is(k[aei]|me|mein|pe|par| par| pe))\b|(उस|इस)(का|की|के|में|पर| पर| में)|(त्या|या)(चा|ची|चे|वर|साठी)|(તે|એ|આ)(ના|ની|નો|નું|માં)", re.I)
+_FD_PAYS = re.compile(r"\b(interest|rates?|byaj|vyaj)\b|ब्याज|व्याज|વ્યાજ", re.I)
 _TOGETHER = ThreadPoolExecutor(max_workers=16, thread_name_prefix="pick")
 
 
@@ -2191,6 +2192,9 @@ class CallEngine:
         else:
             event.update(outcome="selected", chosen=s.card_id, confidence=s.confidence)
             card = self.kb.by_id(s.card_id)
+            if card["id"] == "fd_basics" and _FD_PAYS.search(text):       # "and what interest does that pay?": the rate, not the leaflet
+                who = "senior" if _ELDER.search(f"{before} {text}") else "general"
+                card = self.kb.by_id(f"fd_rate_{who}_1y") or card
             score = next((h.score for h in lex if h.card["id"] == s.card_id), 1.0)
             hits = [Hit(card, max(KB_CONFIDENT, score) if _ai_first() else score)]
         self._audit("llm_turn", event)
@@ -2300,6 +2304,13 @@ class CallEngine:
                 pb["again"], pb["asked"] = True, [x for x in pb["asked"] if x not in missing]
                 pb["questions"] -= 1
             return self._play(facts)
+        # "uska byaj kitna lagega?" instead of an answer: the product being talked about has that one fact
+        shown = self._playbook_card(pb["id"], pb["said"])
+        card = self.kb.by_id(shown.card) if shown and shown.card else None
+        if card and (one := one_fact_of(card, text)):
+            self._pb, self.misses, self.topic = None, 0, card["category"]
+            words = self.kb.render(one, self.lang)
+            return Reply(words, words, "ANSWER", self.lang, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
         if self.gate_consent(text) == "no" and len(text.split()) <= 5:
             self._pb = None
             return self._r("anything_else", "ANSWER")
