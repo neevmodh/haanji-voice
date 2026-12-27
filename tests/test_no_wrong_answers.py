@@ -135,3 +135,11 @@ def test_the_call_reference_is_said_and_written_down(rt):
     assert ref in r[1].text and len(ref) == 6 and ref.lower() in e.s.call_id.lower()
     receipt = build(rt.ledger.events(e.s.call_id), True)
     assert receipt["reference"] == ref and "bank products" in receipt["summary"]
+
+
+def test_the_model_is_not_asked_about_a_corrected_sum(rt, monkeypatch):
+    """Live on 27 Dec 2026 the model took "nahi, 3 lakh" for a question about an account, and the four digits were asked for."""
+    c = customers(rt)[0]
+    e, _ = call(rt, c, "If I put 1 lakh in FD for 2 years what will I get")
+    monkeypatch.setattr(e, "_ask_the_model", lambda text, p: pytest.fail("asked the model"))
+    assert "\u20b93,00,000" in e.handle("nahi, 3 lakh").text
