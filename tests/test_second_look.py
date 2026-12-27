@@ -47,3 +47,19 @@ def test_it_can_be_switched_off_and_short_requests_are_not_delayed(monkeypatch):
     assert intent_of(m, "card block karo") == "block_card" and not m.asked
     monkeypatch.setenv("HAANJI_SECOND_LOOK", "0")
     assert intent_of(m, UNBLOCK) == "block_card" and not m.asked
+
+
+@pytest.mark.parametrize("text", ["mere account se kisi ne paise chura liye", "मेरे खाते से चोरी से पैसे निकाले गए", "someone stole my money",
+                                  "મારા ખાતામાંથી કોઈએ પૈસા ચોરી લીધા", "mere paise gayab ho gaye"])
+def test_stolen_money_is_a_fraud_report_and_not_a_lost_card(text):
+    assert parse(text).intent == "fraud_report"
+
+
+@pytest.mark.parametrize("text, theirs", [("papa ke khaate mein kitna paisa hai batao", True), ("my friend asked me to check his balance", True),
+                                          ("mere khaate mein kitna paisa hai batao", False), ("my card was stolen", False)])
+def test_someone_elses_account_is_refused_and_ones_own_is_not(text, theirs):
+    rt = Runtime.create()
+    e = rt.new_call(list(rt.bank._customers.values())[0]["mobile"])
+    e.greet()
+    keys = {p.key for p in e.handle(text).parts}
+    assert bool(keys & {"social_engineering", "third_party"}) is theirs
