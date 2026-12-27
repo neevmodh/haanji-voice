@@ -13,9 +13,18 @@
 .bar { display: flex; align-items: center; gap: 14px; }
 .phone h1 { font-size: 34px; white-space: nowrap; }
 .clock { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.wave { flex: 1 1 60px; min-width: 0; height: 40px; }
+.wave { flex: 1 1 60px; min-width: 0; height: 52px; }
+/* what HaanJi is doing right now, also in customer view */
+.turn-state { display: inline-flex; align-items: center; gap: 9px; flex: none; min-width: 124px; padding: 8px 16px; border-radius: 19px; background: var(--mist); font-size: 16px; line-height: 1.2; transition: background-color .3s, color .3s; }
+.turn-state i { width: 10px; height: 10px; border-radius: 50%; background: #8D7BA0; }
+.turn-state[data-state="listening"] { background: var(--ok-soft); color: var(--ok); } .turn-state[data-state="listening"] i { background: var(--ok); animation: talk 1.1s ease-in-out infinite; }
+.turn-state[data-state="thinking"] { background: var(--gold); } .turn-state[data-state="thinking"] i { background: var(--plum); animation: think 1s linear infinite; }
+.turn-state[data-state="speaking"] { background: var(--plum); color: #FFFFFF; } .turn-state[data-state="speaking"] i { background: var(--orange); animation: talk .5s ease-in-out infinite; }
+@keyframes think { 50% { opacity: .2; } }
+/* judge view has more to show in the bar: the wave gets its own line */
+.live:not(.customer) .bar { flex-wrap: wrap; gap: 10px 12px; } .live:not(.customer) .wave { flex: 1 0 100%; order: 8; height: 40px; }
 .room[data-call="live"] h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.room:not([data-call="live"]) :is(.clock, .wave, .tiers) { display: none; }
+.room:not([data-call="live"]) :is(.clock, .wave, .tiers, .turn-state) { display: none; }
 /* who the caller is, as three steps that fill up */
 .tiers { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; font-size: 15px; font-weight: 600; line-height: 1; }
 .tiers li { padding: 9px 14px; background: var(--mist); color: var(--muted); transition: background-color .5s, color .3s; }
@@ -51,6 +60,13 @@
 
 .phone-foot { display: flex; flex-direction: column; gap: 12px; }
 .room[data-call="idle"] .phone-foot { flex: 1; }
+.alert { flex: none; background: var(--bad); color: #FFFFFF; border-radius: 22px; padding: 12px 20px 14px; line-height: 1.35; animation: said .5s var(--spring); }
+.alert strong { font-size: 19px; } .alert p { color: inherit; font-size: 17px; }
+.action { border-radius: 26px; padding: 14px 20px 16px; background: var(--gold-soft); box-shadow: inset 0 0 0 2px var(--gold); animation: print .6s var(--out); }
+.action[data-state="done"] { background: var(--ok-soft); box-shadow: inset 0 0 0 2px var(--ok); } .action[data-state="stopped"] { background: var(--mist); box-shadow: none; }
+.action-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; } .action-top b { font-size: 21px; } .action-top span { font-size: 16px; font-weight: 600; }
+.action dl { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 32px; } .action dt { font-size: 15px; color: var(--ink-2); } .action dd { margin: 0; font-weight: 700; }
+.in-english { display: block; margin-top: 6px; font-size: .84em; font-style: italic; opacity: .82; }
 .sms { background: var(--lilac); border-radius: 22px; padding: 12px 18px; font-size: 17px; line-height: 1.35; animation: said .5s var(--spring); }
 .keypad { border-radius: 28px; padding: 14px 18px 16px; background: var(--gold-soft); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 10px 18px; align-items: center; }
 .keypad .kp-title { font-size: 16px; line-height: 1.35; font-weight: 600; align-self: end; }
@@ -110,6 +126,8 @@ html[data-ink="light"] .now { color: #FFFFFF; }
 .moves li::before { content: ""; width: 13px; height: 16px; border-radius: 7px; background: currentColor; opacity: .3; transition: height .6s var(--spring), opacity .3s; }
 .moves li.seen::before { opacity: .65; height: 26px; }
 .moves li.on::before { opacity: 1; height: 44px; }
+.card.speed { padding: 16px 22px; display: grid; gap: 8px; } .speed b { font-size: 26px; font-variant-numeric: tabular-nums; } .speed a { font-size: 16px; justify-self: start; }
+.speed dl { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 24px; } .speed dt { font-size: 15px; color: var(--muted); } .speed dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .card.saved { padding: 18px 22px 18px; display: grid; gap: 12px; }
 .saved-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .saved .blocks { min-height: 28px; max-height: 92px; overflow-y: auto; scrollbar-width: thin; }
@@ -157,7 +175,7 @@ html[data-ink="light"] .now { color: #FFFFFF; }
   .room[data-call="live"] .asks { margin: 0 -20px; padding: 2px 20px; }
   .phone .transcript { flex: none; max-height: 46svh; }
   .hood { position: static; min-height: 0; display: contents; }
-  .card.saved { order: 3; }
+  .card.saved, .card.speed { order: 3; }
   .scene { order: -1; display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 4px 18px; align-items: center; }
   .scene .stage { grid-row: 1 / 3; width: 124px; min-width: 0; }
   .now { display: contents; }
@@ -167,7 +185,7 @@ html[data-ink="light"] .now { color: #FFFFFF; }
   .room:not([data-call="live"]) .moves { display: none; }
 }
 @media (max-width: 560px) {
-  .bar { flex-wrap: wrap; gap: 8px 14px; } .tiers { order: 9; flex: 1 0 100%; } .tiers li { flex: 1; text-align: center; padding: 8px 4px; }
+  .bar { flex-wrap: wrap; gap: 8px 14px; } .wave { flex: 1 0 100%; order: 8; height: 40px; } .turn-state { min-width: 0; } .tiers { order: 9; flex: 1 0 100%; } .tiers li { flex: 1; text-align: center; padding: 8px 4px; }
   .field-row { grid-template-columns: 1fr; } .moves li { font-size: 14px; } .team { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card { padding: 22px 20px; }
   .keypad { grid-template-columns: minmax(0, 1fr); } .keypad .keys { grid-column: 1; grid-row: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #receipt, #handoff { grid-template-columns: minmax(0, 1fr); gap: 0; } #receipt dd, #handoff dd { margin-bottom: 8px; }

@@ -80,7 +80,33 @@ def turn(intent: str | None, gate: list[dict], kind: str | None = None) -> dict:
     refused = {"social_engineering": "social_engineering_or_injection", "secret_request": "secret_requested", "scam_alert": "possible_scam"}.get(intent)
     if refused and not any(c["tone"] == "stop" for c in checks):
         checks.append({"tone": "stop", "text": _SECURITY.get(kind) or _SECURITY[refused]})
-    return {"understood": understood(intent), "checks": checks}
+    alert = next((c["text"] for c in checks if c["tone"] == "stop"), None) if refused else (
+        "Fraud reported. The card can be blocked first, and the fraud team takes the call." if intent == "fraud_report" else None)
+    return {"understood": understood(intent), "checks": checks, "alert": alert}
+
+
+_CHANNELS = {"ecom": "Online payments", "pos": "Shop payments", "atm": "Cash machines"}
+
+
+def action_card(pending, gate: list[dict]) -> dict | None:
+    """The bank change that waits for a yes, exactly as the Policy Gate holds it, or how it ended in this turn."""
+    if pending is not None:
+        p, tool = pending.params, pending.tool
+        rows = [["Card", f"{str(p['card']).capitalize()} card" + (f" ending {p['last4']}" if p.get("last4") else "")]] if p.get("card") else []
+        if tool == "block_card":
+            rows.append(["Block", "Temporary, can be undone" if p.get("mode") == "temporary" else "Permanent, cannot be undone"])
+        elif tool == "set_card_channel":
+            rows.append([_CHANNELS.get(p.get("channel"), "Card use"), "Switch on" if p.get("enabled") else "Switch off"])
+        elif tool == "create_lead":
+            rows.append(["Callback about", str(p.get("product", "")).replace("_", " ")])
+        return {"state": "waiting", "title": TOOL_WORDS[tool].capitalize(), "rows": rows}
+    for d in reversed(gate):
+        if d.get("call") == "confirm" and d.get("kind") in ("EXECUTED", "FAILED", "CANCELLED", "DENIED"):
+            ref = (d.get("facts") or {}).get("ref_id")
+            done = d["kind"] == "EXECUTED"
+            return {"state": "done" if done else "stopped", "title": TOOL_WORDS.get(d.get("tool"), "change").capitalize(),
+                    "rows": [["Reference", ref]] if done and ref else []}
+    return None
 
 
 def check(d: dict) -> dict:

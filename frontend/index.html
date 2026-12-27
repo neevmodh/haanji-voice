@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
   <link rel="stylesheet" href="/assets/site.css?v=sharp1">
   <link rel="stylesheet" href="/static/record.css?v=script1">
-  <link rel="stylesheet" href="/static/styles.css?v=views1">
+  <link rel="stylesheet" href="/static/styles.css?v=prem1">
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -27,6 +27,7 @@
     <div class="bar">
       <h1 id="caller-h">Who is calling?</h1>
       <span id="clock" class="clock" aria-hidden="true">00:00</span>
+      <span id="turnState" class="turn-state" data-state="idle" aria-hidden="true"><i></i><b>Ready</b></span>
       <canvas id="wave" class="wave" aria-hidden="true"></canvas>
       <ol id="tiers" class="tiers" aria-label="How well HaanJi knows the caller">
         <li data-tier="0">Anyone</li>
@@ -34,6 +35,7 @@
         <li data-tier="2">Code checked</li>
       </ol>
       <button id="viewBtn" class="ctl" type="button" aria-pressed="false" title="Customer view: only the call. Judge view: also every decision behind it.">Customer view</button>
+      <button id="englishBtn" class="ctl" type="button" aria-pressed="false" title="Show an English line under Hindi, Marathi and Gujarati">English</button>
       <button id="larger" class="ctl" type="button" aria-pressed="false" aria-label="Larger text">Aa</button>
     </div>
     <div class="setup">
@@ -66,10 +68,12 @@
       <p class="test-refs-label"><span>Testing only</span> Last four digits</p>
       <ul id="testRefsList"></ul>
     </div>
+    <div id="alert" class="alert" role="alert" hidden><strong>Safety alert</strong><p id="alertText"></p></div>
     <ol id="transcript" class="transcript" aria-label="Conversation" aria-live="polite"></ol>
     <div id="receiptCard" class="receipt hidden"><h2>Call saved in the database</h2><dl id="receipt"></dl>
       <div class="acts"><a class="btn sm" id="recordLink" href="/calls">Open the full record</a><button class="btn secondary sm" id="another" type="button">Change the caller</button></div></div>
     <div class="phone-foot">
+      <div id="action" class="action" role="status" hidden></div>
       <div id="sms" class="sms hidden" role="status"><strong>Messages · AU Bank</strong><p id="smsText"></p></div>
       <div id="keypad" class="keypad hidden" aria-label="Phone keypad">
         <p class="kp-title">Type the one-time code on the keypad. Don’t say it aloud.</p>
@@ -108,6 +112,7 @@
         </ol>
       </div>
     </div>
+    <div id="speed" class="card speed" hidden><p><b id="speedTotal"></b> <span id="speedWhat"></span></p><dl id="speedParts"></dl><a href="/trust">All measured results</a></div>
     <div class="card saved">
       <div class="saved-head"><p id="ledger" class="ledger" role="status">Each step of the call is saved here</p><button id="ledgerBtn" class="btn secondary sm" type="button" disabled>View events</button></div>
       <div id="blocks" class="blocks" role="group" aria-label="Records of this call: choose one to read and hear it"></div>
@@ -158,10 +163,10 @@
 <script src="/assets/stage.js?v=sharp1"></script>
 <script src="/assets/motion.js?v=sharp1" onerror="document.documentElement.classList.remove('js')"></script>
 <script src="/static/server-voice.js?v=script1"></script>
-<script src="/static/stream-voice.js?v=pieces1"></script>
+<script src="/static/stream-voice.js?v=prem1"></script>
 <script src="/static/record.js?v=script1"></script>
-<script src="/static/app.js?v=care1"></script>
+<script src="/static/app.js?v=prem1"></script>
 <script src="/static/call-scene.js?v=script1"></script>
-<script src="/static/call-live.js?v=views1"></script>
+<script src="/static/call-live.js?v=prem1"></script>
 </body>
 </html>

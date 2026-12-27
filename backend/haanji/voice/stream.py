@@ -148,6 +148,7 @@ class StreamSession:
         self.clock, self.filler_after = clock, filler_after
         self._sending = False                  # still sending sentences of a reply
         self._fillers = self._lookups = 0
+        self.show_timing = False                # the call page shows how long each reply took; a phone line has no page
         self.piece_codec = "mulaw" if (tts_format or {}).get("codec") == "mulaw" else None   # "pcm24": a page that can play pieces
         self._sound_at: tuple[float, float] | None = None      # when the first sound of this reply was sent
         self._open_with = None                 # the reply that may start with a short "haan ji"
@@ -446,9 +447,11 @@ class StreamSession:
                     since = {} if self._word_at is None else {
                         "since_last_word_ms": round((heard_mono - self._word_at) * 1000)}
                     self._word_at = None
-                    self._log("latency", {"call_id": self.e.s.call_id, "first_audio_ms": round(first_ms), "streaming": True, **since,
-                                          "think_ms": round((ready - t0) * 1000), "voice_ms": round((heard - ready) * 1000),
-                                          **({} if self._stt_tail_ms is None else {"listen_ms": round(self._stt_tail_ms)})})
+                    timing = {"first_audio_ms": round(first_ms), **since, "think_ms": round((ready - t0) * 1000), "voice_ms": round((heard - ready) * 1000),
+                              **({} if self._stt_tail_ms is None else {"listen_ms": round(self._stt_tail_ms)})}
+                    self._log("latency", {"call_id": self.e.s.call_id, "streaming": True, **timing})
+                    if self.show_timing:
+                        await self.send({"type": "timing", **timing})
         finally:
             self._sending, self._parts_left = False, []
         if r.end_call:
