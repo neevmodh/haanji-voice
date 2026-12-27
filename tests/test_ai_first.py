@@ -101,3 +101,12 @@ def test_my_deposit_is_not_turned_into_a_general_question(call):
     e = call(Model("kb_question"), Picker("gold_loan"))
     e.handle("मेरी एफडी पर ब्याज दर क्या चल रही है")
     assert e.intents[-1] == "fd_info"
+
+
+@pytest.mark.parametrize("text, told", [("and what would the interest be on that?", True), ("uska byaj kitna lagega mujhe batao na", True), ("what rate do you give on a new two year deposit", False)])
+def test_a_question_that_points_back_is_picked_with_the_sentence_before(call, text, told):
+    picker = Picker("gold_loan")
+    e = call(Model("kb_question"), picker)
+    e.handle("could I borrow against my jewellery please")
+    e.handle(text)
+    assert bool(picker.asked[-1][1]) is told and picker.asked[-1][0] == text
