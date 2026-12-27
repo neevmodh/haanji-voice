@@ -27,11 +27,46 @@ def _left(text: str) -> str:
     return " ".join(re.sub(_LEAD, " ", text, flags=_F).replace(",", " ").strip(" .!?।-").split())
 
 
+_NO = r"(?:nahi+n?|nai|na|not|no|नहीं|नही|नाही|नको|नव्हे|નહીં|નહિ|નથી)"
+_SAID = r"\b(?:maine|i|main ne)?\s*(?:bola|boli|kaha|kahi|bol raha|bol rahi|said)\b(?:\s+(?:tha|thi|hai|hoon))?|(?:मैंने\s+)?(?:बोला|बोली|कहा)(?:\s+(?:था|थी|है))?|(?:मी\s+)?(?:म्हणालो|म्हणाले|म्हटलं|बोललो|बोलले)(?:\s+होतं)?|(?:મેં\s+)?(?:કહ્યું|કીધું|બોલ્યો|બોલી)(?:\s+(?:હતું|હતો|હતી))?"
+_FIGURE = r"(?:(?:₹|rs\.?)\s*)?(?:\d[\d,.]*(?:\s+(?!" + _NO + r"\b)[^\s,.!?]+){0,2}|[^\s,.!?\d]+\s+[^\s,.!?\d]+(?:\s+[^\s,.!?\d]+)?)"
+_OLD_THEN_NEW = re.compile(rf"^\W*(?:{_NO}\W+)*({_FIGURE})[\s,]+(?!not\b){_NO}(?=[\s,.।])[\s,.।]*(\S.*)$", _F)
+_NOT_OLD = re.compile(rf"^\W*(?:{_NO}\W+)*not\s+({_FIGURE})\s*,\s*(\S.*)$|^(.*\S)[\s,]+not\s+({_FIGURE})\W*$", _F)
+
+
+def _is_figure(text: str) -> bool:
+    return bool(re.search(r"\d", text)) or years_in(text) is not None or rate_in(text) is not None or fd_quote.amount_in(text) is not None
+
+
+def put_right(text: str) -> str | None:
+    """ "5000 nahi, 500 bola tha", "not 2 years, 3 years": what is left once the figure that was heard wrongly is dropped,
+    else None. Both sides must hold a figure, so "card block nahi, balance batao" is no correction of a sum."""
+    t = re.sub(_SAID, " ", text.lower()).strip()
+    if m := _OLD_THEN_NEW.match(t):
+        old, new = m[1], m[2]
+    elif m := _NOT_OLD.match(t):
+        old, new = (m[1], m[2]) if m[1] else (m[4], m[3])
+    else:
+        return None
+    return new.strip(" ,.!?।") if _is_figure(old) and _is_figure(new) else None
+
+
+def new_amount(text: str) -> int | None:
+    """The amount in a correction that says nothing else; small ones too ("500"), because the caller said it is an amount."""
+    small = re.fullmatch(r"(?:₹|rs\.?)?\s*(\d[\d,]*)\s*(?:rupees?|rupaye|rupaiye|rs|रुपये|रुपए|રૂપિયા)?", _left(text) or text.strip(), _F)
+    return int(small[1].replace(",", "")) if small else fd_quote.amount_in(text)
+
+
 def sum_change(text: str) -> dict:
     """ "Sorry, I meant 7 lakh", "for 10 years?": the figures that change in the sum just given. Empty when the sentence says
     anything else, so that a new question is never taken for a correction."""
     f: dict = {}
-    rest = text.lower()
+    fixed = put_right(text)
+    rest = re.sub(_SAID, " ", fixed or text.lower())
+    if fixed and years_in(rest) is None and rate_in(rest) is None and (amount := new_amount(rest)) and amount >= 100:
+        return {"amount": amount}
+    if not fixed and rest != text.lower() and (bare := re.fullmatch(r"\D*?(\d[\d,]{2,})\W*", rest)) and re.search(_NO, rest) and not _left(rest.replace(bare[1], " ")):
+        return {"amount": int(bare[1].replace(",", ""))}      # "nahi, 500 bola tha": said to be a figure, so no card ending
     if (rate := rate_in(rest)) is not None:
         f["rate"], rest = rate, _PERCENT.sub(" ", rest, count=1)
     if (years := years_in(rest)) is not None:

@@ -760,6 +760,41 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Account ending {digits} mein sabse bada: {items}.",
         "hi": "खाते (आख़िरी अंक {digits}) में सबसे बड़ा: {items}।",
     },
+    "slow_ok": {
+        "en": "Of course. I'll speak slowly and keep it simple. What can I help you with?",
+        "hinglish": "Zaroor. Main dheere aur aasan bhasha mein bolungi. Bataiye, kya madad karoon?",
+        "hi": "ज़रूर। मैं धीरे और आसान भाषा में बोलूँगी। बताइए, क्या मदद करूँ?",
+    },
+    "spend": {
+        "en": "Since {date}, {total} went out of the account ending {digits}. Most of it was {kind}, {amount}.",
+        "hinglish": "{date} se ab tak account ending {digits} se {total} kharch hue. Sabse zyada {kind} mein, {amount}.",
+        "hi": "{date} से अब तक खाते (आख़िरी अंक {digits}) से {total} ख़र्च हुए। सबसे ज़्यादा {kind} में, {amount}।",
+    },
+    "spend_next": {
+        "en": "Next is {kind}, {amount}.",
+        "hinglish": "Uske baad {kind}, {amount}.",
+        "hi": "उसके बाद {kind}, {amount}।",
+    },
+    "spend_none": {
+        "en": "Nothing has gone out of the account ending {digits} since {date}.",
+        "hinglish": "{date} se account ending {digits} se kuch kharch nahi hua.",
+        "hi": "{date} से खाते (आख़िरी अंक {digits}) से कुछ ख़र्च नहीं हुआ।",
+    },
+    "spend_more": {
+        "en": "Yes, more. This month {now} went out of the account ending {digits}, last month {before}: {gap} more.",
+        "hinglish": "Haan, zyada. Account ending {digits} se is mahine {now} kharch hue, pichhle mahine {before}: {gap} zyada.",
+        "hi": "हाँ, ज़्यादा। खाते (आख़िरी अंक {digits}) से इस महीने {now} ख़र्च हुए, पिछले महीने {before}: {gap} ज़्यादा।",
+    },
+    "spend_less": {
+        "en": "Less. This month {now} went out of the account ending {digits}, last month {before}: {gap} less.",
+        "hinglish": "Kam. Account ending {digits} se is mahine {now} kharch hue, pichhle mahine {before}: {gap} kam.",
+        "hi": "कम। खाते (आख़िरी अंक {digits}) से इस महीने {now} ख़र्च हुए, पिछले महीने {before}: {gap} कम।",
+    },
+    "spend_same": {
+        "en": "The same: {now} this month and {before} last month, from the account ending {digits}.",
+        "hinglish": "Barabar: account ending {digits} se is mahine {now} aur pichhle mahine {before}.",
+        "hi": "बराबर: खाते (आख़िरी अंक {digits}) से इस महीने {now} और पिछले महीने {before}।",
+    },
     "tx_latest": {
         "en": "On the account ending {digits}, the latest transaction is {items}.",
         "hinglish": "Account ending {digits} ka sabse naya transaction: {items}.",

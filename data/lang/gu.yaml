@@ -7,6 +7,13 @@ meta:
   status: draft-pending-native-review
 templates:
   tx_largest: "ખાતા (છેલ્લા અંક {digits}) માં સૌથી મોટો વ્યવહાર: {items}."
+  slow_ok: "ચોક્કસ. હું ધીમે અને સરળ ભાષામાં બોલીશ. જણાવો, શું મદદ કરું?"
+  spend: "{date} થી અત્યાર સુધી ખાતા (છેલ્લા અંક {digits}) માંથી {total} ખર્ચ થયા. સૌથી વધુ {kind} માં, {amount}."
+  spend_next: "ત્યાર પછી {kind}, {amount}."
+  spend_none: "{date} થી ખાતા (છેલ્લા અંક {digits}) માંથી કંઈ ખર્ચ થયો નથી."
+  spend_more: "હા, વધુ. ખાતા (છેલ્લા અંક {digits}) માંથી આ મહિને {now} ખર્ચ થયા, ગયા મહિને {before}: {gap} વધુ."
+  spend_less: "ઓછા. ખાતા (છેલ્લા અંક {digits}) માંથી આ મહિને {now} ખર્ચ થયા, ગયા મહિને {before}: {gap} ઓછા."
+  spend_same: "સરખા: ખાતા (છેલ્લા અંક {digits}) માંથી આ મહિને {now} અને ગયા મહિને {before}."
   tx_latest: "ખાતા (છેલ્લા અંક {digits}) નો સૌથી નવો વ્યવહાર: {items}."
   sms_tx: "વ્યવહાર, ખાતાના છેલ્લા અંક {digits}:"
   sms_offer: "શું હું છેલ્લા {n} વ્યવહાર આપના રજિસ્ટર્ડ નંબર પર એસએમએસ કરું?"
