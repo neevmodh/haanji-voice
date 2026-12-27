@@ -563,3 +563,13 @@ Plain HTML, CSS and JavaScript, with no build step. Every page uses `site/assets
 - **Kept:** the words, like any call, with the channel `whatsapp`. Voice notes are not stored by HaanJi; a voice reply stays in
   memory for ten minutes under a random address so that Twilio can collect it. Twilio and WhatsApp keep their own copies.
 - **Not built:** WhatsApp calls. They need an approved business sender.
+
+### The same, straight from Meta
+
+- **Address:** `https://<host>/telephony/meta/whatsapp`, for both Meta's check (GET) and its messages (POST).
+- **Settings, all four:** `WHATSAPP_TOKEN` (access token), `WHATSAPP_PHONE_ID` (phone number ID), `WHATSAPP_APP_SECRET` (signs
+  every message) and `WHATSAPP_VERIFY_TOKEN` (a word of our own, typed into Meta's webhook form). Without one of them: 503.
+- **In Meta's dashboard:** subscribe to the field `messages`. The test number writes only to the recipients on its list (five).
+- **Meta gets its 200 at once;** the reply is sent when ready. Repeats are answered once; messages older than ten minutes are not.
+- **If replies stop:** the log says `whatsapp reply not sent` with Meta's code. 190: the token has expired. 131030: the phone is
+  not on the recipient list. The token from the Quickstart page lasts only hours; a system user token lasts longer.
