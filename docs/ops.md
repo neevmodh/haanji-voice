@@ -546,3 +546,20 @@ Plain HTML, CSS and JavaScript, with no build step. Every page uses `site/assets
 - **Slow computers and "reduce motion".** The picture is drawn smaller, then stops moving, if frames take too long. With "reduce motion" on, every object stands still and all text is visible at once.
 - **The live call.** `frontend/call-scene.js` only reads what `app.js` writes on the page. Removing it changes nothing in the call.
 - **What the page says about a specialist** must match `dialogue/specialists.py`; `tests/test_site_design.py` checks this.
+
+## WhatsApp: text and voice notes
+
+- **Webhook:** `POST https://<host>/telephony/twilio/whatsapp`. In Twilio: Messaging, Try it out, Send a WhatsApp message,
+  Sandbox settings, "When a message comes in". Each tester first sends the sandbox's `join` words from their own phone; that
+  lasts three days.
+- **Needs** `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN`. Without the token the address answers 503; a request without
+  Twilio's signature gets 403.
+- **What it does:** a message gets a written reply. A voice note gets the reply in writing and as a voice note (ogg/opus from
+  ElevenLabs, or an mp3 from the spare voice).
+- **What it never does:** the Policy Gate refuses every card change in a chat, and no one-time code is sent. The caller is
+  told to call.
+- **Who is writing:** the WhatsApp number, as caller ID on the phone line. Account details still need the last four digits.
+  Failed checks count together with the phone line's. `HAANJI_PHONE_DEMO_CUSTOMER` works here too.
+- **Kept:** the words, like any call, with the channel `whatsapp`. Voice notes are not stored by HaanJi; a voice reply stays in
+  memory for ten minutes under a random address so that Twilio can collect it. Twilio and WhatsApp keep their own copies.
+- **Not built:** WhatsApp calls. They need an approved business sender.

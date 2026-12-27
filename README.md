@@ -108,6 +108,7 @@
 | Layer | Platform and tech |
 |---|---|
 | 📞 **Phone line** | Twilio Programmable Voice + Media Streams (8 kHz μ-law), Twilio SMS for one-time codes, ngrok tunnel to the voice host |
+| 💬 **WhatsApp** | text and voice notes through Twilio's WhatsApp test number; same engine and Policy Gate; cards are never changed in a chat |
 | 🎙️ **Hearing** | Sarvam Saaras v4 streaming (main web demo and phone), ElevenLabs Scribe v2 (spare site), browser Web Speech API as a free fallback |
 | 🗣️ **Speaking** | Sarvam Bulbul v4 flash, ElevenLabs `eleven_v4_turbo`; provider failover within a call |
 | 🌐 **Languages** | language packs as YAML data; the language is decided sentence by sentence from the words (`lang/roman.py`) |
