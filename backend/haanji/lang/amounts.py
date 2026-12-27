@@ -100,6 +100,7 @@ def _run(words: list[re.Match], i: int, text: str) -> tuple[float, int, bool] | 
 
 
 def in_figures(text: str) -> str:
+    text = re.sub(r"(?<![\u0900-\u0AFF])(साडे|साढ़े|સાડા)(?=[\u0900-\u0AFF])", r"\1 ", text)      # "साडेचार" is four and a half, written as one word
     words, found, i = list(_WORD.finditer(text)), [], 0
     while i < len(words):
         got = _run(words, i, text)

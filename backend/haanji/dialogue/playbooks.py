@@ -86,11 +86,17 @@ def start(text: str, intent: str) -> str | None:
     return None
 
 
+_EACH_MONTH = re.compile(r"\b(emis?|kist\w*|kisht\w*|hapt\w*|instal?l?ments?|monthly|per month|every month|a month|mahine (ka|ki|mein)|har mahine)\b|ईएमआई|किस्त|किश्त|हप्त|ઈએમઆઈ|હપ્ત|हर महीने|दर महिन|દર મહિન", _F)
+
+
 def sum_asked(text: str, intent: str) -> str | None:
     """ "EMI on 10 lakh for 5 years at 11 percent": every number is in the sentence, so it is a sum, not the caller's own loan."""
     if intent in STARTS_FROM and re.search(r"\bemis?\b|ईएमआई|किस्त|ઈએમઆઈ|हप्ता", text, _F) and not _HELD.search(text) and (
             fd_quote.amount_in(text) and rate_in(text) and years_in(text)):
         return "loans"
+    # "45 lakh ka ghar ka loan, 18 saal, kist kitni?": the loan, the sum and the time are named, so it can be worked out
+    if intent in STARTS_FROM and re.search(_LOAN, text, _F) and _EACH_MONTH.search(text) and not _HELD.search(text) and fd_quote.amount_in(text) and years_in(text):
+        return next((sid for sid in ("home_loan", "loans") if _COMPILED[sid][0][0].search(text)), None)
     return None
 
 
@@ -141,6 +147,8 @@ def rate_in(text: str, bare: bool = False) -> float | None:
 
 
 def years_in(text: str) -> float | None:
+    if (term := fd_quote.term_in(text)) and term[0] and not term[1]:      # "2 saal 6 mahine" is two and a half years
+        return term[0] / 12 if term[0] <= 360 else None
     m = _PERIOD.search(text)
     v = _number(m.group(1)) if m else None
     if v is None:
@@ -175,9 +183,9 @@ def read(sid: str, text: str, waiting: str | None = None) -> dict:
     elif sid == "deposits":
         if amount:
             f["amount"] = amount
-        years = fd_quote.years_in(text if not text.strip(" .").isdigit() or waiting != "years" else f"{text.strip(' .')} saal")
-        if years is not None:
-            f["years"] = years
+        term = fd_quote.term_in(text if not text.strip(" .").isdigit() or waiting != "years" else f"{text.strip(' .')} saal")
+        if term is not None:
+            f["years"], f["term"] = term[0] / 12 + term[1] / 365, term
         if fd_quote.senior_in(text):
             f["senior"] = True
     elif sid == "insurance":

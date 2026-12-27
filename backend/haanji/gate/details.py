@@ -162,7 +162,9 @@ def compose(what: str, view: dict, lang: str, kb=None) -> str | None:
         amount, years, rate = (float(view[k]) for k in ("amount", "years", "rate"))
         return say("emi_quote", lang, amount=format_inr(amount), years=f"{years:g}", rate=f"{rate:g}", emi=format_inr(emi_estimate(amount, rate, years)))
     if what == "fd_quote":
-        amount, years, found = float(view["amount"]), int(view["years"]), fd_quote.rate_card(kb, int(view["years"]), bool(view.get("senior"))) if kb else None
-        return say("fd_quote", lang, amount=format_inr(amount), years=years, rate=str(found[0]),
-                   total=format_inr(fd_quote.estimate(amount, found[0], years))) if found else None
+        amount, months, days = int(view["amount"]), round(float(view["years"]) * 12), int(view.get("days", 0))
+        found = fd_quote.rate_for(kb, months, days, bool(view.get("senior"))) if kb else None
+        key, length = fd_quote.sentence(months, days, lang)
+        return say(key, lang, amount=format_inr(amount), rate=str(found[0]), **length,
+                   total=format_inr(fd_quote.grown(amount, found[0], months, days))) if found else None
     return None
