@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from dataclasses import dataclass, field, replace
 from typing import Callable
@@ -17,6 +18,8 @@ from haanji.gate import PolicyGate, Tier, details, input_guard
 from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.lang.amounts import in_figures, only_number, only_scale
+from haanji.kb.routes import about_another_bank
+from haanji.kb.store import NOT_SOLD, ROUTED
 from haanji.kb import KnowledgeBase
 from haanji.kb.short import heard, own_fact, same_question, short as one_fact_of
 from haanji.kb.routes import NO_CARD, about_another_bank, card_for
@@ -70,6 +73,15 @@ GOVERNMENT_IDS = {"aadhaar", "pan", "voter", "passport"}   # numbers the bank ne
 SECOND_LOOK = {"block_card", "unblock_card", "card_channel", "debit_card_status", "loan_info"}
 CORRECTIONS = SECOND_LOOK | {"fraud_report", "kb_question", "credit_card_info", "relationship_summary", "transactions", "balance"}
 SURE_OF_MISTAKE = 0.9
+# HAANJI_NLU=ai: the model reads every longer sentence, not only the unclear ones. On 100 unseen sentences (27 Dec 2026) the
+# rules alone were right on 67, the model with the rules behind it on 98. A report of fraud is never talked down.
+CHECKED = CORRECTIONS - {"fraud_report"} | {"fd_info", "fd_maturity_amount"}
+_MINE = re.compile(r"\b(my|mer[aei]|maz[aie]|mar[aiou])\b|मेर[ाीे]|माझ|માર[ાીોુ]", re.I)
+_TOGETHER = ThreadPoolExecutor(max_workers=16, thread_name_prefix="pick")
+
+
+def _ai_first() -> bool:
+    return os.environ.get("HAANJI_NLU") == "ai"
 _PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_status"}
 # the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
 _OWN = re.compile(r"\b(my|mera|meri|mere|apna|apni|apne)\s+(\w+\s+){0,2}(loan|fd|fixed deposit|deposit|emi|card|account|khata|"
@@ -283,6 +295,8 @@ _DISTRESS = re.compile(r"\b(suicid\w*|kill(ing)? myself|end my life|want to die|
                        r"mar(na|ne) (chaht[aei]|ka (mann|man|dil))|mar ja(u|oo|au)n|jaan de (doo?n|dun|dunga|dungi)|jeena nahi|jeene ka (mann|man) nahi)\b|"
                        r"आत्महत्या|खुदकुशी|ख़ुदकुशी|मरना चाह|मरने का मन|जान दे (दूँ|दूं)|जीना नहीं|जगायचं नाही|मरायचं|આત્મહત્યા|મરી જવું|જીવવું નથી", re.I)
 _FRAUD_IN_GENERAL = re.compile(r"\b(bank|yahan)\b.*\b(fraud|scam)s? (hota|hote|hoti) (hai|hain)\b|\b(do|does) (fraud|scam)s? happen\b|\bsafe from (fraud|scam)s?\b|बैंक.*(फ्रॉड|धोखा) (होता|होते) है", re.I)
+# "NEFT karne par paisa katta hai kya": what a transfer costs, not money that went missing
+_TRANSFER_FEE = re.compile(r"\b(neft|rtgs|imps)\b.{0,30}\b(karne|bhejne|charge\w*|fees?)\b.{0,25}\b(kat(ta|te|ega)|lagt[aei]|charge\w*|fees?|kitn\w*)\b", re.I)
 _MY_FRAUD = re.compile(r"\b(mer[aei]|mujh\w*|mere|hum\w*|my|me|i|hua|hui|hue|ho ga\w+|kat\w*|paise|paisa|money)\b|मेर|मुझ|हमार|हुआ|हो गया|पैस", re.I)
 _HOW_ARE_YOU = re.compile(r"\b(kais[ei] (ho|hain|hai)|how are you|how('s| is) it going|kem cho|kas[ei] (aahat|ahes))\b|कैस[ीे] (हो|हैं)|कश[ाी] (आहात|आहेस)|કેમ છો", re.I)
 # a question about the product as a whole, not about one thing it has
@@ -487,6 +501,7 @@ class CallEngine:
     _sms_offered = False                  # at most one offer in a call
     _sms_asked_twice = False              # an unclear answer to it is asked about once
     _sum_part: int | None = None          # "Seventy three.", said alone after a sum: 73 of what is asked, and the next word completes it
+    _picked: tuple | None = None          # (sentence, the approved cards picked for it)
     _tx_count: int | None = None          # "last three transactions"
     texted: str | None = None             # the message sent in this turn
 
@@ -545,7 +560,7 @@ class CallEngine:
         caller's words to English (languages without native understanding rules)."""
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
-        self._turn_gate = []
+        self._turn_gate, self._picked = [], None
         spoken = spoken_language(text, self.caller_lang)      # each sentence is answered in its own language
         if (regional := spoken or self.caller_lang) in ("gu", "mr"):
             text = to_native(text, regional)      # speech arrives in Roman letters: "maru balance ketlu che"
@@ -584,6 +599,8 @@ class CallEngine:
             p = Parse("social_engineering", {}, 1.0, p.lang)
         if p.intent == "fraud_report" and _FRAUD_IN_GENERAL.search(text) and not _MY_FRAUD.search(text):
             p = Parse("unknown", {}, 1.0, p.lang)          # a question about banks, not a report: nobody is transferred
+        if p.intent == "fraud_report" and _TRANSFER_FEE.search(text) and not re.search(r"\b(mer[aei]|my|gay[aei]|gaya)\b", text, re.I):
+            p = Parse("kb_question", {}, 1.0, p.lang)
         if _DISTRESS.search(text):                 # a life comes before any rule, model or open question
             self.guard_hit, p = None, Parse("distress", {}, 1.0, p.lang)
         elif not self.guard_hit and wants_slower(text) is not None:
@@ -875,18 +892,28 @@ class CallEngine:
             return Parse("kb_question", {}, 1.0, p.lang)          # "about FD": the product, never a guess that it is their own deposit
         if p.intent == "unknown" and self._gold_sum(text):
             return p                                               # already understood: a model's guess adds nothing
+        ai = self.awaiting is None and _ai_first()
         hits = self.kb.search(text)
-        unknown = p.intent == "unknown" and (not hits or hits[0].score < KB_CONFIDENT)
+        unknown = p.intent == "unknown" and (ai or not hits or hits[0].score < KB_CONFIDENT)
         marker = p.intent in QUEUEABLE and len(text.split()) >= 4 and bool(_CORRECTION_OR_AND.search(text))
         named = p.slots.get("salary") or p.slots.get("last4")       # "4521 or the other one" says which account by itself
         followup = (p.intent in QUEUEABLE and bool(self.intents) and bool(_FOLLOWUP.search(text))
                     and not marker and not named)
         # One word can fool a rule: "card se block hata do" is no request to block. Three unseen sets on 27 December 2026
         # were wrong only where a rule was sure, so these sentences get a second look before anything is done with them.
-        second_look = (self.awaiting is None and not (unknown or marker or followup) and p.intent in SECOND_LOOK
-                       and len(text.split()) >= 4 and os.environ.get("HAANJI_SECOND_LOOK", "1") != "0")
+        second_look = (self.awaiting is None and not (unknown or marker or followup) and (p.intent in SECOND_LOOK and len(text.split()) >= 4 or ai and p.intent in CHECKED and len(text.split()) >= 5) and os.environ.get("HAANJI_SECOND_LOOK", "1") != "0")
+        # The question goes to the fact picker at the same moment, so that two answers take the time of one.
+        picking = _TOGETHER.submit(self._pick, text) if ai and p.intent in ("unknown", "kb_question") and len(text.split()) >= 3 else None
+        try:
+            return self._understood_by_model(text, p, unknown, marker, followup, second_look)
+        finally:
+            if picking:
+                self._picked = (text, picking.result())
+
+    def _understood_by_model(self, text: str, p: Parse, unknown: bool, marker: bool, followup: bool, second_look: bool) -> Parse:
         if not (unknown or marker or followup or second_look):
             return p
+        fb = self._fallback
         ctx, t0, u = self._model_context(), time.perf_counter(), None
         try:
             if hasattr(fb, "understand"):
@@ -909,8 +936,10 @@ class CallEngine:
             self._audit("llm_turn", {**event, "outcome": "not_offered", "changed": False})
             return p
         if second_look:
+            ai_only = p.intent not in SECOND_LOOK            # "meri FD" is their own deposit, whatever the model thinks
             # taken only when the model is sure and names another everyday request; never a goodbye, a person or a trick
-            sure = u.confidence >= SURE_OF_MISTAKE and u.parse.intent != p.intent and u.parse.intent in CORRECTIONS
+            sure = u.confidence >= SURE_OF_MISTAKE and u.parse.intent != p.intent and u.parse.intent in CORRECTIONS | CHECKED \
+                and not (ai_only and u.parse.intent == "kb_question" and _MINE.search(text))
             self._audit("llm_turn", {**event, "outcome": "adopted" if sure else "kept_rules", "changed": sure})
             return Parse(u.parse.intent, {**p.slots, **u.parse.slots}, u.confidence, p.lang) if sure else p
         # a garbled sentence taken as "tell me everything about my accounts" would ask for the digits for nothing
@@ -1550,7 +1579,7 @@ class CallEngine:
             return self._play(playbooks.read(sid, text))
         if (intent in ("unknown", "kb_question") or (intent in ("balance", "transactions") and not re.search(r"\bbalance\b|transaction|बैलेंस", text, re.I))
                 ) and _OPEN_ACCOUNT.search(text):
-            hits = self.kb.search(text)
+            hits = self._find(text)
             named = hits and hits[0].card.get("id") != "savings_variants" and (
                 hits[0].score >= KB_CONFIDENT or (_BUSINESS.search(text) and hits[0].card["category"] == "current"))
             r = self._knowledge(text if named else text + " account opening documents", asked=True)
@@ -1589,7 +1618,7 @@ class CallEngine:
             t = text.lower()
             if own_topic(text) and not _APPLIES.search(text):
                 return self._knowledge(text, asked=True)       # "naya card kitne din mein milega": when, not a new application
-            hits = self.kb.search(text)
+            hits = self._find(text)
             if hits and hits[0].score >= KB_CONFIDENT and not _APPLIES.search(text) and playbooks.has_question(text):
                 return self._knowledge(text, asked=True)       # "home loan ke liye co-applicant?" is a question
             self._specialise(specialists.for_card(hits[0].card) if hits else None)
@@ -1670,13 +1699,13 @@ class CallEngine:
         if intent in ("credit_card_info", "loan_info", "unknown", "kb_question") and _LOAN_AGE.search(low):
             return self._knowledge(text + " eligibility", asked=True)          # "age limit" is no credit card limit
         if advice and intent in INTENT_TOOL and (intent in _PRODUCT_TOPICS or intent == "balance"):
-            if self.kb.search(text):
+            if self._find(text):
                 return self._knowledge(text, asked=True)
         if intent == "balance" and _FD_BALANCE.search(low) and not _NOT_FD_BALANCE.search(low):
             intent, personal = "fd_info", True           # "FD mein kitna balance hai" is not the savings balance
         if intent in INTENT_TOOL and intent in _PRODUCT_TOPICS and not personal:
             # "gold loan milta hai?" names a product, not the caller's own loan: answer from the KB
-            hits = self.kb.search(text)
+            hits = self._find(text)
             if hits and hits[0].score >= 1.0:
                 return self._knowledge(text, asked=True)
         if intent in INTENT_TOOL:
@@ -2119,18 +2148,29 @@ class CallEngine:
         return r + self._r("anything_else", "ANSWER")
 
     def _kb_hits(self, text: str) -> list:
+        """The knowledge cards that may answer, for the sentence at hand: once a turn, whoever asks."""
+        if self._picked is None or self._picked[0] != text:
+            self._picked = (text, self._pick(text))
+        return self._picked[1]
+
+    def _find(self, text: str) -> list:
+        """The cards the model already picked for this very sentence, else the word search. Never waits for a model."""
+        return self._picked[1] if self._picked and self._picked[0] == text else self.kb.search(text)
+
+    def _pick(self, text: str) -> list:
         """The knowledge cards that may answer. Lexical search first; if a selector is on, it picks the card, or says none.
         No answer from it (timeout, error, a made-up id, low confidence): the lexical hit stands only if it scored 0.8+."""
         if _ABOUT_FD.fullmatch(text.strip()) and (card := self.kb.by_id("fd_basics")):
             return [Hit(card, 1.0)]                # only "about FD": the plain facts, not the foreign-currency deposit
         lex = self.kb.search(text)
         sel = self._selector
-        if not sel or not sel.enabled or self.guard_hit:
+        if not sel or not sel.enabled or self.guard_hit or (_ai_first() and (NOT_SOLD.search(text) or about_another_bank(text))):
             return lex
         cards = self.kb.index_for(text, self.kb.cards)
         if not cards:
             return []
-        s = sel.select(redact(text), cards, self.lang)
+        before = next((t for who, t in reversed(self.history) if who == "caller" and t != text), "") if len(text.split()) <= 6 else ""
+        s = sel.select(redact(text), cards, self.lang, **({"before": before} if before and _ai_first() else {}))
         strong = lex if lex and lex[0].score >= 0.8 else []
         event = {"call_id": self.s.call_id, "kind": "kb_select", "model": getattr(s, "model", "") or getattr(sel, "model", ""),
                  "ms": getattr(s, "ms", 0.0), "candidates": [c["id"] for c in cards][:40], "n_candidates": len(cards),
@@ -2146,11 +2186,12 @@ class CallEngine:
             hits = strong
         elif s.card_id is None:
             event.update(outcome="none", confidence=s.confidence)
-            hits = []
+            hits = lex if _ai_first() and lex and lex[0].score >= ROUTED else []       # the question names a product and what it says
         else:
             event.update(outcome="selected", chosen=s.card_id, confidence=s.confidence)
             card = self.kb.by_id(s.card_id)
-            hits = [Hit(card, next((h.score for h in lex if h.card["id"] == s.card_id), 1.0))]
+            score = next((h.score for h in lex if h.card["id"] == s.card_id), 1.0)
+            hits = [Hit(card, max(KB_CONFIDENT, score) if _ai_first() else score)]
         self._audit("llm_turn", event)
         return hits
 

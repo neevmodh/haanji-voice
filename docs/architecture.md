@@ -121,7 +121,7 @@ Only ANSWER, CLARIFY, GREET and CLOSE replies can be reworded; VERIFY, CONFIRM, 
 |---|---|---|
 | input | input guard, ID masking | `tests/test_input_guard.py`, `tests/test_id_redaction.py`; set D attacks 12/12 refused with no model call |
 | dialogue | five moves, templates, consent | journeys 36/36 and set C 15/15 in `bench/report.md` |
-| retrieval | approved fact cards, optional model card selection | set E: lexical 20/30; the model 30/30 in one live run (`bench/kb_select_cases.yaml`), labels written by an AI |
+| retrieval | approved fact cards, optional model card selection | 69 new questions, whole engine: search alone 36, with the model 63, wrong cards 16 and 1 (`bench/ai_first_cases.yaml`); labels written by an AI |
 | execution | the Policy Gate | 0 control violations in every bench run |
 | output | output guard | `tests/test_output_guard.py`; phrasing live run 5 of 8 eligible turns accepted (`bench/phrasing_ab.md`) |
 

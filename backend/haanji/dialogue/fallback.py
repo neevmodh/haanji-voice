@@ -48,8 +48,8 @@ class FallbackChain:
 
 
 def build() -> FallbackChain | None:
-    """HAANJI_SAMAJH=1 adds our own model; HAANJI_NLU=hybrid adds LLM_* and, when set, LLM2_*."""
+    """HAANJI_SAMAJH=1 adds our own model; HAANJI_NLU=hybrid or ai adds LLM_* and, when set, LLM2_*."""
     steps = [m for m in [load_samajh()] if m]
-    if os.environ.get("HAANJI_NLU", "rules") == "hybrid":
+    if os.environ.get("HAANJI_NLU", "rules") in ("hybrid", "ai"):
         steps += [m for m in (LlmUnderstanding(), LlmUnderstanding(prefix="LLM2")) if m.enabled]
     return FallbackChain(steps) if steps else None
