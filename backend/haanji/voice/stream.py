@@ -411,7 +411,7 @@ class StreamSession:
         self._log("voice_metric", {"name": "filler_played", "value": 1})
 
     async def _opener(self, r) -> None:
-        """ "Haan ji, dekhiye..." before an answer that was looked up, on every second such turn. Never before bad news,
+        """ "Dekhiye." before an answer that was looked up, on every second such turn. Never before bad news,
         a question, an action or small talk. Its audio is kept, so the answer itself is made while it plays."""
         if r.move != "ANSWER" or not r.citations or r.end_call:
             return
