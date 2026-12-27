@@ -11,6 +11,31 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Namaste ji, AU Bank mein swagat hai. Main HaanJi, AI assistant. Call record ho rahi hai. Boliye, kya madad karoon?",
         "hi": "नमस्ते जी, AU बैंक में स्वागत है। मैं HaanJi, AI असिस्टेंट। कॉल रिकॉर्ड हो रही है। बोलिए, क्या मदद करूँ?",
     },
+    "chat_greeting": {          # WhatsApp: the same welcome, and what is true of a chat
+        "en": "Namaste! Welcome to AU Bank. I'm HaanJi, your AI assistant. This chat is saved. How can I help?",
+        "hinglish": "Namaste ji, AU Bank mein swagat hai. Main HaanJi, AI assistant. Yeh chat save hoti hai. Boliye, kya madad karoon?",
+        "hi": "नमस्ते जी, AU बैंक में स्वागत है। मैं HaanJi, AI असिस्टेंट। यह चैट सेव होती है। बोलिए, क्या मदद करूँ?",
+    },
+    "chat_call_only": {
+        "en": "For your safety I can't change a card in this chat. Please call us, and I'll do it on the call.",
+        "hinglish": "Aapki suraksha ke liye card mein badlav is chat par nahi hota. Humein call kijiye, main call par kar dungi.",
+        "hi": "आपकी सुरक्षा के लिए कार्ड में बदलाव इस चैट पर नहीं होता। हमें कॉल कीजिए, मैं कॉल पर कर दूँगी।",
+    },
+    "chat_transfer": {
+        "en": "I've passed this to our {dept} team. To speak to a person now, please call us.",
+        "hinglish": "Maine yeh hamari {dept} team ko bhej diya hai. Abhi kisi se baat karni ho to humein call kijiye.",
+        "hi": "मैंने यह हमारी {dept} टीम को भेज दिया है। अभी किसी से बात करनी हो तो हमें कॉल कीजिए।",
+    },
+    "chat_not_heard": {
+        "en": "I couldn't hear that voice note clearly. Please send it again, or type your question.",
+        "hinglish": "Voice note saaf sunai nahi diya. Dobara bhejiye, ya sawaal likh dijiye.",
+        "hi": "वॉइस नोट साफ़ सुनाई नहीं दिया। दोबारा भेजिए, या सवाल लिख दीजिए।",
+    },
+    "chat_only_words": {
+        "en": "I can read messages and hear voice notes here, but not pictures or files.",
+        "hinglish": "Main yahan message aur voice note samajh sakti hoon, photo ya file nahi.",
+        "hi": "मैं यहाँ मैसेज और वॉइस नोट समझ सकती हूँ, फ़ोटो या फ़ाइल नहीं।",
+    },
     "who_are_you": {
         "en": "I'm HaanJi, AU Bank's AI voice assistant, not a human. I can connect you to a person any time.",
         "hinglish": "Main HaanJi hoon, AU Bank ki AI voice assistant, insaan nahi. Aap chahein to kabhi bhi main aapko kisi insaan se jod sakti hoon.",

@@ -146,7 +146,7 @@ class ElevenLabsVoice:
             raise SarvamError("ELEVENLABS_API_KEY not set")
         t0 = time.perf_counter()
         rate = sample_rate if sample_rate in (16000, 22050, 24000, 44100) else 16000
-        fmt = {"mp3": "mp3_44100_128", "mulaw": "ulaw_8000"}.get(codec, f"pcm_{rate}")   # mulaw: a phone line
+        fmt = {"mp3": "mp3_44100_128", "mulaw": "ulaw_8000", "opus": "opus_48000_32"}.get(codec, f"pcm_{rate}")   # mulaw: a phone line
         say = self._script(text, lang, pace)
         body = {"text": say, "model_id": self.tts_model,
                 "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": pace or 1.0}}
@@ -157,8 +157,8 @@ class ElevenLabsVoice:
                        timeout=httpx.Timeout(SPEAK_TIMEOUT_S, connect=3.0))
         if r.status_code != 200:
             raise SarvamError(f"elevenlabs text-to-speech {r.status_code}: {r.text[:200]}")
-        audio = r.content if codec in ("mp3", "mulaw") else _wav(r.content, rate)
-        return TtsResult(base64.b64encode(audio).decode(), codec if codec in ("mp3", "mulaw") else "wav",
+        audio = r.content if codec in ("mp3", "mulaw", "opus") else _wav(r.content, rate)
+        return TtsResult(base64.b64encode(audio).decode(), codec if codec in ("mp3", "mulaw", "opus") else "wav",
                          (time.perf_counter() - t0) * 1000)
 
     def stream(self, text: str, lang: str, pace: float | None = None, codec: str = "mulaw"):

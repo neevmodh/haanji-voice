@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from haanji import call_record
+from haanji import call_record, whatsapp
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.lang.scripts import add_scripts, heard_scripts, two_scripts
@@ -642,6 +642,87 @@ async def twilio_whisper(wid: str, request: Request):
     if summary is None:
         raise HTTPException(404, "unknown transfer")
     return Response(whisper_twiml(summary), media_type="text/xml")
+
+
+chats = whatsapp.Chats()
+
+
+@app.post("/telephony/twilio/whatsapp")
+async def twilio_whatsapp(request: Request):
+    """Twilio webhook for a WhatsApp message or voice note. Without a Twilio key there is no WhatsApp line at all."""
+    import asyncio
+
+    from haanji.voice.telephony import valid_signature
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "no WhatsApp line on this site")
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    if not valid_signature(token, f"https://{host}{request.url.path}", form, request.headers.get("x-twilio-signature", "")):
+        raise HTTPException(403, "bad signature")
+    number = re.fullmatch(r"whatsapp:(\+\d{8,15})", form.get("From", ""))
+    if not number:
+        raise HTTPException(400, "not a WhatsApp message")
+    sid = form.get("MessageSid", "")
+    if not chats.first_time(sid):
+        return Response(chats.answer(sid) or whatsapp.twiml(), media_type="text/xml")
+    if not chats.admit(number[1]):
+        return Response(whatsapp.twiml(), media_type="text/xml")
+    out = await asyncio.to_thread(_whatsapp_turn, number[1], form, host)
+    chats.answered(sid, out)
+    return Response(out, media_type="text/xml")
+
+
+def _whatsapp_chat(number: str) -> tuple[CallEngine, Reply | None]:
+    """The chat this number is on, or a new one with its welcome."""
+    from haanji.voice.telephony import mobile_from_e164
+    e = calls.get(chats.call_of.get(number, ""))
+    if e and not e.ended and len(e.history) <= MAX_TURNS:
+        return e, None
+    mobile, demo = mobile_from_e164(number), os.environ.get("HAANJI_PHONE_DEMO_CUSTOMER", "")
+    if demo.isdigit() and rt.bank.cif_for_mobile(mobile or "") is None:
+        customers = list(rt.bank._customers.values())      # demo only, as on the phone line: the check stays the same
+        mobile = customers[int(demo) % len(customers)]["mobile"]
+    line = f"phone:+91{mobile}" if mobile else f"phone:{number}"      # shares its failed checks with the phone line
+    e = rt.new_call(mobile, bank=rt.bank_for(line), callers=(line,), texts=False, card_changes=False)
+    e.chat, e.can_connect = True, False
+    with _lock:
+        calls[e.s.call_id] = e
+        chats.call_of[number] = e.s.call_id
+    rt.book.open(e.s.call_id, None, "whatsapp")
+    return e, e.greet("en")
+
+
+def _whatsapp_turn(number: str, form: dict, host: str) -> str:
+    said, hint, spoken = form.get("Body", "").strip()[:500], None, False
+    kind = form.get("MediaContentType0", "") if form.get("NumMedia", "0") != "0" else ""
+    if kind.startswith("audio/"):
+        spoken, note = True, whatsapp.fetch_note(form.get("MediaUrl0", ""))
+        said, hint = whatsapp.listen(turn_voice, note, kind) if note else ("", None)
+    with _lock:
+        started = chats.call_of.get(number, "")
+    with call_lock(started or number):
+        e, welcome = _whatsapp_chat(number)
+        call_seen[e.s.call_id] = time.time()
+        if said and welcome and whatsapp.is_hello(said):
+            r = welcome
+        elif said:
+            r = e.handle(said, lang_hint=hint)
+        else:
+            r = e._r("chat_not_heard" if spoken else "chat_only_words", "CLARIFY")
+    text = r.text if welcome is None or r is welcome else f"{welcome.text}\n\n{r.text}"
+    sound = whatsapp.speak(turn_voice, r.speak, r.lang) if spoken else None
+    url = f"https://{host}/telephony/whatsapp/voice/{chats.keep_voice(*sound)}" if sound else None
+    return whatsapp.twiml(text, url)
+
+
+@app.get("/telephony/whatsapp/voice/{name}")
+def whatsapp_voice(name: str):
+    """One voice reply, for Twilio to collect: a long random name that stops working after ten minutes."""
+    found = chats.voice(name)
+    if not found:
+        raise HTTPException(404, "no such voice reply")
+    return Response(found[0], media_type=found[1], headers={"cache-control": "no-store"})
 
 
 def _twilio_settings() -> tuple[str, str, str] | None:

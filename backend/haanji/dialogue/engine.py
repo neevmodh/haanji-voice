@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from haanji.gate import PolicyGate, Tier, details, input_guard
-from haanji.gate.policy import LEAD_PRODUCTS, TX_FILTERS
+from haanji.gate.policy import CALL_ONLY, LEAD_PRODUCTS, TX_FILTERS
 from haanji.gate.masking import id_kinds, redact
 from haanji.lang.amounts import in_figures, only_number, only_scale
 from haanji.kb.routes import about_another_bank
@@ -482,6 +482,7 @@ class CallEngine:
     _asked_hindi = False                  # "Hindi mein baat karo": stays until another language is asked for
     _chat = None                          # optional: everyday talk in a model's own words (never a fact or an action)
     _more = ""                            # the rest of a long card, offered after its first sentence
+    chat = False                          # True on WhatsApp: a written welcome, and nobody is "put through"
     can_connect = True                    # False on a phone line with no staff number: never say "connecting you"
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
@@ -557,7 +558,7 @@ class CallEngine:
     def greet(self, lang: str | None = None) -> Reply:
         if lang in LANGS:                  # the caller chose a language before calling: greet in it
             self.caller_lang, self.lang = lang, reply_language(lang, PACKS)
-        r = self._in_callers_language(self._r("greeting", "GREET"))   # includes the recording notice
+        r = self._in_callers_language(self._r("chat_greeting" if self.chat else "greeting", "GREET"))   # includes the recording notice
         self._log_reply(r)
         return r
 
@@ -1819,7 +1820,7 @@ class CallEngine:
         if self.s.hold:
             self.awaiting, self.offered_human = "offer_human", True
             return self._r("scam_held", "CLARIFY")
-        return self._r("action_refused", "ANSWER", reason=d.reason or "not permitted")
+        return self._r("chat_call_only", "ANSWER") if self.chat and d.reason == CALL_ONLY else self._r("action_refused", "ANSWER", reason=d.reason or "not permitted")
 
     def _resume(self) -> Reply:
         if not self.pending:
@@ -1880,7 +1881,7 @@ class CallEngine:
             self.pending = None
             return self._r("action_failed", "TRANSFER") + self._transfer(f"action failed: {d.data.get('error')}")
         self.pending = None
-        return self._r("action_refused", "ANSWER", reason=d.reason or "not permitted")
+        return self._r("chat_call_only", "ANSWER") if self.chat and d.reason == CALL_ONLY else self._r("action_refused", "ANSWER", reason=d.reason or "not permitted")
 
     # ================================================================= clarification
     def _ask_clarify(self) -> Reply:
@@ -2607,7 +2608,7 @@ class CallEngine:
     def _transfer(self, reason: str, dept: str | None = None) -> Reply:
         packet = self._handoff_packet(reason, dept)
         self._audit("handoff", packet)
-        r = self._r("transfer", "TRANSFER", end=True, dept=DEPARTMENTS[packet["department"]][self.lang])
+        r = self._r("chat_transfer" if self.chat else "transfer", "TRANSFER", end=True, dept=DEPARTMENTS[packet["department"]][self.lang])
         r.handoff = packet
         self._close("transferred")
         return r

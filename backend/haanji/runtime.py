@@ -93,9 +93,9 @@ class Runtime:
         return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
 
     def new_call(self, caller_mobile: str | None, fallback=None, translator=None, bank=None,
-                 callers: tuple[str, ...] = (), texts: bool | str = True) -> CallEngine:
+                 callers: tuple[str, ...] = (), texts: bool | str = True, card_changes: bool = True) -> CallEngine:
         gate = PolicyGate(bank or self.bank, audit=self.ledger, otp_delivery=self._deliver_otp,
-                          lockouts=self.lockouts, callers=callers, texts=texts, kb=self.kb, sms_delivery=self._deliver_sms)
+                          lockouts=self.lockouts, callers=callers, texts=texts, kb=self.kb, sms_delivery=self._deliver_sms, card_changes=card_changes)
         if fallback is None:
             from haanji.dialogue.fallback import build
             fallback = build()

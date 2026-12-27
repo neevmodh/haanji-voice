@@ -116,15 +116,20 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
 LEAD_PRODUCTS = ("business", "deposits", "credit_card", "home_loan", "loans", "investments", "insurance")
 
 
+CALL_ONLY = "card changes need a call"      # why a chat refuses to block, unblock or switch a card
+
 AuditSink = Callable[[str, dict], None]
 
 
 class PolicyGate:
+    _card_changes = True                                # False on a chat: a card is changed only on a call (see request)
     _texts, _kb, _sms_delivery = False, None, None      # class defaults, so a call saved by an older version still loads
 
     def __init__(self, bank: SimulatedCoreBanking, audit: AuditSink | None = None,
                  otp_delivery: Callable[[Session, str], None] | None = None, clock=time.time,
-                 lockouts: Lockouts | None = None, callers: tuple[str, ...] = (), texts: bool | str = False, kb=None, sms_delivery=None):
+                 lockouts: Lockouts | None = None, callers: tuple[str, ...] = (), texts: bool | str = False, kb=None, sms_delivery=None,
+                 card_changes: bool = True):
+        self._card_changes = card_changes
         self._texts, self._kb, self._sms_delivery = texts, kb, sms_delivery      # details by SMS: allowed on this line ("phone": a real text), approved cards, sender
         self._lockouts, self._callers = lockouts or Lockouts(clock), callers     # who is on the line: "phone:…", "visitor:…", "ip:…"
         self._bank = bank
@@ -226,6 +231,8 @@ class PolicyGate:
             return self._deny(s, tool_name, "held: possible scam")
         if tool.action and getattr(s, "scope", None) is not None and tool_name not in s.scope:
             return self._deny(s, tool_name, "not an action of the active specialist")
+        if tool.min_tier >= Tier.STRONG and not self._card_changes:
+            return self._deny(s, tool_name, CALL_ONLY)
         unexpected = set(args) - tool.allowed_args
         if unexpected:
             # e.g. a manipulated request trying to pass another customer's CIF
