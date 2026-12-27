@@ -208,6 +208,7 @@ def _now(e: CallEngine) -> dict:
     return {"call_id": cid, "tier": int(e.s.tier), "awaiting": e.awaiting,
             # the turn in plain words: what HaanJi took the sentence to be about, and what the gate decided before the reply
             **call_record.turn(getattr(e, "turn_intent", None), e._turn_gate, e.guard_hit.kind if e.guard_hit else None),
+            "action": call_record.action_card(e.s.pending if e.awaiting == "confirm" else None, e._turn_gate),
             "missing": (e.clarify or {}).get("field") if e.awaiting == "clarify" else None,      # the detail HaanJi has just asked for
             "texted": e.texted, "can_text": e.can_text,          # details by SMS: the message sent in this turn; whether the last answer can be sent
             "specialist": e.specialist_name, "specialist_id": e.specialist, "slow": e.slow, "calm": e.calm, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
@@ -342,6 +343,23 @@ def sms(call_id: str, x_haanji_state: str | None = Header(None)):
     _call(call_id, x_haanji_state)
     code = rt.sms_outbox.get(call_id)
     return {"messages": [f"SIMULATED SMS: {code} is your one-time code for this call. Never share it."] if code else []}
+
+
+class Line(BaseModel):
+    text: str = Field(max_length=1000)
+
+
+@app.post("/api/calls/{call_id}/english")
+def english(call_id: str, body: Line, x_haanji_state: str | None = Header(None)):
+    """An English subtitle for a line of this call, for the screen only: it is never spoken or saved. Only words said on this
+    call are translated, and a translation that changes a number is dropped."""
+    from haanji.lang import translate
+    e = _call(call_id, x_haanji_state)
+    lang = getattr(e, "lang", "en")
+    if not any(t == body.text for _, t in e.history):
+        raise HTTPException(404, "not a line of this call")
+    both = two_scripts(body.text, lang)
+    return {"english": None if lang == "en" else translate.shared().translate(both["native"] if both else body.text, lang, "en")}
 
 
 @app.post("/api/calls/{call_id}/hangup")
@@ -499,6 +517,7 @@ async def _stream(ws: WebSocket, call_id: str):
         await ws.send_json(event)
     session = StreamSession(e, speech, send, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
                             tape=CallTape(recordings, e))
+    session.show_timing = True
     if first.get("pcm") is True:                # a page that can play a sentence while it is still being made
         session.piece_codec = "pcm24"
     # reopened if Sarvam closes it; the caller's language so far is used each time

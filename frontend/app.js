@@ -102,7 +102,8 @@ async function startStreamVoice() {
       onClose: () => leaveStream(),
       onText: (text, done) => browserSay(text, state.lang, done),   // both server voices failed for this sentence
       onEvent: (ev) => {
-        if (ev.type === "heard") bubble("caller", ev.text, "", ev.both);
+        if (ev.type === "heard") { english(bubble("caller", ev.text, "", ev.both), ev.text); thinking(); }
+        else if (ev.type === "timing") window.CallLive?.speed(ev);
         else if (ev.type === "reply") {
           setMic("speaking", "HaanJi is speaking…");
           if (ev.move === "GREET" && state.greeted === state.call) return;   // the greeting is already on screen
@@ -154,7 +155,7 @@ async function startServerVoice() {
       },
       onTurn: async (wav, meta = {}) => {
         if (state.ended) return;
-        setMic("listening", "Understanding…");
+        setMic("thinking", "Thinking…");
         const fd = new FormData();
         fd.append("audio", wav, "turn.wav");
         if (meta.overlap) fd.append("overlap", "1");   // started over HaanJi: the server checks it for echo
@@ -203,9 +204,11 @@ async function send(text) {
   if (streaming() && StreamVoice.isOpen()) { StreamVoice.say(text); return; }   // same voice and same "stop" as speech
   state.busy = true;
   const mine = bubble("caller", text);
+  thinking();
   try {
     const r = await post(`/api/calls/${state.call}/say`, { text });
     if (r.heard_both) mine.innerHTML = CallRecord.words(text, r.heard_both);
+    english(mine, text);
     render(r);
   } finally {
     state.busy = false;
@@ -230,7 +233,9 @@ function render(r) {
   state.last = r;
   const t = r.timings_ms ? `heard in ${r.timings_ms.stt} ms, decided in ${r.timings_ms.engine} ms, voice in ${r.timings_ms.tts ?? "–"} ms` : "";
   why(r);
-  bubble("agent", r.text, [r.citations.length ? "Source: " + r.citations.map((c) => (c === "SIMULATED_CBS" ? "simulated bank record" : c)).join(", ") : "", t].filter(Boolean).join(" · "), r.both);
+  const said = bubble("agent", r.text, [r.citations.length ? "Source: " + r.citations.map((c) => (c === "SIMULATED_CBS" ? "simulated bank record" : c)).join(", ") : "", t].filter(Boolean).join(" · "), r.both);
+  english(said, r.text);
+  window.CallLive?.reply(r);
   if (r.texted) bubble("texted", r.texted).setAttribute("aria-label", "SMS to the registered number, simulated: " + r.texted);
   document.querySelectorAll("#moves li").forEach((li) => {
     if (li.dataset.move === r.move) li.classList.add("seen");   // moves already used in this call stay marked
@@ -478,7 +483,29 @@ function resetPanels() {
   document.querySelectorAll("#moves li, #team li").forEach((li) => { li.classList.remove("on", "seen"); li.removeAttribute("aria-current"); });
 }
 
-function setMic(cls, text) { $("micState").className = "mic " + cls; $("micText").textContent = text; }
+const STATE = { listening: "Listening", thinking: "Thinking", speaking: "Speaking", idle: "Ready" };
+let waiting = 0;
+function setMic(cls, text) {
+  clearTimeout(waiting);
+  $("micState").className = "mic " + cls; $("micText").textContent = text;
+  $("turnState").dataset.state = cls; $("turnState").querySelector("b").textContent = STATE[cls] || STATE.idle;
+}
+function thinking() {
+  setMic("thinking", "Thinking…");
+  waiting = setTimeout(() => { if (!state.ended) setMic("listening", "Listening… just talk"); }, 8000);   // no reply to this one: keep listening
+}
+
+// an English line under the words, for whoever does not read the caller's language; asked for only while it is switched on
+async function english(li, text) {
+  if (!window.CallLive?.wantsEnglish() || !state.call || !text || li.querySelector(".in-english")) return;
+  const r = await fetch(`/api/calls/${state.call}/english`, { method: "POST", headers: { "Content-Type": "application/json", "X-HaanJi-State": state.token }, body: JSON.stringify({ text }) }).catch(() => null);
+  const line = r?.ok ? (await r.json()).english : null;
+  if (!line || line.toLowerCase() === text.toLowerCase() || li.querySelector(".in-english")) return;
+  const el = document.createElement("span");
+  el.className = "in-english"; el.lang = "en"; el.textContent = line;
+  li.insertBefore(el, li.querySelector(".meta"));
+  const log = $("transcript"); if (li === log.lastElementChild) li.scrollIntoView({ block: "end", behavior: "smooth" });
+}
 function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 async function post(url, body) {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

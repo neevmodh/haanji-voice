@@ -4,11 +4,12 @@
 
 window.StreamVoice = (() => {
   const RATE = 16000;
-  let ws, ctx, src, proc, mute, stream, queue = [], player = null, out = null, playAt = 0, live = new Set(), generation = 0, spoken = 0, quiet = null, micLevel = 0;
+  let ws, ctx, src, proc, mute, stream, queue = [], player = null, out = null, playAt = 0, live = new Set(), generation = 0, spoken = 0, quiet = null, micLevel = 0, tap = null, heardBack = null;
 
   async function start(callId, h) {
     spoken = 0; quiet = null;
     try { out = new AudioContext({ sampleRate: 24000 }); } catch (_) { out = null; }   // plays a sentence while it is still being made
+    try { tap = out.createAnalyser(); tap.fftSize = 512; heardBack = new Float32Array(512); tap.connect(out.destination); } catch (_) { tap = null; }   // measures HaanJi's own voice for the wave
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/api/calls/${callId}/stream`);
     ws.binaryType = "arraybuffer";
@@ -91,7 +92,7 @@ window.StreamVoice = (() => {
     for (let i = 0; i < n; i++) data[i] = (((raw.charCodeAt(2 * i + 1) << 8) | raw.charCodeAt(2 * i)) << 16 >> 16) / 32768;
     if (out.state === "suspended") out.resume();
     const s = out.createBufferSource();
-    s.buffer = buf; s.connect(out.destination);
+    s.buffer = buf; s.connect(tap || out.destination);
     playAt = Math.max(playAt, out.currentTime + 0.04);
     s.start(playAt); playAt += buf.duration;
     live.add(s);
@@ -121,9 +122,19 @@ window.StreamVoice = (() => {
     stream && stream.getTracks().forEach((t) => t.stop());
     cut();
     try { out && out.close(); } catch (_) {}
-    out = null;
+    out = tap = null;
+  }
+
+  // how loud HaanJi is at this moment, 0 to 1; null while it speaks through a player that cannot be measured
+  function voiceLevel() {
+    if (!player) return 0;
+    if (!player.pieces || !tap) return null;
+    tap.getFloatTimeDomainData(heardBack);
+    let sum = 0;
+    for (const v of heardBack) sum += v * v;
+    return Math.min(1, Math.sqrt(sum / heardBack.length) * 5);
   }
 
   return { start, stop, keypad, say, isOpen, whenQuiet, heard: () => spoken > 0, isPlaying: () => !!player, mute: setMute,
-    level: () => ({ mic: micLevel, voice: player ? null : 0 }) };         // null: speaking, loudness not measured
+    level: () => ({ mic: micLevel, voice: voiceLevel() }) };
 })();

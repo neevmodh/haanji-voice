@@ -84,16 +84,53 @@ window.CallLive = (() => {
     const w = wave.clientWidth, h = wave.clientHeight, d = Math.min(2, devicePixelRatio || 1);
     if (wave.width !== w * d) { wave.width = w * d; wave.height = h * d; }
     past.push([voice, muted ? 0 : l.mic]);
-    const n = Math.floor(w / 5);
+    const n = Math.floor(w / 6);
     while (past.length > n) past.shift();
     pen.setTransform(d, 0, 0, d, 0, 0);
     pen.clearRect(0, 0, w, h);
+    const bar = (x, y, tall, colour) => { pen.fillStyle = colour; pen.beginPath(); pen.roundRect(x, y, 4, tall, 2); pen.fill(); };
     past.forEach(([v, m], i) => {
-      const x = w - (past.length - i) * 5;
-      pen.fillStyle = "#E8683A"; pen.fillRect(x, h / 2 - 1 - v * (h / 2 - 2), 3, 1 + v * (h / 2 - 2));
-      pen.fillStyle = "#42265E"; pen.fillRect(x, h / 2, 3, 1 + m * (h / 2 - 2));
+      const x = w - (past.length - i) * 6, mid = h / 2;
+      const up = 2 + v * (mid - 3), down = 2 + m * (mid - 3);
+      bar(x, mid - 1 - up, up, "#E8683A"); bar(x, mid + 1, down, "#42265E");
     });
   }
+
+  // ---------------------------------------------------------------- the change that waits for a yes, safety alerts, measured speed
+  const WORD = { waiting: "Waiting for a clear yes", done: "Done by the bank", stopped: "Nothing was changed" };
+  let fade = 0;
+  function reply(r) {
+    const a = r.action, box = $("action");
+    clearTimeout(fade);
+    if (a) {
+      box.dataset.state = a.state; box.hidden = false;
+      box.innerHTML = `<p class="action-top"><b>${esc(a.title)}</b><span>${WORD[a.state]}</span></p>` + (a.rows.length ? `<dl>${a.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : "");
+      if (a.state !== "waiting") fade = setTimeout(() => { box.hidden = true; }, 12000);
+    } else box.hidden = true;
+    $("alert").hidden = !r.alert;
+    if (r.alert) $("alertText").textContent = r.alert;
+    if (r.timings_ms?.tts) speed({ think_ms: r.timings_ms.engine, voice_ms: r.timings_ms.tts, listen_ms: r.timings_ms.stt });
+  }
+  const sec = (ms) => `${(ms / 1000).toFixed(2)} s`;
+  function speed(t) {
+    const total = t.since_last_word_ms ?? t.first_audio_ms;
+    $("speed").hidden = false;
+    $("speedTotal").textContent = total == null ? "This reply" : sec(total);
+    $("speedWhat").textContent = t.since_last_word_ms != null ? "from the caller’s last word to HaanJi’s voice" : total == null ? "" : "from the request to HaanJi’s voice";
+    $("speedParts").innerHTML = [["Hearing", t.listen_ms], ["Thinking and checks", t.think_ms], ["Voice", t.voice_ms]].filter(([, v]) => v != null).map(([k, v]) => `<div><dt>${k}</dt><dd>${sec(v)}</dd></div>`).join("");
+  }
+  function subtitles(on) {
+    document.body.classList.toggle("english", on);
+    $("englishBtn").setAttribute("aria-pressed", on);
+    try { localStorage.setItem("haanji-english", on ? "1" : ""); } catch (_) {}
+  }
+  let wants = null; try { wants = localStorage.getItem("haanji-english"); } catch (_) {}
+  subtitles(wants === "1");
+  $("englishBtn").onclick = () => {
+    subtitles(!document.body.classList.contains("english"));
+    const last = [...$("transcript").querySelectorAll("li.agent")].pop();
+    if (last && state.last) english(last, state.last.text);
+  };
 
   // ---------------------------------------------------------------- the call starts and ends
   function look() {
@@ -101,12 +138,14 @@ window.CallLive = (() => {
     root.dataset.call = on ? "live" : was === "live" ? "over" : was;
     if (on && was !== "live") {
       started = Date.now(); muted = false; past.length = 0;
+      $("speed").hidden = true;
       $("mute").setAttribute("aria-pressed", false); $("mute").textContent = "Mute";
       tick = setInterval(() => { $("clock").textContent = R.clock((Date.now() - started) / 1000); }, 500);
       if (!calm.matches) draw();
     }
     if (!on && was === "live") {
       clearInterval(tick); cancelAnimationFrame(meter);
+      if ($("action").dataset.state === "waiting") $("action").hidden = true;
       const s = document.querySelector("#scene .stage").stage; if (s) s.level(null);
       setTimeout(recent, 900);
     }
@@ -145,5 +184,5 @@ window.CallLive = (() => {
 
   fetch("/static/prompts.json").then((r) => r.json()).then((w) => { words = w; suggest(); }).catch(() => {});
   recent();
-  return { record };
+  return { record, reply, speed, wantsEnglish: () => document.body.classList.contains("english") };
 })();
