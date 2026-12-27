@@ -21,7 +21,9 @@ from haanji.kb.short import heard, own_fact, same_question, short as one_fact_of
 from haanji.kb.routes import NO_CARD, about_another_bank, card_for
 from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
-from . import fd_quote, playbooks, writer
+from haanji.receipt import call_ref
+
+from . import fd_quote, followups, playbooks, writer
 from .calc import emi_estimate, fd_maturity_estimate
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SERVICES, SLOTS, Context, Understanding, allowed_intents
@@ -90,8 +92,8 @@ _LOAN_WORD = re.compile(r"\bloans?\b|लोन|कर्ज|લોન")
 _ONLY_A_TIME = re.compile(r"^\W*(for |and |aur |और |आणि |અને )?(\d{1,3}|a|one|two|three|four|five|ek|do|teen|char|chaar|paanch|एक|दो|तीन|चार|पांच|पाँच|दोन|पाच|એક|બે|ત્રણ|ચાર|પાંચ) ?"
                           r"(days?|din|months?|mahin\w*|years?|saal|दिन|महीन\S*|साल|दिवस|महिन\S*|वर्ष\S*|દિવસ|મહિન\S*|વર્ષ\S*)( ka| ki| ke liye| का| की| के लिए)?\W*$", re.I)
 # "ruko, 2 saal ka batao", "no, tell me for two years": what may stand around a bare length of time
-_AROUND_A_TIME = re.compile(r"(?<!\w)(ruko|rukiye|wait|no|nahi|nahin|sorry|please|and|then|phir|to|tell|me|give|what|about|how|say|mujhe|zara|batao|bataiye|bata|dijiye|do na|bolo|"
-                            r"boliye|kitna|milega|kaho|sanga|रुको|रुकिए|नहीं|बताओ|बताइए|बता|दीजिए|बोलो|कितना|मिलेगा|थांबा|नको|नाही|मला|सांगा|किती|मिळेल|ઊભા|રહો|ના|નહીં|મને|કહો|જણાવો|બતાવો|કેટલું|મળશે|નું)(?!\w)", re.I)
+_AROUND_A_TIME = re.compile(r"(?<!\w)(ruko|rukiye|wait|no|nahi|nahin|sorry|actually|i meant?|i said|mera matlab|matlab|please|and|then|phir|to|tell|me|give|what|about|how|say|mujhe|zara|batao|bataiye|bata|dijiye|do na|bolo|"
+                            r"boliye|kitna|milega|kaho|sanga|रुको|रुकिए|नहीं|बताओ|बताइए|बता|दीजिए|बोलो|कितना|मिलेगा|थांबा|नको|नाही|मला|सांगा|किती|मिळेल|मेरा मतलब|मतलब|म्हणजे|ઊભા|રહો|ના|નહીં|મને|કહો|જણાવો|બતાવો|કેટલું|મળશે|નું)(?!\w)", re.I)
 
 
 def _only_a_time(text: str) -> str | None:
@@ -213,6 +215,7 @@ def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
     return None
 
 
+_TOPIC_WORDS = {"balance", "transactions", "fd_info", "loan_info", "credit_card_info", "debit_card_status", "block_card", "kb_question", "fraud_report"}
 _LOOKUPS = {"balance", "transactions", "fd_info", "fd_maturity_amount", "loan_info", "credit_card_info", "debit_card_status"}
 _CHANGES = {"block_card"}          # "turn off online and ATM" is one request, not two
 _HOLD_ON = re.compile(r"\W*(?:(?:arre|haan|ha|ek|one|just|please|zara|thoda|a|mujhe|abhi|bas|give me|i need|do|two|teen|three|cha+r|four|pa+nch|five|das|ten|\d\d?|"
@@ -456,6 +459,10 @@ class CallEngine:
     _pb: dict | None = None                           # the open playbook: specialist, facts, what was asked, first sentence
     _wants_channel: str | None = None                 # "card se online payment nahi ho raha": offer to switch it on
     _quote: dict | None = None            # a new-FD question waiting for its tenure
+    _last_sum: dict | None = None         # the sum just given (EMI or deposit), so that "sorry, I meant 7 lakh" can redo it
+    _fd_years = ""                        # the length of deposit whose rate was given last
+    _cared: tuple = ()                    # feelings already answered on this call: said once, never as a refrain
+    calm = False                          # the caller is upset: speak a little slower
     _selector = None
     _sendable: dict | None = None         # the last answer, by name: {"what", "args"}; the gate reads it again when it is sent
     _fresh = False                        # that answer was given in this turn
@@ -538,9 +545,12 @@ class CallEngine:
         if half and p.intent == "unknown" and parse(f"{half} {text}").intent != "unknown":
             text = self._said = f"{half} {text}"        # "Kya mujhe mera aakhri..." + "chaar transaction batao"
             p = parse(text)
-        if self.awaiting is None and self.topic == "deposits" and p.intent == "unknown" and (length := _only_a_time(text)):
+        if self.awaiting is None and self.topic == "deposits" and p.intent == "unknown" and (length := _only_a_time(text)) and not {"fd_quote", "fd_quote_months"} & set(self._last_keys):
             text = self._said = f"{length.strip(' .,!?।')} fd rate"             # "1 year." after "what is the FD rate?"
             p = replace(parse(text), lang=self.caller_lang)      # so few words do not change the language
+        if self.awaiting is None and self.topic == "deposits" and self._fd_years and followups.only_senior(text):
+            text = self._said = f"{self._fd_years} saal senior citizen fd rate"       # "and for senior citizens?": for the years just named
+            p = replace(parse(text), lang=p.lang)
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
         if self.guard_hit and self._own_other_account(text):
@@ -562,6 +572,12 @@ class CallEngine:
         if (self.awaiting in (None, "sms_offer") and p.intent == "unknown" and self._last_asked() in ("balance", "transactions")
                 and self._own_other_account(text)):
             p = Parse(self._last_asked(), {}, 1.0, p.lang)      # "aur dusre khaate mein?": the same question, for the other one
+        if (not self.guard_hit and self.awaiting in (None, "sms_offer") and self._account and self.s.tier >= Tier.VERIFIED
+                and (before := self._last_account_answer()) and (nth := followups.other_account(text)) is not None
+                and len(own := self._own_accounts()) == 2):
+            # "nahi, doosra wala": the other one of their two accounts, as the Policy Gate lists them
+            chosen = own[nth] if own[nth] != self._account or nth == 0 else self._other_account()
+            self.awaiting, p = None, Parse(before, {"last4": chosen}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting in (None, "auth", "otp", "clarify", "sms_offer") and (about := _about_haanji(text)):
             p = Parse(about, {}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting is None and p.intent in ("unknown", "kb_question") and _MY_NAME.fullmatch(text):
@@ -624,7 +640,7 @@ class CallEngine:
                 r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
-        first = self._route_all(said, p) if self.awaiting is None else self._go_on(self._route(said, p))
+        first = self._with_care(text, self._route_all(said, p) if self.awaiting is None else self._go_on(self._route(said, p)))
         r = self._offer_lead(self._offer_queued(self._offer_channel(self._with_sms(first))))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
@@ -899,6 +915,11 @@ class CallEngine:
         """What the caller last asked for; "4861" and "first one" only answer HaanJi's own question."""
         return next((i for i in reversed(self.intents) if i not in ("unknown", "digits")), None)
 
+    def _last_account_answer(self) -> str | None:
+        """Whether the last reply was about one of the caller's accounts: its balance, or its transactions."""
+        keys = set(self._last_keys)
+        return "balance" if "balance" in keys else "transactions" if any(k.startswith(("tx_", "transactions")) for k in keys) else None
+
     def _own_other_account(self, text: str) -> bool:
         """ "Doosre account ka balance" right after one of the caller's own two accounts. The Policy Gate still opens nothing
         but the verified caller's own accounts, whatever is said."""
@@ -1072,13 +1093,77 @@ class CallEngine:
     # ================================================================= routing
     def _route_all(self, text: str, p) -> Reply:
         """One request, or each of several said in one breath: answers first, anything that changes a card last."""
-        parts = () if self.guard_hit else _several(text)
+        parts = () if self.guard_hit else _several(text) or self._product_questions(text, p)
         if not parts:
             self._todo = ()
             return self._route(text, p)
         self._todo = tuple(parts[1:])
         self._said = parts[0]
         return self._go_on(self._route(parts[0], parse(parts[0])))
+
+    def _product_questions(self, text: str, p: Parse) -> tuple[str, ...]:
+        """ "FD rate for 1 year and minimum balance in a savings account": both, when each finds a different approved card (or
+        is a different question about the caller's own accounts). Anything less certain stays one question."""
+        if p.intent not in ("kb_question", "unknown", "balance") and p.intent not in _PRODUCT_TOPICS:
+            return ()
+        found = {}
+        for piece in followups.pieces(text):
+            q = parse(piece)
+            if q.intent in _LOOKUPS and _OWN.search(piece.lower()):
+                found[q.intent] = piece
+            elif q.intent in ("kb_question", "unknown", "balance", "apply_product") or q.intent in _PRODUCT_TOPICS:
+                hits = self.kb.search(piece)
+                if not hits or hits[0].score < KB_CONFIDENT:
+                    return ()
+                found[hits[0].card["id"]] = piece
+            else:
+                return ()
+        return tuple(found.values()) if len(found) > 1 else ()
+
+    def _with_care(self, text: str, r: Reply) -> Reply:
+        """Frightened, angry or in a hard time: one human sentence before the business, once for each feeling."""
+        mood = None if self.guard_hit else followups.feeling(text)
+        keys = [x.key for x in r.parts]
+        if not mood or r.end_call:
+            return r
+        self.calm = True
+        if mood in self._cared or (keys and keys[0] in ("fraud_first", "distress", "bereavement", "offer_human", "scam_pause", "scam_link", "third_party")):
+            return r
+        self._cared = (*self._cared, mood)
+        if mood == "angry" and self.awaiting is None and self.turn_intent == "unknown":
+            self.awaiting, self.offered_human = "offer_human", True      # nothing asked yet: a person, if they want one
+            return self._r("care_angry", "CLARIFY") + self._r("care_person", "CLARIFY")
+        if mood == "hard_time" and self.awaiting is None and self.turn_intent == "unknown":
+            return self._r("care_hard_time", "CLARIFY") + self._r("care_how", "CLARIFY")
+        if keys == ["ask_verify"]:                   # "Sure." is no answer to "my purse was stolen"
+            r = self._r("ask_verify_care", "VERIFY", intent=r.intent)
+        said = self._r(f"care_{mood}", "ANSWER") + r
+        said.move = r.move                           # still the question or the check it was
+        return said
+
+    def _sum_again(self, text: str) -> Reply | None:
+        """ "Sorry, I meant 7 lakh" right after a sum: the same sum with that figure."""
+        last = self._last_sum
+        if not last or not {"emi_quote", "fd_quote", "fd_quote_months"} & set(self._last_keys) or not (new := followups.sum_change(text)):
+            return None
+        facts = {**last["facts"], **new}
+        if last["kind"] == "emi":
+            return self._finish_playbook(last["sid"], facts, text, False)
+        if "rate" in new:
+            return None                              # a deposit's rate is the bank's, not the caller's
+        months = round(facts["years"] * 12)
+        return self._fd_estimate(facts["amount"], facts["years"], facts["senior"] or fd_quote.senior_in(text)) if months in (12, 24, 36) \
+            else self._fd_estimate(facts["amount"], 0, facts["senior"], months)
+
+    def _call_summary(self) -> Reply:
+        """What was asked and done on this call, and its reference. Only topics, so nothing private is read out again."""
+        L = self.lang
+        topics = [word("topic_" + i, L) for i in dict.fromkeys(self.intents) if i in _TOPIC_WORDS]
+        ref = call_ref(self.s.call_id)
+        spoken = " ".join(ref)
+        r = self._r("call_summary", "ANSWER", topics=", ".join(topics[-4:])) if topics else None
+        n = self._r("call_reference", "ANSWER", ref=lambda mode: ref if mode == "display" else spoken)
+        return r + n if r else n
 
     def _go_on(self, r: Reply) -> Reply:
         """The next of several requests, once the one before it is answered. A question to the caller pauses the list."""
@@ -1090,6 +1175,10 @@ class CallEngine:
 
     def _route(self, text: str, p) -> Reply:
         a = self.awaiting
+        if a is None and p.intent in ("unknown", "digits", "kb_question", "loan_info", "transactions") and (r := self._sum_again(text)):
+            return r
+        if a is None and p.intent in ("unknown", "kb_question", "relationship_summary") and followups.ABOUT_THE_CALL.search(text):
+            return self._call_summary()
         if p.intent == "distress":
             return self._r("distress", "ANSWER", number=_dig("14416", self.lang), emergency=_dig("112", self.lang))
         if (_HOLD_ON.fullmatch(text) or (a == "auth" and _LOOKING.search(text) and not p.slots.get("last4"))) and a in (None, "auth", "clarify", "csat"):
@@ -1437,11 +1526,18 @@ class CallEngine:
                 text, self.topic in ("fd", "rates", "deposits")):
             amount, years, senior = fd_quote.amount_in(text), fd_quote.years_in(text), any(
                 fd_quote.senior_in(t) for role, t in self.history[-5:] if role == "caller")   # this turn or the two before it
+            if (months := fd_quote.months_in(text)) and (r := self._fd_estimate(amount, 0, senior, months)):
+                return r
             if years is None and amount < fd_quote.MAX_AMOUNT:
                 self._quote, self.awaiting = {"amount": amount, "senior": senior}, "fd_tenure"
                 return self._r("fd_quote_ask", "CLARIFY", amount=_amt(amount, self.lang))
             r = self._fd_estimate(amount, years or 0, senior)
             return r or self._knowledge("fd rate " + text, asked=True)   # no card for it: the rates we do have
+        if intent in ("unknown", "kb_question", "apply_product", *_PRODUCT_TOPICS) and followups.unknown_product(text, self._approved_words()):
+            return self._r("no_such_product", "CLARIFY")
+        if intent in ("unknown", "kb_question", "fd_info", "fd_maturity_amount") and (
+                claimed := followups.claimed_fd_rate(text, self._deposit_rates())) is not None:
+            return self._r("no_such_rate", "CLARIFY", rate=f"{claimed:g}")
         if (routed := card_for(text)) and (intent in ("unknown", "kb_question", "balance", "fd_maturity_amount") or intent in _PRODUCT_TOPICS) and (
                 routed == NO_CARD or self.kb.by_id(routed)):
             return self._knowledge(text, asked=True)          # it names a product and what to know about it
@@ -1804,7 +1900,9 @@ class CallEngine:
             r = self._r(one if one in ("loan_left", "loan_due", "loan_balance", "loan_emi") else "loan", "ANSWER", loan_type=d["loan_type"], emi=_amt(d["emi_amount"], L),
                         date=_date(d["emi_due_date"], L), paid=d["emis_paid"], left=d["emis_left"],
                         balance=_amt(d["loan_balance"], L))
-            if d.get("due_passed") and one not in ("loan_left", "loan_balance", "loan_emi", "card_limit"):
+            if d.get("due_passed") and one == "loan_emi":
+                r = r + self._r("emi_date_passed", "ANSWER", date=_date(d["emi_due_date"], L))
+            elif d.get("due_passed") and one not in ("loan_left", "loan_balance"):
                 r = r + self._r("due_passed", "ANSWER")
                 if not note and self._summary_focus == "next":
                     note = "next_unknown"
@@ -2003,6 +2101,12 @@ class CallEngine:
             r"online (?:purchas|shop)", text, re.I
         ):
             return self._r("kb_unknown", "CLARIFY")
+        papers = card["category"] in ("loans", "rates", "eligibility") and re.search(r"documents?|kagaz|papers?\b|दस्तावेज|कागज|कागदपत्र|દસ્તાવેજ", text, re.I)
+        if papers and not re.search(r"\b(interest|rates?|byaj|fees?|charges?|how much|kitn[aei]|eligib\w*)\b|ब्याज|दर\b|शुल्क|फीस|फ़ीस|कितन|व्याज|વ્યાજ|ફી", text, re.I):
+            self.topic = card["category"]                  # the list was asked for, not the product: say only that we don't have it
+            return self._r("documents_unknown", "ANSWER") + self._r("anything_else", "ANSWER")
+        if m := re.fullmatch(r"fd_rate_(?:general|senior)_(\d)y", card["id"]):
+            self._fd_years = m[1]
         one = one_fact_of(card, text)                      # only the fact that was asked for, when it is a single one
         text_ = self.kb.render(one or card, L)
         r = Reply(text_, text_, "ANSWER", L, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
@@ -2013,14 +2117,14 @@ class CallEngine:
             return r if text_.endswith("?") else r + self._r("anything_else", "ANSWER")
         if card.get("profile_dependent"):
             r = r + self._r("profile_note", "ANSWER")
+        if papers:
+            r = r + self._r("documents_unknown", "ANSWER")
         if card["category"] == "cards" and re.search(
             r"visits?.*(?:left|बाकी)|was i charged|fee क्यों", text, re.I
         ):
             r = r + self._r("usage_unknown", "ANSWER")
         if card["category"] == "savings" and re.search(r"salary|वेतन", text, re.I):
             r = r + self._r("plan_help", "ANSWER")
-        if card["category"] in ("loans", "rates", "eligibility") and re.search(r"documents?|दस्तावेज", text, re.I):
-            r = r + self._r("documents_unknown", "ANSWER")
         if not own_words_needed(card) and _GENERAL.search(text) and len(r.parts) == (1 if card.get("profile_dependent") else 0):
             first, rest = first_sentence(text_)
             if len(rest) > 60:                       # a general question: the main point, then ask before reading on
@@ -2152,6 +2256,7 @@ class CallEngine:
                 r = self._r("emi_quote", "ANSWER", amount=_amt(f["amount"], L), years=f"{f['years']:g}", rate=f"{f['rate']:g}",
                             emi=_amt(emi_estimate(f["amount"], f["rate"], f["years"]), L))
                 r.intent, self.topic = "kb_question", "loans"
+                self._last_sum = {"kind": "emi", "sid": sid, "facts": {k: f[k] for k in ("amount", "years", "rate")}}
                 self._note("emi", {k: f[k] for k in ("amount", "years", "rate")})
                 return r + more
             # no rate known: the approved range, never a guess at an instalment
@@ -2203,18 +2308,30 @@ class CallEngine:
             r.text, r.speak = r.text.rstrip()[:-len(tail)].rstrip(), r.speak.rstrip()[:-len(tail)].rstrip()
         return r + self._r("channel_offer", "CLARIFY")
 
-    def _fd_estimate(self, amount: int, years: int, senior: bool) -> Reply | None:
+    def _approved_words(self) -> str:
+        return " ".join(str(v) for c in self.kb.cards for v in (c["id"].replace("_", " "), c.get("aliases"), c["say"].get("en"), c["say"].get("hinglish"))).lower()
+
+    def _deposit_rates(self) -> set[float]:
+        """Every figure on the approved deposit cards: a rate named by the caller that is not among them is not one of ours."""
+        return {float(n) for c in self.kb.cards if c["id"].startswith(("fd_", "rd_", "nri_", "fcnr_", "other_deposits"))
+                for n in re.findall(r"\d+\.\d+", str(c["value"]))}
+
+    def _fd_estimate(self, amount: int, years: int, senior: bool, months: int = 0) -> Reply | None:
         """A new deposit's estimated value, from the approved rate card for that tenure. None when no card covers it."""
-        found = fd_quote.rate_card(self.kb, years, senior) if years and amount < fd_quote.MAX_AMOUNT else None
+        found = None if amount >= fd_quote.MAX_AMOUNT else fd_quote.month_card(self.kb, months, senior) if months else (
+            fd_quote.rate_card(self.kb, int(years), senior) if years else None)
         if not found:
             return None
         (rate, card), L = found, self.lang
         self._specialise(specialists.for_card(card))
-        r = self._r("fd_quote", "ANSWER", amount=_amt(amount, L), years=years, rate=str(rate),
-                    total=_amt(fd_quote.estimate(amount, rate, years), L))
+        r = self._r("fd_quote_months" if months else "fd_quote", "ANSWER", amount=_amt(amount, L), rate=str(rate),
+                    **({"months": months} if months else {"years": int(years)}),
+                    total=_amt(fd_quote.estimate(amount, rate, months / 12 if months else int(years)), L))
+        self._last_sum = {"kind": "fd", "facts": {"amount": amount, "years": months / 12 if months else int(years), "senior": senior}}
         r.intent, r.citations, r.card = "kb_question", [self.kb.citation(card)], card["id"]
         self.misses, self.topic, self._quote = 0, card["category"], None
-        self._note("fd_quote", {"amount": amount, "years": years, "senior": senior})
+        if not months:
+            self._note("fd_quote", {"amount": amount, "years": int(years), "senior": senior})
         return r + self._r("anything_else", "ANSWER")
 
     # ================================================================= transfer & close

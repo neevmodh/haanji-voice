@@ -225,6 +225,7 @@ function render(r) {
   if (state.ended && !r.ended) return;   // a reply that arrives after hang-up stays silent
   if (r.state) state.token = r.state;
   state.slow = !!r.slow;
+  state.calm = !!r.calm;
   state.lang = r.lang;
   state.last = r;
   const t = r.timings_ms ? `heard in ${r.timings_ms.stt} ms, decided in ${r.timings_ms.engine} ms, voice in ${r.timings_ms.tts ?? "–"} ms` : "";
@@ -251,7 +252,7 @@ function render(r) {
   const done = () => { if (r.ended) finish(); else if (!state.ended) setMic("listening", "Listening… just talk"); };
   if (r.audio_b64) {
     setMic("speaking", "HaanJi is speaking… interrupt any time");
-    const rest = r.speak_rest ? fetch(`/api/tts?lang=${r.lang}${r.slow ? "&slow=true" : ""}&call=${state.call}`, { method: "POST", headers: { "Content-Type": "application/json", "X-HaanJi-State": state.token },
+    const rest = r.speak_rest ? fetch(`/api/tts?lang=${r.lang}${r.slow ? "&slow=true" : ""}${r.calm ? "&calm=true" : ""}&call=${state.call}`, { method: "POST", headers: { "Content-Type": "application/json", "X-HaanJi-State": state.token },
       body: JSON.stringify({ text: r.speak_rest }) }).then((x) => (x.ok ? x.json() : null)) : null;
     ServerVoice.play(r.audio_b64, r.audio_codec, done, rest);
   }
@@ -340,7 +341,7 @@ function pickVoice(lang) {
 async function speak(text, lang, done) {
   if (useSarvam()) {
     try {
-      const res = await fetch(`/api/tts?lang=${lang}${state.slow ? "&slow=true" : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const res = await fetch(`/api/tts?lang=${lang}${state.slow ? "&slow=true" : ""}${state.calm ? "&calm=true" : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       if (res.ok) {
         const a = await res.json();
         if (state.ended) return;
@@ -359,7 +360,7 @@ function browserSay(text, lang, done) {
   const u = new SpeechSynthesisUtterance(text);
   const v = pickVoice(lang);
   if (v) { u.voice = v; u.lang = v.lang; }
-  u.rate = state.slow ? 0.8 : 1.02;
+  u.rate = state.slow ? 0.8 : state.calm ? 0.94 : 1.02;
   u.onstart = () => { state.speaking = true; setMic("speaking", "HaanJi is speaking… interrupt any time"); };
   u.onend = u.onerror = () => {
     state.speaking = false;
@@ -434,6 +435,7 @@ async function showReceipt() {
   if (!res?.ok || id !== state.call || !state.ended) return;   // a new call has started meanwhile
   const r = await res.json();
   const rows = {
+    "Call reference": r.reference || "none", Summary: r.summary || "none",
     "Actions done": r.actions.map((a) => `${a.action}${a.last4 ? ` (ending ${a.last4})` : ""}, reference ${a.ref_id}`).join("; ") || "none, nothing was changed",
     Specialists: r.specialists.join(", ") || "none needed", "Answers came from": r.sources.join("; ") || "no product or account answer",
     "Requests refused": r.refused, "Handed over to": r.transferred_to ? `${r.transferred_to.toLowerCase()} team` : "nobody",

@@ -5,7 +5,19 @@ It holds no names, balances or caller sentences: only sources, reference numbers
 """
 from __future__ import annotations
 
+import re
+
 from haanji.dialogue.specialists import SPECIALISTS
+
+
+def call_ref(call_id: str) -> str:
+    """A reference short enough to say aloud. It is the start of the call's own id, so staff find the call by it."""
+    return re.sub(r"^CALL|[^A-Za-z0-9]", "", call_id)[:6].upper()
+
+
+_TOPICS = {"balance": "account balance", "transactions": "transactions", "fd_info": "own fixed deposit", "loan_info": "own loan", "credit_card_info": "own credit card",
+           "debit_card_status": "debit card", "block_card": "card block", "unblock_card": "card unblock", "card_channel": "card settings", "fraud_report": "fraud report",
+           "kb_question": "bank products and rates", "human": "asked for a person", "relationship_summary": "all products held"}
 
 
 def build(events: list[dict], chain_ok: bool) -> dict:
@@ -20,7 +32,11 @@ def build(events: list[dict], chain_ok: bool) -> dict:
             actions.append({"action": (p.get("tool") or "").replace("_", " "), "ref_id": d["ref_id"], "last4": detail.get("last4"),
                             "status": str(detail.get("status") or "").replace("_", " ").lower() or None})
     handoff = next((p for n, p in reversed(rows) if n == "handoff"), None)
+    asked = list(dict.fromkeys(_TOPICS[p["intent"]] for n, p in rows if n == "turn" and p.get("role") == "caller" and p.get("intent") in _TOPICS))
+    done = "; ".join(f"{a['action']} done, {a['ref_id']}" for a in actions) or "nothing was changed"
     return {
+        "reference": call_ref(events[0]["call_id"]) if events else None,
+        "summary": f"Asked about: {', '.join(asked) or 'nothing recorded'}. Result: {done}" + (f"; passed to the {str(handoff['department']).lower()} team" if handoff and handoff.get("department") else "") + ".",
         "specialists": visited,
         "sources": ["Simulated bank record" if s == "SIMULATED_CBS" else s for s in sources],
         "actions": actions,

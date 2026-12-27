@@ -33,7 +33,7 @@ from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
 from haanji.voice.echo import is_self_echo
 from haanji.voice.elevenlabs import build_voice
-from haanji.voice.sarvam import SarvamError, SarvamVoice, hear, slow_pace
+from haanji.voice.sarvam import SarvamError, SarvamVoice, hear, pace_for
 from haanji.voice.tts_stream import for_call
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -210,7 +210,7 @@ def _now(e: CallEngine) -> dict:
             **call_record.turn(getattr(e, "turn_intent", None), e._turn_gate, e.guard_hit.kind if e.guard_hit else None),
             "missing": (e.clarify or {}).get("field") if e.awaiting == "clarify" else None,      # the detail HaanJi has just asked for
             "texted": e.texted, "can_text": e.can_text,          # details by SMS: the message sent in this turn; whether the last answer can be sent
-            "specialist": e.specialist_name, "specialist_id": e.specialist, "slow": e.slow, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
+            "specialist": e.specialist_name, "specialist_id": e.specialist, "slow": e.slow, "calm": e.calm, "ended": e.ended, "outcome": e.outcome, "source": "SIMULATED_CBS",
             # encrypted snapshot of the call, so any server instance can take the next turn
             "state": dump_state(rt, e)}
 
@@ -397,7 +397,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
     first, rest = first_and_rest(r.speak)
     try:
         # speak the first sentence as soon as it's ready; the browser fetches the rest meanwhile
-        tts = turn_voice.synthesize(first, r.lang, **({"pace": slow_pace(r.lang)} if e.slow else {}))
+        tts = turn_voice.synthesize(first, r.lang, **({"pace": p} if (p := pace_for(r.lang, e.slow, e.calm)) else {}))
         out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec, speak_rest=rest)
         tape.said(base64.b64decode(tts.audio_b64 or ""), tts.codec)
         tts_ms = tts.ms
@@ -773,14 +773,14 @@ def metric(call_id: str, m: Metric, x_haanji_state: str | None = Header(None)):
 
 
 @app.post("/api/tts")
-def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = False, call: str | None = None,
+def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = False, calm: bool = False, call: str | None = None,
              x_haanji_state: str | None = Header(None)):
     """Speak a reply with the server voice (used for the greeting and keypad turns)."""
     if not turn_voice.enabled:
         raise HTTPException(503, "server voice not configured")
     _limit(request)
     try:
-        t = turn_voice.synthesize(body.text, lang, **({"pace": slow_pace(lang)} if slow else {}))
+        t = turn_voice.synthesize(body.text, lang, **({"pace": p} if (p := pace_for(lang, slow, calm)) else {}))
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
     if call and x_haanji_state and call in calls:          # the rest of a reply on the call page: part of its recording

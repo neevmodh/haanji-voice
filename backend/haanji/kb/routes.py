@@ -35,6 +35,7 @@ _ROUTES: list[tuple[tuple, str]] = [
     (_all(r"\b(card|debit)\b", r"\b(charges?|fees?|cost\w*|markup)\b", r"\b(abroad|foreign|international|videsh|overseas)\b", no=r"\b(credit|annual)\b"), "debit_card_forex"),
     (_all(r"\b(lost|new|naya|replac\w*|damaged?|duplicate|dusra|doosra|block)\b", r"\bcard\b", r"\b(charges?|fees?|cost\w*)\b", no=r"\bcredit\b|\bannual\b|\bsaal"), "debit_card_fees"),
     (_all(_ACCOUNT, r"\bdebit card\b", r"\b(comes?|free|with|saath|milta|milega|get)\b", no=r"\b(my|mera|lounge|fees?|charges?|link\w*)\b"), "debit_card_by_account"),
+    (_all(_ACCOUNT, r"\b(documents?|kagaz\w*|papers?|kyc)\b|दस्तावेज|कागज|कागदपत्र|દસ્તાવેજ", no=_LOAN + r"|\b(current|business|nri|nre|nro|my|mera|mere|update)\b"), "account_opening_documents"),
     (_all(_CHILD, _ACCOUNT, no=r"\b(balance|statement|transaction)\b|\b(hoon|hun|hu)\b|बैलेंस"), "kids_savings"),
     (_all(r"\b(bina|without|no|zero)\b|बिना|बगैर", r"\bbalance\b|बैलेंस", _ACCOUNT, no=r"\b(my|mera|mere|kitna|current|business)\b"), "savings_zero_balance"),
     (_all(r"\b(women|woman|mahila|ladies)\b|महिला|મહિલા", _ACCOUNT, no=_LOAN), "women_savings"),

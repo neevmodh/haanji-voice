@@ -147,9 +147,11 @@ class Phraser:
         names = [set(_PLACEHOLDER.findall(p.template)) for p in parts]
         if sum(len(n) for n in names) == len(set().union(*names)):
             disp, spk = {}, {}
-            for p in parts:
-                disp.update(p.disp)
-                spk.update(p.spk)
+            for p, used in zip(parts, names):
+                # Only the values this sentence uses. A part also carries values it does not say: the deposit's amount came
+                # along with "your FD matures on {date}" and replaced the account balance (live, 27 Dec 2026).
+                disp.update({k: v for k, v in p.disp.items() if k in used})
+                spk.update({k: v for k, v in p.spk.items() if k in used})
             return " ".join(p.template for p in parts), disp, spk
         tpl, disp, spk = [], {}, {}
         for i, p in enumerate(parts):
