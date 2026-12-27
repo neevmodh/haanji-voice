@@ -4,15 +4,16 @@
 
 window.StreamVoice = (() => {
   const RATE = 16000;
-  let ws, ctx, src, proc, mute, stream, queue = [], player = null, generation = 0, spoken = 0, quiet = null, micLevel = 0;
+  let ws, ctx, src, proc, mute, stream, queue = [], player = null, out = null, playAt = 0, live = new Set(), generation = 0, spoken = 0, quiet = null, micLevel = 0;
 
   async function start(callId, h) {
     spoken = 0; quiet = null;
+    try { out = new AudioContext({ sampleRate: 24000 }); } catch (_) { out = null; }   // plays a sentence while it is still being made
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/api/calls/${callId}/stream`);
     ws.binaryType = "arraybuffer";
     await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error("stream unavailable")); });
-    ws.send(JSON.stringify({ type: "auth", state: h.state }));   // the encrypted call state: proves this client owns the call
+    ws.send(JSON.stringify({ type: "auth", state: h.state, pcm: !!out }));   // the encrypted call state: proves this client owns the call
     ws.onclose = (ev) => h.onClose && h.onClose(ev.code);
     ws.onmessage = (m) => {
       const ev = JSON.parse(m.data);
@@ -45,6 +46,13 @@ window.StreamVoice = (() => {
   function enqueue(ev, h) {
     if (!ev.audio_b64 && !ev.text) return;
     if (!ev.audio_b64) { queue.push({ gen: generation, text: ev.text }); if (!player) next(h); return; }
+    if (ev.codec === "pcm24") {
+      const piece = { gen: generation, mark: ev.mark, seq: ev.seq, pcm: ev.audio_b64 };
+      if (player && player.pieces && !queue.length) { playPiece(piece, h); return; }      // joins the piece that is playing
+      queue.push(piece);
+      if (!player) next(h);
+      return;
+    }
     queue.push({ gen: generation, mark: ev.mark, src: `data:audio/${ev.codec === "mp3" ? "mpeg" : ev.codec};base64,${ev.audio_b64}` });
     if (!player) next(h);
   }
@@ -64,10 +72,30 @@ window.StreamVoice = (() => {
       if (h.onText) h.onText(item.text, () => { if (turn === generation) next(h); }); else next(h);
       return;
     }
+    if (item.pcm) {
+      playAt = 0;
+      player = { pieces: true, pause: () => { for (const s of live) { s.onended = null; try { s.stop(); } catch (_) {} } live.clear(); } };
+      playPiece(item, h);
+      while (queue.length && queue[0].pcm && queue[0].gen === generation) playPiece(queue.shift(), h);
+      return;
+    }
     player = new Audio(item.src);
     const done = () => { ack(item.mark); next(h); };   // tell the server this sentence has played
     player.onended = done;
     player.play().catch(done);
+  }
+
+  // each piece starts exactly where the one before it ends, so the joins cannot be heard
+  function playPiece(item, h) {
+    const raw = atob(item.pcm), n = raw.length >> 1, buf = out.createBuffer(1, Math.max(1, n), 24000), data = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = (((raw.charCodeAt(2 * i + 1) << 8) | raw.charCodeAt(2 * i)) << 16 >> 16) / 32768;
+    if (out.state === "suspended") out.resume();
+    const s = out.createBufferSource();
+    s.buffer = buf; s.connect(out.destination);
+    playAt = Math.max(playAt, out.currentTime + 0.04);
+    s.start(playAt); playAt += buf.duration;
+    live.add(s);
+    s.onended = () => { live.delete(s); ack(item.mark); if (!live.size) next(h); };
   }
 
   function ack(seq) {
@@ -92,6 +120,8 @@ window.StreamVoice = (() => {
     try { proc && (proc.port.onmessage = null); proc && proc.disconnect(); mute && mute.disconnect(); src && src.disconnect(); ctx && ctx.close(); } catch (_) {}
     stream && stream.getTracks().forEach((t) => t.stop());
     cut();
+    try { out && out.close(); } catch (_) {}
+    out = null;
   }
 
   return { start, stop, keypad, say, isOpen, whenQuiet, heard: () => spoken > 0, isPlaying: () => !!player, mute: setMute,

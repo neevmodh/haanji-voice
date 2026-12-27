@@ -189,7 +189,7 @@ def compute(events: list[dict]) -> dict:
         elif ev == "unresolved":
             unresolved.append({"text": p.get("text", ""), "lang": p.get("lang", "?"), "call_id": cid})
         elif ev == "latency":
-            for k in ("stt", "engine", "tts", "first_audio_ms"):
+            for k in ("stt", "engine", "tts", "first_audio_ms", "since_last_word_ms"):
                 if p.get(k) is not None:
                     lat[k].append(float(p[k]))
         elif ev == "voice_metric" and p.get("name") == "barge_in_stop_ms":
@@ -244,7 +244,7 @@ def compute(events: list[dict]) -> dict:
         "security": {"events": sum(security.values()), "by_kind": dict(security),
                      "gate_denials": sum(c["denied"] for c in calls.values()),
                      "calls_with_failed_verification": sum(bool(c["verify_fail"]) for c in calls.values())},
-        "latency_ms": {k: {"p50": _p(v, 0.5), "p95": _p(v, 0.95), "n": len(v)} for k, v in lat.items()},
+        "latency_ms": {k: {"p50": _p(v, 0.5), "p90": _p(v, 0.9), "p95": _p(v, 0.95), "p99": _p(v, 0.99), "n": len(v)} for k, v in lat.items()},
         "latency_vs_targets": latency_status({k: {"p50": _p(v, 0.5), "p95": _p(v, 0.95)} for k, v in lat.items()}),
         "barge_in_stop_ms": {"p50": _p(barge, 0.5), "p95": _p(barge, 0.95), "n": len(barge)},
         "barge_in_server_ms": {"p50": _p(barge_srv, 0.5), "p95": _p(barge_srv, 0.95), "n": len(barge_srv)},

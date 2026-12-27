@@ -408,6 +408,8 @@ the demo mapping only picks which simulated customer the phone plays.
   AU Small Finance Bank. The ledger records `otp_delivery` with the status only, never the code or the number. A
   failed text never breaks the call. `HAANJI_PHONE_SMS=0` keeps codes simulated. In production the code would go to
   the registered mobile from core banking, not to the phone on the line.
+- **Two staff roles:** `HAANJI_STAFF_PIN` (or the password) signs in a supervisor, who sees everything. `HAANJI_AGENT_PIN` signs in an agent, who can only work the agent desk: no dashboard, no other people's calls, no recordings. Without `HAANJI_AGENT_PIN` there is only the supervisor.
+- **Voice in pieces:** a page that says `pcm: true` when it opens the stream gets a sentence while it is still being made (16-bit, 24 kHz). Fixed sentences still come whole, from the kept audio.
 - **No staff number set:** a caller who asks for a person is told that nobody can be joined on this line, the case is noted for the team, and the call goes on.
 - **End of a phone call:** the line stays open until the last sentence has played (at most 20 s), then it is closed or moved to the staff number.
 - **Live transfer:** with `HAANJI_CARE_NUMBER` set (and Twilio configured), a TRANSFER no longer hangs up. After the

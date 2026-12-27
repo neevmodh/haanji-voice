@@ -104,6 +104,17 @@ _OPENERS = frozenset(_fold(w) for w in ("mera", "meri", "mere", "my", "the", "�
 _DANGLING = re.compile(r"(,|…|\.\.\.|-)\s*$")
 
 
+# "mujhe gold loan ki details ...", "jo FD maine karayi thi ...", "main yeh poochna chahta tha ...": the verb, or the half that
+# answers "jo", has not come yet. A complete sentence of the same kind ends in one of the words of _ENDS.
+_WANTS = re.compile(r"^(mujhe|muje|मुझे|मुझको|मला|મને)\s")
+_ENDS = re.compile(r"(chahiye|chaiye|batao|bataiye|bata do|\bdo|dijiye|dikhao|\bhai|\bhain|\bhoon|\bhu|karo|karna|\bkar do|sakt[aei]|\bnahi|pata|चाहिए|बताओ|बताइए|दो|दीजिए|है|हैं|हूँ|करो|करना|नहीं|पता|सांगा|द्या|आहे|हवं|हवे|पाहिजे|करा|नको|જોઈએ|છે|આપો|જણાવો|કહો|કરો|નથી)\W*$")
+_RELATIVE = re.compile(r"^(jo|जो|जी|જે)\s(?!.*(\b(woh?|vo|use|usko|uska|uski|usme\w*|unhe)\b|वो|वह|उसे|उसको|उसक|ती\s|तो\s|ते\s|તે|એને))")
+_IF = re.compile(r"^(agar|if|अगर|जर|જો)\s(?!.*(,|\b(toh?|then|kya|what)\b|तो\s|क्या|तर\s|काय|તો\s|શું))")
+_ABOUT_TO_ASK = re.compile(r"(\b(poochna|puchna|poochhna|jaanna|janna|kehna) (chah\w*|tha|thi)( (tha|thi|hoon|hu))?|(पूछना|जानना|कहना) (चाह\S*|था|थी)( (था|थी|हूँ))?|\bi (want|wanted) to (know|ask)( about)?|\bcan you tell me (how much|when|what|which|if)|\b(turn|switch) (on|off))\W*$")
+_JUST_OPENED = re.compile(r"^(mera|meri|mere|my|the|मेरा|मेरी|मेरे|माझा|माझी|माझं|મારું|મારો|મારી)( \S+){1,2}$")
+_HAS_VERB = re.compile(r"(batao|bata|band|block|karo|hai|kho|gum|lost|is|stolen|chori|बताओ|बंद|ब्लॉक|है|खो|गुम|चोरी|सांगा|हरवल|बंद|आहे|જણાવો|બંધ|બ્લોક|ખોવા|છે)")
+
+
 def is_unfinished(text: str, awaiting_digits: bool = False) -> bool:
     """True if the transcript ends mid-thought: a trailing comma or ellipsis, a connector word, or (while digits are
     being read out) a short run of digits."""
@@ -116,6 +127,11 @@ def is_unfinished(text: str, awaiting_digits: bool = False) -> bool:
     if not words:
         return False
     if awaiting_digits and re.fullmatch(r"[\d\s-]+", t) and sum(c.isdigit() for c in t) < 10:
+        return True
+    low = t.lower()
+    if _WANTS.match(low) and not _ENDS.search(low) or _RELATIVE.match(low) or _IF.match(low) or _ABOUT_TO_ASK.search(low):
+        return True
+    if _JUST_OPENED.match(low) and not _HAS_VERB.search(low):          # "mera savings account": and then?
         return True
     if len(words) <= 2 and words[0] in _OPENERS:      # "mera card", "my card": a possessive and one noun, no verb yet
         return True

@@ -2,6 +2,9 @@
    The whole room takes the colour of the specialist who is answering; everything to read sits on white. */
 .live { background: var(--field); color: var(--ink); padding: 8px 0 72px; }
 .room { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 24px clamp(20px, 2.6vw, 40px); align-items: start; }
+/* Customer view: only the call. Judge view (the default) also shows what HaanJi understood, checked and saved. */
+.live.customer .room { grid-template-columns: minmax(0, 760px); justify-content: center; }
+.live.customer .hood, .live.customer .under, .live.customer .transcript .why, .live.customer .tiers { display: none; }
 .under { display: flex; flex-direction: column; gap: 20px; margin-top: 24px; }
 
 /* ---------- the caller's side: before, during and after a call ---------- */

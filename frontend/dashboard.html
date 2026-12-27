@@ -148,12 +148,12 @@ async function load() {
     <tr><td>Calls with a failed verification</td><td class="num">${s.calls_with_failed_verification}</td></tr>`;
   const T = a.latency_vs_targets || {};
   const tag = (k) => T[k] ? ` <span class="pill ${T[k].status === "good" ? "lo" : T[k].status === "acceptable" ? "mid" : "hi"}" title="Sarvam target on ${T[k].metric}: good under ${T[k].good} ms, acceptable under ${T[k].acceptable} ms">${T[k].status}</span>` : "";
-  const L = a.latency_ms, row = (n, k) => L[k] ? `<tr><td>${n}${tag(k)}</td><td class="num">${L[k].p50} ms</td><td class="num">${L[k].p95} ms</td><td class="num">${L[k].n}</td></tr>` : "";
+  const L = a.latency_ms, row = (n, k) => L[k] ? `<tr><td>${n}${tag(k)}</td>${["p50", "p90", "p95", "p99"].map((q) => `<td class="num">${L[k][q]} ms</td>`).join("")}<td class="num">${L[k].n}</td></tr>` : "";
   const b = a.barge_in_stop_ms;
-  $("latency").innerHTML = `<tr><th>Stage</th><th class="num">p50</th><th class="num">p95</th><th class="num">Turns</th></tr>` +
-    row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") + row("Streaming: first audio after caller stops", "first_audio_ms") +
-    (a.barge_in_server_ms.n ? `<tr><td>Server stop signal on interruption</td><td class="num">${a.barge_in_server_ms.p50} ms</td><td class="num">${a.barge_in_server_ms.p95} ms</td><td class="num">${a.barge_in_server_ms.n}</td></tr>` : "") +
-    (b.n ? `<tr><td>Stop talking when interrupted</td><td class="num">${b.p50} ms</td><td class="num">${b.p95} ms</td><td class="num">${b.n}</td></tr>` : "");
+  $("latency").innerHTML = `<tr><th>Stage</th><th class="num">p50</th><th class="num">p90</th><th class="num">p95</th><th class="num">p99</th><th class="num">Turns</th></tr>` +
+    row("Speech-to-text", "stt") + row("HaanJi engine + Policy Gate", "engine") + row("Text-to-speech", "tts") + row("Reply ready to be heard, after the turn ends", "first_audio_ms") + row("From the caller's last word to the first sound", "since_last_word_ms") +
+    (a.barge_in_server_ms.n ? `<tr><td>Server stop signal on interruption</td><td class="num">${a.barge_in_server_ms.p50} ms</td><td class="num">–</td><td class="num">${a.barge_in_server_ms.p95} ms</td><td class="num">–</td><td class="num">${a.barge_in_server_ms.n}</td></tr>` : "") +
+    (b.n ? `<tr><td>Stop talking when interrupted</td><td class="num">${b.p50} ms</td><td class="num">–</td><td class="num">${b.p95} ms</td><td class="num">–</td><td class="num">${b.n}</td></tr>` : "");
 }
 function renderTurns(a) {
   const t = a.turn_taking, st = t.false_interruption_status;

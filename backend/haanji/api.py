@@ -499,6 +499,8 @@ async def _stream(ws: WebSocket, call_id: str):
         await ws.send_json(event)
     session = StreamSession(e, speech, send, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
                             tape=CallTape(recordings, e))
+    if first.get("pcm") is True:                # a page that can play a sentence while it is still being made
+        session.piece_codec = "pcm24"
     # reopened if Sarvam closes it; the caller's language so far is used each time
     ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **VAD_WEB), session)
     holder["ear"] = ear
@@ -819,7 +821,7 @@ class DeskAction(BaseModel):
 def desk_queue(request: Request):
     """Transferred calls with the context packet, most urgent first. Staff only."""
     from haanji import desk
-    _admin(request)
+    _desk_staff(request)
     items = desk.queue(rt.ledger.events())
     return {"stats": desk.stats(items), "items": items}
 
@@ -827,7 +829,7 @@ def desk_queue(request: Request):
 @app.post("/api/desk/{call_id}/{action}")
 def desk_act(request: Request, call_id: str, action: str, body: DeskAction):
     from haanji import desk
-    _admin(request)
+    _desk_staff(request)
     try:
         return desk.record(rt.ledger, desk.queue(rt.ledger.events()), call_id, action, body.agent, body.note)
     except LookupError as err:
@@ -840,14 +842,14 @@ def desk_act(request: Request, call_id: str, action: str, body: DeskAction):
 def desk_leads(request: Request):
     """Consented leads: product, language, preferred time and a masked reference. Staff only."""
     from haanji import desk
-    _admin(request)
+    _desk_staff(request)
     return {"leads": desk.leads(rt.ledger.events())}
 
 
 @app.get("/api/desk/live")
 def desk_live(request: Request):
     """Calls in progress right now on this server (supervisor view): no personal data."""
-    _admin(request)
+    _desk_staff(request)
     return {"live": [{"call_id": cid, "turns": sum(1 for r, _ in e.history if r == "caller"), "tier": int(e.s.tier),
                       "language": e.lang, "awaiting": e.awaiting}
                      for cid, e in calls.items() if not e.ended]}
@@ -861,21 +863,23 @@ PIN_TRIES, PIN_LOCK_S = 5, 3600.0
 _pin_wrong: list[float] = []            # wrong PINs from anyone: many addresses together get no more tries than one
 
 
-def _pin_ok(said: str) -> bool:
-    """HAANJI_STAFF_PIN: a short code for signing in by hand. Four digits can be guessed, so five wrong ones, from any
+def _pin_role(said: str) -> str | None:
+    """HAANJI_STAFF_PIN signs in a supervisor, HAANJI_AGENT_PIN an agent, who gets the desk and nothing else. Four digits can be guessed, so five wrong ones, from any
     address, switch the PIN off for an hour; the long staff password still works then. Needs one long-lived server."""
-    pin = os.environ.get("HAANJI_STAFF_PIN", "").strip()
-    if not (pin.isdigit() and said.isdigit() and len(said) == len(pin)):
-        return False
+    pins = {role: pin for role, name in (("supervisor", "HAANJI_STAFF_PIN"), ("agent", "HAANJI_AGENT_PIN"))
+            if (pin := os.environ.get(name, "").strip()).isdigit()}
+    if not (said.isdigit() and any(len(said) == len(pin) for pin in pins.values())):
+        return None
     now = time.time()
     with _lock:
         _pin_wrong[:] = [t for t in _pin_wrong if now - t < PIN_LOCK_S]
         if len(_pin_wrong) >= PIN_TRIES:
             raise HTTPException(429, "too many wrong PINs: use the staff password, or wait an hour")
-        if hmac.compare_digest(said.encode(), pin.encode()):
-            return True
+        for role, pin in pins.items():             # the same digits for both would sign in the supervisor
+            if hmac.compare_digest(said.encode(), pin.encode()):
+                return role
         _pin_wrong.append(now)
-    return False
+    return None
 
 
 @app.post("/api/staff/login")
@@ -883,13 +887,16 @@ def staff_login(body: StaffLogin, request: Request, response: Response):
     """The staff password goes in the body once and comes back as a signed cookie, so it is never part of an address."""
     _limit(request, 5, "sign-in tries")
     want = os.environ.get("HAANJI_ADMIN_TOKEN")
-    if want and not hmac.compare_digest(body.token.encode(), want.encode()) and not _pin_ok(body.token.strip()):
-        raise HTTPException(401, "wrong staff password or PIN")
+    role = "supervisor"
+    if want and not hmac.compare_digest(body.token.encode(), want.encode()):
+        role = _pin_role(body.token.strip())
+        if role is None:
+            raise HTTPException(401, "wrong staff password or PIN")
     if want:
         secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-        response.set_cookie(STAFF_COOKIE, _staff_pass(int(time.time()) + STAFF_S, want), max_age=STAFF_S, httponly=True,
+        response.set_cookie(STAFF_COOKIE, _staff_pass(int(time.time()) + STAFF_S, want, role), max_age=STAFF_S, httponly=True,
                             secure=secure, samesite="strict", path="/")
-    return {"ok": True}
+    return {"ok": True, "role": role}
 
 
 @app.post("/api/staff/logout")
@@ -904,7 +911,7 @@ def staff_page():
 
 
 def _staff_file(name: str, request: Request):
-    if not _is_staff(request):
+    if not (_is_staff(request) or (name == "desk" and _is_agent(request))):
         return RedirectResponse(f"/staff?next=/{name}", status_code=303)
     return FileResponse(FRONTEND / f"{name}.html", headers={"Cache-Control": "no-store"})
 
@@ -1060,21 +1067,38 @@ def specialist_list():
 STAFF_COOKIE, STAFF_S = "haanji_staff", 8 * 3600
 
 
-def _staff_pass(expires: int, secret: str) -> str:
-    return f"{expires}.{hmac.new(secret.encode(), f'staff|{expires}'.encode(), 'sha256').hexdigest()}"
+def _staff_pass(expires: int, secret: str, role: str = "supervisor") -> str:
+    """The role is part of what is signed, so an agent's cookie can't be turned into a supervisor's."""
+    what = "staff" if role == "supervisor" else role
+    return f"{expires}.{hmac.new(secret.encode(), f'{what}|{expires}'.encode(), 'sha256').hexdigest()}"
+
+
+def _cookie_role(request: Request, role: str) -> bool:
+    want, got = os.environ.get("HAANJI_ADMIN_TOKEN", ""), request.cookies.get(STAFF_COOKIE, "")
+    expires = got.split(".", 1)[0]
+    return bool(want) and expires.isdigit() and int(expires) > time.time() and hmac.compare_digest(
+        got.encode(), _staff_pass(int(expires), want, role).encode())
 
 
 def _is_staff(request: Request) -> bool:
-    """A signed cookie from the sign-in page, or the header for scripts. Never a token in the address: addresses are
+    """A supervisor: a signed cookie from the sign-in page, or the header for scripts. Never a token in the address: addresses are
     logged and shared. Without HAANJI_ADMIN_TOKEN (local use) everything is open."""
     want = os.environ.get("HAANJI_ADMIN_TOKEN")
     if not want:
         return True
     if hmac.compare_digest(request.headers.get("x-admin-token", "").encode(), want.encode()):
         return True
-    got = request.cookies.get(STAFF_COOKIE, "")
-    expires = got.split(".", 1)[0]
-    return expires.isdigit() and int(expires) > time.time() and hmac.compare_digest(got.encode(), _staff_pass(int(expires), want).encode())
+    return _cookie_role(request, "supervisor")
+
+
+def _is_agent(request: Request) -> bool:
+    """An agent may work the desk: take, note and close handed-over calls. Not the dashboard, other people's calls or recordings."""
+    return bool(os.environ.get("HAANJI_AGENT_PIN", "").strip()) and _cookie_role(request, "agent")
+
+
+def _desk_staff(request: Request) -> None:
+    if not (_is_staff(request) or _is_agent(request)):
+        raise HTTPException(401, "staff sign-in required")
 
 
 def _admin(request: Request) -> None:

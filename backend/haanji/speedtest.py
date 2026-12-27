@@ -63,7 +63,7 @@ async def one_call(url: str, audio: list[bytes], quiet_s: float = 6.0) -> list[d
     events: list[tuple[float, dict]] = []
     out = []
     async with connect(f"{url.replace('http', 'ws', 1)}/api/calls/{call['call_id']}/stream", max_size=None) as ws:
-        await ws.send(json.dumps({"type": "auth", "state": call["state"]}))
+        await ws.send(json.dumps({"type": "auth", "state": call["state"], "pcm": True}))
 
         async def listen():
             async for raw in ws:
