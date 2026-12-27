@@ -30,7 +30,7 @@ from haanji.http import http_client
 # Lists of transactions and the on/off state of a card stay as they are: reworded, they came out muddled (AU's cases, 26 Dec 2026).
 WRITABLE = PHRASEABLE - {"thanks", "not_understood", "anything_else", "transactions", "tx_found", "tx_none", "tx_last_was", "tx_total",
                           "debit_card"} | {
-    "fd_estimate", "fd_quote", "fd_date", "fd_own_rate", "fd_amount", "loan_left", "loan_due", "loan_balance", "loan_emi",
+    "fd_estimate", "fd_quote", "fd_date", "fd_own_rate", "fd_amount", "loan_left", "loan_paid_left", "loan_due", "loan_balance", "loan_emi",
     "card_limit", "card_due_date", "card_dues", "highest", "summary_money", "summary_loan", "summary_card",
     "summary_due", "summary_nothing_due", "summary_savings", "account_fit", "business_fit", "business_zero", "emi_quote",
     "emi_needs_rate", "due_first", "no_salary_account", "plan_help", "block_modes",

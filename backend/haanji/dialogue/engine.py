@@ -359,6 +359,10 @@ _A_LINK = re.compile(r"\blinks?\b|लिंक|લિંક", re.I)
 _FILLED_IN = re.compile(r"\b(bhar|daal|dal|de|enter|kar|khol) (di\w+|chuk\w+)\b|\b(filled|entered|submitted|clicked|typed)\b|(भर|डाल|दे|कर|खोल) (दि|दी|चुक)|भरल|टाकल|ભર્ય|ભરી દી|નાખ્ય", re.I)
 # "Which account?": both of them, the fuller one (hearing both answers it), or any
 _BOTH = re.compile(r"\b(dono\w*|both|sab|saare|all|zyada|jyada|more money)\b|दोनों|दोन्ही|ज़्यादा|ज्यादा|जास्त|બંને|બન્ને|વધારે", re.I)
+_WHICH = re.compile(r"\b(which|kau?n\w*|kis)\b|कौन|किस|कोणत|કયું|કયા", re.I)
+_EACH_ACCOUNT = re.compile(r"\b(both|dono\w*|each|(?<!that's )(?<!at )all|sabhi|saare|separately|alag.?alag)\b|दोनों|सभी|सारे|अलग.?अलग|दोन्ही|सर्व|वेगवेग|બંને|બન્ને|બધા|અલગ.?અલગ", re.I)
+_SAME_FOR_ALL = re.compile(r"(?=.*(\brates?\b|interest|byaa?j|ब्याज|व्याज|વ્યાજ|दर|દર))(?=.*(\b(everyone|everybody|sabke|sabhi|sab ke)\b|सभी|सबके|सर्वां|બધા))(?=.*(\bfixed\b|\bsame\b|\bek (hi|jaisa)\b|profile|फिक्स|समान|एक (ही|जैसा)|सारखा|સરખો|પ્રોફાઇલ|प्रोफ))|"
+                           r"(?=.*(\brates?\b|interest|byaa?j|ब्याज|दर))(?=.*\bprofile\b)(?=.*(depend|nirbhar|निर्भर))", re.I)
 _ANY = re.compile(r"\b(koi (bhi|sa bhi)|any( one)?|either)\b|कोई (भी|सा भी)|कोणतेही|કોઈ પણ", re.I)
 
 
@@ -494,6 +498,7 @@ class CallEngine:
     _lead_ref: str | None = None
     specialist: str | None = None         # who is speaking (see specialists.py)
     _last_keys: list = []
+    _each = False                                     # "the balance of both accounts": all of them, not "which one?"
     _both = False                                     # "both my cards": set until the first card is chosen
     _next_card: tuple[str, str] | None = None         # (request, card) that follows the first card's own yes
     _pb: dict | None = None                           # the open playbook: specialist, facts, what was asked, first sentence
@@ -1183,7 +1188,7 @@ class CallEngine:
     # ================================================================= routing
     def _route_all(self, text: str, p) -> Reply:
         """One request, or each of several said in one breath: answers first, anything that changes a card last."""
-        parts = () if self.guard_hit else _several(text) or self._product_questions(text, p)
+        parts = () if self.guard_hit or re.search(r"foreclos|फोरक्लोज", text, re.I) else _several(text) or self._product_questions(text, p)
         if not parts:
             self._todo = ()
             return self._route(text, p)
@@ -1451,7 +1456,7 @@ class CallEngine:
             self._gate("cancel_pending")
             self.pending = self.token = self.awaiting = self.clarify = None
             self.queued = self.after_action_transfer = None
-            return self._r("cancelled", "ANSWER") + self._r("card_pause", "CLARIFY")
+            return self._r("cancelled", "ANSWER") + (_WHICH.search(text) and self._cards_held() or self._r("card_pause", "CLARIFY"))
         if a == "confirm":
             return self._on_confirm(text, p)
         if (a is None and self.pending and self.pending["intent"] in INTENT_TOOL and self.s.tier < Tier.VERIFIED
@@ -1507,6 +1512,8 @@ class CallEngine:
                 return self._nudge("ack", "otp_wait")
         if a == "clarify":
             resolved = self._resolve_option(p)
+            if not resolved and self.clarify.get("field") == "account" and len(self.clarify["options"]) == 1 and self.gate_consent(text) == "yes":
+                resolved = {"account_last4": self.clarify["options"][0]["last4"]}      # "you have one, ending 0150. Is that the one?"
             if (not resolved and p.slots.get("mode") and self.clarify.get("field") == "card"
                     and self.pending and self.pending["intent"] == "block_card"):
                 self.pending["args"]["mode"] = p.slots["mode"]     # "temporary", said before the card: keep it
@@ -1521,13 +1528,7 @@ class CallEngine:
                     and p.intent in ("unknown", "balance") and _BOTH.search(text)):
                 ends = [o["last4"] for o in self.clarify["options"]][:3]
                 self.awaiting, self.clarify = None, None
-                r = self._run("balance", {"account_last4": ends[0]})
-                for end in ends[1:]:
-                    if r.parts and r.parts[-1].key == "anything_else":       # "anything else?" comes once, at the end
-                        tail = r.parts.pop()
-                        r.text, r.speak = r.text.removesuffix(tail.render()).rstrip(), r.speak.removesuffix(tail.render(True)).rstrip()
-                    r = r + self._run("balance", {"account_last4": end})
-                return r
+                return self._each_balance(ends)
             if resolved:
                 self.awaiting, self.clarify = None, None
                 self.pending["args"].update(resolved)
@@ -1659,6 +1660,10 @@ class CallEngine:
             return self._r("fraud_first", "CLARIFY")
         low = text.lower()
         self._summary_focus = self._one_fact = None
+        if intent in ("unknown", "kb_question", "loan_info", "fd_info") and _SAME_FOR_ALL.search(text) and (card := self.kb.by_id("personal_loan_rate")):
+            r = self._r("rate_by_profile", "ANSWER")
+            r.intent, r.citations, r.card, self.misses = "kb_question", [self.kb.citation(card)], card["id"], 0
+            return r + self._r("anything_else", "ANSWER")
         if (own_topic(text) or NOT_SOLD.search(text)) and (intent in ("unknown", "kb_question", "balance") or intent in _PRODUCT_TOPICS):
             return self._knowledge(text, asked=True)      # its own card, or "I don't have verified information"
         if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown") and fd_quote.asked(
@@ -1750,11 +1755,33 @@ class CallEngine:
         self.specialist = sid
         self.gate.set_scope(self.s, specialists.SPECIALISTS[sid].actions)
 
+    def _each_balance(self, ends: list[str]) -> Reply:
+        """The balance of each account, one request to the gate for each; four or more would be a list nobody can follow."""
+        r = None
+        for end in ends[:3]:
+            if r and r.parts and r.parts[-1].key == "anything_else":       # "anything else?" comes once, at the end
+                tail = r.parts.pop()
+                r.text, r.speak = r.text.removesuffix(tail.render()).rstrip(), r.speak.removesuffix(tail.render(True)).rstrip()
+            one = self._run("balance", {"account_last4": end})
+            r = r + one if r else one
+        return r
+
+    def _cards_held(self) -> Reply | None:
+        """ "Which card do you mean?": the caller's own cards, once they are known to be the caller. Names only, no amounts."""
+        if self.s.tier < Tier.VERIFIED:
+            return None
+        held = [(kind, d.data) for kind, tool in (("debit", "get_debit_card"), ("credit", "get_credit_card"))
+                if (d := self._gate("request", tool)).kind == "ALLOW" and d.data.get(f"has_{kind}_card")]
+        return self._r("cards_held", "CLARIFY", options=self._options(
+            [(d["last4"], word(kind, self.lang) if (name := card_label(d["card_type"], kind)) == "credit card" else f'{name}, {word(kind, self.lang)}') for kind, d in held])) if held else None
+
     def _run(self, intent: str, args: dict) -> Reply:
         tool = INTENT_TOOL[intent]
         self._specialise(specialists.for_intent(intent))
         args = {k: v for k, v in args.items() if v is not None}
-        if intent in ("balance", "transactions"):
+        # "both accounts": kept while the caller is checked, and not narrowed to the account whose digits they gave
+        self._each = intent == "balance" and not args.get("account_last4") and (self._each or bool(_EACH_ACCOUNT.search(self._said)))
+        if intent in ("balance", "transactions") and not self._each:
             if args.get("account_last4"):
                 pass                              # already chosen ("doosra khata" to "which one?")
             elif _OTHER_ACCOUNT.search(self._said):
@@ -1802,6 +1829,9 @@ class CallEngine:
                 first, second = (o["card"] for o in d.data["options"])
                 self._both, self._next_card = False, (intent, second)
                 return self._run(intent, {**args, "card": first})
+            if self._each and d.data["field"] == "account" and not d.data.get("reason"):
+                self._each = False
+                return self._each_balance([o["last4"] for o in d.data["options"]])
             self.clarify, self.awaiting = d.data, "clarify"
             return self._ask_clarify()
         if d.kind == "NEED_CONFIRMATION":
@@ -1899,7 +1929,7 @@ class CallEngine:
             if c.get("tries") and not missing and len(opts) == 2:       # not understood once: a shorter question, answered by digits
                 a, b = (_dig(o["last4"], L) for o in opts)
                 return self._r("which_account_again", "CLARIFY", a=a, b=b)
-            r = self._r("which_account", "CLARIFY", n=len(opts), options=self._options(
+            r = self._r("which_account" if len(opts) > 1 else "only_account", "CLARIFY", n=len(opts), options=self._options(
                 [(o["last4"], o["type"]) for o in opts]))
             return missing + r if missing else r
         if f == "card":
@@ -2037,12 +2067,12 @@ class CallEngine:
             if not d["has_loan"]:
                 return self._r("no_loan", "ANSWER")
             self.topic = "loan"
-            r = self._r(one if one in ("loan_left", "loan_due", "loan_balance", "loan_emi") else "loan", "ANSWER", loan_type=d["loan_type"], emi=_amt(d["emi_amount"], L),
+            r = self._r(one if one in ("loan_left", "loan_paid_left", "loan_due", "loan_balance", "loan_emi") else "loan", "ANSWER", loan_type=d["loan_type"], emi=_amt(d["emi_amount"], L),
                         date=_date(d["emi_due_date"], L), paid=d["emis_paid"], left=d["emis_left"],
                         balance=_amt(d["loan_balance"], L))
             if d.get("due_passed") and one == "loan_emi":
                 r = r + self._r("emi_date_passed", "ANSWER", date=_date(d["emi_due_date"], L))
-            elif d.get("due_passed") and one not in ("loan_left", "loan_balance"):
+            elif d.get("due_passed") and one not in ("loan_left", "loan_paid_left", "loan_balance"):
                 r = r + self._r("due_passed", "ANSWER")
                 if not note and self._summary_focus == "next":
                     note = "next_unknown"

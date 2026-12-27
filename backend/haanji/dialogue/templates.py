@@ -122,6 +122,26 @@ T: dict[str, dict[str, str]] = {
         "hi": "आपकी सुरक्षा के लिए मैं इस कॉल पर सत्यापन आगे नहीं बढ़ा सकती। मैं आपको हमारी टीम से जोड़ रही हूँ।",
     },
     # ---- clarifications
+    "only_account": {
+        "en": "You have one savings account, {options}. Is that the one?",
+        "hinglish": "Aapka ek hi savings account hai, {options}. Kya wahi chahiye?",
+        "hi": "आपका एक ही सेविंग्स खाता है, {options}। क्या वही चाहिए?",
+    },
+    "cards_held": {
+        "en": "On your record I can see: {options}. If you want one blocked, tell me which.",
+        "hinglish": "Aapke record mein yeh dikh raha hai: {options}. Block karna ho to bataiye kaunsa.",
+        "hi": "आपके रिकॉर्ड में यह दिख रहा है: {options}। ब्लॉक करना हो तो बताइए कौन सा।",
+    },
+    "rate_by_profile": {
+        "en": "It isn't the same for everyone. A loan's actual rate depends on your profile. An FD's rate depends on how long you keep it, and senior citizens get a little more.",
+        "hinglish": "Sabke liye ek jaisa nahi hota. Loan ka asli rate aapki profile par depend karta hai. FD ka rate samay par depend karta hai, aur senior citizens ko thoda zyada milta hai.",
+        "hi": "यह सबके लिए एक जैसा नहीं होता। लोन की असली दर आपकी प्रोफ़ाइल पर निर्भर करती है। एफडी की दर समय पर निर्भर करती है, और वरिष्ठ नागरिकों को थोड़ा ज़्यादा मिलता है।",
+    },
+    "loan_paid_left": {
+        "en": "You've paid {paid} EMIs on your {loan_type}, and {left} are left.",
+        "hinglish": "Aapke {loan_type} ki {paid} EMI bhar chuke hain, aur {left} baaki hain.",
+        "hi": "आपके {loan_type} की {paid} ईएमआई भर चुके हैं, और {left} बाकी हैं।",
+    },
     "which_account_again": {
         "en": "Please say just the last four digits: {a} or {b}?",
         "hinglish": "Sirf aakhri chaar digit boliye: {a} ya {b}?",
