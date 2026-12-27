@@ -108,8 +108,8 @@
     <div class="split"><h2 id="ai-h" class="reveal">What is AI, and what is code</h2><p class="lede reveal" style="align-self:end;color:var(--ink-2)">Models handle messy human input. Plain code makes every decision. Each model sits behind a check that can say no.</p></div>
     <div style="overflow-x:auto"><table style="min-width:720px"><thead><tr><th style="width:24%">Part</th><th style="width:30%">Model or code</th><th>Measured</th></tr></thead><tbody>
 <tr><th scope="row">Hearing the caller</th><td>Model: Sarvam Saaras</td><td>60/60 phone-band clips in 8 languages, clean to 5 dB noise</td></tr>
-<tr><th scope="row">Understanding a turn</th><td>Code first; model only when rules can’t read it</td><td>Unseen phrasing: 62.5% with rules alone and 0 wrong intents; 87.5% with the model, 0 wrong actions</td></tr>
-<tr><th scope="row">Choosing the answer</th><td>Code first; model may pick an approved card, or none</td><td>21/30 with search alone; 28/30 with the model</td></tr>
+<tr><th scope="row">Understanding a turn</th><td>Model first (Gemma 4), with rules as its safety net</td><td>100 new sentences: 96 right, 92 before the model went first</td></tr>
+<tr><th scope="row">Finding the bank fact (RAG)</th><td>Search plus model: it picks one approved, sourced card, or none</td><td>69 new questions: 63 right and 1 wrong card; search alone, 36 right and 16 wrong</td></tr>
 <tr><th scope="row">Wording and translation</th><td>Model may reword or translate</td><td>Dropped if any number changes; 0 unsupported numbers in AU’s 184 cases</td></tr>
 <tr><th scope="row">Identity, access and actions</th><td>Code: the Policy Gate</td><td>0 control violations in every benchmark run</td></tr>
 <tr><th scope="row">Proof of the call</th><td>Code: hash-chained, encrypted ledger</td><td>An independent auditor re-reads every call</td></tr>

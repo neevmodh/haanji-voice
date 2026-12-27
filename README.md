@@ -493,9 +493,9 @@ model sits behind a check that can say no.
 | Part | Model or code | Why | Measured against plain rules |
 |---|---|---|---|
 | Hearing the caller | **Model**: ElevenLabs Scribe v2 or Sarvam Saaras v4 | languages, accents, code-mixing and phone noise can't be handled by rules | Saaras: 60/60 phone-band clips in 8 languages, clean to 5 dB noise; Scribe: Hindi, Marathi and Gujarati test lines heard back word for word |
-| Understanding a turn | **Code first**, model only for turns the rules can't read | rules never guess; the model widens what is understood | held-out B: rules 25/40 with 0 wrong intents; with the model 35/40, 1 wrong intent, 0 wrong actions |
+| Understanding a turn | **Model first** (Gemma 4) for longer sentences; rules for short ones and as its safety net | the model hears meaning; rules keep everyday requests instant and stay in charge of fraud reports | 100 new sentences, whole engine: 96 right, 92 before (`bench/ai_first_cases.yaml`, written by an AI) |
 | Our own intent model, **HaanJi Samajh** | **Model**, 55 KB, runs on our server; built, **switched off** | no request limit and no outside service; it answers only when sure | in cross-validation it answered 30% of requests, 93% of those right. It goes live only if it beats today's setup on sentences nobody tuned on, with 0 wrong actions |
-| Choosing the knowledge card | **Code first**, model when search is unsure | the model may only pick an approved card, or none | set E: search alone 21/30; with the model 28/30 |
+| Finding the bank fact (RAG) | Search and the **model** together: the approved cards are looked up, the model picks the one that answers, or none | the answer is always an approved card with its source, never the model's own knowledge | 69 new questions, whole engine: 63 right with 1 wrong card; search alone 36 with 16 wrong (`bench/ai_first_cases.yaml`) |
 | Wording the reply | Approved template; **model** may reword | a model rewording is dropped if any number, name or claim changes | output guard; 0 unsupported numbers in AU's 184 cases |
 | Speaking | **Model**: ElevenLabs or Sarvam text-to-speech | a natural voice in every language | readback through speech-to-text matches word for word |
 | Speaking more languages | **Model**: Sarvam Mayura translation | 7 more languages (switched off) | a translation is used only if every number survives it |
@@ -669,7 +669,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_STATE_KEY` | a long random string: the root key for call-state and ledger encryption |
 | `HAANJI_ADMIN_TOKEN` | restricts `/dashboard`, `/desk` and their data to staff (sign in at `/staff`, or `X-Admin-Token` for scripts) |
 | `HAANJI_STAFF_PIN` | optional short PIN for `/staff`, only on a single long-lived server; five wrong PINs switch it off for an hour, and the password above still works |
-| `HAANJI_NLU` | `rules` (default) or `hybrid` (rules first, the model only for unclear turns) |
+| `HAANJI_NLU` | `rules` (default), `hybrid` (rules first, the model only for unclear turns) or `ai` (the model reads every longer sentence; live) |
 | `HAANJI_WRITER` | `llm`: the AI words every informing answer from the approved one, with the figures hidden from it and the meaning checked; needs `SARVAM_API_KEY` (off by default) |
 | `HAANJI_KB_SELECT`, `HAANJI_PHRASING` | `llm` lets the model pick among approved cards or reword low-risk replies, behind the guards (both off by default) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint, such as Groq) |
