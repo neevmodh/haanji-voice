@@ -374,7 +374,9 @@ def hangup(call_id: str, x_haanji_state: str | None = Header(None)):
 def voice_status():
     # live streaming runs on Sarvam's websockets, so it is offered only when Sarvam is the main voice
     streaming = voice.enabled and not os.environ.get("VERCEL") and isinstance(turn_voice.primary, SarvamVoice)
-    return {"server_voice": turn_voice.enabled, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""),
+    from haanji.voice.elevenlabs import ElevenLabsVoice, speaks_first
+    live = "ElevenLabs" if ElevenLabsVoice().enabled and speaks_first() else "Sarvam"      # who speaks on a live call (see _with_spare)
+    return {"server_voice": turn_voice.enabled, "live_voice": live, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""),
             "streaming": streaming, "stt_model": turn_voice.stt_model, "tts_model": turn_voice.speaking.tts_model,
             "speaker": turn_voice.speaking.speaker, "fallback": "browser Web Speech API"}
 
