@@ -361,7 +361,7 @@ _FILLED_IN = re.compile(r"\b(bhar|daal|dal|de|enter|kar|khol) (di\w+|chuk\w+)\b|
 _BOTH = re.compile(r"\b(dono\w*|both|sab|saare|all|zyada|jyada|more money)\b|दोनों|दोन्ही|ज़्यादा|ज्यादा|जास्त|બંને|બન્ને|વધારે", re.I)
 _WHICH = re.compile(r"\b(which|kau?n\w*|kis)\b|कौन|किस|कोणत|કયું|કયા", re.I)
 _EACH_ACCOUNT = re.compile(r"\b(both|dono\w*|each|(?<!that's )(?<!at )all|sabhi|saare|separately|alag.?alag)\b|दोनों|सभी|सारे|अलग.?अलग|दोन्ही|सर्व|वेगवेग|બંને|બન્ને|બધા|અલગ.?અલગ", re.I)
-_SAME_FOR_ALL = re.compile(r"(?=.*(\brates?\b|interest|byaa?j|ब्याज|व्याज|વ્યાજ|दर|દર))(?=.*(\b(everyone|everybody|sabke|sabhi|sab ke)\b|सभी|सबके|सर्वां|બધા))(?=.*(\bfixed\b|\bsame\b|\bek (hi|jaisa)\b|profile|फिक्स|समान|एक (ही|जैसा)|सारखा|સરખો|પ્રોફાઇલ|प्रोफ))|"
+_SAME_FOR_ALL = re.compile(r"(?=.*(\brates?\b|interest|byaa?j|ब्याज|व्याज|વ્યાજ|दर|દર))(?=.*(\b(everyone|everybody|sabke|sabhi|sab ke)\b|सभी|सबके|सब के|सर्वां|सगळ्यां|બધા|સૌ))(?=.*(\bfixed\b|\bsame\b|\bek (hi|jaisa)\b|profile|फिक्स|समान|एक (ही|जैसा)|सारखा|સરખો|પ્રોફાઇલ|प्रोफ))|"
                            r"(?=.*(\brates?\b|interest|byaa?j|ब्याज|दर))(?=.*\bprofile\b)(?=.*(depend|nirbhar|निर्भर))", re.I)
 _ANY = re.compile(r"\b(koi (bhi|sa bhi)|any( one)?|either)\b|कोई (भी|सा भी)|कोणतेही|કોઈ પણ", re.I)
 
