@@ -68,9 +68,11 @@ def sum_change(text: str) -> dict:
     if not fixed and rest != text.lower() and (bare := re.fullmatch(r"\D*?(\d[\d,]{2,})\W*", rest)) and re.search(_NO, rest) and not _left(rest.replace(bare[1], " ")):
         return {"amount": int(bare[1].replace(",", ""))}      # "nahi, 500 bola tha": said to be a figure, so no card ending
     if (rate := rate_in(rest)) is not None:
-        f["rate"], rest = rate, _PERCENT.sub(" ", rest, count=1)
-    if (years := years_in(rest)) is not None:
-        f["years"], rest = years, _TIME.sub(" ", rest, count=1)
+        f["rate"], rest = rate, re.sub(r"\b(my|mera|meri|mere|mil raha|mila|mili|diya|bataya|got|get|told|offered|quoted|was|they|i|bank ne|sadhe|saadhe)\b|साढ़े|साडे|સાડા|मेर[ाीे]|माझ[ाीे]|दर(?!\w)|રેટ|रेट|ब्याज|व्याज|વ્યાજ|મારો|દર|आहे|છે|है", " ", _PERCENT.sub(" ", rest, count=1), flags=_F)
+    if (term := fd_quote.term_in(rest)) and term[0] <= 360:
+        f["years"], f["days"], rest = term[0] / 12, term[1], fd_quote.without_term(rest)
+        if not term[1]:
+            del f["days"]
     if (amount := fd_quote.amount_in(rest)) and not re.search(r"(?<![\d,])\d{4}(?![\d,]|\s*[a-z\u0900-\u0AFF])", rest):      # four bare digits are a card ending
         f["amount"], rest = amount, _AMOUNT.sub(" ", rest)
     return f if f and not _left(rest).strip(" .,!?।-") else {}

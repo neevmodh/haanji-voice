@@ -28,7 +28,7 @@ from haanji.kb.store import NOT_SOLD, Hit, own_topic
 from haanji.receipt import call_ref
 
 from . import fd_quote, followups, playbooks, writer
-from .calc import emi_estimate, fd_maturity_estimate
+from .calc import emi_estimate, fd_maturity_estimate, rd_estimate, savings_interest
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SERVICES, SLOTS, Context, Understanding, allowed_intents
 from . import specialists
@@ -421,7 +421,11 @@ _NORMAL_SPEED = re.compile(
     r"(\btez|\bjaldi|\bfast|तेज़|तेज|जल्दी|फास्ट)( se| से)?\s+(bol|bata|kah|बोल|बता|कह)(?!\w* ?(rah|रह))|(जलद|वेगाने|भरभर|लवकर) (बोल|सांग)|(ઝડપથી|જલ્દી|ઝડપી) (બોલ|કહ)|"
     r"(नॉर्मल|सामान्य|નોર્મલ|સામાન્ય) (स्पीड|गति|वेग|સ્પીડ|ગતિ)", re.I)
 _TOO_FAST = re.compile(r"(\b(too|so|very|not|stop)\b|n'?t\b).{0,14}\b(fast|quick\w*)\b|\b(itna|itni|bahut|zyada)\b.{0,6}\b(tez|fast|jaldi)\b|(इतना|इतनी|बहुत|ज़्यादा) (तेज|जल्दी)|(खूप|फार) (जलद|वेगाने|भरभर)|(બહુ|ખૂબ) (ઝડપ|જલ્દી)", re.I)
-_SUMS = {"emi_quote", "fd_quote", "fd_quote_months", "which_scale"}
+_SUMS = {"emi_quote", "emi_quote_term", "emi_upto", "emi_total", "fd_quote", "fd_quote_months", "fd_quote_term", "fd_interest_part", "which_scale"}
+_HIGHEST = {"emi_upto", "emi_total"}            # the bank's highest rate was just used, and the caller's own was asked for
+_TWO_WHEELS = re.compile(r"\b(bikes?|scooty|scooter|two.?wheeler|motorcycle)\b|बाइक|स्कूट|બાઇક|સ્કૂટ", re.I)
+_USED = re.compile(r"\b(used|second.?hand|old|puran[iae]|pre.?owned)\b|पुरान|सेकंड|जुन[ीाे]|જૂન|સેકન્ડ", re.I)
+_PART = re.compile(r"\b(interest|byaj|vyaj|total|kul|extra|profit|fayda)\b|ब्याज|व्याज|વ્યાજ|कुल|टोटल|एकूण|કુલ|फायदा|ફાયદો", re.I)
 
 
 _SIMPLER = re.compile(
@@ -587,7 +591,7 @@ class CallEngine:
         if half and p.intent == "unknown" and parse(f"{half} {text}").intent != "unknown":
             text = self._said = f"{half} {text}"        # "Kya mujhe mera aakhri..." + "chaar transaction batao"
             p = parse(text)
-        if self.awaiting is None and self.topic == "deposits" and p.intent == "unknown" and (length := _only_a_time(text)) and not {"fd_quote", "fd_quote_months"} & set(self._last_keys):
+        if self.awaiting is None and self.topic == "deposits" and p.intent == "unknown" and (length := _only_a_time(text)) and not _SUMS & set(self._last_keys):
             text = self._said = f"{length.strip(' .,!?।')} fd rate"             # "1 year." after "what is the FD rate?"
             p = replace(parse(text), lang=self.caller_lang)      # so few words do not change the language
         if self.awaiting is None and self.topic == "deposits" and self._fd_years and followups.only_senior(text):
@@ -1226,7 +1230,7 @@ class CallEngine:
 
     def _changes_the_sum(self, text: str) -> dict:
         """The figures that change in the sum HaanJi has just given; empty for anything else."""
-        if self.guard_hit or self.awaiting is not None or not self._last_sum or not _SUMS & set(self._last_keys):
+        if self.guard_hit or not (self.awaiting is None or self.awaiting == "playbook" and _HIGHEST & set(self._last_keys)) or not self._last_sum or not _SUMS & set(self._last_keys):
             return {}
         return followups.sum_change(text)
 
@@ -1236,13 +1240,21 @@ class CallEngine:
         if not new:
             return None
         facts = {**last["facts"], **new}
+        if last["kind"] == "emi" and not facts["years"]:
+            return None                              # no loan is counted in days
         if last["kind"] == "emi":
-            return self._finish_playbook(last["sid"], facts, text, False)
+            self.awaiting = self._pb = None
+            if "rate" in facts:
+                return self._finish_playbook(last["sid"], facts, last.get("said", text), False)
+            self._pb = {"id": last["sid"], "facts": facts, "asked": ["amount", "years"], "said": last["said"], "questions": 1}
+            return self._play({})                    # another amount or time, still at the bank's highest rate
         if "rate" in new:
             return None                              # a deposit's rate is the bank's, not the caller's
-        months = round(facts["years"] * 12)
-        return self._fd_estimate(facts["amount"], facts["years"], facts["senior"] or fd_quote.senior_in(text)) if months in (12, 24, 36) \
-            else self._fd_estimate(facts["amount"], 0, facts["senior"], months)
+        term = fd_quote.term_in(text) or (round(facts["years"] * 12), facts.get("days", 0))
+        if not fd_quote.in_range(self.kb, *term):
+            self._quote, self.awaiting = {"amount": facts["amount"], "senior": facts["senior"]}, "fd_tenure"
+            return self._r("fd_term_range", "CLARIFY")
+        return self._fd_estimate(facts["amount"], term, facts["senior"] or fd_quote.senior_in(text))
 
     def _spending(self, d: dict) -> Reply:
         """Where the money went, or this month against the last, from the totals the Policy Gate gives."""
@@ -1296,7 +1308,8 @@ class CallEngine:
         if r := self._payments_again(text):
             return r
         a = self.awaiting
-        if a is None and p.intent in ("unknown", "digits", "kb_question", "loan_info", "transactions") and (r := self._sum_again(text)):
+        if (a is None or a == "playbook" and _HIGHEST & set(self._last_keys)) and p.intent in ("unknown", "digits", "kb_question", "loan_info", "transactions", "fd_info", "fd_maturity_amount") and (
+                r := self._sum_again(text) or self._part_of_the_sum(text)):
             return r
         if a is None and p.intent in ("unknown", "kb_question", "relationship_summary") and followups.ABOUT_THE_CALL.search(text):
             return self._call_summary()
@@ -1544,9 +1557,9 @@ class CallEngine:
                 return self._knowledge(f"{named} eligibility", asked=True)
         if a == "fd_tenure":
             self.awaiting, quote = None, self._quote or {}
-            years = fd_quote.years_in(text if not text.strip(" .").isdigit() else f"{text.strip(' .')} saal")
-            if quote and years is not None:
-                r = self._fd_estimate(quote["amount"], years, quote["senior"] or fd_quote.senior_in(text))
+            term = fd_quote.term_in(text if not text.strip(" .").isdigit() else f"{text.strip(' .')} saal")
+            if quote and term is not None:
+                r = self._fd_estimate(quote["amount"], term, quote["senior"] or fd_quote.senior_in(text))
                 return r or self._knowledge(f"fd rate {text}", asked=True)
         if a == "offer_block":
             ans = self.gate_consent(text)
@@ -1575,6 +1588,8 @@ class CallEngine:
                 return self._run("debit_card_status", {})
         if intent == "unknown" and (amount := self._gold_sum(text)):
             return self._r("gold_amount", "ANSWER", amount=_amt(amount, self.lang))
+        if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown", "apply_product", "transactions") and (r := self._calculate(text)):
+            return r
         sid = playbooks.start(text, intent) or playbooks.sum_asked(text, intent)
         if sid:
             self._pb = {"id": sid, "facts": {}, "asked": [], "said": text}
@@ -1645,14 +1660,15 @@ class CallEngine:
             return self._knowledge(text, asked=True)      # its own card, or "I don't have verified information"
         if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown") and fd_quote.asked(
                 text, self.topic in ("fd", "rates", "deposits"), self.topic in ("loan", "loans")):
-            amount, years, senior = fd_quote.amount_in(text), fd_quote.years_in(text), any(
+            amount, term, senior = fd_quote.amount_in(text), fd_quote.term_in(text), any(
                 fd_quote.senior_in(t) for role, t in self.history[-5:] if role == "caller")   # this turn or the two before it
-            if (months := fd_quote.months_in(text)) and (r := self._fd_estimate(amount, 0, senior, months)):
-                return r
-            if years is None and amount < fd_quote.MAX_AMOUNT:
+            outside = term is not None and not fd_quote.in_range(self.kb, *term)
+            if term and amount >= fd_quote.limit(self.kb) > fd_quote.MAX_AMOUNT:
+                return self._r("fd_too_big", "ANSWER", amount=_amt(amount, self.lang), limit=_amt(fd_quote.limit(self.kb), self.lang))
+            if outside or term is None and amount < fd_quote.MAX_AMOUNT:
                 self._quote, self.awaiting = {"amount": amount, "senior": senior}, "fd_tenure"
-                return self._r("fd_quote_ask", "CLARIFY", amount=_amt(amount, self.lang))
-            r = self._fd_estimate(amount, years or 0, senior)
+                return self._r("fd_term_range", "CLARIFY") if outside else self._r("fd_quote_ask", "CLARIFY", amount=_amt(amount, self.lang))
+            r = self._fd_estimate(amount, term, senior) if term else None
             return r or self._knowledge("fd rate " + text, asked=True)   # no card for it: the rates we do have
         if intent in ("unknown", "kb_question", "apply_product", *_PRODUCT_TOPICS) and followups.unknown_product(text, self._approved_words()):
             return self._r("no_such_product", "CLARIFY")
@@ -2338,6 +2354,14 @@ class CallEngine:
                 taken = [fact]
             if pb.get("questions", 0) >= 2:
                 break
+            if fact == "rate" and {"amount", "years"} <= set(facts) and self._highest_rate(sid, pb["said"]):
+                q = self._at_the_highest_rate(sid, facts, pb["said"])        # the most it can cost, and then what rate they were told
+                if q.move == "ANSWER":
+                    self._pb = None                          # outside the bank's limits: nothing to ask
+                    return q
+                asked.append(fact)
+                pb["questions"], pb["open"], pb["card_said"], self.awaiting = 2, [fact], False, "playbook"
+                return q
             pb["questions"] = pb.get("questions", 0) + 1
             asked.extend(taken)
             pb["open"] = taken
@@ -2373,6 +2397,44 @@ class CallEngine:
             return self._say_card("business_loan", "business_term_loan") if self._business_loan(said) else self._say_card("current_account")
         return next((self._say_card(*ids) for pat, ids in playbooks.LOAN_CARDS if re.search(pat, said, re.I)), None)
 
+    def _at_the_highest_rate(self, sid: str, f: dict, said: str) -> Reply:
+        (card, rate), L, months = self._highest_rate(sid, said), self.lang, round(f["years"] * 12)
+        if rules := self._outside_the_limits(card, f["amount"], months):
+            return self._r("loan_outside", "ANSWER") + rules
+        emi = emi_estimate(f["amount"], float(rate), f["years"])
+        r = self._r("emi_upto", "CLARIFY", amount=_amt(f["amount"], L), term=fd_quote.term_words(months, 0, L), rate=rate, emi=_amt(emi, L))
+        r.intent, r.citations, r.card, self.topic = "kb_question", [self.kb.citation(card)], card["id"], "loans"
+        self._last_sum = {"kind": "emi", "sid": sid, "facts": {"amount": f["amount"], "years": f["years"]}, "said": said, "emi": emi}
+        return r
+
+    def _outside_the_limits(self, card: dict, amount: int, months: int) -> Reply | None:
+        """The card with the bank's own limits, when the loan asked for is smaller, larger or longer than they allow."""
+        v = card["value"]
+        if card["id"] == "home_loan_rate" and {"min", "max"} <= set(v):
+            return None if float(v["min"]) * 1e5 <= amount <= float(v["max"]) * 1e5 else self._whole_card(card)
+        basics = self.kb.by_id("personal_loan_basics") if card["id"] == "personal_loan_rate" else None
+        if basics and {"max", "min_m", "max_m"} <= set(basics["value"]):
+            v = basics["value"]
+            if amount > (fd_quote.amount_in(str(v["max"])) or amount) or not int(v["min_m"]) <= months <= int(v["max_m"]):
+                return self._whole_card(basics)
+        return None
+
+    def _whole_card(self, card: dict) -> Reply:
+        words = self.kb.render(card, self.lang)
+        return Reply(words, words, "ANSWER", self.lang, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"])
+
+    def _highest_rate(self, sid: str, said: str) -> tuple[dict, str] | None:
+        """The card with the bank's highest rate for this loan, and that rate, when it states one; a gold loan depends on the gold."""
+        if self._no_questions(sid, said):
+            return None
+        shown = self._playbook_card(sid, said)
+        card = self.kb.by_id(shown.card) if shown and shown.card else None
+        if not card or not isinstance(card["value"], dict):
+            return None
+        key = "upto" if card["id"] != "vehicle_loan" else "two_wheeler" if _TWO_WHEELS.search(said) else "used_car" if _USED.search(said) else "new_car"
+        rate = str(card["value"].get(key, ""))
+        return (card, rate) if re.fullmatch(r"\d+(\.\d+)?", rate) else None
+
     def _finish_playbook(self, sid: str, f: dict, said: str, spoken: bool) -> Reply:
         """What the specialist says once it has asked: a calculation by code, or an approved card. Never an approval."""
         L, more = self.lang, self._r("anything_else", "ANSWER")
@@ -2396,14 +2458,15 @@ class CallEngine:
                 return r + self._r("offer_open", "ANSWER")
             return r + more if r else more
         if sid == "deposits":
-            r = self._fd_estimate(f["amount"], f["years"], f.get("senior", False)) if f.get("amount") and f.get("years") else None
+            r = self._fd_estimate(f["amount"], f["term"], f.get("senior", False)) if f.get("amount") and f.get("term") else None
             return r or self._knowledge("senior citizen fd rate" if f.get("senior") else "fd rate", asked=True)
         if sid in ("home_loan", "loans"):
             if {"amount", "years", "rate"} <= set(f):
-                r = self._r("emi_quote", "ANSWER", amount=_amt(f["amount"], L), years=f"{f['years']:g}", rate=f"{f['rate']:g}",
-                            emi=_amt(emi_estimate(f["amount"], f["rate"], f["years"]), L))
+                emi, whole = emi_estimate(f["amount"], f["rate"], f["years"]), float(f["years"]).is_integer()
+                r = self._r("emi_quote" if whole else "emi_quote_term", "ANSWER", amount=_amt(f["amount"], L), rate=f"{f['rate']:g}", emi=_amt(emi, L),
+                            **({"years": f"{f['years']:g}"} if whole else {"term": fd_quote.term_words(round(f["years"] * 12), 0, L)}))
                 r.intent, self.topic = "kb_question", "loans"
-                self._last_sum = {"kind": "emi", "sid": sid, "facts": {k: f[k] for k in ("amount", "years", "rate")}}
+                self._last_sum = {"kind": "emi", "sid": sid, "facts": {k: f[k] for k in ("amount", "years", "rate")}, "said": said, "emi": emi}
                 self._note("emi", {k: f[k] for k in ("amount", "years", "rate")})
                 return r + more
             # no rate known: the approved range, never a guess at an instalment
@@ -2463,22 +2526,65 @@ class CallEngine:
         return {float(n) for c in self.kb.cards if c["id"].startswith(("fd_", "rd_", "nri_", "fcnr_", "other_deposits"))
                 for n in re.findall(r"\d+\.\d+", str(c["value"]))}
 
-    def _fd_estimate(self, amount: int, years: int, senior: bool, months: int = 0) -> Reply | None:
-        """A new deposit's estimated value, from the approved rate card for that tenure. None when no card covers it."""
-        found = None if amount >= fd_quote.MAX_AMOUNT else fd_quote.month_card(self.kb, months, senior) if months else (
-            fd_quote.rate_card(self.kb, int(years), senior) if years else None)
+    def _calculate(self, text: str) -> Reply | None:
+        """The sums that are not one new deposit: monthly saving, interest on a savings balance, and what to put in for a goal."""
+        L, term = self.lang, fd_quote.term_in(text)
+        if monthly := fd_quote.monthly_sum(text):
+            months, card = max(1, term[0] + round(term[1] / 30)), self.kb.by_id("rd_rate")
+            rate = playbooks.rate_in(text)
+            kw = {"amount": _amt(monthly, L), "term": fd_quote.term_words(months, 0, L)}
+            r = self._r("rd_quote", "ANSWER", **kw, rate=f"{rate:g}", total=_amt(rd_estimate(monthly, rate, months), L)) if rate else \
+                self._r("rd_total", "ANSWER", **kw, total=_amt(monthly * months, L))
+        elif fd_quote.savings_asked(text):
+            card, slabs = self.kb.by_id("savings_interest_rate"), None
+            v = card["value"] if card and isinstance(card["value"], dict) else {}
+            if {"r1", "r5", "up1", "up5"} <= set(v):
+                slabs = [(float(v[f"up{n}"]) * (1e5 if n < 4 else 1e7), v[f"r{n}"]) for n in range(1, 6)]
+            term = term or (12, 0)
+            got = savings_interest(fd_quote.amount_in(text), slabs, term[0] / 12 + term[1] / 365) if slabs else None
+            if got is None:
+                return None
+            r = self._r("savings_quote", "ANSWER", amount=_amt(fd_quote.amount_in(text), L), term=fd_quote.term_words(*term, L), interest=_amt(got, L))
+        elif fd_quote.goal_asked(text):
+            goal, found = fd_quote.amount_in(text), fd_quote.rate_for(self.kb, *term, fd_quote.senior_in(text))
+            if not found or goal >= fd_quote.limit(self.kb):
+                return None
+            rate, card = found
+            need = int(goal * goal / fd_quote.grown(goal, rate, *term)) + 1        # growth does not depend on the amount
+            r = self._r("fd_goal", "ANSWER", total=_amt(goal, L), term=fd_quote.term_words(*term, L), amount=_amt(need, L), rate=str(rate))
+        else:
+            return None
+        r.intent = "kb_question"
+        if card:
+            r.citations, r.card, self.topic = [self.kb.citation(card)], card["id"], "deposits"
+        self.misses = 0
+        return r + self._r("anything_else", "ANSWER")
+
+    def _part_of_the_sum(self, text: str) -> Reply | None:
+        """ "Usme byaj kitna hai?", "total kitna dena padega?" right after a sum."""
+        if not self._last_sum or not _SUMS & set(self._last_keys) or not _PART.search(text) or re.search(r"\d", text) or len(text.split()) > 9:
+            return None
+        last, L = self._last_sum, self.lang
+        if last["kind"] == "fd":
+            return self._r("fd_interest_part", "ANSWER", interest=_amt(last["interest"], L))
+        total = last["emi"] * round(last["facts"]["years"] * 12)
+        return self._r("emi_total", "ANSWER", total=_amt(total, L), interest=_amt(total - last["facts"]["amount"], L))
+
+    def _fd_estimate(self, amount: int, term: tuple[int, int], senior: bool) -> Reply | None:
+        """A new deposit's estimated value for any (months, days), from the approved rates. None when they do not cover it."""
+        (months, days), L = term, self.lang
+        found = None if amount >= fd_quote.limit(self.kb) else fd_quote.rate_for(self.kb, months, days, senior)
         if not found:
             return None
-        (rate, card), L = found, self.lang
+        rate, card = found
         self._specialise(specialists.for_card(card))
-        r = self._r("fd_quote_months" if months else "fd_quote", "ANSWER", amount=_amt(amount, L), rate=str(rate),
-                    **({"months": months} if months else {"years": int(years)}),
-                    total=_amt(fd_quote.estimate(amount, rate, months / 12 if months else int(years)), L))
-        self._last_sum = {"kind": "fd", "facts": {"amount": amount, "years": months / 12 if months else int(years), "senior": senior}}
+        total = fd_quote.grown(amount, rate, months, days)
+        key, length = fd_quote.sentence(months, days, L)
+        r = self._r(key, "ANSWER", amount=_amt(amount, L), rate=str(rate), **length, total=_amt(total, L))
+        self._last_sum = {"kind": "fd", "facts": {"amount": amount, "years": months / 12, "days": days, "senior": senior}, "interest": total - amount}
         r.intent, r.citations, r.card = "kb_question", [self.kb.citation(card)], card["id"]
         self.misses, self.topic, self._quote = 0, card["category"], None
-        if not months:
-            self._note("fd_quote", {"amount": amount, "years": int(years), "senior": senior})
+        self._note("fd_quote", {"amount": amount, "years": months / 12, "days": days, "senior": senior})
         return r + self._r("anything_else", "ANSWER")
 
     # ================================================================= transfer & close

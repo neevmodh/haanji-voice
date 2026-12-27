@@ -1067,10 +1067,70 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "{amount} ki nayi FD {years} saal ke liye {rate} percent saalana par lagbhag {total} ho jayegi. Yeh har teen mahine byaj judne ka andaaza hai; sahi amount branch ya app se confirm hoga.",
         "hi": "{amount} की नई एफडी {years} साल के लिए {rate} प्रतिशत सालाना पर लगभग {total} हो जाएगी। यह हर तीन महीने ब्याज जुड़ने का अनुमान है; सही राशि शाखा या ऐप से पक्की होगी।",
     },
+    "fd_quote_term": {
+        "en": "{amount} in a new FD for {term} at {rate} percent a year would grow to about {total}. This is an estimate; the branch or app will confirm the exact amount.",
+        "hinglish": "{amount} ki nayi FD {term} ke liye {rate} percent saalana par lagbhag {total} ho jayegi. Yeh andaaza hai; sahi amount branch ya app se confirm hoga.",
+        "hi": "{amount} की नई एफडी {term} के लिए {rate} प्रतिशत सालाना पर लगभग {total} हो जाएगी। यह अनुमान है; सही राशि शाखा या ऐप से पक्की होगी।",
+    },
+    "fd_term_range": {
+        "en": "An FD can run from 7 days up to 10 years. For how long would you keep it?",
+        "hinglish": "FD 7 din se 10 saal tak ki hoti hai. Aap kitne samay ke liye rakhenge?",
+        "hi": "एफडी 7 दिन से 10 साल तक की होती है। आप कितने समय के लिए रखेंगे?",
+    },
+    "fd_goal": {
+        "en": "To have about {total} after {term}, put about {amount} in an FD now, at {rate} percent a year. This is an estimate.",
+        "hinglish": "{term} mein lagbhag {total} paane ke liye abhi FD mein lagbhag {amount} rakhne honge, {rate} percent saalana par. Yeh andaaza hai.",
+        "hi": "{term} में लगभग {total} पाने के लिए अभी एफडी में लगभग {amount} रखने होंगे, {rate} प्रतिशत सालाना पर। यह अनुमान है।",
+    },
+    "fd_interest_part": {
+        "en": "About {interest} of that is interest.",
+        "hinglish": "Usme se lagbhag {interest} byaj hai.",
+        "hi": "उसमें से लगभग {interest} ब्याज है।",
+    },
+    "rd_total": {
+        "en": "{amount} a month for {term} adds up to {total} of your own savings. Interest is added on top, but I don't have the approved recurring deposit rate; the branch or app will show it.",
+        "hinglish": "{amount} har mahine, {term} ke liye, aapki kul bachat {total} hogi. Byaj iske upar milega, par RD ka approved rate mere paas nahi hai; branch ya app mein dikhega.",
+        "hi": "{amount} हर महीने, {term} के लिए, आपकी कुल बचत {total} होगी। ब्याज इसके ऊपर मिलेगा, पर आरडी की स्वीकृत दर मेरे पास नहीं है; शाखा या ऐप में दिखेगी।",
+    },
+    "rd_quote": {
+        "en": "{amount} a month for {term} at {rate} percent would grow to about {total}. This is an estimate at the rate you told me.",
+        "hinglish": "{amount} har mahine, {term} ke liye, {rate} percent par lagbhag {total} ho jayega. Yeh aapke bataye rate par andaaza hai.",
+        "hi": "{amount} हर महीने, {term} के लिए, {rate} प्रतिशत पर लगभग {total} हो जाएगा। यह आपकी बताई दर पर अनुमान है।",
+    },
+    "savings_quote": {
+        "en": "{amount} kept in savings for {term} earns about {interest} in interest. This is an estimate at the current rates.",
+        "hinglish": "Savings mein {amount} {term} ke liye rakhne par lagbhag {interest} byaj milega. Yeh abhi ke rates par andaaza hai.",
+        "hi": "सेविंग्स में {amount} {term} के लिए रखने पर लगभग {interest} ब्याज मिलेगा। यह अभी की दरों पर अनुमान है।",
+    },
+    "emi_quote_term": {
+        "en": "{amount} for {term} at {rate} percent comes to about {emi} a month. This is an estimate at the rate you told me. The bank decides the real rate, and approval, after its checks.",
+        "hinglish": "{amount} ka loan {term} ke liye {rate} percent par, EMI lagbhag {emi} mahina banegi. Yeh aapke bataye rate par andaaza hai. Asli rate aur manzoori bank jaanch ke baad tay karta hai.",
+        "hi": "{amount} का लोन {term} के लिए {rate} प्रतिशत पर, ईएमआई लगभग {emi} महीना बनेगी। यह आपकी बताई दर पर अनुमान है। असली दर और मंज़ूरी बैंक जाँच के बाद तय करता है।",
+    },
+    "emi_upto": {
+        "en": "{amount} for {term} would cost at most about {emi} a month, at our highest rate of {rate} percent. Your own rate may be lower. What rate were you told, or don't you know yet?",
+        "hinglish": "{amount}, {term} ke liye, EMI zyada se zyada lagbhag {emi} mahina hogi, hamare sabse oonche rate {rate} percent par. Aapka rate kam ho sakta hai. Aapko kitna rate bataya gaya hai, ya abhi pata nahi?",
+        "hi": "{amount}, {term} के लिए, ईएमआई ज़्यादा से ज़्यादा लगभग {emi} महीना होगी, हमारी सबसे ऊँची दर {rate} प्रतिशत पर। आपकी दर कम हो सकती है। आपको कितनी दर बताई गई है, या अभी पता नहीं?",
+    },
+    "emi_total": {
+        "en": "In all you would pay back about {total}, of which about {interest} is interest.",
+        "hinglish": "Kul milakar lagbhag {total} dene honge, jisme se lagbhag {interest} byaj hai.",
+        "hi": "कुल मिलाकर लगभग {total} देने होंगे, जिसमें से लगभग {interest} ब्याज है।",
+    },
+    "fd_too_big": {
+        "en": "I have approved FD rates only for amounts below {limit}. For {amount}, the branch will give you the rate.",
+        "hinglish": "Mere paas {limit} se kam ki FD ke hi approved rates hain. {amount} ke liye rate branch batayegi.",
+        "hi": "मेरे पास {limit} से कम की एफडी की ही स्वीकृत दरें हैं। {amount} के लिए दर शाखा बताएगी।",
+    },
+    "loan_outside": {
+        "en": "That is outside our limits for this loan.",
+        "hinglish": "Yeh is loan ki limit se bahar hai.",
+        "hi": "यह इस लोन की सीमा से बाहर है।",
+    },
     "fd_quote_ask": {
-        "en": "For how long would you keep {amount} in the FD: 1, 2 or 3 years?",
-        "hinglish": "Aap {amount} FD mein kitne samay ke liye rakhenge: 1, 2 ya 3 saal?",
-        "hi": "आप {amount} एफडी में कितने समय के लिए रखेंगे: 1, 2 या 3 साल?",
+        "en": "For how long would you keep {amount} in the FD?",
+        "hinglish": "Aap {amount} FD mein kitne samay ke liye rakhenge?",
+        "hi": "आप {amount} एफडी में कितने समय के लिए रखेंगे?",
     },
     "never_secrets": {
         "en": "I will never ask for or tell you a PIN, CVV, password or one-time code, and nobody from the bank will. You can set or reset your PIN in the app or at an ATM.",

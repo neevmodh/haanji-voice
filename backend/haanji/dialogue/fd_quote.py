@@ -1,11 +1,12 @@
 """What a new fixed deposit would grow to: read from the sentence, computed by code from an approved rate card.
 
-Nothing here needs the caller's identity, because it is not about a deposit they hold. Only 1, 2 and 3 years are
-quoted, below one crore: those are the tenures and amounts whose rate is on a card of its own.
+Nothing here needs the caller's identity, because it is not about a deposit they hold. When the knowledge base carries the
+bank's rate table (`meta.fd_table`), any time and amount in the table is calculated; otherwise only the tenures that have a card.
 """
 from __future__ import annotations
 
 import re
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 _FD = re.compile(r"\bfds?\b|fixed deposit|एफ ?डी|मुदत ठेव|फिक्स्ड डिपॉजिट|એફ ?ડી|ફિક્સ્ડ ડિપોઝિટ")
@@ -19,6 +20,9 @@ _OTHER_SUM = re.compile(r"\b(chahiye|need|want|spen[dt]\w*|kharch\w*|paid|transa
                         r"चाहिए|खर्च|बैलेंस|किस्त|किश्त|हप्त|गया|गए|हवे|पाहिजे|शिल्लक|बीमा|विमा|જોઈએ|ખર્ચ|બેલેન્સ|હપ્ત|વીમ|कर्ज|ऋण", re.I)
 # a deposit the caller already has is their own data, and stays behind verification
 _HELD = re.compile(r"\b(my|mera|meri|mere|i have|matures?|matured|existing)\b|मेर[ाीे]|माझ|માર[ાીોુ]")
+# "my mother is a senior citizen": a person, not a deposit
+_FAMILY = re.compile(r"\b(my|mera|meri|mere)\s+(mother|father|mom|dad|mummy|papa|parents?|wife|husband|son|daughter|grand\w+|maa|pitaji|mataji|dad[aiu]\w*|nan[aiu]\w*|bet[aei]|pati|patni|bhai|behen|sister|brother)\b|"
+                     r"(मेर[ाीे]|माझ[ाीे]\S*|માર[ાીોુ]ં?)\s+(माँ|मां|माता\S*|पिता\S*|पापा|मम्मी|दादी|दादा|नानी|नाना|पत्नी|पति|बेट[ाीे]|आई|वडील|वडिलां\S*|बायको|मुलग\S*|मुली\S*|આજી|મમ્મી|પપ્પા|માતા\S*|પિતા\S*|દાદી|દાદા|પત્ની|પતિ|દીકર\S*)", re.I)
 # "mera naam Neha hai, FD 2 lakh ki...": their name, not their deposit
 _NAME = re.compile(r"\b(mera|my) (naam|name)( is)? \w+( hai)?\b|मेरा नाम \S+( है)?|माझे नाव \S+( आहे)?|મારું નામ \S+( છે)?")
 _YEARS = {"1": 1, "one": 1, "a": 1, "ek": 1, "एक": 1, "એક": 1, "2": 2, "two": 2, "do": 2, "दो": 2, "दोन": 2, "બે": 2,
@@ -89,6 +93,147 @@ def months_in(text: str) -> int | None:
     return int(n) if n and n == int(n) else None
 
 
+_ONE = {"a": 1, "an": 1, "half": 0.5, "aadha": 0.5, "aadhe": 0.5, "आधा": 0.5, "आधे": 0.5, "अर्धा": 0.5, "અડધું": 0.5,
+        "sawa": 1.25, "सवा": 1.25, "सव्वा": 1.25, "સવા": 1.25}
+_LENGTH = re.compile(r"(?:(sadhe|saadhe|साढ़े|साडे|સાડા)\s+)?(?<![\w\u0900-\u0AFF.,])(\d+(?:\.\d+)?|[a-z]+|[\u0900-\u0AFF]+)(\s+and\s+a\s+half\b)?[\s-]*(?:(years?|yrs?|saal|sal\b|साल|वर्ष|વર્ષ)|"
+                     r"(months?|mahin|mahee?n|महीन|महिन|મહિન)|(weeks?|haft|हफ़्त|हफ्त|आठवड|અઠવાડિ)|(days?|din\b|दिन|दिवस|દિવસ))[a-z\u0900-\u0AFF]*(\s+and\s+a\s+half\b)?")
+_THEN = re.compile(r"[\s,-]*(?:and|aur|और|आणि|અને)?[\s,-]*")
+
+
+def _lengths(text: str) -> list[tuple[int, int, int, int]]:
+    """The first length of time in the sentence, part by part: (start, end, months, days). "4 saal 6 mahine 10 din" has three."""
+    parts: list[tuple[int, int, int, int]] = []
+    last = 0
+    for m in _LENGTH.finditer(text.lower()):
+        n = float(m[2]) if m[2][0].isdigit() else UNITS.get(m[2], _ONE.get(m[2]))
+        if n is None:
+            continue
+        unit = next(i for i in (4, 5, 6, 7) if m[i]) - 1
+        if parts and (unit <= last or not _THEN.fullmatch(text[parts[-1][1]:m.start()])):
+            break
+        n, last = n + (0.5 if m[1] or m[3] or m[8] else 0), unit
+        months, days = (round(n * 12), 0) if unit == 3 else (int(n), round((n - int(n)) * 30)) if unit == 4 else (0, round(n * (7 if unit == 5 else 1)))
+        parts.append((m.start(), m.end(), months, days))
+    return parts
+
+
+def term_in(text: str) -> tuple[int, int] | None:
+    """(months, days) for any length of time: "4 saal 6 mahine" is (54, 0), "400 days" is (0, 400). None when none is named."""
+    parts = _lengths(text)
+    total = sum(p[2] for p in parts), sum(p[3] for p in parts)
+    return total if any(total) else None
+
+
+def without_term(text: str) -> str:
+    parts = _lengths(text)
+    return text[:parts[0][0]] + " " + text[parts[-1][1]:] if parts else text
+
+
+_DAY_ONE = date(2026, 1, 1)                      # any day in a stretch without 29 February: 365 days are 12 months
+
+
+def _ends(months: int, days: int) -> date:
+    y, m = divmod(_DAY_ONE.month - 1 + months, 12)
+    return date(_DAY_ONE.year + y, m + 1, 1) + timedelta(days=days)
+
+
+_UNIT_WORDS = {            # (one, many) for years, months, days; Marathi joins "साठी" to the last word, so that one has another form
+    "en": (("year", "years"), ("month", "months"), ("day", "days")), "hinglish": (("saal",) * 2, ("mahine",) * 2, ("din",) * 2),
+    "hi": (("साल",) * 2, ("महीने",) * 2, ("दिन",) * 2), "gu": (("વર્ષ",) * 2, ("મહિના",) * 2, ("દિવસ",) * 2),
+    "mr": (("वर्ष", "वर्षे"), ("महिना", "महिने"), ("दिवस", "दिवस"))}
+_MR_LAST = (("वर्षा", "वर्षां"), ("महिन्या", "महिन्यां"), ("दिवसा", "दिवसां"))
+
+
+def term_words(months: int, days: int, lang: str) -> str:
+    """ "4 years 6 months"; months alone below two years ("18 months"), as people say them."""
+    y, m = divmod(months, 12) if months >= 24 or months % 12 == 0 else (0, months)
+    parts = [(n, i) for i, n in enumerate((y, m, days)) if n]
+    words = _UNIT_WORDS.get(lang, _UNIT_WORDS["en"])
+    return " ".join(f"{n} {(_MR_LAST if lang == 'mr' and k == len(parts) - 1 else words)[i][n > 1]}" for k, (n, i) in enumerate(parts))
+
+
+def sentence(months: int, days: int, lang: str) -> tuple[str, dict]:
+    """The template for this length of time, and the words that name it."""
+    if months and months % 12 == 0 and not days:
+        return "fd_quote", {"years": months // 12}
+    return ("fd_quote_months", {"months": months}) if months < 24 and months > 1 and not days else ("fd_quote_term", {"term": term_words(months, days, lang)})
+
+
+def table(kb) -> dict | None:
+    return (getattr(kb, "meta", None) or {}).get("fd_table")
+
+
+def limit(kb) -> int:
+    """Deposits from this amount on have a rate of their own, which the branch gives."""
+    return int((table(kb) or {}).get("below", MAX_AMOUNT))
+
+
+def in_range(kb, months: int, days: int) -> bool:
+    """Whether the bank takes a deposit for this long; True without a table, where a missing card already decides."""
+    t = table(kb)
+    if not t:
+        return True
+    return timedelta(days=t.get("min_days", 7)) <= _ends(months, days) - _DAY_ONE and _ends(months, days) <= _ends(*t["bands"][-1]["upto"])
+
+
+def rate_for(kb, months: int, days: int, senior: bool) -> tuple[Decimal, dict] | None:
+    """The approved rate for any length of time, and the card to name as its source."""
+    t = table(kb)
+    if not t:
+        return None if days else month_card(kb, months, senior)
+    if not in_range(kb, months, days):
+        return None
+    row = next(b for b in t["bands"] if _ends(months, days) <= _ends(*b["upto"]))
+    n = months + -(-days // 30)
+    own = [c for c in kb.cards if c["id"].startswith("fd_rate_") and any(a <= n <= b for a, b in c.get("tenure_bands") or ())]
+    card = next((c for c in own if (c.get("audience") == "senior_citizen") is senior), None) or next(iter(own), None) or kb.by_id("fd_basics")
+    return (Decimal(str(row["senior" if senior else "rate"])), card) if card else None
+
+
+def grown(amount: int, rate: Decimal, months: int, days: int) -> Decimal:
+    """Interest added every quarter; below six months it is simple interest, as nothing is added in between."""
+    years = Decimal(months) / 12 + Decimal(days) / 365
+    if years < Decimal("0.5"):
+        return (Decimal(amount) * (1 + rate / 100 * years)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return (Decimal(amount) * (1 + rate / 400) ** (years * 4)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+
+
+# "Kitna jama karun ki 5 saal mein 10 lakh mile?": the sum named is the goal, not what is put in
+_GOAL = re.compile(r"(?:\bkitn\w+|\bhow much|कितन\S*|किती|કેટલ\S*)(?:\W+\S+){0,4}?\W+(?:rakh|daal|dal|jama|put|deposit|invest|lagau|रख|डाल|जमा|ठेव|भर|રાખ|મૂક|જમા|ભર)", re.I)
+_REACH = re.compile(r"\b(to (get|have|reach|make)|so that|taaki|taki|chahiye|mile|milen|mil ja\w*|ban ja\w*|banane|ho ja\w*)\b|ताकि|मिले(?![ंग])|मिलें(?!ग)|मिल जा|चाहिए|बन जा|हो जा|मिळाव|हवे|होतील|જોઈએ|મળે|થાય", re.I)
+
+
+def goal_asked(text: str) -> bool:
+    t = text.lower()
+    return bool(_GOAL.search(t) and _REACH.search(t) and amount_in(t) and term_in(t) and not _NOT_PUT.search(t) and not _MONTHLY.search(t))
+
+
+_MONTHLY = re.compile(r"\b(har|per|every|each|a|prati) (mahin\w*|maheen\w*|month|maah)\b|\bmonthly\b|हर महीन|प्रति माह|हर माह|मासिक|दर महिन|दरमहा|દર મહિન", re.I)
+_SPENT = re.compile(r"\b(spen[dt]\w*|kharch\w*|paid|transactions?|statement|gay[aei]|gaya|kist|instal?ments?|charges?|fees?|insurance|bima|policy|rent|bill)\b|खर्च|किस्त|किश्त|हप्त|बीमा|विमा|ખર્ચ|હપ્ત|વીમ|कर्ज|ऋण", re.I)
+_RD = re.compile(r"\brd\b|recurring|आरडी|आवर्ती|रिकरिंग|આરડી|રિકરિંગ", re.I)
+
+
+def monthly_sum(text: str) -> int | None:
+    """The amount put away every month ("500 har mahine 2 saal tak"); None when it is not about monthly saving."""
+    t = text.lower()
+    if not (_MONTHLY.search(t) or _RD.search(t)) or _NOT_PUT.search(t) or _SPENT.search(t) or not term_in(t):
+        return None
+    if amount := amount_in(without_term(t)):
+        return amount
+    small = re.search(r"(?<![\d,.])(\d{3})(?![\d,.%])", without_term(t))
+    return int(small[1]) if small else None
+
+
+_SAVINGS = re.compile(r"\bsavings?\b|\bbachat\b|सेविंग|बचत|सेव्हिंग|સેવિંગ|બચત", re.I)
+_EARNS = re.compile(r"\b(interest|byaj|vyaj|earn)\b|ब्याज|व्याज|વ્યાજ", re.I)
+
+
+def savings_asked(text: str) -> bool:
+    """ "5 lakh savings mein rakhun to saal ka kitna byaj?"."""
+    t = text.lower()
+    return bool(_SAVINGS.search(t) and _EARNS.search(t) and amount_in(t) and not (_FD.search(t) or _RD.search(t) or _HELD.search(t) or _NOT_PUT.search(t)))
+
+
 def month_card(kb, months: int, senior: bool) -> tuple[Decimal, dict] | None:
     """The approved rate for a number of months: the card of that many years, or the bands card when it covers them."""
     if months in (12, 24, 36):
@@ -102,8 +247,10 @@ def month_card(kb, months: int, senior: bool) -> tuple[Decimal, dict] | None:
 
 def asked(text: str, about_deposits: bool, about_loans: bool = False) -> bool:
     """A question about money the caller might put in, not about a deposit they hold."""
-    t = _NAME.sub(" ", text.lower())
-    if not about_loans and _HOW_MUCH.search(t) and years_in(t) and not (_HELD.search(t) or _NOT_PUT.search(t) or _OTHER_SUM.search(t)) and amount_in(t):
+    t = _FAMILY.sub(" ", _NAME.sub(" ", text.lower()))
+    if _MONTHLY.search(t):
+        return False                             # a sum every month is not one deposit
+    if not about_loans and _HOW_MUCH.search(t) and (term_in(t) or years_in(t)) and not (_HELD.search(t) or _NOT_PUT.search(t) or _OTHER_SUM.search(t)) and amount_in(t):
         return True
     return bool(_GROW.search(t) and not _HELD.search(t) and (
         _FD.search(t) or about_deposits or (_PUT.search(t) and not _NOT_PUT.search(t) and years_in(t) is not None)) and amount_in(t))
