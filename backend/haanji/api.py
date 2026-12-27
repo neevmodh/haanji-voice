@@ -660,7 +660,7 @@ async def _twilio(ws: WebSocket):
 
     from haanji.voice.near import GAP_PHONE_DB, NearVoice
     from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
-    from haanji.voice.telephony import (STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164, mulaw8k_to_pcm16k,
+    from haanji.voice.telephony import (LAST_WORDS_S, STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164, mulaw8k_to_pcm16k,
                                         valid_stream_token)
     if not voice.enabled:
         await ws.close(code=4503)
@@ -704,12 +704,14 @@ async def _twilio(ws: WebSocket):
             line = f"phone:{caller}" if caller else None
             e = rt.new_call(mobile_from_e164(caller), bank=rt.bank_for(line), callers=(line,) if line else (), texts="phone" if reach and rt.sms_sender and phone_details() else False)
             calls[e.s.call_id] = e
+        e.can_connect = live_transfer
         await asyncio.to_thread(rt.book.open, e.s.call_id, None, "phone")
         if reach:
             rt.sms_route[e.s.call_id] = reach        # one-time codes and details are texted to the phone on the line
         speech = _with_spare(for_call(voice), e.s.call_id)
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
                                 lock=call_lock(e.s.call_id), turn_model=_turn_model(), tape=CallTape(recordings, e))
+        bridge.playing = lambda: session.speaking
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session,
                             bytes_per_s=32000)
         near = NearVoice(GAP_PHONE_DB) if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
@@ -717,10 +719,19 @@ async def _twilio(ws: WebSocket):
         listener = asyncio.create_task(ear.run())
         watcher = asyncio.create_task(watch_caller(session, AWAY_PHONE_S))
         try:
-            while not listener.done() and not watcher.done():
+            ended_at = None
+            # Once the call has ended the line stays open: the bridge closes it, or moves it to a person, after the last
+            # sentence has played. Leaving this loop would cut that sentence off and drop the caller before the transfer.
+            while e.ended or not (listener.done() or watcher.done()):
                 m = json.loads(await ws.receive_text())
                 ev = m.get("event")
+                if e.ended:
+                    ended_at = ended_at or time.monotonic()
+                    if time.monotonic() - ended_at > LAST_WORDS_S + 15:      # nothing closed it: never hold a line open
+                        break
                 if ev == "media":
+                    if e.ended:
+                        continue                       # nothing the caller says now may interrupt the closing sentence
                     pcm16 = mulaw8k_to_pcm16k(base64.b64decode(m["media"]["payload"]))
                     if pcm16 := near(pcm16):            # other voices around the phone become silence
                         session.feed(pcm16)

@@ -160,13 +160,17 @@ def mobile_from_e164(number: str) -> str | None:
     return digits[-10:] if len(digits) >= 10 else None
 
 
+LAST_WORDS_S = 20.0      # longest wait for the closing sentence to play before the line drops or moves
+
+
 class TwilioBridge:
     """Turns StreamSession events into Twilio messages and Twilio events into session calls."""
 
-    def __init__(self, ws_send, hangup, transfer=None, close_after: float = 2.5):
+    def __init__(self, ws_send, hangup, transfer=None, close_after: float = 0.5, playing=None):
         self._ws_send, self._hangup = ws_send, hangup      # async callables
         self._transfer = transfer                          # async (summary) -> None; rings a person, or None
         self._close_after = close_after
+        self.playing = playing                             # () -> bool: is the caller still hearing HaanJi?
         self.stream_sid: str | None = None
         self.dtmf = ""
         self._pending_close: asyncio.Task | None = None
@@ -191,7 +195,11 @@ class TwilioBridge:
         return int(name[4:]) if name.startswith("seq-") and name[4:].isdigit() else None
 
     async def _close_later(self, transfer_summary: str | None = None) -> None:
-        await asyncio.sleep(self._close_after)   # let the last sentence finish before the line drops or moves
+        waited = 0.0                             # let the last sentence finish before the line drops or moves
+        while self.playing is not None and self.playing() and waited < LAST_WORDS_S:
+            await asyncio.sleep(0.1)
+            waited += 0.1
+        await asyncio.sleep(self._close_after)
         if transfer_summary is not None:
             try:
                 await self._transfer(transfer_summary)
