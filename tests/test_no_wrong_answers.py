@@ -143,3 +143,17 @@ def test_the_model_is_not_asked_about_a_corrected_sum(rt, monkeypatch):
     e, _ = call(rt, c, "If I put 1 lakh in FD for 2 years what will I get")
     monkeypatch.setattr(e, "_ask_the_model", lambda text, p: pytest.fail("asked the model"))
     assert "\u20b93,00,000" in e.handle("nahi, 3 lakh").text
+
+
+@pytest.mark.parametrize("before", [(), ("mera balance batao",)])
+def test_an_angry_caller_is_asked_not_transferred(rt, monkeypatch, before):
+    e, _ = call(rt, customers(rt)[0], *before)
+    monkeypatch.setattr(e, "_ask_the_model", lambda text, p: pytest.fail("asked the model"))
+    r = e.handle("Main bahut gusse mein hoon, koi sun nahi raha")
+    assert r.parts[0].key == "care_angry" and r.move != "TRANSFER" and not r.end_call
+
+
+def test_a_name_before_a_deposit_question(rt):
+    _, r = call(rt, customers(rt)[0], "Mera naam Neha hai, FD 2 lakh ki 2 saal ke liye kitna milega")
+    assert r[0].parts[0].key == "fd_quote"
+    assert not fd_quote.asked("meri FD 2 lakh ki hai, kitna milega", False)

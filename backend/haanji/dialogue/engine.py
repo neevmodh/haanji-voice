@@ -595,7 +595,10 @@ class CallEngine:
         said, p = (text, p) if p.intent == "send_money" else self._hear_sms(text, p, just_sent)
         # The language model is the last resort: only when neither the rules nor the approved
         # knowledge base recognise the sentence (product questions never wait for it).
-        if not self._changes_the_sum(said):       # "nahi, 3 lakh" after a sum: nothing to puzzle over
+        # "Nahi, 3 lakh" after a sum is nothing to puzzle over. Anger is not a wish for a person: the model took it for one, and
+        # the caller was transferred without being asked (live, 27 Dec 2026).
+        upset = p.intent == "unknown" and followups.feeling(said) == "angry"
+        if not upset and not self._changes_the_sum(said):
             p = self._ask_the_model(said, p)
         caller = lang_hint if lang_hint in LANGS else spoken or (self.caller_lang if self.caller_lang in ("gu", "mr") else p.lang)
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
