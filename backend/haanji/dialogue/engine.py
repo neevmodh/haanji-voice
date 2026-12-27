@@ -1644,7 +1644,7 @@ class CallEngine:
         if (own_topic(text) or NOT_SOLD.search(text)) and (intent in ("unknown", "kb_question", "balance") or intent in _PRODUCT_TOPICS):
             return self._knowledge(text, asked=True)      # its own card, or "I don't have verified information"
         if intent in ("fd_maturity_amount", "fd_info", "balance", "kb_question", "unknown") and fd_quote.asked(
-                text, self.topic in ("fd", "rates", "deposits")):
+                text, self.topic in ("fd", "rates", "deposits"), self.topic in ("loan", "loans")):
             amount, years, senior = fd_quote.amount_in(text), fd_quote.years_in(text), any(
                 fd_quote.senior_in(t) for role, t in self.history[-5:] if role == "caller")   # this turn or the two before it
             if (months := fd_quote.months_in(text)) and (r := self._fd_estimate(amount, 0, senior, months)):
