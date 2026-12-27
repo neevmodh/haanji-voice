@@ -326,7 +326,7 @@ _RULES: list[tuple[str, list[str]]] = [
     ("kb_question", [
         r"^(?!.*\b(mera|mere|meri|my|emi|baaki|outstanding)\b).*\bloans?\b.{0,20}\b(byaaj|byaj|interest|rate)\b", r"^(?!.*(मेर[ाेी]|माझ|ईएमआई|किस्त|बाकी)).*लोन.{0,14}(ब्याज|व्याज|रेट|दर)",
         r"^(?!.*(માર[ાીોું]|હપ્ત|બાકી)).*લોન.{0,14}(વ્યાજ|રેટ|દર|શું જોઈએ|ડોક્યુમેન્ટ|કાગળ)", r"^(?!.*(मेर[ाेी]|किस्त|बाकी)).*के लिए (लोन|कर्ज़?) (मिल|चाहिए|है)"]),
-    ("fraud_report", [
+    ("fraud_report", [r"\b(money|amount|rupees|cash)\b.{0,25}\b(taken|gone|deducted|debited|withdrawn|missing|stolen)\b.{0,40}\b((it )?(was|is)(n'?t| not) me|not by me|i (did not|didn'?t|never)|without my)\b", 
         # stolen money, not a stolen card
         r"\b(paise|paisa|rupaye|money)\b.{0,12}\b(chura|churaa|churay\w*|chori|stolen|vanished|gayab)\b|\bchori se\b.{0,12}\b(paise|paisa)\b|\b(stole|stolen)\b.{0,12}\bmoney\b",
         r"(पैसे|पैसा|रुपये).{0,14}(चुरा|चोरी|चोरल|चोरीला|गायब)|चोरी से.{0,8}पैसे", r"પૈસા.{0,10}(ચોર|ગાયબ)",

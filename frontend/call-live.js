@@ -6,7 +6,7 @@ window.CallLive = (() => {
   let words = null, started = 0, tick = 0, muted = false, meter = 0;
 
   // ---------------------------------------------------------------- one tap says it
-  const lang = () => { const l = $("recLang").value.slice(0, 2); return l === "en" ? "hinglish" : l; };
+  const lang = () => $("recLang").value.slice(0, 2);
   const spoken = () => (words && (words[state.lang] || words[lang()] || words.hinglish)) || null;      // the language the call is in now
   const live = () => state.call && !state.ended;
 
@@ -41,7 +41,7 @@ window.CallLive = (() => {
     }
     $("asksLabel").textContent = label;
     box.innerHTML = html;
-    box.lang = lang() === "hinglish" ? "hi-Latn" : lang();
+    box.lang = live() && state.lang === "hinglish" ? "hi-Latn" : lang();
   }
   // the answers to tap take room from the conversation: keep its last line in view when they grow
   const log = $("transcript");

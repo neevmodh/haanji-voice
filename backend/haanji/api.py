@@ -736,7 +736,7 @@ async def _twilio(ws: WebSocket):
         ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session,
                             bytes_per_s=32000)
         near = NearVoice(GAP_PHONE_DB) if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
-        await session.greet()
+        await session.greet("en")                  # the welcome is in English; every answer follows the caller's language
         listener = asyncio.create_task(ear.run())
         watcher = asyncio.create_task(watch_caller(session, AWAY_PHONE_S))
         try:
