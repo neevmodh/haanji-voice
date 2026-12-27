@@ -14,6 +14,7 @@ from pathlib import Path
 
 import yaml
 
+from haanji.lang.roman import spoken_language
 from haanji.lang.digits import normalize_spoken_digits
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,9 +95,10 @@ def score_recordings(folder: Path = FOLDER, voice=None, rt=None, mobile: str | N
         if m and m[1] in script and 1 <= int(m[2]) <= len(script[m[1]]):
             jobs.append((f, m[1], int(m[2]), *script[m[1]][int(m[2]) - 1]))
     with ThreadPoolExecutor(4) as pool:
-        heard = list(pool.map(lambda j: hear(voice, j[0].read_bytes(), j[0].name, TYPES[j[0].suffix], None), jobs))
+        heard = list(pool.map(lambda j: hear(voice, j[0].read_bytes(), j[0].name, TYPES[j[0].suffix]), jobs))
     rows = []
-    for (f, lang, n, said, want), (stt, got_lang, hint) in zip(jobs, heard):
+    for (f, lang, n, said, want), (stt, hint) in zip(jobs, heard):
+        got_lang = hint or spoken_language(stt.transcript, "hinglish")
         ok, got = understood(rt, mobile, stt.transcript, want, hint)
         wrong, total = word_errors(said, stt.transcript)
         rows.append({"lang": lang, "n": n, "speaker": f.parent.name, "said": said, "heard": stt.transcript, "want": want,

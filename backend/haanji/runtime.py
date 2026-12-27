@@ -103,7 +103,7 @@ class Runtime:
         from haanji.dialogue.phrasing import Phraser
         from haanji.kb.select import CardSelector
         phraser, selector, chat = Phraser(), CardSelector(), Chat()
-        if translator is None:
+        if translator is None and os.environ.get("HAANJI_OTHER_LANGUAGES") == "1":      # off: English, Hindi, Marathi and Gujarati only
             from haanji.lang.translate import shared
             t = shared()
             translator = t if t.enabled else None

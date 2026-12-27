@@ -54,4 +54,4 @@ def test_only_working_languages_can_be_picked():
     html = Path("frontend/index.html").read_text()
     sel = html[html.index('id="recLang"'):html.index("</select>", html.index('id="recLang"'))]
     assert re.findall(r'<option value="([a-z]{2})-IN"', sel) == ["en", "hi", "mr", "gu"]
-    assert sel.count("coming soon") >= 7 and "<option disabled>" in sel
+    assert "coming soon" not in sel and sel.count("<option") == 4

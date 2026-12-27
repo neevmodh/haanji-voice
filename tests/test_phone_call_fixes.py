@@ -50,7 +50,7 @@ def test_a_regional_language_in_its_own_script_still_switches():
         s.on_final("ਮੇਰਾ ਕਾਰਡ ਗੁੰਮ ਹੋ ਗਿਆ", "pa-IN")
         await s.wait()
         return s
-    assert asyncio.run(go()).caller_lang == "pa"
+    assert asyncio.run(go()).e.caller_lang == "pa"
 
 
 def test_punjabi_number_words_are_digits():

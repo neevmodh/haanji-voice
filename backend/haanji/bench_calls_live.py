@@ -276,7 +276,7 @@ def real_parts(noise_db: float | None = None):
         return to_wav(add_noise(samples, noise_db, 0))
 
     def hear(wav, known_lang):
-        stt, lang, hint = sarvam_hear(voice, wav, "turn.wav", "audio/wav", known_lang)
+        stt, hint = sarvam_hear(voice, wav, "turn.wav", "audio/wav")
         return stt.transcript, hint, stt.ms
 
     def say_and_hear(text, lang):

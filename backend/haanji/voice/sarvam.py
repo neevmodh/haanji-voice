@@ -157,26 +157,8 @@ class SarvamVoice:
         return TtsResult(audios[0], codec, (time.perf_counter() - t0) * 1000)
 
 
-def hear(voice: SarvamVoice, audio: bytes, filename: str, content_type: str,
-         known_lang: str | None) -> tuple[SttResult, str | None, str | None]:
-    """Transcribe one caller turn the right way for their language.
-
-    Returns (result, caller_lang, lang_hint). The first time a regional language is heard, the
-    same audio is heard again in the mode that language needs (native script for Marathi and
-    Gujarati, translation to English for the rest). `lang_hint` is set when the transcript is
-    a translation, so replies and logs still use the caller's own language.
-    """
-    from haanji.lang.registry import NATIVE_UNDERSTANDING, from_sarvam, stt_plan, trusted_guess
-    if known_lang in ("en", "hi", "hinglish"):
-        known_lang = None                          # these three are heard the same way, and the caller may still change
-    mode, code = stt_plan(known_lang)
-    stt = voice.transcribe(audio, filename, content_type, mode=mode, language_code=code)
-    guess = from_sarvam(stt.language_code)
-    lang = known_lang or (guess if guess in ("en", "hi") else trusted_guess(guess, stt.transcript))
-    if lang and lang not in ("en", "hi") and known_lang is None:
-        mode, code = stt_plan(lang)
-        again = voice.transcribe(audio, filename, content_type, mode=mode, language_code=code)
-        again.ms += stt.ms
-        stt = again
-    hint = lang if lang and lang not in NATIVE_UNDERSTANDING else None
-    return stt, lang, hint
+def hear(voice: SarvamVoice, audio: bytes, filename: str, content_type: str) -> tuple[SttResult, str | None]:
+    """Transcribe one caller turn, in whatever language it is. Returns (result, a language HaanJi does not talk in or None)."""
+    from haanji.lang.registry import other_language
+    stt = voice.transcribe(audio, filename, content_type)
+    return stt, other_language(stt.language_code, stt.transcript)

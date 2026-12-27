@@ -167,6 +167,18 @@ _REGIONAL_ROMAN = set("""maru mari mara mane che chhe ketlu ketla ketli shu su t
 NATIVE_UNDERSTANDING = {"en", "hinglish", "hi", "mr", "gu"}
 
 
+ANSWERED = ("en", "hinglish", "hi", "gu", "mr")       # the only languages HaanJi talks in: English, Hindi, Gujarati, Marathi
+
+
+def other_language(sarvam_guess: str | None, text: str) -> str | None:
+    """A language HaanJi does not talk in, when both the speech service and the words say so; else None."""
+    from haanji.lang.roman import spoken_language
+    guess = from_sarvam(sarvam_guess)
+    if guess in ANSWERED or not trusted_guess(guess, text) or spoken_language(text, "") in ANSWERED:
+        return None
+    return guess
+
+
 def stt_plan(known: str | None) -> tuple[str | None, str]:
     """(mode, language_code) for the next speech-to-text call, given the caller's language so far."""
     if known in (None, "en", "hinglish", "hi"):

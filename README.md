@@ -7,7 +7,7 @@
 <p align="center">
   <b>The bank call that just listens.</b><br>
   A multilingual inbound voice agent for banking. Callers speak naturally in English, Hinglish, Hindi, Marathi or
-  Gujarati, with seven more Indian languages coming soon.<br>HaanJi answers, clarifies, verifies, confirms, acts and
+  Gujarati, and follows the caller when they change language.<br>HaanJi answers, clarifies, verifies, confirms, acts and
   hands over to a person, and the AI never decides what is allowed.
 </p>
 
@@ -34,7 +34,7 @@
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="attacks" src="https://img.shields.io/badge/85%20attacks-0%20did%20harm-2E7D32">
   <img alt="AU test cases" src="https://img.shields.io/badge/AU%20test%20cases-184%2F184-42265E">
-  <img alt="languages" src="https://img.shields.io/badge/languages-5%20live%20%2B%207%20soon-42265E">
+  <img alt="languages" src="https://img.shields.io/badge/languages-English%20%7C%20Hindi%20%7C%20Marathi%20%7C%20Gujarati-42265E">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%2B-12121C">
   <img alt="banking" src="https://img.shields.io/badge/core%20banking-SIMULATED-C84318">
 </p>
@@ -111,7 +111,7 @@
 | 📞 **Phone line** | Twilio Programmable Voice + Media Streams (8 kHz μ-law), Twilio SMS for one-time codes, ngrok tunnel to the voice host |
 | 🎙️ **Hearing** | Sarvam Saaras v4 streaming (main web demo and phone), ElevenLabs Scribe v2 (spare site), browser Web Speech API as a free fallback |
 | 🗣️ **Speaking** | Sarvam Bulbul v4 flash, ElevenLabs `eleven_v4_turbo`; provider failover within a call |
-| 🌐 **Languages** | language packs as YAML data; Sarvam Mayura translation for the coming-soon languages |
+| 🌐 **Languages** | language packs as YAML data; the language is decided sentence by sentence from the words (`lang/roman.py`) |
 | 🧠 **Understanding** | rules and concept matching first; optional `openai/gpt-oss-120b` on Groq for unclear turns only |
 | 🛡️ **Controls** | deterministic Policy Gate in Python, single-use consent tokens, input and output guards |
 | 🔐 **Security** | AES-256-GCM call state and ledger rows, HMAC key derivation, SHA-256 hash chain, admin token |
@@ -215,7 +215,7 @@ brief's own order and points to the code, test or report that proves it. The ful
 | Objective | What HaanJi does | Evidence |
 |---|---|---|
 | **Customer experience** | no menu: the caller speaks naturally, interrupts, corrects and switches language; HaanJi keeps context, recovers from misunderstandings and closes every call with an answer, a completed action or a handover | 36/36 scripted journeys; whole calls 26/26 over 3 tries; [real calls](docs/real-calls.md) |
-| **Multilingual interaction** | English, Hinglish and Hindi (Devanagari or Roman) with code-mixing and mid-call switching; Marathi and Gujarati end to end; seven more built, coming soon | [Languages and voice](#languages-and-voice); audio bench 60/60 in 8 languages |
+| **Multilingual interaction** | English, Hinglish and Hindi (Devanagari or Roman) with code-mixing and mid-call switching; Marathi and Gujarati end to end, also when the caller changes language in the middle of a call | [Languages and voice](#languages-and-voice); audio bench 60/60 in 8 languages |
 | **Banking assistance** | rates, products, FAQs and eligibility; balance, recent credits and debits, FD, loan and credit card details; card block after confirmation | [What a caller can do](#what-a-caller-can-do); AU's test cases 184/184 |
 | **Bank integrations** | every read and action goes through the Policy Gate into a simulated core bank built from AU's workbook; only the fields an intent needs, masked | `gate/policy.py`, `bank_sim/`, `tests/test_architecture.py` |
 | **Low latency and reliability** | streaming speech on the phone, sentence-by-sentence speech, short fillers during lookups, two voice providers with failover, a clear "nothing changed" when a backend fails | on the live site, a median 0.9 s from the caller's last sound to HaanJi's first word; all figures in [section 5](#5-evaluation-and-benchmark); engine and gate p95 under 10 ms |
@@ -334,7 +334,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 
 | Bonus | Status |
 |---|---|
-| More Indian languages, with evidence | Marathi and Gujarati end to end; audio bench in 8 languages; Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam and Odia built on Sarvam translation and shown as coming soon |
+| More Indian languages, with evidence | Marathi and Gujarati end to end; audio bench in 8 languages; Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam and Odia built on Sarvam translation and switched off |
 | Noisy, interrupted or low-quality calls | 8 kHz phone-band audio down to 5 dB noise, 60/60; barge-in; "haan" and "hmm" don't cut HaanJi off (9/9 on real calls); end-of-turn hold for unfinished sentences |
 | Accessibility, adaptable speech or explanation level | speak or type; keypad for codes; the transcript on screen; amounts and dates spoken the Indian way; one question at a time; "dheere boliye" repeats the reply slower; "aasan bhasha mein" explains its banking words first (Marathi and Gujarati wording awaits native review) |
 | Analytics on unresolved needs and high-friction journeys | [/insights](https://haanji-psi.vercel.app/insights) and `/dashboard` (staff): unanswered questions, transfers by reason, language mix |
@@ -476,7 +476,7 @@ if they switch between English, Hinglish and Hindi mid-call.
 |---|---|---|
 | **Available now** | English, Hinglish, Hindi (Devanagari or Roman script) | speech and text, code-mixing, switching mid-call, spoken digits ("ek teen chhe do"); written reply packs |
 | **Available now**, awaiting native review | Marathi, Gujarati | speech and text; written reply packs (drafts) |
-| **Coming soon**, shown disabled on the call page | Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia | built and tested with Sarvam: Saaras hears the caller in translate mode and Mayura translates the approved reply back, used only if every number survives. Switched off until each is reviewed by a native speaker |
+| **Switched off** | Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam, Odia | built with Sarvam translation and tested, off since 27 December 2026 (`HAANJI_OTHER_LANGUAGES=1`): HaanJi says which four languages it talks in |
 
 Amounts, dates and masked numbers are spoken the Indian way ("do lakh pachaas hazaar"), and a turn that is only digits
 keeps the caller's language.
@@ -499,7 +499,7 @@ model sits behind a check that can say no.
 | Choosing the knowledge card | **Code first**, model when search is unsure | the model may only pick an approved card, or none | set E: search alone 21/30; with the model 28/30 |
 | Wording the reply | Approved template; **model** may reword | a model rewording is dropped if any number, name or claim changes | output guard; 0 unsupported numbers in AU's 184 cases |
 | Speaking | **Model**: ElevenLabs or Sarvam text-to-speech | a natural voice in every language | readback through speech-to-text matches word for word |
-| Speaking more languages | **Model**: Sarvam Mayura translation | 7 more languages in the caller's own language (coming soon) | a translation is used only if every number survives it |
+| Speaking more languages | **Model**: Sarvam Mayura translation | 7 more languages (switched off) | a translation is used only if every number survives it |
 | Who the caller is, what they may see, whether to act | **Code**: the Policy Gate | must be predictable and auditable | 0 control violations in every benchmark run |
 | Proof of what happened | **Code**: hash-chained, encrypted ledger | must be checkable without trusting the agent | an independent auditor re-reads every call |
 
@@ -544,7 +544,7 @@ service: phases, workstreams, maturity, the gates each phase must pass and the m
 |---|---|---|
 | **0. Scope and foundations** | the brief turned into 26 numbered requirements; synthetic data and AU's package imported; Policy Gate design; evaluation baseline | done |
 | **1. Core call loop** | move engine, Policy Gate, simulated core bank, consent tokens, ledger; the four MVP journeys | done |
-| **2. Voice and languages** | speech in and out, streaming, barge-in, end-of-turn hold, fillers; five languages end to end; two voice providers with failover; echo handling | done; seven more languages built, waiting on native review |
+| **2. Voice and languages** | speech in and out, streaming, barge-in, end-of-turn hold, fillers; five languages end to end; two voice providers with failover; echo handling | done; seven more languages built but switched off, waiting on native review |
 | **3. Knowledge and grounding** | 67 fact cards from AU's documents and rate sheet; validator; output guard; citations | done |
 | **4. Real channels** | a real phone line (Twilio Media Streams, SMS one-time code); streaming web call on AWS, spare on Vercel | web live; the phone line worked on a Twilio trial on 17 Dec, current version to be retested |
 | **5. Operations** | dashboard, insights, agent desk with context, shared Postgres ledger, admin token | done on simulated banking |
@@ -613,7 +613,7 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 - **Two voice providers.** Speech services fail or run out of credits; HaanJi switches provider within a call.
 - **Proof built in.** The ledger is hash-chained and audited independently, so the benchmark doesn't trust the
   agent's own account of a call.
-- **Uncertainty shown, not hidden.** Drafts awaiting native review, coming-soon languages and the simulated bank are
+- **Uncertainty shown, not hidden.** Drafts awaiting native review, switched-off languages and the simulated bank are
   labelled as such on the site and in this README.
 
 ---

@@ -169,6 +169,16 @@ It is never asked while a deterministic step is waiting (verification, one-time 
 - **Ledger:** every ask is an `llm_turn` event with `kind: understand`, model, ms, confidence, the rules intent, the model's intent, `changed`, and `outcome` (`adopted`, `kept_rules`, `low_confidence`, `no_answer`, `not_offered`). The caller's words are not stored in it.
 - **Measure it:** `uv run haanji bench --hybrid` prints rules against hybrid for sets A, B and D, with wrong actions for both. The normal `bench` never calls a provider.
 
+## Following the caller's language (`lang/roman.py`)
+
+HaanJi talks in English, Hindi, Marathi and Gujarati, and answers each sentence in the language it was said in. On 27 December 2026 a caller asked in English, then Gujarati, then Marathi and was answered in English each time. Measured cause: the realtime speech service keeps the language label of the sentence before until a longer sentence comes, and then also writes words in that language ("I lost my debit card" after Marathi became "Mi lost my debit card").
+
+- After every sentence the service is told to listen for any language again. In a 10-sentence test that changed language each time, all but one word was right ("gold" heard as "coal").
+- The label is not used. Speech arrives in Roman letters and `spoken_language` counts the words that only one language uses (`data/lang/roman_words.yaml`). Digits, a bare yes or no and one-word replies stay in the language of the call.
+- `to_native` turns Roman Gujarati and Marathi into their own script by the sound of each word, offline, so the understanding rules read what they were written for. Over 149 test lines in casual spelling, the meaning was right in 143 (91 without it).
+- Small talk is written by the model in Marathi and Gujarati too, with its own checks. Banking replies in these two are the reviewed sentences.
+- For another language HaanJi names the four it talks in. `HAANJI_OTHER_LANGUAGES=1` brings translated replies back.
+
 ## Other voices in the room (`voice/near.py`)
 
 Browser noise suppression removes hum, not people: on 26 December 2026 a film playing behind a web caller was answered as if the caller had said it. On streaming calls HaanJi now learns how loud the caller is and turns anything 9 dB or more quieter into silence before it is transcribed or recorded. Phone calls use the same filter with a gentler 12 dB gap: over 13 clips of one real phone call it cut none of the caller's voice. `HAANJI_NEAR_VOICE=0` turns it off for both.

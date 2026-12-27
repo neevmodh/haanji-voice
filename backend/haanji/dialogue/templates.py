@@ -988,9 +988,9 @@ T: dict[str, dict[str, str]] = {
         "hi": "मैं समझ सकती हूँ, यह चिंता की बात है। आपकी सुरक्षा के लिए मैं तुरंत कार्ड ब्लॉक कर सकती हूँ, और आपको फ्रॉड टीम से जोड़ती हूँ।",
     },
     "language_note": {
-        "en": "I understand {name}. For now I'll reply in English. Say 'agent' any time and I'll connect you to a colleague who speaks {name}.",
-        "hinglish": "Main {name} samajh sakti hoon. Abhi main Hindi mein jawab dungi. Kabhi bhi 'agent' boliye, main aapko {name} bolne wale saathi se jod dungi.",
-        "hi": "मैं {name} समझ सकती हूँ। अभी मैं हिंदी में जवाब दूँगी। किसी भी समय 'एजेंट' बोलिए, मैं आपको {name} बोलने वाले साथी से जोड़ दूँगी।",
+        "en": "I can talk in English, Hindi, Marathi or Gujarati, but not in {name} yet.",
+        "hinglish": "Main Hindi, English, Marathi aur Gujarati mein baat kar sakti hoon, {name} mein abhi nahi.",
+        "hi": "मैं हिंदी, अंग्रेज़ी, मराठी और गुजराती में बात कर सकती हूँ, {name} में अभी नहीं।",
     },
     "language_note_translated": {
         "en": "I understand {name}, and my replies are translated into {name} automatically. Say 'agent' any time and I'll connect you to a colleague who speaks {name}.",
