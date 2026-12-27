@@ -112,3 +112,10 @@ def test_the_highest_rate_is_said_and_the_callers_own_is_asked(kb):
     assert "15 saal" in longer[1].text and "12 percent" in longer[1].text and "₹30,428" in longer[2].text
     total = talk(kb, loan, "total byaj kitna dena padega?", "9 percent")
     assert "byaj hai" in total[1].text and "₹26,992" in total[2].text
+
+
+@pytest.mark.parametrize("said, words", [("और साढ़े चार साल में?", ("4 साल 6 महीने", "₹3,00,000")), ("आणि सात वर्षांत किती मिळतील?", ("7", "₹3,00,000")), ("and in 5 years 8 months?", ("5 years 8 months",)),
+    ("and for my mother, she is a senior citizen?", ("7.5 percent",)), ("aur senior citizen ko?", ("7.5 percent",))])
+def test_the_next_question_is_about_the_same_deposit(kb, said, words):
+    r = talk(kb, "तीन लाख रुपये का दो साल में कितना?", said)[1]
+    assert r.move == "ANSWER" and all(w in r.text for w in words), r.text
