@@ -13,6 +13,10 @@ _GROW = re.compile(r"\b(milega|milenge|milegi|get|receive|grow|become|banega|ban
 # "3 lakh for 2 years, how much will I get back": money put away for a time, though nobody said "deposit"
 _PUT = re.compile(r"\b(rakh\w*|daal\w*|dal\w*|jama|put|keep|deposit|invest|get back|lagau\w*)\b|रख|डाल|जमा|ठेव|રાખ|મૂક|જમા")
 _NOT_PUT = re.compile(r"\b(loans?|emi|borrow|sip|mutual|insurance|salary)\b|लोन|कर्ज|ईएमआई|લોન")
+# "Teen lakh ka do saal mein kitna?": a sum, a time and "how much" are enough, unless it is money borrowed, spent or wanted
+_HOW_MUCH = re.compile(r"\b(kitn[aei]|how much|what)\b|कितन|किती|કેટલ", re.I)
+_OTHER_SUM = re.compile(r"\b(chahiye|need|want|spen[dt]\w*|kharch\w*|paid|transactions?|statement|balance|gay[aei]|gaya|kist|instal?ments?|tax|charges?|fees?|insurance|cover|bima|policy)\b|"
+                        r"चाहिए|खर्च|बैलेंस|किस्त|किश्त|हप्त|गया|गए|हवे|पाहिजे|शिल्लक|बीमा|विमा|જોઈએ|ખર્ચ|બેલેન્સ|હપ્ત|વીમ|कर्ज|ऋण", re.I)
 # a deposit the caller already has is their own data, and stays behind verification
 _HELD = re.compile(r"\b(my|mera|meri|mere|i have|matures?|matured|existing)\b|मेर[ाीे]|माझ|માર[ાીોુ]")
 # "mera naam Neha hai, FD 2 lakh ki...": their name, not their deposit
@@ -96,9 +100,11 @@ def month_card(kb, months: int, senior: bool) -> tuple[Decimal, dict] | None:
     return (Decimal(str(rate)), card) if rate else None
 
 
-def asked(text: str, about_deposits: bool) -> bool:
+def asked(text: str, about_deposits: bool, about_loans: bool = False) -> bool:
     """A question about money the caller might put in, not about a deposit they hold."""
     t = _NAME.sub(" ", text.lower())
+    if not about_loans and _HOW_MUCH.search(t) and years_in(t) and not (_HELD.search(t) or _NOT_PUT.search(t) or _OTHER_SUM.search(t)) and amount_in(t):
+        return True
     return bool(_GROW.search(t) and not _HELD.search(t) and (
         _FD.search(t) or about_deposits or (_PUT.search(t) and not _NOT_PUT.search(t) and years_in(t) is not None)) and amount_in(t))
 
