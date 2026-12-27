@@ -668,7 +668,10 @@ async def twilio_whatsapp(request: Request):
         return Response(chats.answer(sid) or whatsapp.twiml(), media_type="text/xml")
     if not chats.admit(number[1]):
         return Response(whatsapp.twiml(), media_type="text/xml")
-    out = await asyncio.to_thread(_whatsapp_turn, number[1], form, host)
+    kind = form.get("MediaContentType0", "") if form.get("NumMedia", "0") != "0" else ""
+    text, sound = await asyncio.to_thread(_whatsapp_turn, number[1], form.get("Body", ""), kind,
+                                          lambda: whatsapp.fetch_note(form.get("MediaUrl0", "")))
+    out = whatsapp.twiml(text, f"https://{host}/telephony/whatsapp/voice/{chats.keep_voice(*sound)}" if sound else None)
     chats.answered(sid, out)
     return Response(out, media_type="text/xml")
 
@@ -693,11 +696,11 @@ def _whatsapp_chat(number: str) -> tuple[CallEngine, Reply | None]:
     return e, e.greet("en")
 
 
-def _whatsapp_turn(number: str, form: dict, host: str) -> str:
-    said, hint, spoken = form.get("Body", "").strip()[:500], None, False
-    kind = form.get("MediaContentType0", "") if form.get("NumMedia", "0") != "0" else ""
+def _whatsapp_turn(number: str, body: str, kind: str, fetch) -> tuple[str, tuple[bytes, str] | None]:
+    """One message, whoever carried it (Twilio or Meta): the words of the reply, and its sound when a voice note was sent."""
+    said, hint, spoken = body.strip()[:500], None, False
     if kind.startswith("audio/"):
-        spoken, note = True, whatsapp.fetch_note(form.get("MediaUrl0", ""))
+        spoken, note = True, fetch()
         said, hint = whatsapp.listen(turn_voice, note, kind) if note else ("", None)
     with _lock:
         started = chats.call_of.get(number, "")
@@ -711,9 +714,52 @@ def _whatsapp_turn(number: str, form: dict, host: str) -> str:
         else:
             r = e._r("chat_not_heard" if spoken else "chat_only_words", "CLARIFY")
     text = r.text if welcome is None or r is welcome else f"{welcome.text}\n\n{r.text}"
-    sound = whatsapp.speak(turn_voice, r.speak, r.lang) if spoken else None
-    url = f"https://{host}/telephony/whatsapp/voice/{chats.keep_voice(*sound)}" if sound else None
-    return whatsapp.twiml(text, url)
+    return text, whatsapp.speak(turn_voice, r.speak, r.lang) if spoken else None
+
+
+@app.get("/telephony/meta/whatsapp")
+def meta_whatsapp_check(request: Request):
+    """Meta asks once, when the address is saved, whether it is ours: the agreed word is answered with Meta's number."""
+    q, meta = request.query_params, whatsapp.Meta.from_env()
+    if not meta:
+        raise HTTPException(503, "no WhatsApp line on this site")
+    if q.get("hub.mode") != "subscribe" or not hmac.compare_digest(q.get("hub.verify_token", "").encode(), meta.verify.encode()):
+        raise HTTPException(403, "wrong verify token")
+    return Response(q.get("hub.challenge", ""), media_type="text/plain")
+
+
+_meta_jobs: set = set()             # keeps a running reply from being thrown away half-way
+
+
+@app.post("/telephony/meta/whatsapp")
+async def meta_whatsapp(request: Request):
+    """WhatsApp messages straight from Meta. Meta gets its 200 at once; the reply is sent when it is ready."""
+    import asyncio
+    meta = whatsapp.Meta.from_env()
+    if not meta:
+        raise HTTPException(503, "no WhatsApp line on this site")
+    raw = await request.body()
+    if not meta.signed(raw, request.headers.get("x-hub-signature-256", "")):
+        raise HTTPException(403, "bad signature")
+    for m in meta.messages(raw):
+        if chats.first_time(m["id"]) and chats.admit(m["number"]):
+            job = asyncio.create_task(asyncio.to_thread(_meta_reply, meta, m))
+            _meta_jobs.add(job)
+            job.add_done_callback(_meta_jobs.discard)
+    return {"ok": True}
+
+
+def _meta_reply(meta: whatsapp.Meta, m: dict) -> None:
+    rt.ledger.begin_batch()                 # this runs after the request has ended, so it writes its own events
+    try:
+        text, sound = _whatsapp_turn(m["number"], m["text"], m["kind"], lambda: meta.fetch(m["media"]))
+        meta.send_text(m["number"], text)
+        if sound:
+            meta.send_voice(m["number"], *sound)
+    except Exception as err:                # noqa: BLE001 - never the number or the words in a log
+        log.warning("whatsapp reply not sent: %s: %s", type(err).__name__, err if isinstance(err, whatsapp.MetaError) else "")
+    finally:
+        rt.ledger.end_batch()
 
 
 @app.get("/telephony/whatsapp/voice/{name}")
