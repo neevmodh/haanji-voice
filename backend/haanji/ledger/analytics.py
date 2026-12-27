@@ -150,10 +150,11 @@ def speech_cost(events: list[dict], inr_per_1k_chars: float, inr_per_minute: flo
             "est_inr_per_call": round((said / 1000 * inr_per_1k_chars + minutes * inr_per_minute) / len(ids), 2)}
 
 
-def cost_summary(speech: dict, ai: dict, calls: int, resolved: int) -> dict:
-    """Speech plus priced AI use, shared over the calls HaanJi finished alone: a transferred call still costs money."""
+def cost_summary(speech: dict, ai: dict, calls: int, resolved: int, transferred: int) -> dict:
+    """Speech plus priced AI use. Calls that went to a person are paid for by the ones HaanJi finished alone; calls that were
+    simply left (a test, a closed browser tab) are in neither. Uses the average cost of a call."""
     known = [x for x in (speech.get("est_inr_per_call"), ai.get("est_inr_per_call")) if x is not None]
-    total = sum(known) * calls if known else None
+    total = sum(known) * (resolved + transferred) if known else None
     return {"est_inr_per_call": round(sum(known), 2) if known else None,
             "est_inr_per_resolved_call": round(total / resolved, 2) if known and resolved else None,
             "tokens_per_call": round(ai["tokens"] / calls) if calls else None, "ai_priced": ai.get("est_inr_per_call") is not None}
@@ -262,5 +263,5 @@ def compute(events: list[dict]) -> dict:
         "barge_in_server_ms": {"p50": _p(barge_srv, 0.5), "p95": _p(barge_srv, 0.95), "n": len(barge_srv)},
         "fillers_played": fillers,
         "turn_taking": turn_taking(turn_metrics),
-        "speech": speech, "ai": ai, "cost": cost_summary(speech, ai, n, outcomes["resolved"]),
+        "speech": speech, "ai": ai, "cost": cost_summary(speech, ai, n, outcomes["resolved"], outcomes["transferred"]),
     }
