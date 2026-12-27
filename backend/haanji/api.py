@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 from haanji import call_record
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
+from haanji.lang.scripts import add_scripts, heard_scripts, two_scripts
 from haanji.ledger.calls import owner_code
 from haanji.recordings import CallTape, Recordings
 from haanji.runtime import Runtime, phone_details
@@ -215,7 +216,7 @@ def _now(e: CallEngine) -> dict:
 
 
 def _reply(e: CallEngine, r: Reply) -> dict:
-    return {**asdict(r), **_now(e)}
+    return {**asdict(r), **_now(e), "both": two_scripts(r.text, r.lang)}
 
 
 MAX_TURNS = _setting("HAANJI_MAX_TURNS", 60)
@@ -325,7 +326,7 @@ def start_call(body: StartCall, request: Request):
 def say(call_id: str, body: Say, x_haanji_state: str | None = Header(None)):
     e = _call(call_id, x_haanji_state)
     with call_lock(call_id):
-        return _reply(e, e.handle(body.text))
+        return {**_reply(e, e.handle(body.text)), "heard_both": heard_scripts(body.text, e.caller_lang)}
 
 
 @app.post("/api/calls/{call_id}/keypad")
@@ -403,7 +404,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
     except SarvamError:
         out.update(audio_b64=None)
         tts_ms = None
-    out["heard"] = stt.transcript
+    out["heard"], out["heard_both"] = stt.transcript, heard_scripts(stt.transcript, e.caller_lang)
     out["timings_ms"] = {"stt": round(stt.ms), "engine": round(engine_ms, 1), "tts": round(tts_ms) if tts_ms else None}
     rt.ledger.append("latency", {"call_id": call_id, **out["timings_ms"], "stt_lang": stt.language_code})
     return out
@@ -492,7 +493,9 @@ async def _stream(ws: WebSocket, call_id: str):
 
     async def send(event: dict) -> None:
         if event.get("type") == "reply":         # the page needs the newest state and the active specialist here too
-            event = {**event, **await asyncio.to_thread(_now, e)}
+            event = {**event, **await asyncio.to_thread(_now, e), "both": two_scripts(event.get("text", ""), event.get("lang", "en"))}
+        elif event.get("type") == "heard":
+            event = {**event, "both": heard_scripts(event.get("text") or "", e.caller_lang)}
         await ws.send_json(event)
     session = StreamSession(e, speech, send, rt.ledger, lock=call_lock(call_id), turn_model=_turn_model(),
                             tape=CallTape(recordings, e))
@@ -940,6 +943,7 @@ def live_record(call_id: str, x_haanji_state: str | None = Header(None)):
     events, intact = rt.ledger.call(call_id)
     rec = call_record.build(events, intact and _chain_ok())
     recordings.attach(call_id, rec["steps"])
+    add_scripts(rec["steps"])
     return {**rec, "encrypted_at_rest": rt.ledger.encrypted}
 
 
@@ -1019,6 +1023,7 @@ def past_call(call_id: str, request: Request, x_haanji_me: str | None = Header(N
     whole = intact and _chain_ok()
     rec = call_record.build(events, whole)
     recordings.attach(call_id, rec["steps"])
+    add_scripts(rec["steps"])
     return {"call_id": call_id, "started_at": events[0]["ts"], **rec, "receipt": build(events, whole),
             "store": rt.ledger.backend, "encrypted_at_rest": rt.ledger.encrypted}
 

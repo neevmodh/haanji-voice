@@ -102,7 +102,7 @@ async function startStreamVoice() {
       onClose: () => leaveStream(),
       onText: (text, done) => browserSay(text, state.lang, done),   // both server voices failed for this sentence
       onEvent: (ev) => {
-        if (ev.type === "heard") bubble("caller", ev.text);
+        if (ev.type === "heard") bubble("caller", ev.text, "", ev.both);
         else if (ev.type === "reply") {
           setMic("speaking", "HaanJi is speaking…");
           if (ev.move === "GREET" && state.greeted === state.call) return;   // the greeting is already on screen
@@ -166,7 +166,7 @@ async function startServerVoice() {
         const r = await res.json();
         if (state.ended) return;
         if (r.empty) { setMic("listening", "Listening… just talk"); return; }
-        bubble("caller", r.heard);
+        bubble("caller", r.heard, "", r.heard_both);
         render(r);
       },
     });
@@ -202,9 +202,11 @@ async function send(text) {
   if (!state.call || state.ended || !text.trim() || state.busy) return;
   if (streaming() && StreamVoice.isOpen()) { StreamVoice.say(text); return; }   // same voice and same "stop" as speech
   state.busy = true;
-  bubble("caller", text);
+  const mine = bubble("caller", text);
   try {
-    render(await post(`/api/calls/${state.call}/say`, { text }));
+    const r = await post(`/api/calls/${state.call}/say`, { text });
+    if (r.heard_both) mine.innerHTML = CallRecord.words(text, r.heard_both);
+    render(r);
   } finally {
     state.busy = false;
   }
@@ -227,7 +229,7 @@ function render(r) {
   state.last = r;
   const t = r.timings_ms ? `heard in ${r.timings_ms.stt} ms, decided in ${r.timings_ms.engine} ms, voice in ${r.timings_ms.tts ?? "–"} ms` : "";
   why(r);
-  bubble("agent", r.text, [r.citations.length ? "Source: " + r.citations.map((c) => (c === "SIMULATED_CBS" ? "simulated bank record" : c)).join(", ") : "", t].filter(Boolean).join(" · "));
+  bubble("agent", r.text, [r.citations.length ? "Source: " + r.citations.map((c) => (c === "SIMULATED_CBS" ? "simulated bank record" : c)).join(", ") : "", t].filter(Boolean).join(" · "), r.both);
   if (r.texted) bubble("texted", r.texted).setAttribute("aria-label", "SMS to the registered number, simulated: " + r.texted);
   document.querySelectorAll("#moves li").forEach((li) => {
     if (li.dataset.move === r.move) li.classList.add("seen");   // moves already used in this call stay marked
@@ -368,10 +370,10 @@ function browserSay(text, lang, done) {
 }
 
 // ------------------------------------------------------------------ panels
-function bubble(cls, text, meta) {
+function bubble(cls, text, meta, both) {
   const li = document.createElement("li");
   li.className = cls;
-  li.textContent = text;
+  if (both) li.innerHTML = CallRecord.words(text, both); else li.textContent = text;
   if (meta) { const m = document.createElement("span"); m.className = "meta"; m.textContent = meta; li.appendChild(m); }
   $("transcript").appendChild(li);
   li.scrollIntoView({ block: "end", behavior: "smooth" });

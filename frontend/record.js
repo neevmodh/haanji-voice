@@ -18,6 +18,11 @@ window.CallRecord = (() => {
     } catch (_) { return undefined; }      // storage is switched off: the call works, it just cannot be found again here
   }
 
+  // a Hindi, Gujarati or Marathi line in its own script, and the same words in Roman letters under it. Other lines as they are.
+  const words = (text, both, lang) => (both
+    ? `<span lang="${esc(both.script)}">${esc(both.native)}</span><span class="roman" lang="${esc(both.script)}-Latn">${esc(both.roman)}</span>`
+    : `<span lang="${esc(lang || "en")}">${esc(text)}</span>`);
+
   const kind = (s) => (s.type === "check" ? s.tone : s.type);
   const NAME = { caller: "Caller", agent: "HaanJi", ok: "Check passed", wait: "Check: something is still needed", stop: "Refused", done: "Done by the bank", sms: "SMS sent", note: "Note", system: "Technical record" };
 
@@ -63,7 +68,7 @@ window.CallRecord = (() => {
   function peek(el, s, listen, why = "No voice was saved for this line.") {
     const spoken = s.type === "caller" || s.type === "agent", can = spoken && s.voice?.length && listen;
     el.hidden = false;
-    el.innerHTML = `<p class="peek-who"><i class="block ${kind(s)}"></i><b>${NAME[kind(s)]}</b><time>${clock(s.at)}</time></p><p class="peek-text" lang="${esc(s.lang || "en")}">${esc(s.text)}</p>`;
+    el.innerHTML = `<p class="peek-who"><i class="block ${kind(s)}"></i><b>${NAME[kind(s)]}</b><time>${clock(s.at)}</time></p><p class="peek-text">${words(s.text, s.both, s.lang)}</p>`;
     if (!spoken) return;
     if (!can) { el.insertAdjacentHTML("beforeend", `<p class="small muted">${why}</p>`); return; }
     const b = document.createElement("button");
@@ -77,8 +82,8 @@ window.CallRecord = (() => {
   function line(s) {
     if (s.type === "system") return "";
     const at = `<time>${clock(s.at)}</time>`;
-    if (s.type === "caller") return `<li class="caller" data-seq="${s.seq}"><p lang="${esc(s.lang)}">${esc(s.text)}</p>${at}</li>` + (s.understood ? `<li class="why" data-seq="${s.seq}"><b>${esc(s.understood)}</b></li>` : "");
-    if (s.type === "agent") return `<li class="agent" data-seq="${s.seq}"><p lang="${esc(s.lang)}">${esc(s.text)}</p><span class="meta">${[s.sources.length ? "Source: " + esc(s.sources.join(", ")) : "", s.wait_ms ? `voice after ${(s.wait_ms / 1000).toFixed(1)} s` : ""].filter(Boolean).join(" · ")}</span>${at}</li>`;
+    if (s.type === "caller") return `<li class="caller" data-seq="${s.seq}"><p>${words(s.text, s.both, s.lang)}</p>${at}</li>` + (s.understood ? `<li class="why" data-seq="${s.seq}"><b>${esc(s.understood)}</b></li>` : "");
+    if (s.type === "agent") return `<li class="agent" data-seq="${s.seq}"><p>${words(s.text, s.both, s.lang)}</p><span class="meta">${[s.sources.length ? "Source: " + esc(s.sources.join(", ")) : "", s.wait_ms ? `voice after ${(s.wait_ms / 1000).toFixed(1)} s` : ""].filter(Boolean).join(" · ")}</span>${at}</li>`;
     if (s.type === "sms") return `<li class="texted" data-seq="${s.seq}">${esc(s.text)}</li>`;
     return `<li class="why" data-seq="${s.seq}"><span class="${kind(s)}">${esc(s.text)}</span></li>`;
   }
@@ -94,5 +99,5 @@ window.CallRecord = (() => {
   const shape = (c) => c.specialists[c.specialists.length - 1] || "key";
   const title = (c) => c.topics.find((t) => t !== "Talk to a person") || c.topics[0] || "Short call";
 
-  return { me, blocks, play, hush, peek, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
+  return { words, me, blocks, play, hush, peek, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
 })();
