@@ -94,7 +94,7 @@ def _tool(name, tier, action, *args):
 
 
 # what a transaction question may narrow to (see nlu.tx_filters); none of it widens what is shown
-TX_FILTERS = ("kind", "direction", "min_amount", "amount", "approx", "days", "month", "latest", "largest")
+TX_FILTERS = ("kind", "direction", "min_amount", "amount", "approx", "days", "month", "latest", "largest", "spending")
 
 TOOLS: dict[str, Tool] = {t.name: t for t in [
     _tool("get_balance", Tier.VERIFIED, False, "account_last4"),
@@ -410,6 +410,9 @@ class PolicyGate:
         since = (today - timedelta(days=int(filt["days"]))) if "days" in filt else \
             (today.replace(day=1) if filt.get("month") else None)
 
+        if filt.get("spending"):
+            return self._spending(a, rows, filt, since, today)
+
         def match(t, window=True):
             if filt.get("kind") and filt["kind"] not in t["description"].lower():
                 return False
@@ -435,6 +438,26 @@ class PolicyGate:
             if earlier:
                 out["last_match"] = view(earlier[0])
         return out
+
+    @staticmethod
+    def _spending(a: dict, rows: list[dict], filt: dict, since, today) -> dict:
+        """Totals of the money that went out, by what the bank's record calls it. Twelve months when no time was named."""
+        spent = [t for t in rows if t["type"] == "D" and t["date"] <= today.isoformat()]
+        base = {"account_last4": last4(a["account_number"]), "filtered": True, "filters": filt, "transactions": []}
+        first = today.replace(day=1)
+        if filt["spending"] == "months":
+            before = (first - timedelta(days=1)).replace(day=1)
+            total = lambda lo, hi: round(sum(t["amount"] for t in spent if lo.isoformat() <= t["date"] < hi), 2)
+            now, last = total(first, "9999"), total(before, first.isoformat())
+            return {**base, "since": before.isoformat(), "count": 0, "total": now, "spending": {"this_month": now, "last_month": last}}
+        since = since or (today - timedelta(days=365))
+        spent = [t for t in spent if t["date"] >= since.isoformat()]
+        kinds: dict[str, float] = {}
+        for t in spent:
+            kinds[t["description"]] = kinds.get(t["description"], 0) + t["amount"]
+        top = sorted(kinds.items(), key=lambda k: -k[1])[:3]
+        return {**base, "since": since.isoformat(), "count": len(spent), "total": round(sum(t["amount"] for t in spent), 2),
+                "spending": {"kinds": [{"kind": k, "amount": round(v, 2)} for k, v in top]}}
 
     def _view_get_relationship_summary(self, cif, args):
         c = self._bank.customer(cif)

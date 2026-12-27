@@ -143,6 +143,25 @@ _AMOUNT = re.compile(r"(?:₹|\brs\.?\s*|\binr\s*|रु\.?\s*)\s*([\d,]+(?:\.\d
 _ABOVE = r"(above|over|more than|greater than|at least|se zyada|se jyada|se upar|से ज्यादा|से ज़्यादा|से अधिक|से ऊपर)"
 
 
+# "where does my money go", "is mahine kitna kharch hua": totals by kind, not a list of payments
+_SPEND = r"(?:\bspen[dt]\w*|\bkharch\w*|खर्च|ખર્ચ)"
+_MOST = r"(?:\bmost\b|\bsabse (?:zyada|jyada|zada)\b|सबसे (?:ज़्यादा|ज्यादा)|सर्वात जास्त|सर्वाधिक|સૌથી વધુ|સૌથી વધારે)"
+_SPENDING = re.compile(
+    rf"\bspending\b|{_SPEND}.{{0,30}}(?:\bpattern|\bhabits?|\bsummary|\bhisaa?b|\bbreak ?up|\bbreakdown|हिसाब|हिशोब|હિસાબ)"
+    rf"|(?:\bwhere\b|\bon what\b|\bkahaa?n?\b|\bkis (?:cheez|chiz|par|pe|pr)\b|कहाँ|कहां|किस (?:चीज़?|पर)|कुठे|कशावर|ક્યાં|શેમાં|શેના પર).{{0,45}}{_SPEND}"
+    rf"|{_SPEND}.{{0,30}}(?:\bkahaa?n?\b|\bkis (?:cheez|chiz|par|pe|pr)\b|कहाँ|कहां|किस (?:चीज़?|पर)|कुठे|कशावर|ક્યાં|શેમાં|શેના પર)"
+    rf"|(?:\bhow much\b|\bkitn[aei]\b|कितन|किती|કેટલ).{{0,30}}{_SPEND}|{_SPEND}.{{0,12}}(?:\bkitn[aei]\b|कितन|किती|કેટલ)", re.I)
+_LAST_MONTH = r"(?:\blast month\b|\bpichh?le (?:mahine|month)\b|पिछले महीने|मागच्या महिन्या|गेल्या महिन्या|ગયા મહિના)"
+_MORE_THAN = r"(?:\b(?:more|less|compared?|than|zyada|jyada|kam)\b|ज़्यादा|ज्यादा|कम|जास्त|कमी|વધુ|વધારે|ઓછ)"
+
+
+def spending(text: str) -> str | None:
+    """"months" for this month against the last, "kinds" for where the money went, else None."""
+    if re.search(_SPEND, text, re.I) and re.search(_LAST_MONTH, text, re.I) and re.search(_MORE_THAN, text, re.I):
+        return "months"
+    return "kinds" if _SPENDING.search(text) else None
+
+
 def tx_filters(text: str) -> dict:
     """What a transaction question narrows to: kind, debit or credit, amount, a window back from today,
     and a sender's name (which the bank's records don't hold, so the agent says so)."""
@@ -202,6 +221,8 @@ def tx_filters(text: str) -> dict:
         f["month"] = True
     if f.get("days") is None:
         f.pop("days", None)
+    if not f.get("kind") and "amount" not in f and "min_amount" not in f and (way := spending(t)):
+        return {"spending": way, **{k: f[k] for k in ("days", "month") if k in f}}
     who = re.search(r"\bfrom ([A-Z][a-z]+)|([A-Z][a-z]+) (?:के नाम से|ke naam se|se paise|से पैसे)", text)
     if who and (who.group(1) or who.group(2)) not in ("UPI", "ATM", "The", "My"):
         f["payee"] = who.group(1) or who.group(2)
@@ -411,7 +432,9 @@ _RULES: list[tuple[str, list[str]]] = [
     ("credit_card_info", [r"^(?!.*\b(interest|byaj|charges?|fees?|late)\b)(?=.*\bcredit card\b).*\b(kitna (dena|bharna|baaki|baki)|bakaya|baaki|owe)\b",
                           r"^(?!.*(ब्याज|शुल्क|फीस|फ़ीस|चार्ज))(?=.*क्रेडिट कार्ड).*(बकाया|देना है|भरना है|बाकी|बाक़ी)"]),
     # salary that came or didn't, and money spent
-    ("transactions", [r"\b(?:salary|tan?kh?wah)\b.{0,15}\b(aa|aayi|aai|aaya|mili|come|came|credit\w*|aa ga\w+)\b", r"(सैलरी|तनख़?्?वाह|तनखा|वेतन|पगार|પગાર).{0,12}(आ गई|आई|आया|मिली|आला|जमा|આવ્યો|આવી)",
+    ("transactions", [r"^(?!.*\b(hospital|medical|ilaa?j|bima|insurance|cover|shaadi|shadi|padhai|ghar|limit|card|fee)\b)(?:" + _SPENDING.pattern + r"|(?=.*" + _LAST_MONTH + r")(?=.*" + _MORE_THAN + r").*" + _SPEND + r")",
+                      r"^(?!.*\b(hospital|insurance|limit|card|fee|ghar)\b).*(?:" + _SPENDING.pattern + r")",
+                      r"\b(?:salary|tan?kh?wah)\b.{0,15}\b(aa|aayi|aai|aaya|mili|come|came|credit\w*|aa ga\w+)\b", r"(सैलरी|तनख़?्?वाह|तनखा|वेतन|पगार|પગાર).{0,12}(आ गई|आई|आया|मिली|आला|जमा|આવ્યો|આવી)",
                       r"^(?!.*\b(hospital|medical|ilaa?j|bima|insurance|cover|shaadi|shadi|padhai|ghar)\b).*\bkharcha?\b", r"\bhow much\b.{0,20}\b(spend|spent)\b", r"\bmahine\b.{0,20}\b(paisa|paise) (ga(ya|ye|e)|kharch\w*)\b"]),
     ("relationship_summary", [r"\btotal (money|amount|paisa)\b.{0,15}\b(i have|have i|mera|mere|with (you|the bank))\b", r"\bkul (kitna )?(paisa|paise)\b"]),
     ("card_channel", [

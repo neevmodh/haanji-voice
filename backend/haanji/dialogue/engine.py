@@ -414,6 +414,9 @@ def wants_simpler(text: str) -> bool:
     return len(text.split()) <= 9 and bool(_SIMPLER.search(text)) and parse(text).intent in ("unknown", "repeat", "kb_question")
 
 
+_ELDER = re.compile(r"\b(senior|elderly|old (man|woman|person)|buzurg|budh?[aei]+|umar)\b|सीनियर|वरिष्ठ|बुज़ुर्ग|बुजुर्ग|उम्र|ज्येष्ठ|वय|સિનિયર|સીનિયર|વરિષ્ઠ|વૃદ્ધ|ઉંમર", re.I)
+
+
 def wants_slower(text: str) -> bool | None:
     """True for "dheere boliye", False for "normal speed", None for anything else. Only short, separate requests count:
     "speak slowly and block my card" stays a request about the card."""
@@ -569,6 +572,10 @@ class CallEngine:
             self.guard_hit, p = None, Parse("distress", {}, 1.0, p.lang)
         elif not self.guard_hit and wants_slower(text) is not None:
             self.slow = bool(wants_slower(text))
+            if self.slow and self.awaiting is None and (_ELDER.search(text) or not any(who == "caller" for who, _ in self.history)):
+                self.caller_lang = spoken or p.lang        # nothing worth saying again yet: a promise, not the welcome once more
+                self.lang = reply_language(self.caller_lang, PACKS)
+                return self._repeat(text, "slower", self._r("slow_ok", "ANSWER"))
             return self._repeat(text, "slower" if self.slow else "normal_speed")
         if not self.guard_hit and wants_simpler(text):
             self.slow = True
@@ -780,7 +787,7 @@ class CallEngine:
         self.awaiting = None
         return self._r("anything_else", "ANSWER")
 
-    def _repeat(self, text: str, intent: str = "repeat") -> Reply:
+    def _repeat(self, text: str, intent: str = "repeat", instead: Reply | None = None) -> Reply:
         """The last reply again, word for word. Nothing else moves: a pending question stays pending.
         "Simpler" puts the plain meaning of its banking words first; the reply itself is never cut or reworded."""
         said = next((t for role, t in reversed(self.history) if role == "agent"), "")
@@ -794,7 +801,8 @@ class CallEngine:
             meaning = explain(said, self.lang)
             if meaning and not said.startswith(meaning):
                 said, spoken = f"{meaning} {said}", f"{meaning} {spoken}"
-        r = Reply(said, spoken, self._last_move or "ANSWER", lang, intent)
+        r = instead or Reply(said, spoken, self._last_move or "ANSWER", lang, intent)
+        r.intent = intent
         keys, tries = self._last_keys, self._wait_tries
         self._log_reply(r)
         self._last_keys, self._wait_tries = keys, tries
@@ -1180,6 +1188,19 @@ class CallEngine:
         return self._fd_estimate(facts["amount"], facts["years"], facts["senior"] or fd_quote.senior_in(text)) if months in (12, 24, 36) \
             else self._fd_estimate(facts["amount"], 0, facts["senior"], months)
 
+    def _spending(self, d: dict) -> Reply:
+        """Where the money went, or this month against the last, from the totals the Policy Gate gives."""
+        s, L, digits = d["spending"], self.lang, _dig(d["account_last4"], self.lang)
+        if "last_month" in s:
+            now, before = s["this_month"], s["last_month"]
+            key = "spend_same" if now == before else "spend_more" if now > before else "spend_less"
+            return self._r(key, "ANSWER", digits=digits, now=_amt(now, L), before=_amt(before, L), gap=_amt(abs(now - before), L))
+        if not s["kinds"]:
+            return self._r("spend_none", "ANSWER", digits=digits, date=_date(d["since"], L))
+        r = self._r("spend", "ANSWER", digits=digits, date=_date(d["since"], L), total=_amt(d["total"], L),
+                    kind=s["kinds"][0]["kind"], amount=_amt(s["kinds"][0]["amount"], L))
+        return r + self._r("spend_next", "ANSWER", kind=s["kinds"][1]["kind"], amount=_amt(s["kinds"][1]["amount"], L)) if len(s["kinds"]) > 1 else r
+
     def _call_summary(self) -> Reply:
         """What was asked and done on this call, and its reference. Only topics, so nothing private is read out again."""
         L = self.lang
@@ -1198,7 +1219,26 @@ class CallEngine:
             r = self._without_tail(r) + self._route(piece, parse(piece))
         return r
 
+    def _payments_again(self, text: str) -> Reply | None:
+        """ "1000 nahi, 5000 bola tha" about payments: the same question with that amount, also before it could be answered."""
+        if self.guard_hit or followups.put_right(text) is None:
+            return None
+        waiting = self.awaiting in ("auth", "clarify") and self.pending and self.pending["intent"] == "transactions"
+        last = self.pending["args"] if waiting else self._sendable["args"] if (
+            self.awaiting in (None, "sms_offer") and self._sendable and self._sendable["what"] == "get_transactions") else None
+        key = next((k for k in ("min_amount", "amount") if last and last.get(k)), None)
+        amount = followups.sum_change(text).get("amount")
+        if not key or not amount:
+            return None
+        if not waiting:
+            self.awaiting = None
+            return self._run("transactions", {**last, key: float(amount)})
+        self.pending["args"][key] = float(amount)
+        return self._r("ask_verify", "VERIFY") if self.awaiting == "auth" else self._ask_clarify()
+
     def _route(self, text: str, p) -> Reply:
+        if r := self._payments_again(text):
+            return r
         a = self.awaiting
         if a is None and p.intent in ("unknown", "digits", "kb_question", "loan_info", "transactions") and (r := self._sum_again(text)):
             return r
@@ -1982,6 +2022,10 @@ class CallEngine:
                     return r + self._r("sms_offer", "ANSWER", n=len(rows))
             else:
                 f = d["filters"]
+                if d.get("spending") is not None:
+                    r = self._spending(d)
+                    r.citations.append("SIMULATED_CBS")
+                    return r + self._r("anything_else", "ANSWER")
                 base = word("tx_" + (f.get("kind") or f.get("direction") or "any"), L)
                 key = "above_amt" if "min_amount" in f else ("about_amt" if f.get("approx") else "of_amt") \
                     if ("min_amount" in f or "amount" in f) else None
