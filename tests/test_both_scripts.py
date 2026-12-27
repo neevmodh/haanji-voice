@@ -72,3 +72,8 @@ def test_the_call_and_its_record_carry_both():
     steps = c.get(f"/api/calls/{d['call_id']}/record", headers={"X-HaanJi-State": r["state"]}).json()["steps"]
     caller = next(s for s in steps if s["type"] == "caller")
     assert caller["both"]["native"] == "मेरा बैलेंस बताओ" and caller["text"] == "Mera balance batao"
+
+
+def test_ki_is_written_as_the_word_that_is_meant():
+    assert "लिए कि आप" in two_scripts("Yeh pakka karne ke liye ki aap hi baat kar rahe hain.", "hinglish")["native"]
+    assert "कार्ड की जानकारी" in two_scripts("Card ki jaankari", "hinglish")["native"]

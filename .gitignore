@@ -14,6 +14,7 @@ __pycache__/
 dist/
 # runtime
 *.sqlite
+*.sqlite-*
 *.db
 ledger/*.jsonl
 audio_cache/

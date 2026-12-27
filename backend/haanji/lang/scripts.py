@@ -20,6 +20,10 @@ _LETTERS = re.compile(r"[A-Za-z]+")
 _NATIVE = re.compile(r"[\u0900-\u0963\u0972\u0A80-\u0AE3]+")
 
 
+# "ki" is two words in Hindi: "card की", but "poochiye कि" after a verb
+_THAT = re.compile(r"((?:है|हैं|हूँ|लिए|दीजिए|कीजिए|पूछिए|बताइए|बताओ|बताएगी|देखिए|मतलब) )की(?= )")
+
+
 @lru_cache(maxsize=1)
 def _data() -> tuple[dict, dict, dict, dict]:
     """Hinglish to Devanagari; the same by sound, for other spellings; Devanagari back to Hinglish; and to English."""
@@ -132,6 +136,7 @@ def two_scripts(text: str, lang: str) -> dict | None:
     if script_of(text) == "latin":
         native = _LETTERS.sub(lambda m: _hindi_word(m.group(0)), text) if code == "hi" else roman.to_native(text, code)
         if code == "hi":
+            native = _THAT.sub(r"\1कि", native)
             native = re.sub(r"(?<=[\u0900-\u097F])\.(?=\s|$)", "।", native)
         out = {"native": native, "roman": text}
     else:
