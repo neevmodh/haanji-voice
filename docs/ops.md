@@ -179,6 +179,10 @@ HaanJi talks in English, Hindi, Marathi and Gujarati, and answers each sentence 
 - Small talk is written by the model in Marathi and Gujarati too, with its own checks. Banking replies in these two are the reviewed sentences.
 - For another language HaanJi names the four it talks in. `HAANJI_OTHER_LANGUAGES=1` brings translated replies back.
 
+## Both writings on the screen (`lang/scripts.py`)
+
+The call page and the record of past calls show Hindi, Marathi and Gujarati in their own script, with the same words in Roman letters (Hinglish style) under them. English is shown once. This is display only: the rules, the voice and the audit record keep the text they had. Words come from `data/lang/hinglish_words.yaml`; a Hindi word that is not listed stays in Roman letters. Only letters are rewritten, so amounts and digits cannot change, and a test checks that for every reply line.
+
 ## Other voices in the room (`voice/near.py`)
 
 Browser noise suppression removes hum, not people: on 26 December 2026 a film playing behind a web caller was answered as if the caller had said it. On streaming calls HaanJi now learns how loud the caller is and turns anything 9 dB or more quieter into silence before it is transcribed or recorded. Phone calls use the same filter with a gentler 12 dB gap: over 13 clips of one real phone call it cut none of the caller's voice. `HAANJI_NEAR_VOICE=0` turns it off for both.

@@ -1,0 +1,84 @@
+# Used by backend/haanji/lang/scripts.py to show what is said in both writings. Never used to understand or to speak.
+# hindi:   Hinglish words in Devanagari. When several spellings share a word, the first is the one shown in Roman letters.
+# english: English words in Devanagari, also turned back to English from Hindi, Marathi and Gujarati lines.
+# Product names, short forms (FD, OTP, UPI) and unknown words stay in Roman letters.
+hindi: >-
+  mat=मत loon=लूँ lun=लूँ aa=आ tay=तय pooch=पूछ rok=रोक roko=रोको hon=हों gin=गिन sake=सके saki=सकी hmm=हम्म lenden=लेनदेन jaan=जान jaaniye=जानिए sunaiye=सुनाइए samjha=समझा samjhi=समझी samjhao=समझाओ samjhaiye=समझाइए nikala=निकाला nikale=निकाले nikalwana=निकलवाना karaana=कराना dilgir=दिलगीर
+  sa=सा si=सी aadhaar=आधार aage=आगे aaj=आज aakhri=आख़िरी aana=आना aane=आने aap=आप aapka=आपका aapke=आपके aapki=आपकी aapko=आपको aapne=आपने aapse=आपसे
+  aaram=आराम aarambh=आरंभ aata=आता aate=आते aati=आती aath=आठ aawaaz=आवाज़ awaaz=आवाज़ aaya=आया aaye=आए aayega=आएगा aayegi=आएगी aayi=आई abhi=अभी
+  accha=अच्छा acha=अच्छा achha=अच्छा achhe=अच्छे achhi=अच्छी adhiktam=अधिकतम afsos=अफ़सोस agar=अगर agle=अगले agli=अगली aisa=ऐसा akele=अकेले alag=अलग
+  alawa=अलावा alvida=अलविदा andaaza=अंदाज़ा andaaze=अंदाज़े anjaan=अनजान ank=अंक apna=अपना apne=अपने apni=अपनी arre=अरे asli=असली aur=और ausatan=औसतन
+  ab=अब baad=बाद baaki=बाकी baki=बाकी baare=बारे bare=बारे baat=बात baatein=बातें bacha=बचा bachane=बचाने bachat=बचत bachchon=बच्चों bachhe=बच्चे bachi=बची bada=बड़ा
+  bade=बड़े badi=बड़ी badal=बदल badalna=बदलना badalne=बदलने badh=बढ़ badha=बढ़ा badhiya=बढ़िया badla=बदला badlaav=बदलाव badle=बदले baithta=बैठता baja=बजा baje=बजे
+  bakaya=बकाया banegi=बनेगी banega=बनेगा banwana=बनवाना banwane=बनवाने ban=बन bana=बना band=बंद bas=बस bahut=बहुत bohot=बहुत baar=बार bache=बचे bhar=भर bata=बता
+  bataiye=बताइए bataaiye=बताइए bataeeye=बताइए bataiyega=बताइएगा batana=बताना batao=बताओ bataoon=बताऊँ batati=बताती bataungi=बताऊँगी bataya=बताया
+  bataye=बताए batayegi=बताएगी batayein=बताएँ batua=बटुआ bech=बेच bechta=बेचता behtar=बेहतर bhaiya=भैया bhai=भाई bhari=भरी bhariye=भरिए bharne=भरने
+  bharna=भरना bhasha=भाषा bhej=भेज bheja=भेजा bheje=भेजे bhejne=भेजने bhejo=भेजो bhejoon=भेजूँ bhejna=भेजना bhejiye=भेजिए bhi=भी bhool=भूल bilkul=बिल्कुल bina=बिना bol=बोल
+  boliye=बोलिए bolkar=बोलकर bolne=बोलने bolta=बोलता bolti=बोलती bolo=बोलो bola=बोला bulao=बुलाओ buzurgon=बुज़ुर्गों byaj=ब्याज byaaj=ब्याज beech=बीच bazaar=बाज़ार
+  chaar=चार char=चार chahein=चाहें chahenge=चाहेंगे chahiye=चाहिए chaahiye=चाहिए chahiyein=चाहिए chahta=चाहता chahti=चाहती chahte=चाहते chala=चला chalate=चलाते
+  chale=चले chalega=चलेगा chali=चली chalo=चलो chalu=चालू chal=चल chalta=चलता chalti=चलती cheez=चीज़ cheezon=चीज़ों chhe=छह chhah=छह chhodo=छोड़ो chhoot=छूट chhote=छोटे
+  chhoti=छोटी chhota=छोटा chinta=चिंता chori=चोरी chuka=चुका chukane=चुकाने chukate=चुकाते chukaya=चुकाया chuke=चुके chuki=चुकी chunne=चुनने chunte=चुनते
+  chunti=चुनती chuniye=चुनिए chura=चुरा chutkula=चुटकुला chai=चाय dabaiye=दबाइए darwaza=दरवाज़ा dauran=दौरान dar=दर dega=देगा degi=देगी dekh=देख dekha=देखा dekhiye=देखिए
+  dekhna=देखना dekhti=देखती dekhta=देखता den=दें dein=दें dene=देने dena=देना desh=देश deta=देता dete=देते deti=देती de=दे dhanyavaad=धन्यवाद dhanyawad=धन्यवाद dheema=धीमा dheere=धीरे
+  dhokha=धोखा dhoondh=ढूँढ dhyan=ध्यान di=दी dijiye=दीजिए dikh=दिख dikhana=दिखाना dikhao=दिखाओ dikhega=दिखेगा dikhne=दिखने dikhta=दिखता dikhte=दिखते din=दिन dino=दिनों dinon=दिनों
+  diya=दिया diye=दिए do=दो dobara=दोबारा dono=दोनों donon=दोनों doongi=दूँगी dungi=दूँगी doon=दूँ doosra=दूसरा doosre=दूसरे doosri=दूसरी dusra=दूसरा dusre=दूसरे dusri=दूसरी dopahar=दोपहर dost=दोस्त
+  dukaan=दुकान dukh=दुख ek=एक fayda=फ़ायदा fayde=फ़ायदे gaadi=गाड़ी gaadiyon=गाड़ियों gaana=गाना galat=ग़लत gaya=गया gayab=गायब gaye=गए gayi=गई gai=गई gehno=गहनों
+  ghar=घर ghanta=घंटा ghante=घंटे gina=गिना girvi=गिरवी gum=गुम haal=हाल haan=हाँ haa=हाँ han=हाँ haanji=हाँ-जी hafte=हफ़्ते hai=है hain=हैं hamara=हमारा hamare=हमारे hamari=हमारी har=हर hata=हटा
+  hazaar=हज़ार hazar=हज़ार he=है hi=ही hisaab=हिसाब ho=हो hoga=होगा hogi=होगी honge=होंगे hokar=होकर hona=होना hone=होने honi=होनी hoon=हूँ hun=हूँ hota=होता hote=होते hoti=होती hua=हुआ hue=हुए
+  hui=हुई hum=हम humko=हमको humein=हमें hamein=हमें humse=हमसे hafta=हफ़्ता ilaaj=इलाज in=इन inhe=इन्हें inke=इनके inka=इनका inmein=इनमें insaan=इंसान is=इस ise=इसे isi=इसी iska=इसका iske=इसके iski=इसकी
+  isko=इसको isliye=इसलिए ismein=इसमें isme=इसमें ispar=इस-पर isse=इससे istemaal=इस्तेमाल itna=इतना itni=इतनी itne=इतने jaanch=जाँच jaane=जाने jaana=जाना jaani=जानी jaankari=जानकारी
+  jaanna=जानना jaanti=जानती jaata=जाता jata=जाता jaate=जाते jaati=जाती jaaye=जाए jaye=जाए jaayein=जाएँ jaayega=जाएगा jayega=जाएगा jayegi=जाएगी jaisa=जैसा jaise=जैसे jaldi=जल्दी jab=जब jeeta=जीता jinhone=जिन्होंने
+  jise=जिसे jiski=जिसकी jiske=जिसके jisme=जिसमें jitna=जितना jo=जो jod=जोड़ jodein=जोड़ें jodna=जोड़ना jodne=जोड़ने jodo=जोड़ो jodta=जोड़ता jodti=जोड़ती jokhim=जोखिम judne=जुड़ने ji=जी jawab=जवाब ka=का
+  kaam=काम kab=कब kabhi=कभी kagaz=काग़ज़ kaha=कहा kahan=कहाँ kahin=कहीं kahiye=कहिए kaho=कहो kaisa=कैसा kaise=कैसे kaisi=कैसी kal=कल kam=कम kar=कर karao=कराओ karayein=कराएँ
+  kardijiye=कर-दीजिए kardo=कर-दो karegi=करेगी karega=करेगा karein=करें karen=करें kare=करे karke=करके karna=करना karne=करने karni=करनी karo=करो karoon=करूँ karu=करूँ karungi=करूँगी karta=करता karte=करते karti=करती karwa=करवा
+  karwana=करवाना kata=कटा kat=कट katega=कटेगा kaun=कौन kaunsa=कौन-सा kaunse=कौन-से kaunsi=कौन-सी ke=के kehne=कहने kehna=कहना kehta=कहता ki=की khaas=ख़ास khaata=खाता khata=खाता khaate=खाते khate=खाते
+  khabar=ख़बर khana=खाना kharch=ख़र्च kharcha=ख़र्चा kharche=ख़र्चे khareed=ख़रीद kharid=ख़रीद kharidari=ख़रीदारी kharidne=ख़रीदने khatam=ख़त्म khatra=ख़तरा kho=खो khol=खोल
+  kholna=खोलना kholne=खोलने kholo=खोलो khud=ख़ुद khushi=ख़ुशी khul=खुल khula=खुला khulega=खुलेगा khulta=खुलता khulwane=खुलवाने khulwana=खुलवाना kijiye=कीजिए kiraya=किराया kiraye=किराए kis=किस kisan=किसान
+  kisht=किस्त kist=किस्त kisi=किसी kisko=किसको kisne=किसने kitna=कितना kitne=कितने kitni=कितनी kiya=किया kiye=किए ko=को koi=कोई koshish=कोशिश kripya=कृपया kuch=कुछ kuchh=कुछ kul=कुल kya=क्या kyaa=क्या
+  kyon=क्यों kyun=क्यों kyunki=क्योंकि kyonki=क्योंकि lagata=लगाता lagbhag=लगभग lagega=लगेगा lagegi=लगेगी lagenge=लगेंगे laga=लगा lagi=लगी lag=लग lagta=लगता lagti=लगती lakh=लाख crore=करोड़ lambe=लंबे le=ले lein=लें len=लें lekin=लेकिन
+  lena=लेना lene=लेने leti=लेती leta=लेता li=ली lijiye=लीजिए liya=लिया liye=लिए logon=लोगों log=लोग maaf=माफ़ maan=मान madad=मदद mahila=महिला mahina=महीना mahine=महीने main=मैं maine=मैंने mangwa=मँगवा
+  maniye=मानिए manzoori=मंज़ूरी matlab=मतलब maujooda=मौजूदा mausam=मौसम mein=में me=में mera=मेरा mere=मेरे meri=मेरी mil=मिल mila=मिला milakar=मिलाकर milayein=मिलाएँ milega=मिलेगा milegi=मिलेगी milenge=मिलेंगे
+  mile=मिले milna=मिलना milta=मिलता milte=मिलते milti=मिलती mujh=मुझ mujhe=मुझे mujhko=मुझको mujhse=मुझसे mushkil=मुश्किल mummy=मम्मी na=न naam=नाम nahi=नहीं nahee=नहीं nahin=नहीं
+  nai=नई nayi=नई namaste=नमस्ते nau=नौ naya=नया naye=नए ne=ने nikal=निकल nikalna=निकालना nikla=निकला nivesh=निवेश niveshon=निवेशों niyam=नियम nambar=नंबर paanch=पाँच panch=पाँच paani=पानी paas=पास paaya=पाया
+  paayenge=पाएँगे paayi=पाई pada=पड़ा padega=पड़ेगा padh=पढ़ padhein=पढ़ें padosi=पड़ोसी padta=पड़ता padti=पड़ती pahunch=पहुँच paise=पैसे paisa=पैसा pakka=पक्का par=पर pareshani=परेशानी pareshan=परेशान pata=पता parivaar=परिवार
+  paungi=पाऊँगी paati=पाती pe=पे pehla=पहला pahla=पहला pehle=पहले pahle=पहले pehli=पहली phas=फँस phir=फिर pichhle=पिछले pichle=पिछले pichhla=पिछला pitaji=पिताजी poochega=पूछेगा poochhein=पूछें poochiye=पूछिए poochna=पूछना
+  poochungi=पूछूँगी poochh=पूछ poora=पूरा pura=पूरा poore=पूरे poori=पूरी purana=पुराना purani=पुरानी raat=रात raha=रहा rahe=रहे rahega=रहेगा rahegi=रहेगी rahi=रही rahiye=रहिए rakam=रक़म rakh=रख rakha=रखा rakhe=रखे
+  rakhein=रखें rakhenge=रखेंगे rakhna=रखना rakhiye=रखिए rakho=रखो rakhta=रखता rakhte=रखते rakhti=रखती rashi=राशि raste=रास्ते rehne=रहने rehna=रहना rehta=रहता rehte=रहते rehti=रहती reh=रह roop=रूप ruk=रुक rukiye=रुकिए rukna=रुकना ruko=रुको
+  rupaye=रुपये rupay=रुपये rupaya=रुपया saaf=साफ़ saal=साल saalana=सालाना saamne=सामने saare=सारे saari=सारी saara=सारा saat=सात saath=साथ saathi=साथी sab=सब sabhi=सभी sabse=सबसे sabzi=सब्ज़ी sahab=साहब sahi=सही sakein=सकें
+  sakta=सकता sakte=सकते sakti=सकती samaan=सामान samajh=समझ samajhti=समझती samay=समय samet=समेत sanstha=संस्था sau=सौ sawaal=सवाल sawal=सवाल se=से seedhe=सीधे shaam=शाम shaq=शक shayad=शायद shehron=शहरों shehar=शहर
+  shikayat=शिकायत shubh=शुभ shukriya=शुक्रिया shuru=शुरू shor=शोर sirf=सिर्फ़ sone=सोने sona=सोना subah=सुबह sunao=सुनाओ sunkar=सुनकर sun=सुन suna=सुना sunna=सुनना sunti=सुनती suniye=सुनिए suraksha=सुरक्षा surakshit=सुरक्षित suvidha=सुविधा swadesh=स्वदेश
+  swagat=स्वागत taaki=ताकि tak=तक takleef=तकलीफ़ tamatar=टमाटर tab=तब tareeke=तरीके tareekh=तारीख़ tarikh=तारीख़ tayyar=तैयार teen=तीन tha=था the=थे thagi=ठगी thehro=ठहरो thi=थी theek=ठीक thik=ठीक thoda=थोड़ा thodi=थोड़ी
+  to=तो toh=तो todne=तोड़ने tod=तोड़ tode=तोड़े tujhe=तुझे tum=तुम tumhara=तुम्हारा tumko=तुमको turant=तुरंत umar=उम्र umr=उम्र un=उन unhe=उन्हें unhein=उन्हें unka=उनका unke=उनके unki=उनकी unko=उनको unse=उनसे upar=ऊपर us=उस use=उसे
+  uska=उसका uske=उसके uski=उसकी usko=उसको usmein=उसमें usme=उसमें uspar=उस-पर usse=उससे utha=उठा utna=उतना vaada=वादा wahan=वहाँ waisa=वैसा wajan=वज़न wazan=वज़न wala=वाला vala=वाला walon=वालों wale=वाले wali=वाली
+  wapas=वापस vapas=वापस waqt=वक़्त woh=वो wo=वो yaani=यानी ya=या yahan=यहाँ yeh=यह ye=ये yaad=याद zahmat=ज़हमत zariye=ज़रिए zaroor=ज़रूर zaroorat=ज़रूरत zaroori=ज़रूरी zyada=ज़्यादा jyada=ज़्यादा zyadatar=ज़्यादातर
+  hindi=हिंदी marathi=मराठी gujarati=गुजराती khush=ख़ुश aaraam=आराम mood=मूड theen=थीं thee=थी videsh=विदेश khayal=ख़याल dil=दिल zindagi=ज़िंदगी umeed=उम्मीद ummeed=उम्मीद mann=मन man=मन sach=सच shanti=शांति paon=पाऊँ karwane=करवाने
+english: >-
+  mature=मैच्योर reference=रेफ़रेंस note=नोट general=जनरल save=सेव scan=स्कैन depend=डिपेंड holds=होल्ड्स hold=होल्ड compare=कंपेयर payout=पेआउट trace=ट्रेस dial=डायल power=पावर install=इंस्टॉल click=क्लिक records=रिकॉर्ड्स feedback=फ़ीडबैक access=एक्सेस decline=डिक्लाइन reason=रीज़न requirement=रिक्वायरमेंट usage=यूसेज recorded=रिकॉर्डेड dates=डेट्स early=अर्ली latest=लेटेस्ट schedule=शेड्यूल contactless=कॉन्टैक्टलेस successful=सक्सेसफ़ुल attempt=अटेम्प्ट duplicate=डुप्लिकेट purchase=परचेज़ merchant=मर्चेंट summary=समरी renewal=रिन्यूअल instruction=इंस्ट्रक्शन settlement=सेटलमेंट holder=होल्डर set=सेट lock=लॉक expired=एक्सपायर्ड
+  changes=चेंजेज़ clearly=क्लियरली emergency=इमरजेंसी family=फ़ैमिली group=ग्रुप lost=लॉस्ट maintain=मेंटेन opening=ओपनिंग regular=रेगुलर security=सिक्योरिटी second=सेकंड setting=सेटिंग settings=सेटिंग्स support=सपोर्ट student=स्टूडेंट train=ट्रेन two=टू medium=मीडियम member=मेंबर network=नेटवर्क original=ओरिजिनल doctor=डॉक्टर line=लाइन
+  account=अकाउंट accounts=अकाउंट्स activate=एक्टिवेट active=एक्टिव address=एड्रेस advance=एडवांस agent=एजेंट alert=अलर्ट amount=अमाउंट annual=एनुअल app=ऐप application=एप्लिकेशन apply=अप्लाई approval=अप्रूवल approved=अप्रूव्ड
+  approve=अप्रूव april=अप्रैल assistant=असिस्टेंट august=अगस्त available=अवेलेबल average=एवरेज balance=बैलेंस bank=बैंक banking=बैंकिंग benefits=बेनिफ़िट्स benefit=बेनिफ़िट bill=बिल block=ब्लॉक blocked=ब्लॉक्ड branch=ब्रांच branches=ब्रांच
+  business=बिज़नेस call=कॉल calls=कॉल्स cancel=कैंसल car=कार card=कार्ड cards=कार्ड्स care=केयर cash=कैश cashback=कैशबैक certificate=सर्टिफ़िकेट change=चेंज channel=चैनल charge=चार्ज charges=चार्जेज़ check=चेक cheque=चेक claim=क्लेम
+  close=क्लोज़ code=कोड company=कंपनी complete=कंप्लीट confirm=कन्फ़र्म cover=कवर credit=क्रेडिट cricket=क्रिकेट current=करंट customer=कस्टमर customers=कस्टमर्स date=डेट debit=डेबिट december=दिसंबर delivery=डिलीवरी demand=डिमांड
+  deposit=डिपॉज़िट deposits=डिपॉज़िट्स detail=डिटेल details=डिटेल्स digit=डिजिट digits=डिजिट document=डॉक्यूमेंट documents=डॉक्यूमेंट्स domestic=डोमेस्टिक draft=ड्राफ़्ट due=ड्यू dues=ड्यूज़ eligibility=एलिजिबिलिटी email=ईमेल ending=एंडिंग
+  english=इंग्लिश entry=एंट्री estimate=एस्टीमेट exact=एग्ज़ैक्ट extra=एक्स्ट्रा february=फ़रवरी fee=फ़ीस fees=फ़ीस file=फ़ाइल final=फ़ाइनल fixed=फ़िक्स्ड form=फ़ॉर्म fraud=फ़्रॉड free=फ़्री fuel=फ़्यूल fund=फ़ंड funds=फ़ंड्स gold=गोल्ड
+  guarantee=गारंटी health=हेल्थ hello=हैलो help=हेल्प home=होम hospital=हॉस्पिटल income=इनकम instant=इंस्टेंट insurance=इंश्योरेंस interest=इंटरेस्ट international=इंटरनेशनल internet=इंटरनेट investment=इन्वेस्टमेंट january=जनवरी july=जुलाई
+  june=जून keypad=कीपैड kyc=केवाईसी last=लास्ट limit=लिमिट link=लिंक list=लिस्ट loan=लोन loans=लोन locker=लॉकर lounge=लाउंज machine=मशीन manager=मैनेजर march=मार्च match=मैच maturity=मैच्योरिटी may=मई message=मैसेज messages=मैसेज
+  minimum=मिनिमम minute=मिनट minutes=मिनट mobile=मोबाइल monthly=मंथली mutual=म्यूचुअल net=नेट nominee=नॉमिनी november=नवंबर number=नंबर numbers=नंबर october=अक्टूबर offer=ऑफ़र offers=ऑफ़र्स office=ऑफ़िस officer=ऑफ़िसर ok=ओके okay=ओके
+  online=ऑनलाइन open=ओपन option=ऑप्शन options=ऑप्शन order=ऑर्डर outstanding=आउटस्टैंडिंग overdraft=ओवरड्राफ़्ट paper=पेपर papers=पेपर्स passbook=पासबुक passport=पासपोर्ट password=पासवर्ड payment=पेमेंट payments=पेमेंट्स penalty=पेनल्टी
+  percent=प्रतिशत permanent=परमानेंट permanently=परमानेंटली personal=पर्सनल phone=फ़ोन photo=फ़ोटो plan=प्लान plans=प्लान platinum=प्लैटिनम please=प्लीज़ point=पॉइंट points=पॉइंट्स police=पुलिस policy=पॉलिसी premium=प्रीमियम problem=प्रॉब्लम
+  process=प्रोसेस product=प्रोडक्ट products=प्रोडक्ट्स profile=प्रोफ़ाइल proof=प्रूफ़ property=प्रॉपर्टी purity=प्योरिटी purse=पर्स quarter=क्वार्टर rate=रेट rates=रेट्स recent=रीसेंट recharge=रिचार्ज record=रिकॉर्ड refund=रिफ़ंड registered=रजिस्टर्ड
+  request=रिक्वेस्ट reset=रीसेट return=रिटर्न returns=रिटर्न reward=रिवॉर्ड rewards=रिवॉर्ड्स risk=रिस्क robot=रोबोट salaried=सैलरीड salary=सैलरी savings=सेविंग्स saving=सेविंग safe=सेफ़ scam=स्कैम scheme=स्कीम schemes=स्कीम screen=स्क्रीन
+  self=सेल्फ़ employed=एम्प्लॉयड senior=सीनियर citizen=सिटीज़न citizens=सिटीज़न september=सितंबर service=सर्विस services=सर्विसेज़ share=शेयर shares=शेयर shopping=शॉपिंग sorry=सॉरी staff=स्टाफ़ statement=स्टेटमेंट status=स्टेटस swipe=स्वाइप
+  system=सिस्टम tax=टैक्स taxable=टैक्सेबल team=टीम temporary=टेम्पररी temporarily=टेम्परेरी tenure=टेन्योर term=टर्म terms=टर्म्स time=टाइम total=टोटल track=ट्रैक trade=ट्रेड trading=ट्रेडिंग transaction=ट्रांज़ैक्शन transactions=ट्रांज़ैक्शन
+  transfer=ट्रांसफ़र type=टाइप unblock=अनब्लॉक update=अपडेट urban=अर्बन vehicle=व्हीकल verification=वेरिफ़िकेशन verify=वेरिफ़ाई video=वीडियो visit=विज़िट voice=वॉइस wait=वेट website=वेबसाइट withdrawal=विदड्रॉल yes=यस zero=ज़ीरो branch=ब्रांच
+# spelled: other ways English words and short forms are written in Hindi, Marathi and Gujarati lines (Gujarati in Devanagari letters)
+spelled: >-
+  bank=बेंक bank=बँक app=एप app=ऍप app=ॲप ATM=एटीएम SIP=एसआईपी SIP=एसआयपी EMI=ईएमआई EMI=ईएमआय UPI=यूपीआई UPI=यूपीआय UPI=युपीआई KYC=केवाईसी KYC=केवायसी POS=पीओएस RD=आरडी FD=एफडी
+  SMS=एसएमएस OTP=ओटीपी ID=आईडी ID=आयडी PAN=पॅन PAN=पैन PIN=पिन deposit=डिपोझिट deposit=डिपॉझिट document=डोक्युमेन्ट documents=डॉक्युमेंट्स statement=स्टेटमेन्ट
+  business=बिझनेस basic=बेझिक basic=बेसिक fixed=फिक्स्ड recurring=रिकरिंग refund=रिफंड fund=फंड fraud=फ्रॉड fraud=फ्रोड phone=फोन profile=प्रोफाइल property=प्रोपर्टी
+  platinum=प्लेटिनम platinum=प्लॅटिनम plan=प्लॅन offer=ऑफर record=रेकोर्ड record=रेकॉर्ड reference=रेफरन्स limit=लिमिट line=लाइन lounge=लाउन्ज lock=लॉक network=नेटवर्क
+  mutual=म्युच्युअल mediclaim=मेडिक्लेम install=इन्स्टॉल insurance=इन्श्योरन्स encrypt=एन्क्रिप्ट access=एक्सेस airport=एरपोर्ट airport=एअरपोर्ट assistant=आसिस्टन्ट
+  assistant=असिस्टंट capital=केपिटल cashless=केशलेस cashless=कॅशलेस classic=क्लासिक click=क्लिक contactless=कोन्टेक्टलेस contactless=कॉन्टॅक्टलेस cover=कव्हर demat=डीमेट
+  demat=डीमॅट house=हाउस house=हाऊस power=पावर power=पॉवर premium=प्रीमियम product=प्रॉडक्ट product=प्रोडक्ट royale=रॉयल royale=रोयल savings=सेव्हिंग्ज savings=सेव्हिंग्स
+  saver=सेवर saver=सेव्हर scan=स्केन scan=स्कॅन screen=स्क्रीन second=सेकन्ड second=सेकंद set=सेट setting=सेटिंग slab=स्लेब slab=स्लॅब tax=टेक्स tax=टॅक्स turnover=टर्नओवर
+  two=टु wheeler=व्हीलर value=वेल्यु value=व्हॅल्यू video=व्हिडिओ voice=व्हॉइस working=वर्किंग book=बुक minute=मिनिट citizen=सिटीझन caller=कॉलर share=शेअर order=ऑर्डर mood=मूड

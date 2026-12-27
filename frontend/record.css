@@ -7,6 +7,9 @@
 .transcript .agent { align-self: flex-start; background: var(--mist); border-bottom-left-radius: 6px; }
 .transcript .agent .meta { display: block; margin-top: 5px; font-size: 15px; color: var(--muted); }
 .transcript .agent .meta:empty { display: none; }
+.transcript .roman, .peek-text .roman { display: block; margin-top: 4px; font-size: .86em; line-height: 1.4; }
+.transcript .caller .roman { color: #E4DBEC; }
+.transcript .agent .roman, .peek-text .roman { color: var(--ink-2); }
 .transcript .interim { background: var(--lilac); color: var(--ink); animation: none; }
 /* a message to the registered phone, on a small phone screen */
 .transcript .texted { align-self: center; width: min(100%, 460px); max-width: none; padding: 14px 20px 16px; border: 7px solid var(--ink); border-radius: 30px; background: #FFFFFF; font-size: 17px; line-height: 1.5; white-space: pre-line; font-variant-numeric: tabular-nums; animation: buzz .6s var(--out); }
