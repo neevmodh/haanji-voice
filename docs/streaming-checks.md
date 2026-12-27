@@ -2,7 +2,7 @@
 
 Use synthetic accounts and a locally configured Sarvam key. Run `uv sync --extra dev` and
 `uv run uvicorn haanji.api:app`. Open [the call screen](http://127.0.0.1:8000/call) in Chrome,
-select **Sarvam · live streaming**, and allow microphone access. If streaming is disabled or
+select the live voice (**ElevenLabs Zara · live** or **Sarvam · live**), and allow microphone access. If streaming is disabled or
 falls back to another mode, record the run as blocked. Start with headphones, then repeat
 on speakers. Use a fresh call for each journey and an active synthetic card for each block.
 

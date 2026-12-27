@@ -31,7 +31,7 @@ async function loadVoiceStatus() {
     }
     if (s.streaming) {
       const st = $("engine").querySelector('option[value="stream"]');
-      if (st) { st.disabled = false; st.textContent = "Sarvam · live streaming (fastest)"; $("engine").value = "stream"; }
+      if (st) { st.disabled = false; st.textContent = s.live_voice === "ElevenLabs" ? "ElevenLabs Zara · live" : "Sarvam · live"; $("engine").value = "stream"; }
     }
   } catch (_) {}
 }
