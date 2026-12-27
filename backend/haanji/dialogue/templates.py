@@ -999,9 +999,9 @@ T: dict[str, dict[str, str]] = {
     },
     # said while a slow answer is on its way, one after the other so that no call hears the same one twice in a row
     "filler": {
-        "en": "Haan ji, one second. Let me check.",
-        "hinglish": "Haan ji... ek second, abhi dekhti hoon.",
-        "hi": "हाँ जी... एक सेकंड, अभी देखती हूँ।",
+        "en": "One second, let me check.",
+        "hinglish": "Ek second... abhi dekhti hoon.",
+        "hi": "एक सेकंड... अभी देखती हूँ।",
     },
     "filler_2": {
         "en": "Just a moment ji, I'm looking at it.",
@@ -1015,9 +1015,9 @@ T: dict[str, dict[str, str]] = {
     },
     # a short sound before a looked-up answer, as a person at the counter makes; kept as audio, so it starts at once
     "opener": {
-        "en": "Haan ji, sure.",
-        "hinglish": "Haan ji, dekhiye.",
-        "hi": "हाँ जी, देखिए।",
+        "en": "Sure.",
+        "hinglish": "Dekhiye.",
+        "hi": "देखिए।",
     },
     "opener_2": {
         "en": "Achha, okay.",
