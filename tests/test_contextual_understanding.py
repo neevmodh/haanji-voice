@@ -43,11 +43,12 @@ def call(llm, verified=True, customer=None):
 
 def to_mode_question(llm):
     """A caller with only a debit card says it is lost: verified, one-time code typed, now asked temporary or permanent."""
-    rt, e, c = call(llm)
+    rt, e, c = call(None)                    # the model joins afterwards: these tests are about the question that follows
     e.handle("mera card kho gaya block karo")
     assert e.awaiting == "otp"
     e.keypad(rt.sms_outbox[e.s.call_id])
     assert e.awaiting == "clarify" and e.clarify["field"] == "mode"
+    e._fallback = llm
     return rt, e, c
 
 

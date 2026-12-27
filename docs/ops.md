@@ -408,6 +408,7 @@ the demo mapping only picks which simulated customer the phone plays.
   AU Small Finance Bank. The ledger records `otp_delivery` with the status only, never the code or the number. A
   failed text never breaks the call. `HAANJI_PHONE_SMS=0` keeps codes simulated. In production the code would go to
   the registered mobile from core banking, not to the phone on the line.
+- **Second look:** when a rule is sure about a card or loan request of four words or more, the model reads it too (typically 0.2 s, at most 1.2 s). A different answer is taken only at 0.9 confidence or more; fraud reports, a person and secrets stay with the rules. On 120 phrases it corrected 9 of 9 rule mistakes it answered and broke none. `HAANJI_SECOND_LOOK=0` turns it off.
 - **Two staff roles:** `HAANJI_STAFF_PIN` (or the password) signs in a supervisor, who sees everything. `HAANJI_AGENT_PIN` signs in an agent, who can only work the agent desk: no dashboard, no other people's calls, no recordings. Without `HAANJI_AGENT_PIN` there is only the supervisor.
 - **Voice in pieces:** a page that says `pcm: true` when it opens the stream gets a sentence while it is still being made (16-bit, 24 kHz). Fixed sentences still come whole, from the kept audio.
 - **No staff number set:** a caller who asks for a person is told that nobody can be joined on this line, the case is noted for the team, and the call goes on.

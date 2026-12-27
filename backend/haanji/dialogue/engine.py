@@ -64,6 +64,11 @@ _FOLLOWUP = re.compile(
     r"and for|and the|and what about|what about|how about|and how)\b|उसका|उसकी|उसके|उसमें|इसमें|वही|वो वाला|और वाला", re.IGNORECASE)
 KB_CONFIDENT = 1.0     # a knowledge card scoring at least this answers the question itself; below it is a guess
 GOVERNMENT_IDS = {"aadhaar", "pan", "voter", "passport"}   # numbers the bank never needs on a call
+# What a rule was sure and wrong about on unseen phrases: cards and loans. Plain requests (balance, transactions) never wait for
+# the model, and a fraud report, a request for a person and anything about secrets stay as the rules read them.
+SECOND_LOOK = {"block_card", "unblock_card", "card_channel", "debit_card_status", "loan_info"}
+CORRECTIONS = SECOND_LOOK | {"fraud_report", "kb_question", "credit_card_info", "relationship_summary", "transactions", "balance"}
+SURE_OF_MISTAKE = 0.9
 _PRODUCT_TOPICS = {"loan_info", "fd_info", "credit_card_info", "debit_card_status"}
 # the caller's own product: "mera loan", "my fd", "meri EMI", "मेरा लोन", "माझे कर्ज", "મારી લોન"
 _OWN = re.compile(r"\b(my|mera|meri|mere|apna|apni|apne)\s+(\w+\s+){0,2}(loan|fd|fixed deposit|deposit|emi|card|account|khata|"
@@ -843,7 +848,11 @@ class CallEngine:
         named = p.slots.get("salary") or p.slots.get("last4")       # "4521 or the other one" says which account by itself
         followup = (p.intent in QUEUEABLE and bool(self.intents) and bool(_FOLLOWUP.search(text))
                     and not marker and not named)
-        if not (unknown or marker or followup):
+        # One word can fool a rule: "card se block hata do" is no request to block. Three unseen sets on 27 December 2026
+        # were wrong only where a rule was sure, so these sentences get a second look before anything is done with them.
+        second_look = (self.awaiting is None and not (unknown or marker or followup) and p.intent in SECOND_LOOK
+                       and len(text.split()) >= 4 and os.environ.get("HAANJI_SECOND_LOOK", "1") != "0")
+        if not (unknown or marker or followup or second_look):
             return p
         ctx, t0, u = self._model_context(), time.perf_counter(), None
         try:
@@ -854,7 +863,7 @@ class CallEngine:
                 u = Understanding(alt, alt.confidence) if alt is not None else None
         except Exception:                           # a broken provider must never break the call
             u = None
-        event = {"call_id": self.s.call_id, "kind": "understand", "trigger": "unknown" if unknown else "marker" if marker else "followup",
+        event = {"call_id": self.s.call_id, "kind": "understand", "trigger": "unknown" if unknown else "marker" if marker else "followup" if followup else "second_look",
                  "rules_intent": p.intent, "model": getattr(u, "model", "") or getattr(fb, "model", ""),
                  "ms": (u.ms if u is not None and u.ms else round((time.perf_counter() - t0) * 1000, 1)),
                  "tokens": getattr(fb, "last_tokens", None)}
@@ -866,6 +875,11 @@ class CallEngine:
         if u.parse.intent not in allowed_intents(ctx):      # enforced here too, whatever object produced the answer
             self._audit("llm_turn", {**event, "outcome": "not_offered", "changed": False})
             return p
+        if second_look:
+            # taken only when the model is sure and names another everyday request; never a goodbye, a person or a trick
+            sure = u.confidence >= SURE_OF_MISTAKE and u.parse.intent != p.intent and u.parse.intent in CORRECTIONS
+            self._audit("llm_turn", {**event, "outcome": "adopted" if sure else "kept_rules", "changed": sure})
+            return Parse(u.parse.intent, {**p.slots, **u.parse.slots}, u.confidence, p.lang) if sure else p
         # a garbled sentence taken as "tell me everything about my accounts" would ask for the digits for nothing
         vague = u.parse.intent == "relationship_summary" and self.s.tier < Tier.VERIFIED and u.confidence < 0.9
         if u.confidence < MIN_CONFIDENCE or vague:
