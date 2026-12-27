@@ -107,3 +107,12 @@ def test_the_voice_of_a_gujarati_turn_is_kept_for_the_replay(e):
     assert e.turn_masked is False
     e.handle("my card number is 4111 1111 1111 1111")
     assert e.turn_masked is True
+
+
+@pytest.mark.parametrize("said,lang", [
+    ("Mujhe loan chahiye", "hinglish"), ("Koi loan chahiye?", "hinglish"), ("I need a loan", "en"), ("I want to apply for a loan", "en"),
+    ("loan ke liye apply karna hai", "hinglish"), ("Mare loan joiye che", "gu"), ("Mala loan pahije", "mr"), ("मुझे लोन चाहिए", "hi")])
+def test_a_plain_wish_for_a_loan_asks_which_one(e, said, lang):
+    r = e.handle(said)
+    assert r.lang == lang and r.move == "CLARIFY" and not r.end_call and e.awaiting == "loan_type" and e.pending is None
+    assert e.handle({"gu": "gold", "mr": "gold"}.get(lang, "gold loan")).move != "TRANSFER"

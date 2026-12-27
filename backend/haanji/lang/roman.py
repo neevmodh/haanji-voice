@@ -90,7 +90,7 @@ def _full(word: str) -> str:
                 out.append("N")
         w = "".join(out).replace("ai", "e").replace("au", "o")
         w = re.sub(r"N$", "", w).replace("N", "n")
-    return re.sub(r"(.)\1+", r"\1", w)
+    return re.sub(r"(.)\1+", r"\1", w.replace("iy", "i"))          # "joiye" and "joie" are one word
 
 
 def _key(word: str) -> str:
