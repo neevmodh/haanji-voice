@@ -72,3 +72,17 @@ def test_turn_taking_counts_and_false_interruption_rate():
 def test_turn_taking_is_empty_not_a_crash_without_voice_events():
     t = compute([])["turn_taking"]
     assert t["false_interruption_pct"] is None and t["false_interruption_status"] is None
+
+
+def test_cost_is_shared_over_the_calls_finished_alone():
+    from haanji.ledger.analytics import cost_summary
+    c = cost_summary({"est_inr_per_call": 3.0}, {"est_inr_per_call": None, "tokens": 900}, calls=4, resolved=3)
+    assert c == {"est_inr_per_call": 3.0, "est_inr_per_resolved_call": 4.0, "tokens_per_call": 225, "ai_priced": False}
+    assert cost_summary({"est_inr_per_call": None}, {"est_inr_per_call": None, "tokens": 0}, 0, 0)["est_inr_per_resolved_call"] is None
+
+
+def test_each_streaming_stage_is_reported():
+    events = [{"event": "latency", "call_id": "C1", "ts": "t", "payload": {"listen_ms": 90, "think_ms": 250, "voice_ms": 300, "first_audio_ms": 550}},
+              {"event": "turn", "call_id": "C1", "ts": "t", "payload": {"role": "caller", "text": "x", "lang": "en"}}]
+    lat = compute(events)["latency_ms"]
+    assert [lat[k]["p50"] for k in ("listen_ms", "think_ms", "voice_ms")] == [90, 250, 300]

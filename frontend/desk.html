@@ -40,6 +40,7 @@
 <div class="pad" data-field="#FFFFFF" style="padding-top:56px">
   <div class="wrap stack">
     <section class="kpis" id="top" aria-label="Queue" style="margin-bottom:16px"></section>
+    <p><label for="me">Your name on calls you take</label> <input id="me" maxlength="40" autocomplete="off" placeholder="agent-1"></p>
     <p id="msg" class="problem" role="alert" hidden></p>
     <div id="list" aria-live="polite"></div>
     <section class="panel" aria-labelledby="leads-h"><div class="panel-head"><h2 id="leads-h">Leads</h2><span class="muted">Callers who said yes to a contact</span></div><div class="panel-body" id="leads"><p class="muted">No leads yet.</p></div></section>
@@ -78,11 +79,13 @@ const askNote = () => new Promise((done) => {
 async function act(id, action) {
   const note = action === "resolve" ? await askNote() : "";
   if (note === null) return;
-  const r = await fetch(`/api/desk/${id}/${action}`, { method: "POST", headers: H, body: JSON.stringify({ agent: "agent-1", note }) });
+  const r = await fetch(`/api/desk/${id}/${action}`, { method: "POST", headers: H, body: JSON.stringify({ agent: $("me").value.trim() || "agent-1", note }) });
   problem(r.ok ? "" : (await r.json()).detail);
   load();
 }
 window.act = act;
+try { $("me").value = localStorage.getItem("desk-name") || ""; } catch { /* private window */ }
+$("me").onchange = () => { try { localStorage.setItem("desk-name", $("me").value.trim()); } catch { /* private window */ } };
 
 function card(i) {
   const hot = i.priority >= 40;
@@ -96,7 +99,8 @@ function card(i) {
     <span class="chip ${i.verified ? "ok" : "neutral"}">${i.verified ? "verified · tier " + i.auth_tier : "not verified"}</span>
     <span class="chip neutral">${esc(i.language)}</span>
     ${i.specialist ? `<span class="chip brand">${esc(i.specialist)}</span>` : ""}
-    ${i.status === "queued" ? `<span class="muted small">waiting ${mmss(i.waiting_s)}</span>` : ""}
+    ${i.status === "queued" ? `<span class="chip ${i.late ? "bad" : "neutral"}">${i.late ? "late · " : ""}waiting ${mmss(i.waiting_s)} of ${mmss(i.target_s)}</span>`
+      : `<span class="chip ${i.late ? "warn" : "ok"}">${esc(i.agent)} · picked up in ${mmss(i.answered_s)}${i.handled_s == null ? "" : ` · handled in ${mmss(i.handled_s)}`}</span>`}
     <span style="margin-left:auto">${btn}</span></div><div class="ticket-body">
     <div class="sum">${esc(i.summary)}</div>
     <div class="meta"><small>Reason: ${esc(i.reason)}</small><small>Actions done: ${esc((i.actions_done || []).map((a) => typeof a === "string" ? a : `${a.action}${a.ref_id ? " (" + a.ref_id + ")" : ""}`).join(", ") || "none")}</small></div>
@@ -113,7 +117,8 @@ async function load() {
   if (!r.ok) { document.getElementById("list").innerHTML = `<p class="panel empty-box">The queue could not be loaded. Trying again.</p>`; return; }
   const d = await r.json();
   document.getElementById("top").innerHTML =
-    `<div class="kpi"><div class="v">${d.stats.queued}</div><div class="l">waiting</div></div><div class="kpi"><div class="v">${d.stats.accepted}</div><div class="l">with an agent</div></div><div class="kpi"><div class="v">${d.stats.resolved}</div><div class="l">resolved</div></div><div class="kpi"><div class="v">${mmss(d.stats.longest_wait_s)}</div><div class="l">longest wait</div></div>`;
+    `<div class="kpi"><div class="v">${d.stats.queued}</div><div class="l">waiting</div></div><div class="kpi"><div class="v">${d.stats.accepted}</div><div class="l">with an agent</div></div><div class="kpi"><div class="v">${d.stats.resolved}</div><div class="l">resolved</div></div><div class="kpi"><div class="v">${mmss(d.stats.longest_wait_s)}</div><div class="l">longest wait</div></div>`
+    + `<div class="kpi"><div class="v">${d.stats.in_time_pct == null ? "–" : d.stats.in_time_pct + "%"}</div><div class="l">picked up in time</div><div class="s">our target: 5 minutes, 1 minute if urgent</div></div>`;
   const open = [...document.querySelectorAll(".ticket details[open]")].map((x) => x.closest(".ticket").dataset.id);
   document.getElementById("list").innerHTML = d.items.map(card).join("") || `<p class="panel empty-box">No transfers yet. <a href="/call">Make a call</a> and ask for a human.</p>`;
   document.querySelectorAll(".ticket").forEach((t) => { known.add(t.dataset.id); if (open.includes(t.dataset.id)) t.querySelector("details").open = true; });
