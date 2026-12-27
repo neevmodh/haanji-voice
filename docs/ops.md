@@ -408,6 +408,8 @@ the demo mapping only picks which simulated customer the phone plays.
   AU Small Finance Bank. The ledger records `otp_delivery` with the status only, never the code or the number. A
   failed text never breaks the call. `HAANJI_PHONE_SMS=0` keeps codes simulated. In production the code would go to
   the registered mobile from core banking, not to the phone on the line.
+- **No staff number set:** a caller who asks for a person is told that nobody can be joined on this line, the case is noted for the team, and the call goes on.
+- **End of a phone call:** the line stays open until the last sentence has played (at most 20 s), then it is closed or moved to the staff number.
 - **Live transfer:** with `HAANJI_CARE_NUMBER` set (and Twilio configured), a TRANSFER no longer hangs up. After the
   transfer line plays, the live call is moved with Twilio's REST API to a `<Dial>` of the care number. The agent first
   hears a one-line summary (`/telephony/twilio/whisper/{id}`, one use, signature-checked), then the caller is put

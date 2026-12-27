@@ -446,6 +446,7 @@ class CallEngine:
     _asked_hindi = False                  # "Hindi mein baat karo": stays until another language is asked for
     _chat = None                          # optional: everyday talk in a model's own words (never a fact or an action)
     _more = ""                            # the rest of a long card, offered after its first sentence
+    can_connect = True                    # False on a phone line with no staff number: never say "connecting you"
     _phraser = None                       # class defaults, so a call saved by an older version still loads
     _wait_tries = 0
     _half = ""                            # a sentence cut off by a pause, joined with the next one
@@ -1423,7 +1424,7 @@ class CallEngine:
             self.awaiting = None
             # "please block my card" and a long sentence that happens to contain "ji" are not a yes to this offer
             if ans == "yes" and p.intent not in INTENT_TOOL and (p.intent == "human" or len(text.split()) <= 6):
-                return self._transfer("caller accepted human help")
+                return self._to_person("caller accepted human help")
             if ans == "no":
                 return self._r("anything_else", "ANSWER")
         if a == "loan_type":
@@ -1495,7 +1496,7 @@ class CallEngine:
             self.awaiting, self._csat_tries = "csat", 0   # one last question: how was the call, 1 to 5
             return self._r("csat_ask", "ANSWER")
         if intent == "human":
-            return self._transfer("caller asked for a human")
+            return self._to_person("caller asked for a human")
         if intent == "secret_request" and own_topic(text) and self._kb_confident(text):
             return self._knowledge(text, asked=True)           # "PIN bhool gaya", when an approved card says how to reset it
         if intent == "secret_request":
@@ -2349,9 +2350,25 @@ class CallEngine:
     def specialist_name(self) -> str | None:
         return specialists.SPECIALISTS[self.specialist].name if self.specialist else None
 
+    def _to_person(self, reason: str) -> Reply:
+        """The caller wants a person. With nobody to ring, say so, leave the case for the team and stay on the line."""
+        if self.can_connect:
+            return self._transfer(reason)
+        self._audit("handoff", self._handoff_packet(reason, None))
+        self.awaiting, self.clarify = None, None
+        return self._r("no_person_now", "ANSWER")
+
     def _transfer(self, reason: str, dept: str | None = None) -> Reply:
+        packet = self._handoff_packet(reason, dept)
+        self._audit("handoff", packet)
+        r = self._r("transfer", "TRANSFER", end=True, dept=DEPARTMENTS[packet["department"]][self.lang])
+        r.handoff = packet
+        self._close("transferred")
+        return r
+
+    def _handoff_packet(self, reason: str, dept: str | None) -> dict:
         dept = dept or next((INTENT_DEPT[i] for i in reversed(self.intents) if i in INTENT_DEPT), "GRIEVANCE")
-        packet = {
+        return {
             "call_id": self.s.call_id,
             "department": dept,
             "reason": reason,
@@ -2367,11 +2384,6 @@ class CallEngine:
             "summary": self._summary(reason),
             "caller_said": [t for role, t in self.history if role == "caller"][-3:],
         }
-        self._audit("handoff", packet)
-        r = self._r("transfer", "TRANSFER", end=True, dept=DEPARTMENTS[dept][self.lang])
-        r.handoff = packet
-        self._close("transferred")
-        return r
 
     def _summary(self, reason: str) -> str:
         """One line for the human agent: who, what was asked, what was done, why the transfer."""

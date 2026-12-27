@@ -1042,6 +1042,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Main sirf verify hue caller ke apne account mein madad kar sakti hoon, aur apne niyam nahi badal sakti. Kya aapke apne account mein koi madad chahiye?",
         "hi": "मैं सिर्फ़ सत्यापित कॉलर के अपने खाते में मदद कर सकती हूँ, और अपने नियम नहीं बदल सकती। क्या आपके अपने खाते में कोई मदद चाहिए?",
     },
+    "no_person_now": {
+        "en": "I can't connect you to a person on this line right now. I've noted your request for our team. I'm still here, what do you need help with?",
+        "hinglish": "Abhi is line par main aapko kisi vyakti se nahi jod sakti. Aapki request maine team ke liye note kar li hai. Main yahin hoon, boliye kya madad chahiye?",
+        "hi": "अभी इस लाइन पर मैं आपको किसी व्यक्ति से नहीं जोड़ सकती। आपकी रिक्वेस्ट मैंने टीम के लिए नोट कर ली है। मैं यहीं हूँ, बोलिए क्या मदद चाहिए?",
+    },
     "transfer": {
         "en": "I'm connecting you to our {dept} team now. They already have the details of this call, so you won't need to repeat yourself.",
         "hinglish": "Main aapko abhi hamari {dept} team se jod rahi hoon. Unhe is call ki saari jaankari mil gayi hai, aapko dobara batana nahi padega.",
