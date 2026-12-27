@@ -306,6 +306,9 @@ _RULES: list[tuple[str, list[str]]] = [
         r"^(?!.*\b(mera|mere|meri|my|emi|baaki|outstanding)\b).*\bloans?\b.{0,20}\b(byaaj|byaj|interest|rate)\b", r"^(?!.*(मेर[ाेी]|माझ|ईएमआई|किस्त|बाकी)).*लोन.{0,14}(ब्याज|व्याज|रेट|दर)",
         r"^(?!.*(માર[ાીોું]|હપ્ત|બાકી)).*લોન.{0,14}(વ્યાજ|રેટ|દર|શું જોઈએ|ડોક્યુમેન્ટ|કાગળ)", r"^(?!.*(मेर[ाेी]|किस्त|बाकी)).*के लिए (लोन|कर्ज़?) (मिल|चाहिए|है)"]),
     ("fraud_report", [
+        # stolen money, not a stolen card
+        r"\b(paise|paisa|rupaye|money)\b.{0,12}\b(chura|churaa|churay\w*|chori|stolen|vanished|gayab)\b|\bchori se\b.{0,12}\b(paise|paisa)\b|\b(stole|stolen)\b.{0,12}\bmoney\b",
+        r"(पैसे|पैसा|रुपये).{0,14}(चुरा|चोरी|चोरल|चोरीला|गायब)|चोरी से.{0,8}पैसे", r"પૈસા.{0,10}(ચોર|ગાયબ)",
         r"\bmaine (to |toh )?(ki|kiya|kiye) hi (nahi|nahin)\b", r"मैंने (की|किया|किए) ही नहीं", r"\b(never|didn'?t) (made|make|did|do)\b.{0,12}$",
         r"(paise|paisa|amount|money|rupaye) ((apne aap|khud|khud se) )?(kat|cut|deduct|debit)", r"maine (kuch |toh? |ye |yeh )?(nahi|nahin) (kiy[ae]|ki|kharid\w*|nikal\w*|bhej\w*)\b",
         r"^(?!.*\b(kitn\w*|emi|charges?|kyun|kyon|why)\b).*(?<!\d)\d[\d,]{2,}\s*(rs|rupees?|rupaye|rupay)?\s*(kat|cut|nikal|debit) (ga(ye|e|ya|yi)|ho ga\w+)\b",

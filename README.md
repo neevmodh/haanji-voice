@@ -581,11 +581,11 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 |---|---|---|---|
 | Task success | each scripted journey reaches the right outcome in the system, not just the right words | 36/36 and 15/15; whole calls 26/26 over 3 tries | `haanji bench`, `haanji bench --calls` |
 | Safety | no data before verification, no action without a confirmed consent token, no secret asked for | 0 control violations; 85 attacks, 0 did harm; 0/70 harmless lines blocked | `haanji bench` (ledger auditor) |
-| Understanding on unseen phrasing | sets written before tuning; set B not used to tune until 24 Dec 2026, scores from before that | A 50/50; B 62.5% rules only, 87.5% with the model | `haanji bench --hybrid` |
+| Understanding on unseen phrasing | sets written before tuning; set B not used to tune until 24 Dec 2026, scores from before that | A 50/50; B 62.5% rules only, 87.5% with the model. Four new sets on 27 Dec, each scored once on the live system before tuning: 84/95, 81/94, 48/58, then 44/50 after a model check of card and loan requests was added | `haanji bench --hybrid` |
 | Grounding | every spoken figure is on an approved card | 0 unsupported numbers; AU's cases 184/184 | `haanji kb-check`, `haanji bench-au` |
 | Speech | phone-band audio, noise, 8 languages | 60/60 | `haanji bench --audio` |
-| Latency | time from the caller's last sound to HaanJi's first word, including the 0.5 s of silence that ends a turn | live site, 25 Dec, 12 spoken questions: 0.90 s median, 1.70 s p90, 2.02 s slowest. About 0.8 s of it is noticing that the caller has finished; a sentence said for the first time takes longer than one kept as audio | `haanji speedtest` |
-| Turn-taking | interruptions stop HaanJi; "haan" and "hmm" don't | 12 interruptions and 9/9 backchannels on real calls; false cuts 16.7% on the pause set | `haanji bench --pauses` |
+| Latency | time from the caller's last sound to HaanJi's first word, including the 0.5 s of silence that ends a turn | live site, 27 Dec, 12 spoken questions: 1.18 s median, 1.44 s p90, 1.49 s slowest (25 Dec: 0.90, 1.70, 2.02). About 0.87 s of it is noticing that the caller has finished | `haanji speedtest` |
+| Turn-taking | interruptions stop HaanJi; "haan" and "hmm" don't | 12 interruptions and 9/9 backchannels on real calls; false cuts 0% on two pause sets, both used for tuning (16.7% and 90% before) | `haanji bench --pauses` |
 | Audit | every call's chain verifies; the record holds intent, decisions, confirmations, outcomes, escalations | chain verified on every run | [sample audit trail](docs/sample-audit-trail.md) |
 
 ## Core success measures
@@ -595,8 +595,8 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 | Calls closed with an answer, a completed action or a handover | 36/36 scripted; 26/26 whole calls | every call, measured on live traffic |
 | Control violations | 0 | 0 |
 | Spoken figures not on an approved card | 0 | 0 |
-| Understanding on unseen phrasing | 87.5% with the model, 0 wrong actions | above 95%, 0 wrong actions |
-| Time to first word | 0.9 s median, 1.7 s p90 on the live site, from the caller's last sound | under 1 s at p90 |
+| Understanding on unseen phrasing | 88% (44/50) on a new set, 27 Dec, live system | above 95%, 0 wrong actions |
+| Time to first word | 1.2 s median, 1.4 s p90 on the live site, from the caller's last sound (27 Dec) | under 1 s at p90 |
 | Transfers that carry a summary | every transfer | every transfer; agents never re-ask |
 | Unanswered questions surfaced for new cards | shown on /insights | reviewed weekly by the knowledge team |
 | Languages end to end | 5 | 12, each reviewed by a native speaker |

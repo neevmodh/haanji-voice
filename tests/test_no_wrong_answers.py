@@ -115,7 +115,7 @@ def test_products_and_rates_that_do_not_exist(rt):
 
 
 @pytest.mark.parametrize("text, key, move", [
-    ("Mere account se 50000 rupaye chori ho gaye, main bahut pareshan hoon", "care_worried", "VERIFY"), ("I lost my purse, I am so scared", "care_worried", "VERIFY"),
+    ("Mere account se 50000 rupaye chori ho gaye, main bahut pareshan hoon", "fraud_first", "CLARIFY"), ("I lost my purse, I am so scared", "care_worried", "VERIFY"),
     ("I am very angry, nobody is helping me", "care_angry", "CLARIFY"), ("मला खूप राग आला आहे", "care_angry", "CLARIFY"),
     ("Mere papa hospital mein hain, paise chahiye jaldi", "care_hard_time", "CLARIFY")])
 def test_a_human_word_first(rt, text, key, move):
