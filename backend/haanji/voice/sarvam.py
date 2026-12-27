@@ -54,6 +54,11 @@ def slow_pace(lang: str) -> float:
     return round(voice_settings(lang)["pace"] * 0.8, 2)
 
 
+def pace_for(lang: str, slow: bool = False, calm: bool = False) -> float | None:
+    """Slower when asked to be, a little slower with a worried or angry caller, None for the usual pace."""
+    return slow_pace(lang) if slow else round(voice_settings(lang)["pace"] * 0.92, 2) if calm else None
+
+
 KEYTERMS = ["AU Bank", "HaanJi", "FD", "EMI", "debit card", "credit card", "RuPay", "Royale", "Vikaas",
             "BSBDA", "Platinum", "OTP", "ATM", "POS", "online",
             # misheard on a real phone call, 26 Dec 2026 ("dusre khaate mein" came back as "dusri baat")

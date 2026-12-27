@@ -33,6 +33,9 @@ UNITS: dict[str, float] = {w: v for words, v in (
     ("pachaas pachas fifty पचास पन्नास પચાસ", 50), ("saath sixty साठ સાઠ", 60), ("sattar seventy सत्तर સિત્તેર", 70), ("assi eighty अस्सी ऐंशी એંસી", 80),
     ("nabbe ninety नब्बे नव्वद નેવું", 90), ("dedh डेढ़ डेढ दीड દોઢ", 1.5), ("dhai dhaai ढाई अडीच અઢી", 2.5)) for w in words.split()}
 _WORD_AMOUNT = re.compile(rf"(?:(sadhe|saadhe|साढ़े|साडे|સાડા)\s+)?([a-z\u0900-\u0AFF.]+)\s+({'|'.join(sorted(_SCALE, key=len, reverse=True))})[\u0900-\u0AFF]*(?![a-z])")
+_JOINED = re.compile(r"\s*(?:and|aur|और|आणि|અને)?\s*")
+_MONTHS = re.compile(r"(\d{1,2}|[a-z\u0900-\u0AFF]+)[\s-]*(?:months?|mahin\w*|महीन|महिन|મહિન)")
+_TEENS = {"atharah": 18, "athara": 18, "eighteen": 18, "अठारह": 18, "अठरा": 18, "અઢાર": 18}
 _SENIOR = re.compile(r"senior|वरिष्ठ|सीनियर|सिनियर|બુઝુર્ગ|સિનિયર|સીનિયર|buzurg")
 MIN_AMOUNT, MAX_AMOUNT = 1_000, 10_000_000
 
@@ -40,7 +43,14 @@ MIN_AMOUNT, MAX_AMOUNT = 1_000, 10_000_000
 def amount_in(text: str) -> int | None:
     """The largest rupee amount in the sentence, in digits ("50,000", "2.5 lakh") or in words ("pachaas hazaar")."""
     t = text.lower()
-    found = [Decimal(n.replace(",", "")) * _SCALE.get(s, 1) for n, s in _DIGITS.findall(t)]
+    found, end, last = [], None, None
+    for m in _DIGITS.finditer(t):
+        value, scale = Decimal(m[1].replace(",", "")) * _SCALE.get(m[2], 1), _SCALE.get(m[2])
+        if last and scale and scale < last and _JOINED.fullmatch(t[end:m.start()]):
+            found[-1] += value                   # "12 lakh 50 thousand" is one sum, not the larger of two
+        else:
+            found.append(value)
+        end, last = m.end(), scale
     found = [n for n in found if n >= MIN_AMOUNT]
     if found:
         return int(max(found))
@@ -61,6 +71,27 @@ def years_in(text: str) -> int | None:
     if m:
         return 0 if _OTHER_TENURE.search(t) else _YEARS.get(m.group(1), 0)
     return 0 if _OTHER_TENURE.search(t) else None
+
+
+def months_in(text: str) -> int | None:
+    """18 for "18 mahine ke liye"; None when no number of months, or a number of years as well, is named."""
+    t = text.lower()
+    m = _MONTHS.search(t)
+    if not m or _TENURE.search(t):
+        return None
+    n = int(m[1]) if m[1].isdigit() else _TEENS.get(m[1], UNITS.get(m[1]))
+    return int(n) if n and n == int(n) else None
+
+
+def month_card(kb, months: int, senior: bool) -> tuple[Decimal, dict] | None:
+    """The approved rate for a number of months: the card of that many years, or the bands card when it covers them."""
+    if months in (12, 24, 36):
+        return rate_card(kb, months // 12, senior)
+    card = next((c for c in kb.cards if c["id"] == "fd_rate_other_bands"), None)
+    if not card or not any(a <= months <= b for a, b in card.get("tenure_bands") or ()):
+        return None
+    rate = card["value"].get("senior" if senior else "rate")
+    return (Decimal(str(rate)), card) if rate else None
 
 
 def asked(text: str, about_deposits: bool) -> bool:
@@ -89,7 +120,7 @@ def rate_card(kb, years: int, senior: bool) -> tuple[Decimal, dict] | None:
     return None
 
 
-def estimate(amount: int, rate: Decimal, years: int) -> Decimal:
-    """Quarterly compounding, as in `calc.fd_maturity_estimate`, for whole years."""
-    grown = Decimal(amount) * (Decimal(1) + rate / Decimal(400)) ** (4 * years)
+def estimate(amount: int, rate: Decimal, years: float) -> Decimal:
+    """Quarterly compounding, as in `calc.fd_maturity_estimate`. 18 months are 1.5 years."""
+    grown = Decimal(amount) * (Decimal(1) + rate / Decimal(400)) ** (Decimal(str(years)) * 4)
     return grown.quantize(Decimal("1"), rounding=ROUND_HALF_UP)

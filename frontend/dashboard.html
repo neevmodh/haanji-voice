@@ -39,6 +39,10 @@
   <div class="wrap stack">
     <section class="kpis" id="kpis" aria-label="Key figures" style="margin-bottom:24px"></section>
     <div class="cols-2">
+      <section class="panel"><div class="panel-head"><h2>Accuracy</h2><span class=muted>Test sets, not live calls</span></div><div class="scroll"><table id="accuracy"></table></div><p class="panel-note" style="padding-top:12px" id="accnote"></p></section>
+      <section class="panel"><div class="panel-head"><h2>Cost</h2></div><div class="scroll"><table id="cost"></table></div><p class="panel-note" style="padding-top:12px" id="costnote"></p></section>
+    </div>
+    <div class="cols-2">
       <section class="panel"><div class="panel-head"><h2>Unresolved needs</h2><span class=muted>Gaps in the knowledge base, redacted</span></div><div class="panel-body"><ul class="rows needs" id="needs"></ul></div></section>
       <section class="panel"><div class="panel-head"><h2>High-friction journeys</h2></div><div class="scroll"><table id="friction"></table></div><p class="panel-note" style="padding-top:12px">High friction: 3+ clarifications, 8+ caller turns, a failed verification, or a transfer because HaanJi couldn’t understand.</p></section>
     </div>
@@ -174,9 +178,17 @@ function renderAi(a) {
   $("updated").textContent = "Updated " + new Date().toLocaleTimeString();
   $("ainote").textContent = `${x.llm_calls} model calls over ${x.calls_using_llm} calls (${x.pct_calls_using_llm}% of calls, ${x.llm_calls_per_call} per call); ` +
     `${x.rejection_rate_pct}% of them rejected by a guard or by the confidence floor. ` +
-    (x.est_inr_per_call != null ? `Estimated ₹${x.est_inr_per_call} per call.` : "No price set, so no cost estimate.");
+    (x.est_inr_per_call != null ? `Estimated ₹${x.est_inr_per_call} per call.` : `${x.tokens.toLocaleString("en-IN")} AI tokens in all.`);
+  const c = a.speech || {};
+  $("cost").innerHTML = c.est_inr_per_call != null ? `<tr><td>Speech cost per call, estimated</td><td class="num">₹${c.est_inr_per_call}</td></tr>
+    <tr><td>Characters spoken per call</td><td class="num">${c.chars_per_call}</td></tr><tr><td>Minutes per call</td><td class="num">${c.minutes_per_call}</td></tr>` : `<tr><td class="empty">No calls yet.</td></tr>`;
+  $("costnote").textContent = c.est_inr_per_call != null ? `Estimate from Sarvam’s list prices: ₹${c.inr_per_1k_chars} per 1,000 characters spoken and ₹${c.inr_per_minute} per minute heard. ElevenLabs, the phone line and hosting are extra.` : "";
   bars($("aireasons"), x.rejections_by_reason);
 }
+fetch("/static/test-results.json").then((r) => r.json()).then((d) => {
+  $("accuracy").innerHTML = d.sets.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.passed} of ${x.total}</td></tr>`).join("");
+  $("accnote").textContent = `Automated tests, run ${d.date}. ${d.note}`;
+}).catch(() => { $("accnote").textContent = "Test results are not available."; });
 load().then(() => setTimeout(() => $("board").classList.remove("first"), 2500));   // bars grow once, not at every refresh
 setInterval(load, 5000);
 </script>

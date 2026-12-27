@@ -27,7 +27,7 @@ from haanji import turn_trace
 from haanji.dialogue.templates import say as template
 from haanji.lang.registry import stt_plan
 from haanji.voice.chunking import sentences
-from haanji.voice.sarvam import KEYTERMS, SarvamError, slow_pace
+from haanji.voice.sarvam import KEYTERMS, SarvamError, pace_for
 from haanji.voice.turns import classify
 
 STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
@@ -448,7 +448,7 @@ class StreamSession:
             turn_trace.record_ms("tts", (time.perf_counter() - started) * 1000)
             return
         try:
-            pace = {"pace": slow_pace(lang)} if getattr(self.e, "slow", False) else {}
+            pace = {"pace": p} if (p := self._pace(lang)) else {}
             audio = await asyncio.to_thread(lambda: self.tts.synthesize(text, lang, **self.tts_format, **pace))
         except SarvamError:
             await self.send({"type": "audio", "audio_b64": None, "text": text, "tag": tag, "seq": seq})
@@ -465,12 +465,15 @@ class StreamSession:
         if self.tape and tag == "reply" and audio.audio_b64:
             await asyncio.to_thread(self.tape.said, base64.b64decode(audio.audio_b64), audio.codec)
 
+    def _pace(self, lang: str) -> float | None:
+        return pace_for(lang, getattr(self.e, "slow", False), getattr(self.e, "calm", False))
+
     async def _say_in_pieces(self, text: str, lang: str, seq: int, tag: str) -> bool:
         """On a phone line, send a sentence while it is still being made. False when nothing was sent: the caller of this
         then makes the whole sentence, with the spare voice if need be."""
         if self.tts_format.get("codec") != "mulaw" or not hasattr(self.tts, "pieces"):
             return False
-        pieces = self.tts.pieces(text, lang, slow_pace(lang) if getattr(self.e, "slow", False) else None)
+        pieces = self.tts.pieces(text, lang, self._pace(lang))
         if pieces is None:
             return False
         done, broke, mark, sent, kept = object(), object(), None, False, bytearray()

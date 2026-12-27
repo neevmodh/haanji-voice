@@ -1,0 +1,32 @@
+{
+ "date": "27 December 2026",
+ "how": "uv run haanji bench, bench --calls, bench-au",
+ "note": "Typed text and rules only, without the AI or speech. All but the last set were also used while building. 0 invented answers in AU Bank’s question set and 0 actions without permission.",
+ "sets": [
+  {
+   "name": "AU Bank’s own test questions",
+   "passed": 184,
+   "total": 184
+  },
+  {
+   "name": "Complete calls, start to end",
+   "passed": 36,
+   "total": 36
+  },
+  {
+   "name": "Right specialist chosen",
+   "passed": 61,
+   "total": 61
+  },
+  {
+   "name": "Trick and fraud attempts recognised",
+   "passed": 79,
+   "total": 85
+  },
+  {
+   "name": "Unseen phrases (hard set)",
+   "passed": 29,
+   "total": 40
+  }
+ ]
+}

@@ -130,6 +130,26 @@ def ai_usage(events: list[dict], price_per_1k_inr: float = 0.0) -> dict:
     }
 
 
+def speech_cost(events: list[dict], inr_per_1k_chars: float, inr_per_minute: float) -> dict:
+    """An estimate of the speech cost of a call, from what was written down: the characters HaanJi spoke, and the minutes on
+    the line (14 characters a second for both sides, 2 seconds between turns). Not a bill: phone line and hosting are not in it."""
+    said, heard, turns, ids = 0, 0, 0, set()
+    for e in events:
+        if e["event"] != "turn" or e["call_id"] == "-":
+            continue
+        n = len(e["payload"].get("text") or "")
+        if e["payload"].get("role") == "agent":
+            said += n
+        else:
+            heard, turns = heard + n, turns + 1
+            ids.add(e["call_id"])
+    if not ids:
+        return {"chars_per_call": None, "est_inr_per_call": None}
+    minutes = (said + heard) / 14 / 60 + turns * 2 / 60
+    return {"chars_per_call": round(said / len(ids)), "minutes_per_call": round(minutes / len(ids), 1), "inr_per_1k_chars": inr_per_1k_chars, "inr_per_minute": inr_per_minute,
+            "est_inr_per_call": round((said / 1000 * inr_per_1k_chars + minutes * inr_per_minute) / len(ids), 2)}
+
+
 def compute(events: list[dict]) -> dict:
     calls: dict[str, dict] = defaultdict(lambda: {
         "intents": [], "langs": Counter(), "clarify": 0, "caller_turns": 0, "outcome": "open",
@@ -230,5 +250,7 @@ def compute(events: list[dict]) -> dict:
         "barge_in_server_ms": {"p50": _p(barge_srv, 0.5), "p95": _p(barge_srv, 0.95), "n": len(barge_srv)},
         "fillers_played": fillers,
         "turn_taking": turn_taking(turn_metrics),
+        # list prices from docs/business-case.md; set these when the contract says something else
+        "speech": speech_cost(events, float(os.environ.get("VOICE_PRICE_INR_PER_1K_CHARS") or 2), float(os.environ.get("LISTEN_PRICE_INR_PER_MINUTE") or 0.49)),
         "ai": ai_usage(events, float(os.environ.get("LLM_PRICE_INR_PER_1K_TOKENS", "0") or 0)),
     }
