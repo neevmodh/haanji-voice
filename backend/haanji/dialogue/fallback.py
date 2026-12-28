@@ -46,6 +46,17 @@ class FallbackChain:
             unsure = unsure or u
         return unsure
 
+    def second_voice(self, text: str, ctx: Context | None, first: str) -> str | None:
+        """What another hosted model than `first` takes the sentence for: "" when it cannot say, None when there is no other."""
+        others = [s for s in self.steps if isinstance(s, LlmUnderstanding) and s.model != first]
+        if not others or not first:
+            return None
+        try:
+            u = others[0].understand(text, ctx)
+        except Exception:  # noqa: BLE001 - a broken provider has no vote
+            u = None
+        return u.parse.intent if u and u.confidence >= MIN_CONFIDENCE else ""
+
 
 def build() -> FallbackChain | None:
     """HAANJI_SAMAJH=1 adds our own model; HAANJI_NLU=hybrid or ai adds LLM_* and, when set, LLM2_*."""

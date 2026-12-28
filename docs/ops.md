@@ -204,6 +204,11 @@ Off by default. `HAANJI_PHRASING=llm` plus `SARVAM_API_KEY` turn it on; the stan
 
 Measured on 28 December 2026: 100 phone-quality lines, Sarvam 98 understood, OpenAI `gpt-transcribe` 88 and about half a second slower. 107 hard sentences, Gemma 4 98 (26 December), `gpt-6-luna` 88 to 93, `gpt-6.2-sol` 94 at 1.5 s. So Sarvam stays first. AU's 184 turns with OpenAI doing every job: 179 with the answer check off, 178 with it on, 0 invented figures.
 
+## Two models vote (`FallbackChain.second_voice`, `CallEngine._outvoted`)
+Live setup since 28 December 2026: `LLM_*` is OpenAI `gpt-6-luna`, `LLM2_*` is Gemma 4 on Sarvam. Whole calls, OpenAI checking in every row, three sets (AU's 184 turns, 60 follow-ups, 32 follow-ups kept aside): OpenAI first 175 to 182, 44 to 49, 28 to 30; Gemma first 164 to 169, 45 to 47, 28 to 29. The same code moves by several points from run to run. AU's turns were used to find faults, so they are not unseen.
+
+When the rules are sure of a request and the model names another one, the second hosted model is asked as well. The rule is overruled only if both models name the same request. With one hosted model nothing changes.
+
 ## Answer check (`dialogue/checker.py`, `CallEngine._second_opinion`)
 Off by default. `HAANJI_CHECK=openai` with `OPENAI_API_KEY` turns it on; setting it back to `off` restores the earlier behaviour.
 
