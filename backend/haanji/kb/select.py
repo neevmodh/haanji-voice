@@ -20,8 +20,11 @@ from dataclasses import dataclass
 import httpx
 
 from haanji.http import http_client
-from haanji.dialogue import limits
+from haanji.dialogue import limits, services
 from haanji.kb.store import KnowledgeBase
+
+
+SPARE_BY_S = 1.0        # the spare is only asked if the caller has waited less than this
 
 
 @dataclass
@@ -68,11 +71,13 @@ def _confidence(value) -> float:
 
 
 class CardSelector:
-    def __init__(self, client: httpx.Client | None = None):
-        self.base = os.environ.get("LLM_BASE_URL", "")
-        self.key = os.environ.get("LLM_API_KEY", "")
-        self.model = os.environ.get("LLM_MODEL", "")
-        self.reasoning_effort = os.environ.get("LLM_REASONING_EFFORT", "")
+    def __init__(self, client: httpx.Client | None = None, prefix: str = "LLM"):
+        self.base = os.environ.get(f"{prefix}_BASE_URL", "")
+        self.key = services.key_for(prefix, self.base)
+        self.model = os.environ.get(f"{prefix}_MODEL", "")
+        self.reasoning_effort = os.environ.get(f"{prefix}_REASONING_EFFORT", "")
+        # LLM2_* picks the card when the first service is out of quota or fails
+        self.spare = CardSelector(client, "LLM2") if prefix == "LLM" and os.environ.get("LLM2_BASE_URL") else None
         self.mode = os.environ.get("HAANJI_KB_SELECT", "off")
         try:
             # With the model reading every question, a slow pick is worth a moment more than a wrong "I don't know".
@@ -87,6 +92,17 @@ class CardSelector:
         return self.mode == "llm" and bool(self.base and self.key and self.model)
 
     def select(self, question: str, cards: list[dict], lang: str | None = None, before: str = "") -> Selection | None:
+        """The first service's choice, or the spare's when the first fails quickly (a slow one has used up the caller's time)."""
+        t0 = time.perf_counter()
+        chosen = self._ask(question, cards, before)
+        if chosen is None and self.spare and self.spare.enabled and time.perf_counter() - t0 < SPARE_BY_S:
+            chosen = self.spare._ask(question, cards, before)
+            self.last_tokens = self.spare.last_tokens
+            if chosen is None:
+                self.last_error = f"{self.last_error}; spare: {self.spare.last_error}"
+        return chosen
+
+    def _ask(self, question: str, cards: list[dict], before: str) -> Selection | None:
         """The model's choice, or None on a timeout, an error or an answer that is not JSON."""
         if not self.enabled:
             return None
@@ -102,7 +118,7 @@ class CardSelector:
                              {"role": "user", "content": (f"<before>{before}</before>" if before else "") + f"<caller>{question}</caller>"}]}
         try:
             r = self._client.post(f"{self.base.rstrip('/')}/chat/completions",
-                                  headers={"Authorization": f"Bearer {self.key}"}, json=body)
+                                  headers={"Authorization": f"Bearer {self.key}"}, json=services.fit(self.base, body))
             if r.status_code == 429:
                 limits.rest(self.base, self.model, r.headers.get("retry-after"))
             if r.status_code != 200:

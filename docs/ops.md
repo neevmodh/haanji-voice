@@ -199,6 +199,15 @@ Off by default. `HAANJI_PHRASING=llm` plus `SARVAM_API_KEY` turn it on; the stan
 - **Ledger:** every attempt is an `llm_turn` event with `kind: phrase`, model, ms, verdict, reason and the rewritten template. `bench.guard_stats` counts the rejections by reason.
 - **Try it:** `uv run haanji phrase-ab` plays five calls twice (templates, model) against the synthetic bank and writes `bench/phrasing_ab.md` with the transcripts, every guard verdict and the timings.
 
+## Answer check (`dialogue/checker.py`, `CallEngine._second_opinion`)
+Off by default. `HAANJI_CHECK=openai` with `OPENAI_API_KEY` turns it on; setting it back to `off` restores the earlier behaviour.
+
+- **What it does:** the finished reply, as a pattern without figures, goes to a second model with the question. It says `ok`, `reroute` (another of the caller's own records, fetched through the Policy Gate), `no_fact` (HaanJi says what it cannot see) or `general` (a short answer to a general banking question).
+- **Never asked** about identity checks, codes, card changes, fraud, distress or a transfer to a person. Its own words are refused if they hold a figure or a claim about AU Bank.
+- **No answer in time** (1.2 s), an error or the daily limit: the first reply is spoken.
+- **Ledger:** an `llm_turn` with `kind: check`, the outcome, the time and the tokens.
+- **Measure:** `scripts/score_followups.py`, with `bench/followup_answers.yaml` (60) and `bench/followup_answers_b.yaml` (32, unseen when the wording was tuned).
+
 ## Knowledge-card selection (`kb/select.py`, `CallEngine._kb_hits`)
 Off by default. `HAANJI_KB_SELECT=llm` plus the `LLM_*` settings turn it on. The standard benchmark and the tests pin it off.
 

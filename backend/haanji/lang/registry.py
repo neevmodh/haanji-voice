@@ -119,6 +119,12 @@ _NAMES = {"mr": r"marathi|मराठी|મરાઠી", "gu": r"gujarati|ग
 _ASKS_LANGUAGE = re.compile(r"\b(speak|talk|reply|answer|baat|bol\w*|bola|bolu|jawab|vaat|switch|change)\b|\b(in|mein|me|ma|madhe) *(please|bolo|boliye)?\W*$|please\W*$|बोल|बात|बोला|जवाब|વાત|બાત|બોલ", re.I)
 
 
+def named_language(text: str) -> str | None:
+    """The one language a sentence names, whatever it is asking."""
+    named = [code for code, names in _NAMES.items() if re.search(names, text, re.I)]
+    return named[0] if len(named) == 1 else None
+
+
 def asked_language(text: str) -> str | None:
     """The language a caller asks HaanJi to speak ("marathi mein baat karo"); None when the sentence is about something else."""
     named = [code for code, names in _NAMES.items() if re.search(names, text, re.I)]

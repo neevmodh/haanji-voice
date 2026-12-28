@@ -640,6 +640,21 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Yeh general terms hain. Card team se apna usage aur charges check karein.",
         "hi": "ये सामान्य नियम हैं। अपने उपयोग और शुल्क की पुष्टि कार्ड टीम से करें।",
     },
+    "this_account": {
+        "en": "Your {acc_type} account, ending {digits}.",
+        "hinglish": "Aapka {acc_type} account, ending {digits}.",
+        "hi": "आपका {acc_type} खाता, आख़िरी अंक {digits}।",
+    },
+    "general_answer": {                    # only a placeholder: the words come from the second opinion (dialogue/checker.py)
+        "en": "Your branch can explain that to you.",
+        "hinglish": "Aapki branch aapko yeh samjha sakti hai.",
+        "hi": "आपकी शाखा आपको यह समझा सकती है।",
+    },
+    "cannot_see": {
+        "en": "I can't see that on this call. Your branch can check it for you.",
+        "hinglish": "Yeh mujhe is call par nahi dikhta. Aapki branch ise check kar sakti hai.",
+        "hi": "यह मुझे इस कॉल पर नहीं दिखता। आपकी शाखा इसे जाँच सकती है।",
+    },
     "available_gap": {
         "en": "I can see the recorded balance only. Please ask the branch to check holds and available funds.",
         "hinglish": "Mujhe sirf recorded balance dikhta hai. Holds aur available funds branch se check karein.",

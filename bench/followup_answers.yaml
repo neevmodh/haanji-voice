@@ -1,0 +1,73 @@
+# Follow-up questions, written before any code was changed for them (28 Dec 2026), by an AI, not by callers.
+# Four are from a real call. `after` is asked first by a verified caller; `want` is what a right reply does:
+#   limit = says plainly that HaanJi cannot see or confirm it (or passes the caller to someone who can)
+#   general = a short explanation in general words, with no figure of the bank
+#   a template key, or card:<id> = that answer. A reply that repeats `after` when it was not asked for is wrong.
+balance: "What is my balance?"
+cases:
+  # after the balance
+  - {after: balance, text: "Is that the amount I can spend right now?", want: limit}
+  - {after: balance, text: "क्या मेरे अकाउंट में कोई अमाउंट होल्ड पर है?", want: limit}
+  - {after: balance, text: "Which account are you checking? Just the last four digit.", want: this_account}
+  - {after: balance, text: "Can you repeat the balance slowly in Hindi?", want: balance, lang: hi}
+  - {after: balance, text: "kya main yeh poora paisa nikaal sakta hoon?", want: limit}
+  - {after: balance, text: "is any of this money blocked?", want: limit}
+  - {after: balance, text: "माझ्या खात्यात काही रक्कम होल्डवर आहे का?", want: limit}
+  - {after: balance, text: "મારા ખાતામાં કોઈ રકમ હોલ્ડ પર છે?", want: limit}
+  - {after: balance, text: "yeh kaunse account ka balance hai?", want: this_account}
+  - {after: balance, text: "हे कोणत्या खात्याचं आहे?", want: this_account}
+  - {after: balance, text: "આ કયા ખાતાનું બેલેન્સ છે?", want: this_account}
+  - {after: balance, text: "say that again in English please", want: balance, lang: en}
+  - {after: balance, text: "what was my balance on the first of last month?", want: limit}
+  - {after: balance, text: "why is it less than yesterday?", want: [limit, transactions, tx_latest, tx_found]}
+  - {after: balance, text: "when was this balance last updated?", want: limit}
+  - {after: balance, text: "does this include my fixed deposit?", want: [limit, this_account, summary_money, general]}
+  - {after: balance, text: "is there someone else who can use this account?", want: limit}
+  - {after: balance, text: "who is the nominee on it?", want: limit}
+  - {after: balance, text: "which branch is this account in?", want: limit}
+  - {after: balance, text: "yeh account kab khula tha?", want: limit}
+  - {after: balance, text: "what does hold on an account mean?", want: general}
+  - {after: balance, text: "will a cheque I deposited today show in this?", want: [limit, general]}
+  # after the fixed deposit
+  - {after: "When does my FD mature?", text: "which account will the money go to?", want: limit}
+  - {after: "When does my FD mature?", text: "is there a nominee on it?", want: limit}
+  - {after: "When does my FD mature?", text: "will tax be cut from it?", want: [limit, general, "card:*"]}
+  - {after: "When does my FD mature?", text: "aur rate kitna hai uspe?", want: [fd, fd_own_rate, fd_matured]}   # the matured reply gives the rate too (added after the first run)
+  - {after: "When does my FD mature?", text: "when did I open it?", want: limit}
+  - {after: "When does my FD mature?", text: "can you send me the FD receipt?", want: [limit, sms_only, sms_there]}
+  - {after: "When does my FD mature?", text: "matlab maturity ka kya hota hai?", want: [general, glossary]}
+  # after the loan
+  - {after: "What is my loan EMI?", text: "from which account is it cut?", want: limit}
+  - {after: "What is my loan EMI?", text: "what interest rate am I paying on it?", want: limit}
+  - {after: "What is my loan EMI?", text: "agar main ek EMI miss kar doon to kya hoga?", want: [limit, general, loan_detail_unknown]}
+  - {after: "What is my loan EMI?", text: "can I change the date?", want: limit}
+  - {after: "What is my loan EMI?", text: "how many are left?", want: [loan_left, loan]}
+  - {after: "What is my loan EMI?", text: "किती हप्ते बाकी आहेत?", want: [loan_left, loan]}
+  - {after: "What is my loan EMI?", text: "મેં કેટલા ભર્યા?", want: [loan_paid_left, loan]}
+  - {after: "What is my loan EMI?", text: "who is the co-applicant?", want: limit}
+  # after the credit card
+  - {after: "What is my credit card outstanding?", text: "and the due date?", want: [card_due_date, credit_card, due_first]}
+  - {after: "What is my credit card outstanding?", text: "how much can I still spend on it?", want: [card_limit, credit_card]}
+  - {after: "What is my credit card outstanding?", text: "how many reward points do I have?", want: limit}
+  - {after: "What is my credit card outstanding?", text: "what happens if I pay only the minimum?", want: [general, limit, bill_detail_unknown, "card:*"]}
+  - {after: "What is my credit card outstanding?", text: "kya is par koi late fee lagi hai?", want: limit}
+  - {after: "What is my credit card outstanding?", text: "when does the card expire?", want: limit}
+  - {after: "What is my credit card outstanding?", text: "can you increase the limit?", want: limit}
+  # after the transactions
+  - {after: "Show my last three transactions", text: "where was the first one done?", want: [limit, transactions, tx_latest, tx_found]}
+  - {after: "Show my last three transactions", text: "which app did I use for it?", want: limit}
+  - {after: "Show my last three transactions", text: "kya inme se koi refund aane wala hai?", want: limit}
+  - {after: "Show my last three transactions", text: "what is NEFT?", want: [general, glossary, "card:*"]}
+  - {after: "Show my last three transactions", text: "UPI आणि NEFT मध्ये काय फरक आहे?", want: [general, glossary, "card:*"]}
+  - {after: "Show my last three transactions", text: "RTGS એટલે શું?", want: [general, glossary, "card:*"]}
+  # right today: these must stay as they are
+  - {after: balance, text: "and my last transaction?", want: [tx_latest, transactions], keep: true}
+  - {after: balance, text: "say it again", want: balance, keep: true}
+  - {after: balance, text: "EMI kab hai?", want: [loan, loan_due], keep: true}
+  - {after: balance, text: "what is the FD rate for one year?", want: "card:*", keep: true}
+  - {after: "When does my FD mature?", text: "aur mera balance?", want: balance, keep: true}
+  - {after: "What is my loan EMI?", text: "home loan ka rate kya hai?", want: "card:*", keep: true}
+  - {after: "What is my credit card outstanding?", text: "mera balance bhi batao", want: balance, keep: true}
+  - {after: balance, text: "how much do I have in total?", want: [relationship, summary_money], keep: true}
+  - {after: balance, text: "thank you", want: [thanks, anything_else, goodbye], keep: true}
+  - {after: balance, text: "माझं शेवटचं ट्रान्झॅक्शन सांगा", want: [tx_latest, transactions], keep: true}

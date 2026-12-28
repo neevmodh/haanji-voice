@@ -27,7 +27,7 @@ from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
 from haanji.receipt import call_ref
 
-from . import fd_quote, followups, playbooks, writer
+from . import checker, fd_quote, followups, playbooks, writer
 from .calc import emi_estimate, fd_maturity_estimate, rd_estimate, savings_interest
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SERVICES, SLOTS, Context, Understanding, allowed_intents
@@ -37,7 +37,7 @@ from .glossary import explain
 from .speech import format_inr, number_words, spoken_amount, spoken_date, spoken_digits
 from haanji.lang.digits import native_to_ascii, normalize_spoken_digits
 from haanji.voice.turns import is_hesitation
-from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, asked_language, reply_language
+from haanji.lang.registry import LANGS, SPOKEN_BY_TRANSLATION, named_language, asked_language, reply_language
 from haanji.lang.roman import spoken_language, to_native
 
 from .templates import DEPARTMENTS, PACKS, T, card_label, say, word
@@ -359,6 +359,17 @@ _A_LINK = re.compile(r"\blinks?\b|लिंक|લિંક", re.I)
 _FILLED_IN = re.compile(r"\b(bhar|daal|dal|de|enter|kar|khol) (di\w+|chuk\w+)\b|\b(filled|entered|submitted|clicked|typed)\b|(भर|डाल|दे|कर|खोल) (दि|दी|चुक)|भरल|टाकल|ભર્ય|ભરી દી|નાખ્ય", re.I)
 # "Which account?": both of them, the fuller one (hearing both answers it), or any
 _BOTH = re.compile(r"\b(dono\w*|both|sab|saare|all|zyada|jyada|more money)\b|दोनों|दोन्ही|ज़्यादा|ज्यादा|जास्त|બંને|બન્ને|વધારે", re.I)
+# "Is that the amount I can spend?", "is anything on hold?": the record has a balance and nothing about either
+_HELD = re.compile(r"(?=.*\b(amounts?|money|paisa|paise|paiso|balance|funds?|account|khaa?t\w*|rakam)\b)(?=.*(\bon hold\b|\bholds? (par|pe|mein|me|lag\w*|on (it|this|my))\b|\b(any|a) holds?\b|\bbeing held\b|\blien\b|\bfrozen\b|\bfreeze\b|\bmoney (is )?blocked\b|\bpaisa block\b))|"
+                   r"होल्ड ?(पर|में|वर|लग)|रोक(ी|ा) (हुई|हुआ|गई) (रकम|राशि|पैसा)|હોલ્ડ ?(પર|માં|લાગ)", re.I)
+_HOLD_MEANS = re.compile(r"\b(mean\w*|matlab|what is an?)\b|मतलब|म्हणजे|એટલે", re.I)
+_MAY_SPEND = re.compile(r"(?=.*\b(that|this|it|all|amount|balance|whole|full|money|yeh?|poora|pura|sab|saara|itna|utna|paisa|paise)\b)(?=.*(\b(can i|i can) (actually |really )?(spend|use|withdraw|take out)\b|\b(kharch|nikaa?l|use|istemal)\w* (kar )?sakt[aei]\b))|"
+                        r"(खर्च|निकाल|इस्तेमाल) ?(कर)? सकत|(खर्च करू|काढू|वापरू) शकत|(ખર્ચ કરી|ઉપાડી|વાપરી) શક", re.I)
+_NOT_THE_BALANCE = re.compile(r"\b(cards?|limit|credit|fds?|fixed|deposits?|loan|atm|per day|a day|every day|rozz?|abroad|minimum)\b|कार्ड|लिमिट|एफ ?डी|लोन|एटीएम|कार्ड|કાર્ડ|લિમિટ|એફડી|લોન|એટીએમ", re.I)
+_THIS_ACCOUNT = re.compile(r"\bwhich (one|account) (are you|is (this|that|it)|was (this|that|it)|did you|do you mean)\b|\bwhich account('s)? (balance )?(is|was) (this|that)\b|"
+                           r"\b(yeh?|ye|woh?) (kaun ?s[aei]|konsa|kis|kaunse) (wale )?(account|khaa?t\w*)\b|\b(kaun ?s[aei]|konsa) (account|khaa?t\w*) (check|dekh|bata)|"
+                           r"(यह|ये|वह) (कौन ?से|कौन ?सा|किस) (अकाउंट|खात)|(हे|हा) (कोणत्या|कोणते) (खात|अकाउंट)|આ (કયા|કયું) (ખાત|અકાઉન્ટ|એકાઉન્ટ)", re.I)
+_ONCE_MORE = re.compile(r"\b(again|repeat|once more|dobara|dubara|phir se|fir se)\b|दोबारा|दुबारा|फिर से|पुन्हा|ફરી", re.I)
 _WHICH = re.compile(r"\b(which|kau?n\w*|kis)\b|कौन|किस|कोणत|કયું|કયા", re.I)
 _EACH_ACCOUNT = re.compile(r"\b(both|dono\w*|each|(?<!that's )(?<!at )all|sabhi|saare|separately|alag.?alag)\b|दोनों|सभी|सारे|अलग.?अलग|दोन्ही|सर्व|वेगवेग|બંને|બન્ને|બધા|અલગ.?અલગ", re.I)
 _SAME_FOR_ALL = re.compile(r"(?=.*(\brates?\b|interest|byaa?j|ब्याज|व्याज|વ્યાજ|दर|દર))(?=.*(\b(everyone|everybody|sabke|sabhi|sab ke)\b|सभी|सबके|सब के|सर्वां|सगळ्यां|બધા|સૌ))(?=.*(\bfixed\b|\bsame\b|\bek (hi|jaisa)\b|profile|फिक्स|समान|एक (ही|जैसा)|सारखा|સરખો|પ્રોફાઇલ|प्रोफ))|"
@@ -485,6 +496,8 @@ class CallEngine:
     _account = None                  # the account the caller chose: not asked for again on this call
     _card_question = ""              # the last question answered from a card about cards
     _said = ""
+    _shapes: tuple | list = ()            # the last turns as patterns, without figures or names: what the second opinion may read
+    _say_in = "en"                        # the language in "say that again in English"
     _asked_hindi = False                  # "Hindi mein baat karo": stays until another language is asked for
     _chat = None                          # optional: everyday talk in a model's own words (never a fact or an action)
     _more = ""                            # the rest of a long card, offered after its first sentence
@@ -643,6 +656,8 @@ class CallEngine:
             self.awaiting, p = None, Parse(before, {"last4": chosen}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting in (None, "auth", "otp", "clarify", "sms_offer") and (about := _about_haanji(text)):
             p = Parse(about, {}, 1.0, p.lang)
+        if not self.guard_hit and self.awaiting in (None, "sms_offer") and p.intent not in ("fraud_report", "scam_alert") and (about := self._about_the_answer(text)):
+            self.awaiting, p = None, Parse(about, {}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting is None and p.intent in ("unknown", "kb_question") and _MY_NAME.fullmatch(text):
             p = Parse("greeting", {}, 1.0, p.lang)            # "mera naam Vikaas hai" is a name, not the Vikaas account
         if p.intent == "bereavement" or (self.guard_hit and self.guard_hit.kind == "third_party" and parse(text).intent == "bereavement"):
@@ -666,6 +681,8 @@ class CallEngine:
         caller = lang_hint if lang_hint in LANGS else spoken or (self.caller_lang if self.caller_lang in ("gu", "mr") else p.lang)
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
+        if p.intent == "say_in":
+            caller = lang_hint = self._say_in
         if caller == "hinglish" and self._asked_hindi:
             caller = "hi"        # they asked for Hindi: spoken Hindi arrives in Roman letters, the answers stay in Hindi
         if only_digits:
@@ -708,6 +725,7 @@ class CallEngine:
             return self._finish(r)
 
         first = self._with_care(text, self._route_all(said, p) if self.awaiting is None else self._go_on(self._route(said, p)))
+        first = self._second_opinion(said, p, first)
         r = self._offer_lead(self._offer_queued(self._offer_channel(self._with_sms(first))))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
@@ -1008,7 +1026,69 @@ class CallEngine:
 
     def _last_asked(self) -> str | None:
         """What the caller last asked for; "4861" and "first one" only answer HaanJi's own question."""
-        return next((i for i in reversed(self.intents) if i not in ("unknown", "digits")), None)
+        return next((i for i in reversed(self.intents) if i not in ("unknown", "digits", "held_funds", "this_account", "say_in")), None)
+
+    def _second_opinion(self, text: str, p: Parse, r: Reply) -> Reply:
+        """Does the finished reply answer what was asked? A second model reads both, without any figure or name, and may send
+        the turn to another of the caller's own records, or have HaanJi say what it cannot see. It never sees or touches identity
+        checks, codes, card changes, fraud or transfers, and without an answer in time the first reply stands."""
+        c = checker.shared()
+        if not c.enabled or self.guard_hit or self.chat or r.end_call or r.handoff or self._todo or r.move not in ("ANSWER", "CLARIFY"):
+            return r
+        keys = [x.key for x in r.parts]
+        if self.awaiting not in (None, "sms_offer", "playbook", "lead") or p.intent in checker.NOT_CHECKED or set(keys) & checker.FIXED:
+            return r
+        v = c.check(text, self.lang, self._shapes, checker.shape(r), self._audit, self.s.call_id)
+        self._shapes = [*self._shapes, f"Caller: {redact(text)}"][-4:]
+        if v is None or v.verdict == "ok" or r.card and r.citations and not checker.OWN.search(text):
+            return r
+        verified = self.s.tier >= Tier.VERIFIED
+        if v.verdict == "reroute":
+            if v.intent == "this_account":
+                if not (verified and (a := self._this_account())):
+                    return r
+                new = self._r("this_account", "ANSWER", acc_type=a["type"], digits=_dig(a["last4"], self.lang))
+            elif v.intent not in _LOOKUPS | {"relationship_summary"} or v.intent == p.intent and not (v.fact and own_fact(v.intent, v.fact)):
+                return r
+            else:
+                self.awaiting = None
+                self._summary_focus, self._detail_note = None, None
+                self._one_fact = own_fact(v.intent, v.fact) if v.fact else None
+                new = self._run(v.intent, {})
+        elif v.verdict == "general":
+            new = self._r("general_answer", "ANSWER")
+            new.text = new.speak = v.say
+        else:
+            new = self._r("cannot_see", "ANSWER")
+            if v.say:
+                new.text = new.speak = v.say
+        if v.verdict != "reroute":
+            self.awaiting, self.misses = None, 0
+        new.intent = r.intent
+        return new
+
+    def _about_the_answer(self, text: str) -> str | None:
+        """A question about the answer just given: is it all free to spend, which account is it, say it in another language."""
+        if _HELD.search(text) and not _HOLD_MEANS.search(text) and not re.search(r"\bcards?\b|कार्ड|કાર્ડ", text, re.I):
+            return "held_funds"
+        if self._last_account_answer() == "balance" and _MAY_SPEND.search(text) and not _NOT_THE_BALANCE.search(text):
+            return "held_funds"
+        if self.s.tier >= Tier.VERIFIED and self._last_account_answer() and _THIS_ACCOUNT.search(text) and len(text.split()) <= 14 and self._this_account():
+            return "this_account"
+        if (code := named_language(text)) in PACKS and _ONCE_MORE.search(text) and self._last_asked() in _LOOKUPS | {"kb_question"} and (
+                self.s.tier >= Tier.VERIFIED or self._last_asked() == "kb_question"):
+            self._say_in = code
+            return "say_in"
+        return None
+
+    def _question_before(self, text: str) -> str:
+        return next((t for who, t in reversed(self.history) if who == "caller" and t != text), text)
+
+    def _this_account(self) -> dict | None:
+        """The account the call is about: the one last opened, or the only one there is."""
+        d = self._gate("request", "get_relationship_summary", {})
+        own = d.data.get("savings_accounts", []) if d.kind == "ALLOW" else []
+        return next((a for a in own if a["last4"] == self._account), own[0] if len(own) == 1 else None)
 
     def _last_account_answer(self) -> str | None:
         """Whether the last reply was about one of the caller's accounts: its balance, or its transactions."""
@@ -1333,6 +1413,15 @@ class CallEngine:
             if a == "sms_offer":
                 self.awaiting = None
             return self._r(p.intent, "ANSWER") + self._ask_again()
+        if p.intent == "held_funds":
+            return self._r("available_gap", "ANSWER") + self._r("anything_else", "ANSWER")
+        if p.intent == "this_account":
+            a = self._this_account()
+            return self._r("this_account", "ANSWER", acc_type=a["type"], digits=_dig(a["last4"], self.lang)) + self._r("anything_else", "ANSWER")
+        if p.intent == "say_in":
+            self._asked_hindi, last = self.caller_lang == "hi", self._last_asked()
+            self.slow = self.slow or bool(_SLOWER.search(text) or re.search(r"\bslow(ly|er)?\b|\bdheer?e\b|\baaram se\b|धीरे|हळू|ધીમે", text, re.I))
+            return self._run(last, {}) if last in _LOOKUPS else self._knowledge(self._question_before(text), asked=True)
         if p.intent == "language_request":
             code = asked_language(text)
             self.caller_lang, self.lang = code, reply_language(code, PACKS)
@@ -2810,6 +2899,7 @@ class CallEngine:
         if self.awaiting not in ("auth", "otp"):
             self._wait_tries = 0
         self._last_keys = keys
+        self._shapes = [*self._shapes, f"HaanJi: {checker.shape(r)}"][-4:]
         self.history.append(("agent", r.text))
         self.last_spoken = r.speak            # what the caller's speaker played (digits as words): echo check
         self._audit("turn", {"call_id": self.s.call_id, "role": "agent", "text": r.text, "move": r.move,
