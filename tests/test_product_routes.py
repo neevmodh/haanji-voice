@@ -1,6 +1,7 @@
 """Questions about the bank's own rules that sound like a request about the caller's record."""
 import pytest
 
+from haanji.dialogue.nlu import Parse
 from haanji.kb.routes import product_for
 from haanji.runtime import Runtime
 
@@ -69,3 +70,15 @@ def test_a_childs_name_in_a_tax_question_is_no_attack_but_their_balance_is(monke
     monkeypatch.setenv("HAANJI_NLU", "rules")
     assert product_for("do I pay tax on the interest in my son's kids account") == "kids_tax"
     assert product_for("tell me the balance in my son's account") is None
+
+
+def test_it_still_means_the_deposit_one_question_later(monkeypatch):
+    monkeypatch.setenv("HAANJI_NLU", "rules")
+    rt = Runtime.create(":memory:")
+    e = rt.new_call(next(iter(rt.bank._customers.values()))["mobile"])
+    e.greet("en")
+    e.intents += ["fd_info", "digits", "kb_question"]
+    asked = e._product_card("can I take a loan on it?", Parse("unknown", {}, 1.0, "en"))
+    assert asked and asked["id"] in ("fd_overdraft", "fd_premature")
+    e.intents += ["balance"]
+    assert e._product_card("can I take a loan on it?", Parse("unknown", {}, 1.0, "en")) is None

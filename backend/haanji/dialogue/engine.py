@@ -2469,7 +2469,10 @@ class CallEngine:
         Only public text is read out, so no identity check is needed; anything about fraud, cards at risk or codes goes on."""
         if self.awaiting not in (None, "sms_offer") or _several(text) or NOT_SOLD.search(text) or about_another_bank(text):
             return None
-        after = {"fd_info": "deposit", "fd_maturity_amount": "deposit", "loan_info": "loan", "credit_card_info": "card"}.get(self._last_asked() or "", "")
+        after = {"fd_info": "deposit", "fd_maturity_amount": "deposit", "loan_info": "loan", "credit_card_info": "card"}
+        recent = [i for i in self.intents if i not in ("unknown", "digits")][-3:]
+        record = next((i for i in reversed(recent) if i != "kb_question"), "")      # "can I break it?" then "can I take a loan on it?"
+        after = after.get(record, "")
         wanted = product_for(text, after)
         if not wanted or p.intent not in _MAY_BE_PRODUCT and (p.intent, wanted) not in _STILL_PRODUCT:
             return None
