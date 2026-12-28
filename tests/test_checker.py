@@ -179,3 +179,56 @@ def test_the_account_an_emi_is_cut_from_is_not_known(told):
     e, _ = told
     e.handle("what is my loan emi?")
     assert keys(e.handle("from which account is it cut?"))[:1] != ["this_account"]
+
+
+# 28 Dec 2026, live: replies took 3 to 6 seconds, because reading the words and checking the reply waited for each other
+def test_the_reply_is_checked_while_the_words_are_read(call, monkeypatch):
+    e, c, m = call()
+    verify(e, c)
+    monkeypatch.setenv("HAANJI_NLU", "ai")
+    seen = []
+
+    def reads_the_words(text):
+        for _ in range(100):
+            if len(m.sent) > before:
+                break
+            __import__("time").sleep(0.01)
+        seen.append(len(m.sent) - before)                  # the check is already on its way
+        return None
+
+    e._fallback, before = reads_the_words, len(m.sent)
+    events, audit = [], e._audit
+    e._audit = lambda ev, p: (events.append(ev), audit(ev, p))
+    r = e.handle("when is my next loan emi due")
+    assert seen == [1] and len(m.sent) == before + 1, "checked once, early"
+    assert keys(r)[0].startswith("loan") and e._early is None
+    assert events.count("turn") == 2                       # the copy of the call wrote nothing
+
+
+def test_an_early_check_of_another_reply_is_not_used(call, monkeypatch):
+    from haanji.dialogue.nlu import Parse
+    e, c, m = call()
+    verify(e, c)
+    monkeypatch.setenv("HAANJI_NLU", "ai")
+    e._fallback, before = (lambda text: Parse("fd_info", {}, 0.99, "en")), len(m.sent)
+    r = e.handle("when is my next loan emi due")
+    if keys(r)[0].startswith("fd"):
+        assert len(m.sent) == before + 2
+
+
+@pytest.mark.parametrize("text", ["Yes.", "haan ji", "HaanJi.", "ok"])
+def test_a_bare_yes_waits_for_no_model(call, text):
+    e, c, m = call()
+    verify(e, c)
+    asked, before = [], len(m.sent)
+    e._fallback = lambda t: asked.append(t)
+    e.handle(text)
+    assert not asked and len(m.sent) == before
+
+
+def test_the_check_uses_the_fast_lane(call, monkeypatch):
+    monkeypatch.setenv("OPENAI_SERVICE_TIER", "priority")
+    e, c, m = call()
+    verify(e, c)
+    e.handle("what is my loan emi?")
+    assert all(b["service_tier"] == "priority" for b in m.sent)
