@@ -177,6 +177,8 @@ def _ws_ip(ws) -> str:
 async def _start_eviction():
     import asyncio
 
+    await asyncio.to_thread(_knowledge)              # approved cards are in use before the first call
+
     async def loop():
         minute = 0
         while True:
@@ -1241,6 +1243,66 @@ def past_summary(call_id: str, request: Request, x_haanji_me: str | None = Heade
 @app.get("/engineer")
 def engineer_page(request: Request):
     return _staff_file("engineer", request)
+
+
+# ------------------------------------------------------------------ the knowledge base grows (supervisors only)
+_learning: list = []
+
+
+def _knowledge():
+    """Made when the server starts, so that approved cards are in use from the first call."""
+    from haanji.kb.learn import Knowledge
+    with _lock:
+        if not _learning or _learning[0].ledger is not rt.ledger:
+            _learning[:] = [Knowledge(rt.ledger, rt.kb, lambda: [str(c.get("name", "")).split()[0] for c in rt.bank._customers.values() if c.get("name")])]
+        return _learning[0]
+
+
+class NewQuestion(BaseModel):
+    question: str = Field(max_length=200)
+
+
+@app.get("/knowledge")
+def knowledge_page(request: Request):
+    return _staff_file("knowledge", request)
+
+
+@app.get("/api/knowledge")
+def knowledge_state(request: Request):
+    """Unanswered questions, drafts and the cards that came from them."""
+    _admin(request)
+    return _knowledge().state()
+
+
+def _learn(request: Request, what):
+    from haanji.kb.learn import Refused
+    _admin(request)
+    _limit(request, 30, "knowledge requests")
+    try:
+        return what(_knowledge())
+    except Refused as err:
+        raise HTTPException(409, str(err)) from err
+
+
+@app.post("/api/knowledge/sort")
+def knowledge_sort(request: Request):
+    return _learn(request, lambda k: k.sort())
+
+
+@app.post("/api/knowledge/draft")
+def knowledge_draft(request: Request, body: NewQuestion):
+    """Write a card for one question from the bank's documents. It is not in use until a supervisor approves it."""
+    return _learn(request, lambda k: k.draft(k.add(body.question)))
+
+
+@app.post("/api/knowledge/{key}/approve")
+def knowledge_approve(request: Request, key: str):
+    return _learn(request, lambda k: k.approve(key))
+
+
+@app.post("/api/knowledge/{key}/discard")
+def knowledge_discard(request: Request, key: str):
+    return _learn(request, lambda k: k.discard(key))
 
 
 @app.get("/api/trace")

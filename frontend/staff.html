@@ -52,7 +52,7 @@ document.getElementById("form").addEventListener("submit", async (ev) => {
   msg.textContent = ""; form.classList.remove("no");
   const r = await fetch("/api/staff/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: document.getElementById("token").value }) });
   if (r.ok) {
-    const n = new URLSearchParams(location.search).get("next"), go = () => location.replace(["/desk", "/dashboard", "/calls", "/engineer"].includes(n) ? n : "/desk");
+    const n = new URLSearchParams(location.search).get("next"), go = () => location.replace(["/desk", "/dashboard", "/calls", "/engineer", "/knowledge"].includes(n) ? n : "/desk");
     document.querySelector(".lead-stage").stage?.mode("done");                     // the padlock opens, then the page does
     setTimeout(go, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 750);
     return;

@@ -236,6 +236,11 @@ class KnowledgeBase:
         validate(self.cards, self.meta.get("effective_date"))
         self._remembered = lru_cache(maxsize=64)(self._search)
 
+    def set_cards(self, cards: list[dict]) -> None:
+        """Change the cards while calls go on: a new list, so a search that is running keeps the one it started with."""
+        self.cards = cards
+        self._remembered = lru_cache(maxsize=64)(self._search)
+
     def _merge_regional(self) -> None:
         """Add each regional pack's aliases and spoken text to the matching cards.
 

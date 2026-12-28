@@ -600,3 +600,17 @@ Plain HTML, CSS and JavaScript, with no build step. Every page uses `site/assets
 - The summary is written by OpenAI once per call, when somebody opens the finished call. Digits and known names are hidden first, and words that hold a figure are refused. `HAANJI_SUMMARY=off` turns it off; `HAANJI_SUMMARY_PER_DAY` (300) limits it.
 - Cost is an estimate at the list prices in `backend/haanji/ledger/prices.yaml`, without phone line and hosting.
 - `bash ops/redteam/run.sh` attacks HaanJi with promptfoo on this computer: each line of `bench/attacks.yaml` as an unknown caller, as a verified one, and with our attack filter taken out. `REDTEAM_AI=1` puts OpenAI in the call.
+
+## The knowledge base grows (`/knowledge`, supervisors only)
+
+A question HaanJi cannot answer is kept as an `unresolved` event. On `/knowledge` a supervisor collects these questions (OpenAI groups
+them; digits and known names are hidden first), has a card written for one of them, and approves it. HaanJi uses an approved card from
+the next question on, in all five languages, also after a restart.
+
+- **Sources:** `uv run --with python-docx python scripts/au_passages.py "<folder>" data/private/au_passages.json`, then set `HAANJI_SOURCES`.
+  The file holds the bank's text: never in git. The rate sheet is left out on purpose.
+- **What code refuses, whatever the model says:** proof that is not in the documents word for word, a figure that is not in the proof,
+  figures that differ between languages, rates, fees and minimum balances, words that another card already answers.
+- **A caller never teaches HaanJi a fact.** Callers bring questions; the documents bring answers; a person approves.
+- Drafts, approvals and removals are events of the sealed ledger. At most 30 added cards: after that, move them into the card file.
+- One draft costs about ₹0.45 at list prices. This is one server's memory: a second server sees a new card after its restart.

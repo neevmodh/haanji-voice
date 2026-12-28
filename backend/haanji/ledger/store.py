@@ -236,6 +236,11 @@ class CallLedger:
         return [{"seq": r[0], "ts": r[1], "call_id": r[2], "event": r[3], "payload": self._read(r),
                  "hash": r[5]} for r in rows]
 
+    def events_named(self, event: str) -> list[dict]:
+        """Every event of one kind, from all calls."""
+        return [{"seq": r[0], "ts": r[1], "call_id": r[2], "event": r[3], "payload": self._read(r), "hash": r[5]}
+                for r in self._rows("SELECT seq, ts, call_id, event, payload, hash FROM events WHERE event=? ORDER BY seq", (event,))]
+
     def sealed_rows(self, call_id: str) -> list[tuple]:
         """One call's rows as they are stored: (seq, ts, event, payload, prev_hash, hash)."""
         return self._rows("SELECT seq, ts, event, payload, prev_hash, hash FROM events WHERE call_id=? ORDER BY seq", (call_id,))

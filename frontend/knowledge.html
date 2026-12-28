@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-ink="light" style="--field: #42265E">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HaanJi · Knowledge</title>
+  <meta name="description" content="Questions HaanJi could not answer, and the cards that answer them now.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=sharp1">
+  <link rel="stylesheet" href="/static/record.css?v=desk1">
+  <link rel="stylesheet" href="/static/staff.css?v=know1">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><img src="/static/logo.svg" width="42" height="42" alt="">HaanJi</a>
+  <nav class="nav" aria-label="Main"><a href="/call">Live call</a><a href="/calls">Past calls</a><a href="/specialists">Specialists</a><a href="/how">Inside a call</a><a href="/trust">Trust</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a><a href="/desk">Agent desk</a></nav>
+  <a class="btn" href="/call">Call HaanJi</a>
+</div></header>
+<main id="main" class="staff">
+<div class="wrap">
+  <header class="staff-top">
+    <div class="stage lead-stage" data-stage="bubble" data-mode="idle" data-field="#42265E"><img src="/assets/obj/bubble.webp" width="640" height="640" alt="A speech bubble. It speaks up when a card is approved."><canvas aria-hidden="true"></canvas></div>
+    <div class="staff-say"><h1>Knowledge</h1><p>Callers bring the questions. AU's files bring the answers. A person approves each one.</p></div>
+    <nav id="tools" class="seg tools" aria-label="Staff pages"><a href="/desk">Agent desk</a><a href="/engineer">Engineer view</a><a href="/knowledge" aria-current="page">Knowledge</a><a href="/dashboard">Dashboard</a></nav>
+  </header>
+  <section class="figures" id="top" aria-label="The knowledge base in numbers"></section>
+  <p id="msg" class="problem" role="alert" hidden></p>
+  <div class="two-panes">
+    <section class="pane queue" aria-label="Questions">
+      <button id="sort" class="btn sm" type="button">Collect questions from calls</button>
+      <div class="seg" id="tabs" role="group" aria-label="Which questions"></div>
+      <ol id="list" class="tickets"></ol>
+      <form id="add" class="me"><label for="q">Or write a question yourself</label><input id="q" maxlength="140" autocomplete="off" placeholder="How can I repay a home loan?"><button class="btn secondary sm" type="submit">Write a card</button></form>
+    </section>
+    <section class="pane case" id="case" aria-label="The chosen question" aria-live="polite"></section>
+  </div>
+</div>
+</main>
+<footer class="site-foot"><div class="wrap">
+  <div class="cols">
+    <div class="foot-brand"><p class="foot-name">HaanJi</p><p>Multilingual inbound voice agent for banking. Built by Team Beyond Logic for the AUreka 2026 hackathon, Track 3.</p></div>
+    <nav aria-label="Product"><a href="/call">Live call</a><a href="/calls">Past calls</a><a href="/specialists">Ten specialists</a><a href="/how">Inside a call</a></nav>
+    <nav aria-label="Proof"><a href="/trust">Trust and benchmark</a><a href="/attack">Try to break it</a><a href="/insights">Insights</a></nav>
+    <nav aria-label="More"><a href="/desk">Agent desk</a><a href="/engineer">Engineer view</a><a href="/knowledge">Knowledge</a><a href="/dashboard">Live dashboard</a><a href="https://youtu.be/yB9Ia20sGYA">Demo video</a></nav>
+  </div>
+  <div class="legal"><span>© 2026 Team Beyond Logic. HaanJi prototype.</span><span>Not affiliated with or endorsed by AU Small Finance Bank. Core banking is simulated.</span></div>
+</div></footer>
+<script src="/assets/stage.js?v=sharp1"></script>
+<script src="/assets/motion.js?v=sharp1" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="/static/record.js?v=desk1"></script>
+<script src="/static/knowledge.js?v=know1"></script>
+</body>
+</html>
