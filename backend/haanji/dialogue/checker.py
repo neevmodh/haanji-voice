@@ -141,7 +141,7 @@ class Checker:
         body = {"model": self.model, "messages": [{"role": "system", "content": PROMPT.replace("@LANGUAGE@", LANGUAGE.get(lang, "English"))},
                                                   {"role": "user", "content": f"<turn>{json.dumps(ask, ensure_ascii=False)}</turn>"}]}
         if self.openai:
-            body |= {"store": False, "max_completion_tokens": 600, "response_format": {"type": "json_schema", "json_schema": SCHEMA}}
+            body = services.fit(self.base, {**body, "max_completion_tokens": 600, "response_format": {"type": "json_schema", "json_schema": SCHEMA}})
         else:
             body |= {"temperature": 0, "max_tokens": 300, "response_format": {"type": "json_object"}}
         if self.effort:

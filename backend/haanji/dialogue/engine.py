@@ -6,6 +6,7 @@ on its own whether something is allowed: it only phrases what the gate decided.
 """
 from __future__ import annotations
 
+import copy
 import os
 import re
 import time
@@ -80,6 +81,10 @@ _MINE = re.compile(r"\b(my|mer[aei]|maz[aie]|mar[aiou])\b|मेर[ाीे]|�
 _POINTS_BACK = re.compile(r"\b(that|it|its|this|those|them|us(k[aei]|me|mein|pe|par| par| pe)|is(k[aei]|me|mein|pe|par| par| pe))\b|(उस|इस)(का|की|के|में|पर| पर| में)|(त्या|या)(चा|ची|चे|वर|साठी)|(તે|એ|આ)(ના|ની|નો|નું|માં)", re.I)
 _FD_PAYS = re.compile(r"\b(interest|rates?|byaj|vyaj)\b|ब्याज|व्याज|વ્યાજ", re.I)
 _TOGETHER = ThreadPoolExecutor(max_workers=16, thread_name_prefix="pick")
+# what one answer was narrowed to ("only the due date", "the last three", "both accounts"): kept, so that it can be said again just so
+_NARROWED = ("_one_fact", "_detail_note", "_summary_focus", "_tx_count", "_tx_payee", "_fd_asked", "_each")
+# Said alone with no question open, these hold nothing for a model to find: they were 2.4 seconds of waiting each (live, 28 Dec 2026)
+_ONLY_YES = re.compile(r"\W*(?:(?:yes|yeah|yep|ya|ok(?:ay)?|hmm+|haa?n|ji|haa?n ?ji|ho|hoy|sure|right|हाँ|हां|जी|हो|ઠીક છે|હા|જી)\W*){1,3}", re.I)
 
 
 def _ai_first() -> bool:
@@ -440,6 +445,14 @@ _SLOWER = re.compile(
     r"\b(speak|talk|say (it|that)|go)\b.{0,15}\b(slow|slowly|slower)\b|\bslow(er)? (down|please)\b|^\W*(slower|slowly)\W*$|"
     r"\b(speaking|talking|going)\b.{0,8}\btoo fast\b|\bdh?(ee?|i)re\b.{0,12}\b(bol|bata|kah)\w*|\btez (bol|bata) rah[ei]|"
     r"\baa?ra+m se\b.{0,12}\b(bol|bata|kah)\w*|आराम से.{0,12}(बोल|बता|कह)|धीरे.{0,12}(बोल|बता|कह)|तेज.{0,3}(बोल|बता) रह|हळू.{0,12}(बोल|सांग)|(ધીમે|ધીરે).{0,12}(બોલ|કહ)", re.I)
+# "Repeat that balance slowly in Hindi": the answer just given, once more, in another language, slower, or both
+_SLOW_WORD = re.compile(r"\bslow(ly|er)?\b|\bdh?(ee?|i)re\b|\baa?ra+m se\b|धीरे|आराम से|हळू|ધીમે|ધીરે", re.I)
+_THAT_SAME = re.compile(r"\b(say|tell|explain|give|repeat)\b.{0,12}\b(it|that|this|same)\b|\b(same|this|that|it) (thing |answer |one )?in\b|\bsame (thing|cheez|vastu|baat|answer)\b|"
+                        r"\b(yeh?|ye|yahi|wahi|wohi|isko|ise|usko|use|aa|aej|tej|hech|tech)\b.{0,14}\b(hindi|english|marathi|gujarati)\b|(?<![\u0900-\u0aff])(यही|वही|यह|ये|इसे|इसको|हेच|तेच|આ જ|એ જ|આને|એને)(?![\u0900-\u0aff])", re.I)
+_TELL_IN = re.compile(r"\b(hindi|english|marathi|gujarati) (me|mein|main|ma|madhe|madhye) (hi |ji |zara |please )?(bata\w*|samjha\w*|samja\w*|sang\w*|kaho|kahiye|keh\w*)|"
+                      r"(हिंदी|हिन्दी|अंग्रेज़ी|अंग्रेजी|इंग्लिश|मराठी|गुजराती) ?(में|मध्ये|त) (बता|समझा|कह|सांग|समजाव)|(હિન્દી|હિંદી|અંગ્રેજી|ઇંગ્લિશ|ગુજરાતી|મરાઠી) ?(માં|મા) (કહ|સમજાવ|જણાવ)", re.I)
+_IN_LANGUAGE = re.compile(r"\bin (hindi|english|marathi|gujarati)\b|\b(hindi|english|marathi|gujarati) (me|mein|main|ma|madhe|madhye)\b|"
+                          r"(हिंदी|हिन्दी|अंग्रेज़ी|अंग्रेजी|इंग्लिश|मराठी|गुजराती) ?(में|मध्ये)|(मराठी|इंग्रजी|हिंदी)त\b|(હિન્દી|હિંદી|અંગ્રેજી|ઇંગ્લિશ|ગુજરાતી|મરાઠી) ?(માં|મા)", re.I)
 _NORMAL_SPEED = re.compile(
     r"\b(normal|usual|medium|regular|full|fast|faster) (speed|voice|pace)\b|\b(speak|talk|go|say (it|that))\b.{0,20}\b(fast|faster|quick\w*|normal\w*|medium)\b|"
     r"(\bnot\b|n'?t\b|\bstop\b|\bno need to\b).{0,14}\b(slow|slowly|slower)\b|^\W*(a (bit|little) )?(fast|faster|quickly|normal)( please)?\W*$|"
@@ -508,6 +521,10 @@ class CallEngine:
     _said = ""
     _shapes: tuple | list = ()            # the last turns as patterns, without figures or names: what the second opinion may read
     _say_in = "en"                        # the language in "say that again in English"
+    _shown: list = []                     # what the last answer was made from, so that it can be given again in another language
+    _showing: list = []                   # the same, for the answer being made now
+    _shown_parts: list = []
+    _early = None                         # a check of the likely reply, begun before the reply is made (this turn only)
     _asked_hindi = False                  # "Hindi mein baat karo": stays until another language is asked for
     _chat = None                          # optional: everyday talk in a model's own words (never a fact or an action)
     _more = ""                            # the rest of a long card, offered after its first sentence
@@ -597,7 +614,7 @@ class CallEngine:
         caller's words to English (languages without native understanding rules)."""
         if self.ended:
             return self._r("goodbye", "CLOSE", end=True)
-        self._turn_gate, self._picked = [], None
+        self._turn_gate, self._picked, self._early = [], None, None
         spoken = spoken_language(text, self.caller_lang)      # each sentence is answered in its own language
         if (regional := spoken or self.caller_lang) in ("gu", "mr"):
             text = to_native(text, regional)      # speech arrives in Roman letters: "maru balance ketlu che"
@@ -640,6 +657,9 @@ class CallEngine:
             p = Parse("kb_question", {}, 1.0, p.lang)
         if _DISTRESS.search(text):                 # a life comes before any rule, model or open question
             self.guard_hit, p = None, Parse("distress", {}, 1.0, p.lang)
+        elif not self.guard_hit and (over := self._once_more_as(text, p)):
+            self._say_in, self.slow = over[0], self.slow or over[1]
+            p = Parse("say_in", {}, 1.0, p.lang)
         elif not self.guard_hit and wants_slower(text) is not None:
             self.slow = bool(wants_slower(text))
             last = next((t for who, t in reversed(self.history) if who == "agent"), "")
@@ -655,6 +675,9 @@ class CallEngine:
             return self._repeat(text, "simpler")
         if p.intent == "repeat":
             return self._repeat(text)
+        if not self.guard_hit and p.intent == "unknown" and named_language(text) in PACKS and (bare := _IN_LANGUAGE.sub(" ", text)) != text and len(bare.split()) >= 3 \
+                and (inside := parse(bare)).intent not in ("unknown", "greeting", "human", "goodbye", "digits"):
+            p = replace(inside, lang=p.lang)                  # "what can you help me with in Hindi?": that question, answered in Hindi
         if (self.awaiting in (None, "sms_offer") and p.intent == "unknown" and self._last_asked() in ("balance", "transactions")
                 and self._own_other_account(text)):
             p = Parse(self._last_asked(), {}, 1.0, p.lang)      # "aur dusre khaate mein?": the same question, for the other one
@@ -678,7 +701,7 @@ class CallEngine:
             p = Parse("goodbye", {}, 1.0, p.lang)
         elif not self.guard_hit and self.awaiting is None and p.intent == "unknown" and _FINE.search(text):
             p = Parse("greeting", {}, 1.0, p.lang)            # "theek hai", "okay": nothing to puzzle over
-        elif not self.guard_hit and asked_language(text) and p.intent in ("unknown", "greeting", "capabilities", "human"):
+        elif not self.guard_hit and asked_language(text) and p.intent in ("unknown", "greeting", "human"):
             p = Parse("language_request", {}, 1.0, p.lang)
         if not self.guard_hit and p.intent in ("unknown", "transactions", "kb_question", "digits") and _SEND_MONEY.search(text):
             p = Parse("send_money", {}, 1.0, p.lang)
@@ -697,6 +720,9 @@ class CallEngine:
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
         if p.intent == "say_in":
             caller = lang_hint = self._say_in
+        elif not self.guard_hit and p.intent not in ("unknown", "language_request", "digits") and _IN_LANGUAGE.search(text) and (code := named_language(text)) in PACKS:
+            caller = lang_hint = code            # "what is my balance in Hindi": the answer to that, in Hindi
+            self._asked_hindi, self.slow = code == "hi", self.slow or bool(_SLOW_WORD.search(text))
         if caller == "hinglish" and self._asked_hindi:
             caller = "hi"        # they asked for Hindi: spoken Hindi arrives in Roman letters, the answers stay in Hindi
         if only_digits:
@@ -938,7 +964,7 @@ class CallEngine:
         if self.awaiting == "clarify" and self.clarify and (self._resolve_option(p) or p.slots.get("salary")):
             # the rules already read the answer ("temporary", "the second one", "the salary one")
             return p
-        if self.awaiting is None and p.intent in ("why_verify", "data_safe", "how_block"):
+        if self.awaiting is None and p.intent in ("why_verify", "data_safe", "how_block") or p.intent == "unknown" and _ONLY_YES.fullmatch(text):
             return p
         if self.awaiting is None and p.intent == "unknown" and (_ABOUT_FD.fullmatch(text.strip()) or _BREAK_FD.search(text)):
             return Parse("kb_question", {}, 1.0, p.lang)          # "about FD": the product, never a guess that it is their own deposit
@@ -966,6 +992,8 @@ class CallEngine:
         if not (unknown or marker or followup or second_look):
             return p
         fb = self._fallback
+        if not unknown:
+            self._check_early(text, p)
         ctx, t0, u = self._model_context(), time.perf_counter(), None
         try:
             if hasattr(fb, "understand"):
@@ -1061,6 +1089,33 @@ class CallEngine:
         """What the caller last asked for; "4861" and "first one" only answer HaanJi's own question."""
         return next((i for i in reversed(self.intents) if i not in ("unknown", "digits", "held_funds", "this_account", "say_in")), None)
 
+    def _check_early(self, text: str, p: Parse) -> None:
+        """While one model reads the caller's words, the other already checks the reply the rules would give, so that two
+        answers take the time of one. The reply comes from a copy of this call that records nothing, and only its pattern is
+        used: `_second_opinion` takes this verdict only if the real turn asks exactly the same."""
+        c = checker.shared()
+        if not c.enabled or self.chat or self.awaiting is not None or p.intent not in _LOOKUPS or self.s.tier < Tier.VERIFIED:
+            return
+        try:
+            e = copy.copy(self)
+            for name, value in vars(self).items():
+                if isinstance(value, (list, dict, set)):
+                    setattr(e, name, copy.copy(value))
+            e._fallback = e._chat = e._selector = e._phraser = None
+            e._audit = lambda event, payload: None
+            e.gate, e.s = copy.copy(self.gate), copy.deepcopy(self.s)
+            e.gate._audit = e._audit
+            shape, before = checker.shape(e._with_care(text, e._route_all(text, p))), list(self._shapes)
+            self._early = ((redact(text), self.lang, before, shape), _TOGETHER.submit(c.check, text, self.lang, before, shape, self._audit, self.s.call_id))
+        except Exception:                           # only a head start: the check is then made as always
+            self._early = None
+
+    def _checked(self, text: str, before: list, shape: str):
+        early, self._early = self._early, None
+        if early and early[0] == (redact(text), self.lang, list(before), shape):
+            return early[1].result()
+        return checker.shared().check(text, self.lang, before, shape, self._audit, self.s.call_id)
+
     def _second_opinion(self, text: str, p: Parse, r: Reply) -> Reply:
         """Does the finished reply answer what was asked? A second model reads both, without any figure or name, and may send
         the turn to another of the caller's own records, or have HaanJi say what it cannot see. It never sees or touches identity
@@ -1074,7 +1129,9 @@ class CallEngine:
         before, self._shapes = self._shapes, [*self._shapes, f"Caller: {redact(text)}"][-4:]
         if r.card and r.citations and not (checker.OWN.search(text) or checker.MEANING.search(text)):
             return r                                       # an approved product answer stands whatever the check says: do not wait for it
-        v = c.check(text, self.lang, before, checker.shape(r), self._audit, self.s.call_id)
+        if p.intent == "unknown" and _ONLY_YES.fullmatch(text):
+            return r
+        v = self._checked(text, before, checker.shape(r))
         if v is None or v.verdict == "ok" or r.card and r.citations and not (
                 checker.OWN.search(text) or v.verdict == "general" and checker.MEANING.search(text)):
             return r
@@ -1105,6 +1162,67 @@ class CallEngine:
         new.intent = r.intent
         return new
 
+    def _once_more_as(self, text: str, p: Parse) -> tuple[str, bool] | None:
+        """(language, slowly) when the caller wants the answer just given once more in another language or slower; else None.
+        A question about something else ("repeat my loan EMI in Hindi", after a balance) is answered as a question."""
+        if len(text.split()) > 16 or not any(who == "agent" for who, _ in self.history):
+            return None
+        code, slowly = named_language(text), bool(_SLOW_WORD.search(text)) and wants_slower(text) is not False
+        code = code if code in PACKS else None
+        again = bool(_ONCE_MORE.search(text))
+        if not (code and (again or slowly or _THAT_SAME.search(text) or _TELL_IN.search(text)) or again and slowly):
+            return None
+        if code and re.search(r"\b(speak|talk|baat|vaat)\b|बात|વાત", text, re.I) and not again:
+            return None                                       # "speak slowly in Hindi": how to go on, not the same answer
+        shown = {item["what"] for item in self._shown}
+        about = p.intent if p.intent in _LOOKUPS | _CHANGES | {"unblock_card", "card_channel"} else None
+        if about and about not in shown and not (again and about in _LOOKUPS and re.search(r"\b(that|this|the same)\b", text, re.I)) and not (again and "relationship_summary" in shown and about not in _CHANGES | {"transactions", "unblock_card", "card_channel"}):
+            return None
+        if p.intent in ("kb_question", "unknown") and (card := next((h.card for h in self.kb.search(_IN_LANGUAGE.sub(" ", text)) if h.score >= KB_CONFIDENT), None)) \
+                and not any(item.get("id") == card["id"] for item in self._shown):
+            return None                                       # "repeat the FD rate in Hindi" while an account is being chosen
+        if p.intent in ("human", "goodbye", "fraud_report", "scam_alert", "distress", "bereavement"):
+            return None
+        return code or self.caller_lang, slowly
+
+    def _shown_again(self) -> Reply | None:
+        """The last answer (or the question that is still open) once more, in the language now set. Figures are read from the
+        bank record or the approved card again, never translated."""
+        if self.awaiting == "auth":
+            return self._r("ask_verify", "VERIFY")
+        if self.awaiting in ("otp", "clarify", "confirm"):
+            return self._ask_again()
+        shown, said, r = self._shown, self._said, None
+        for item in shown:
+            self._said = item["said"]
+            if item["what"] == "card":
+                one = self._read_card(self.kb.by_id(item["id"]), item["said"]) if self.kb.by_id(item["id"]) else None
+            else:
+                self.awaiting = None
+                for k, v in item["narrowed"].items():
+                    setattr(self, k, v)
+                one = self._run(item["what"], dict(item["args"]))
+            r = one if r is None else self._without_tail(r) + one if one else r
+        self._said = said
+        if r:
+            return r
+        if self._last_sum and _SUMS & set(self._last_keys):
+            f = self._last_sum["facts"]
+            if self._last_sum["kind"] == "fd":
+                return self._fd_estimate(f["amount"], (round(f["years"] * 12), f.get("days", 0)), f["senior"])
+            if "rate" in f:
+                self.awaiting = self._pb = None
+                return self._finish_playbook(self._last_sum["sid"], dict(f), self._last_sum["said"], False)
+        # any other prepared sentence, when nothing in it is a word of the old language
+        if self._shown_parts and all(x.key in T and self.lang in T[x.key] and not any(re.search(r"[^\W\d_]", str(v)) for v in (*x.disp.values(), *x.spk.values()))
+                                     for x in self._shown_parts):
+            out = None
+            for x in self._shown_parts:
+                one = self._r(x.key, "ANSWER", **x.disp)
+                out = one if out is None else out + one
+            return out
+        return None
+
     def _about_the_answer(self, text: str) -> str | None:
         """A question about the answer just given: is it all free to spend, which account is it, say it in another language."""
         if _HELD.search(text) and not _HOLD_MEANS.search(text) and not re.search(r"\bcards?\b|कार्ड|કાર્ડ", text, re.I):
@@ -1113,10 +1231,6 @@ class CallEngine:
             return "held_funds"
         if self.s.tier >= Tier.VERIFIED and self._last_asked() in ("balance", "transactions") and _THIS_ACCOUNT.search(text) and len(text.split()) <= 14 and self._this_account():
             return "this_account"
-        if (code := named_language(text)) in PACKS and _ONCE_MORE.search(text) and self._last_asked() in _LOOKUPS | {"kb_question"} and (
-                self.s.tier >= Tier.VERIFIED or self._last_asked() == "kb_question"):
-            self._say_in = code
-            return "say_in"
         return None
 
     def _question_before(self, text: str) -> str:
@@ -1461,7 +1575,11 @@ class CallEngine:
         if p.intent == "say_in":
             self._asked_hindi, last = self.caller_lang == "hi", self._last_asked()
             self.slow = self.slow or bool(_SLOWER.search(text) or re.search(r"\bslow(ly|er)?\b|\bdheer?e\b|\baaram se\b|धीरे|हळू|ધીમે", text, re.I))
-            return self._run(last, {}) if last in _LOOKUPS else self._knowledge(self._question_before(text), asked=True)
+            if r := self._shown_again():
+                return r
+            if last in _LOOKUPS and self.s.tier >= Tier.VERIFIED:
+                return self._run(last, {})
+            return self._knowledge(self._question_before(text), asked=True) if last == "kb_question" else self._r("lang_ok", "ANSWER")
         if p.intent == "language_request":
             code = asked_language(text)
             self.caller_lang, self.lang = code, reply_language(code, PACKS)
@@ -1971,7 +2089,10 @@ class CallEngine:
             self.misses = 0
             if tool in details.ACCOUNT_VIEWS and d.data.get("has_fd", d.data.get("has_loan", d.data.get("has_credit_card", d.data.get("count", 1)))):
                 self._note(tool, args)
+            narrowed = {k: getattr(self, k, None) for k in _NARROWED}
             r = self._answer(intent, d.data)
+            if r.move == "ANSWER":
+                self._showing = [*self._showing, {"what": intent, "args": args, "said": self._said, "narrowed": narrowed}]
             if r.move != "ANSWER":                    # a question came first ("which amount?"): nothing was answered yet
                 self._sendable, self._fresh = None, False
             return r
@@ -2417,6 +2538,7 @@ class CallEngine:
             return r + self._r("agent_hint", "CLARIFY") if self.misses % 3 == 0 else r
         self.misses = 0
         card, L = hits[0].card, self.lang
+        self._showing = [*self._showing, {"what": "card", "id": card["id"], "said": text}]
         if card["id"] == "savings_variants" and len(named := set(_VARIANT.findall(heard(text).lower()))) == 1:
             card = self.kb.by_id(f"{named.pop()}_savings") or card      # one account named: that account, not all of them
         self._specialise(specialists.for_card(card))
@@ -2484,6 +2606,7 @@ class CallEngine:
     def _read_card(self, card: dict, asked: str = "") -> Reply:
         self._specialise(specialists.for_card(card))
         self.topic = card["category"]
+        self._showing = [*self._showing, {"what": "card", "id": card["id"], "said": asked}]
         words = self.kb.render(asked and one_fact_of(card, asked) or card, self.lang)
         return Reply(words, words, "ANSWER", self.lang, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"]) + self._r("anything_else", "ANSWER")
 
@@ -2947,6 +3070,9 @@ class CallEngine:
     def _finish(self, r: Reply) -> Reply:
         # An answer ends when it is answered. "Anything else?" is still remembered as asked, so "no, that's all" closes the
         # call, and it is said when it is the whole reply. A caller who goes quiet is asked by `are_you_there`.
+        if self.turn_intent not in ("say_in", "language_request"):
+            self._shown, self._shown_parts = self._showing, [] if self._showing else [x for x in r.parts if x.key != "anything_else"]
+        self._showing, self._early = [], None
         before = r.text
         if self.awaiting is None and r.move != "TRANSFER" and before.strip() != say("anything_else", self.lang):
             r = self._without_tail(r)
