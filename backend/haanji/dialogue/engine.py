@@ -81,6 +81,19 @@ _MINE = re.compile(r"\b(my|mer[aei]|maz[aie]|mar[aiou])\b|मेर[ाीे]|�
 _POINTS_BACK = re.compile(r"\b(that|it|its|this|those|them|us(k[aei]|me|mein|pe|par| par| pe)|is(k[aei]|me|mein|pe|par| par| pe))\b|(उस|इस)(का|की|के|में|पर| पर| में)|(त्या|या)(चा|ची|चे|वर|साठी)|(તે|એ|આ)(ના|ની|નો|નું|માં)", re.I)
 _FD_PAYS = re.compile(r"\b(interest|rates?|byaj|vyaj)\b|ब्याज|व्याज|વ્યાજ", re.I)
 _TOGETHER = ThreadPoolExecutor(max_workers=16, thread_name_prefix="pick")
+# "Is my debit card active for online use?" asks how a switch stands. Models took it for "switch it on" and a code was sent.
+_IS_IT_ON = re.compile(r"^\W*(?:(?:hi|hello|please|tell me|check|can you (?:check|tell me)|if|whether|and|so)\W+)*(?:is|are)\b(?! (?:it|there) (?:possible|a way|any way))|\b(?:check|tell me|know|see) (?:if|whether)\b|"
+                       r"\bwhich\b.{0,40}\b(?:enabled|disabled|active|on|off|allowed)\b|\b(?:chalu|chaalu|active|on|off|band|enabled?|disabled?|suru) (?:hai|hain|he|aahe|ahe|che|chhe)\b|"
+                       r"(?:चालू|एक्टिव|ऑन|ऑफ|ऑफ़|बंद|सुरू|enabled|active) (?:है|हैं|आहे|आहेत)|(?:ચાલુ|એક્ટિવ|બંધ|ઓન|enabled|active) છે", re.I)
+_CHANGE_IT = re.compile(r"\b(?:turn|switch|put|make|set) (?:it |them |that |this |my |the |on|off)|\b(?:activate|deactivate|enable|disable|block|stop|start)\b(?! hai| hain)|\bkar(?:o|do|na hai|wa\w*| ?do| ?di\w+| sakt\w+)?\b|"
+                        r"करो|कर दो|कर दीजिए|कीजिए|करना है|करा\b|करून|કરો|કરી દો|કરી આપો|કરવું", re.I)
+
+
+def asks_if_on(text: str) -> bool:
+    """How a card's switch stands, with no wish to change it. Reading it out needs no code; a change still does."""
+    return bool(_IS_IT_ON.search(text)) and not _CHANGE_IT.search(text)
+
+
 # what one answer was narrowed to ("only the due date", "the last three", "both accounts"): kept, so that it can be said again just so
 _NARROWED = ("_one_fact", "_detail_note", "_summary_focus", "_tx_count", "_tx_payee", "_fd_asked", "_each")
 # Said alone with no question open, these hold nothing for a model to find: they were 2.4 seconds of waiting each (live, 28 Dec 2026)
@@ -715,6 +728,8 @@ class CallEngine:
             self.guard_hit, self.awaiting, p = None, None, Parse("kb_question", {}, 1.0, p.lang)
         elif not upset and not self._changes_the_sum(said):
             p = self._ask_the_model(said, p)
+        if p.intent == "card_channel" and self.awaiting in (None, "sms_offer") and asks_if_on(said):
+            p = Parse("debit_card_status", {k: v for k, v in p.slots.items() if k != "enabled"}, p.confidence, p.lang)
         caller = lang_hint if lang_hint in LANGS else spoken or (self.caller_lang if self.caller_lang in ("gu", "mr") else p.lang)
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
         only_digits = not normalize_spoken_digits(native_to_ascii(text)).strip(" .,!?-0123456789")
