@@ -593,3 +593,11 @@ Plain HTML, CSS and JavaScript, with no build step. Every page uses `site/assets
 - **Meta gets its 200 at once;** the reply is sent when ready. Repeats are answered once; messages older than ten minutes are not.
 - **If replies stop:** the log says `whatsapp reply not sent` with Meta's code. 190: the token has expired. 131030: the phone is
   not on the recipient list. The token from the Quickstart page lasts only hours; a system user token lasts longer.
+
+## Staff pages, AI summary and attack test
+
+- `/desk`: handed-over calls with an AI summary, the AI cost of each call, and the average per minute. Agents and supervisors.
+- `/engineer`: every step of a call (model, time, tokens, cost, gate decisions), read from its records. "Follow the newest call" refreshes while somebody talks. "Save as OpenTelemetry" gives an OTLP JSON trace without any spoken word. Supervisors only.
+- The summary is written by OpenAI once per call, when somebody opens the finished call. Digits and known names are hidden first, and words that hold a figure are refused. `HAANJI_SUMMARY=off` turns it off; `HAANJI_SUMMARY_PER_DAY` (300) limits it.
+- Cost is an estimate at the list prices in `backend/haanji/ledger/prices.yaml`, without phone line and hosting.
+- `bash ops/redteam/run.sh` attacks HaanJi with promptfoo on this computer: each line of `bench/attacks.yaml` as an unknown caller, as a verified one, and with our attack filter taken out. `REDTEAM_AI=1` puts OpenAI in the call.

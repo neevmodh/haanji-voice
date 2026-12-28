@@ -172,7 +172,7 @@ def step(e: dict) -> dict:
     if ev == "voice_metric" and p.get("name") in ("barge_in_stop_ms", "barge_in_server_ms"):
         return {"type": "note", "text": f"The caller interrupted. HaanJi went silent after {round(float(p.get('value') or 0))} ms."}
     return {"type": "system", "text": {"session_started": "The call was opened.", "latency": "Voice timing", "llm_turn": "AI model used",
-                                       "unresolved": "Question kept for the knowledge team", "otp_delivery": "Text message status", "sms_delivery": "Text message status"}.get(ev, ev.replace("_", " ").capitalize())}
+                                       "call_summary": "Summary written for the bank's staff", "unresolved": "Question kept for the knowledge team", "otp_delivery": "Text message status", "sms_delivery": "Text message status"}.get(ev, ev.replace("_", " ").capitalize())}
 
 
 def build(events: list[dict], intact: bool) -> dict:

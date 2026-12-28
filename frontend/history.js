@@ -57,6 +57,8 @@
       ...(r.transferred_to ? { "Handed to": `${r.transferred_to.toLowerCase()} team` } : {}),
       ...(waits.length ? { "Voice started": `after ${(waits[Math.floor(waits.length / 2)] / 1000).toFixed(1)} s, in the middle case` } : {}),
     }).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+    $("cost").innerHTML = R.cost(d.cost);
+    gist(d);
     $("lines").innerHTML = d.steps.map(R.line).join("") || "<li>No words were recorded.</li>";
     $("tape").replaceChildren(); R.blocks($("tape"), d.steps, pick); $("peek").hidden = true;
     $("scrub").max = d.steps.length - 1;
@@ -66,6 +68,18 @@
     move(d.steps.length - 1, false);
     if (!rows.length) $("lines").innerHTML = "<li>No words were recorded.</li>";
     if (focus) $("play").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+  }
+
+  // the short summary: written once, the first time a finished call is opened, and kept with the call
+  async function gist(d) {
+    const box = $("sum"), id = d.call_id;
+    if (d.summary) { box.innerHTML = R.summary(d.summary); return; }
+    if (!d.can_summarise) { box.innerHTML = `<p class="muted">No summary for this call.</p>`; return; }
+    box.innerHTML = `<div class="gist-wait"><i></i><i></i><i></i></div><p class="small muted">OpenAI is reading the call…</p>`;
+    const res = await fetch(`/api/history/${encodeURIComponent(id)}/summary`, { method: "POST", headers: H() }).catch(() => null);
+    const got = res?.ok ? (await res.json()).summary : null;
+    if (open?.call_id !== id) return;
+    box.innerHTML = got ? R.summary(got) : `<p class="muted">No summary could be written. The conversation below is complete.</p>`;
   }
 
   // the object, the room and the page follow the record that is being looked at

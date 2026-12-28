@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Devanagari:wght@400;600;700;800&family=Anek+Gujarati:wght@400;600;800&display=swap">
   <link rel="stylesheet" href="/assets/site.css?v=sharp1">
-  <link rel="stylesheet" href="/static/record.css?v=script1">
+  <link rel="stylesheet" href="/static/record.css?v=desk1">
   <script>document.documentElement.classList.add("js")</script>
   <style>
 .book { background: var(--field); color: var(--ink); padding: 8px 0 72px; min-height: 100%; }
@@ -47,6 +47,7 @@ html[data-ink="light"] .again { color: #FFFFFF; }
 @keyframes turn { from { transform: perspective(200px) rotateY(180deg); } }
 #scrub { width: 100%; min-height: 30px; padding: 0; border: 0; background: transparent; accent-color: var(--plum); cursor: pointer; }
 .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr); gap: 20px; align-items: start; }
+.gist { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr); gap: 20px; align-items: stretch; }
 .card h3 { font-size: 24px; margin-bottom: 12px; }
 #lines { max-height: 62svh; overflow-y: auto; scrollbar-width: thin; padding-right: 8px; position: relative; }
 #lines li { animation: none; transition: opacity .35s, transform .5s var(--spring); }
@@ -58,7 +59,7 @@ html[data-ink="light"] .again { color: #FFFFFF; }
 .nothing img { width: min(300px, 70%); height: auto; } .nothing p { font-size: 21px; max-width: 26em; }
 dialog { border: 0; border-radius: 36px; padding: 30px 34px; max-width: 520px; color: var(--ink); } dialog::backdrop { background: rgba(38, 18, 58, .6); }
 dialog h2 { font-size: 34px; } dialog p { margin: 12px 0 22px; } dialog form { display: flex; flex-wrap: wrap; gap: 10px; }
-@media (max-width: 1240px) { .two { grid-template-columns: minmax(0, 1fr); } .proof { position: static; } }
+@media (max-width: 1240px) { .two, .gist { grid-template-columns: minmax(0, 1fr); } .proof { position: static; } }
 @media (max-width: 1000px) {
   .book .wrap { grid-template-columns: minmax(0, 1fr); }
   .shelf { position: static; max-height: 68svh; padding: 20px; border-radius: 32px; } #list { margin: 0 -20px; padding: 4px 20px; }
@@ -93,6 +94,8 @@ dialog h2 { font-size: 34px; } dialog p { margin: 12px 0 22px; } dialog form { d
     <section id="play" class="open" aria-live="off" hidden>
       <div class="again"><div class="stage lead-stage" data-stage="key" data-mode="idle" data-field="#D9CDE6"><img src="/assets/obj/key.webp" width="640" height="640" alt="The object of the moment that is being replayed: the key speaks and listens, a padlock checks, a specialist answers."><canvas aria-hidden="true"></canvas></div>
         <div><h2 id="title"></h2><dl id="facts" class="facts"></dl></div></div>
+      <div class="gist"><section class="card" id="sumBox" aria-labelledby="sumH"><h3 id="sumH">Summary</h3><div id="sum" aria-live="polite"></div></section>
+        <section class="card" aria-labelledby="costH"><h3 id="costH">AI cost of this call</h3><div id="cost"></div></section></div>
       <div class="card deck">
         <div class="row"><button id="run" class="btn" type="button" aria-pressed="false">Play it again</button><span id="time">00:00</span><p id="now"></p>
           <label class="sr-only" for="speed">Speed</label><select id="speed"><option value="1">Normal speed</option><option value="2">Twice as fast</option><option value="4">Four times</option></select></div>
@@ -125,7 +128,7 @@ dialog h2 { font-size: 34px; } dialog p { margin: 12px 0 22px; } dialog form { d
 </div></footer>
 <script src="/assets/stage.js?v=sharp1"></script>
 <script src="/assets/motion.js?v=sharp1" onerror="document.documentElement.classList.remove('js')"></script>
-<script src="/static/record.js?v=script1"></script>
-<script src="/static/history.js?v=script1"></script>
+<script src="/static/record.js?v=desk1"></script>
+<script src="/static/history.js?v=desk1"></script>
 </body>
 </html>

@@ -754,6 +754,7 @@ class CallEngine:
             self.lang = reply_language(caller, PACKS)
         clean = redact(text)
         self.turn_masked = clean != text
+        clean = self._no_code(clean)
         self.history.append(("caller", clean))
         self.intents.append(p.intent)
         self.turn_intent = p.intent
@@ -916,13 +917,17 @@ class CallEngine:
         self.awaiting = None
         return self._r("anything_else", "ANSWER")
 
+    def _no_code(self, text: str) -> str:
+        """A one-time code said aloud is not kept, neither in the record nor in what a model sees of the call."""
+        return re.sub(r"\d(?:[\s,.-]{0,2}\d){3,}", "[CODE]", text) if self.awaiting == "otp" else text
+
     def _repeat(self, text: str, intent: str = "repeat", instead: Reply | None = None) -> Reply:
         """The last reply again, word for word. Nothing else moves: a pending question stays pending.
         "Simpler" puts the plain meaning of its banking words first; the reply itself is never cut or reworded."""
         said = next((t for role, t in reversed(self.history) if role == "agent"), "")
-        self.history.append(("caller", redact(text)))
+        self.history.append(("caller", self._no_code(redact(text))))
         self.turn_intent = intent
-        self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": redact(text), "lang": self.caller_lang,
+        self._audit("turn", {"call_id": self.s.call_id, "role": "caller", "text": self._no_code(redact(text)), "lang": self.caller_lang,
                              "intent": intent, "slots": {}})
         lang = self.caller_lang if self._translates() else self.lang
         spoken = getattr(self, "last_spoken", "") or said
