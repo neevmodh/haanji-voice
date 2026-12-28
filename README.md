@@ -545,7 +545,7 @@ service: phases, workstreams, maturity, the gates each phase must pass and the m
 | **0. Scope and foundations** | the brief turned into 26 numbered requirements; synthetic data and AU's package imported; Policy Gate design; evaluation baseline | done |
 | **1. Core call loop** | move engine, Policy Gate, simulated core bank, consent tokens, ledger; the four MVP journeys | done |
 | **2. Voice and languages** | speech in and out, streaming, barge-in, end-of-turn hold, fillers; five languages end to end; two voice providers with failover; echo handling | done; seven more languages built but switched off, waiting on native review |
-| **3. Knowledge and grounding** | 67 fact cards from AU's documents and rate sheet; validator; output guard; citations | done |
+| **3. Knowledge and grounding** | 125 fact cards from AU's documents and rate sheet, each in five languages; validator; output guard; citations | done |
 | **4. Real channels** | a real phone line (Twilio Media Streams, SMS one-time code); streaming web call on AWS | web live; the phone line worked on a Twilio trial on 17 Dec, current version to be retested |
 | **5. Operations** | dashboard, insights, agent desk with context, shared Postgres ledger, admin token | done on simulated banking |
 | **6. Validate and demonstrate** | benchmarks, AU's test cases, real calls, acceptance run, recorded walkthrough | benchmarks and AU's cases pass; microphone and phone rehearsal of the current version still to do |
@@ -732,7 +732,7 @@ repository, its issues or its reports.
 ## Knowledge base
 
 HaanJi answers product questions only from **fact cards**: short, approved answers with their figures held separately
-from the wording. The live demo uses **67 cards built from AU's documents**; this repository ships **33 sample cards**
+from the wording. The live demo uses **125 cards built from AU's documents**; this repository ships **33 sample cards**
 ([`data/kb/sample_fact_cards.yaml`](data/kb/sample_fact_cards.yaml)) in the same format.
 
 | Area | AU cards | Topics |

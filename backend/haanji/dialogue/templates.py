@@ -650,6 +650,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Aapki branch aapko yeh samjha sakti hai.",
         "hi": "आपकी शाखा आपको यह समझा सकती है।",
     },
+    "spend_what_unknown": {
+        "en": "I can't see what each payment was for, only how it was paid. The AU app or your statement shows the full details.",
+        "hinglish": "Mujhe yeh nahi dikhta ki paisa kis cheez par gaya, sirf kaise gaya. Poori detail AU app ya statement mein milegi.",
+        "hi": "मुझे यह नहीं दिखता कि पैसा किस चीज़ पर गया, सिर्फ़ कैसे गया। पूरी जानकारी एयू ऐप या स्टेटमेंट में मिलेगी।",
+    },
     "cannot_see": {
         "en": "I can't see that on this call. Your branch can check it for you.",
         "hinglish": "Yeh mujhe is call par nahi dikhta. Aapki branch ise check kar sakti hai.",

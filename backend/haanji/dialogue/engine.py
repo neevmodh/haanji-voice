@@ -22,7 +22,7 @@ from haanji.kb.routes import about_another_bank
 from haanji.kb.store import NOT_SOLD, ROUTED
 from haanji.kb import KnowledgeBase
 from haanji.kb.short import heard, own_fact, same_question, short as one_fact_of
-from haanji.kb.routes import NO_CARD, about_another_bank, card_for
+from haanji.kb.routes import NO_CARD, about_another_bank, card_for, product_for
 from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
 from haanji.receipt import call_ref
@@ -257,6 +257,16 @@ _LOST = re.compile(r"\b(?:kho\w*|gum\w*|chori\w*|lost|stolen|missing|fraud|abhi|
 _HOW_BLOCK = re.compile(r"\bblock\w*\b.{0,60}\b(?:kaise|kese) (?:hota|hoti|hote|kaam)\b|\bhow (?:does|do) .{0,20}\bblock\w*\b.{0,20}\bwork\b|ब्लॉक.{0,50}कैसे होत", re.I)
 _BREAK_FD = re.compile(r"\b(?:fds?|fixed deposits?)\b.{0,30}\b(?:tod\w*|toot\w*|break|premature\w*|withdraw)\b.{0,20}(?:sakt|charge|penalty|kya|\?)|"
                        r"\bcan i (?:break|withdraw)\b.{0,20}\b(?:fds?|fixed deposits?)\b|एफ ?डी.{0,30}(?:तोड़|तुड़).{0,12}सकत", re.I)
+
+
+# requests a sentence about the bank's rules is often taken for; the pairs are the two known exceptions
+_MAY_BE_PRODUCT = {"unknown", "kb_question", "balance", "transactions", "fd_info", "fd_maturity_amount", "loan_info", "loan_eligibility", "relationship_summary",
+                   "credit_card_info", "apply_product", "eligibility", "social_engineering", "capabilities", "other_loan"}
+_STILL_PRODUCT = {("human", "doorstep_banking"), ("fraud_report", "balance_shortfall_charge")}
+_ACROSS = re.compile(r"\bhow much (money )?(do i|i) have (across|in all)\b", re.I)
+_IN_TOTAL = re.compile(r"\b(how much|what).{0,25}\b(in total|altogether|overall)\b|\b(sab|saara|kul) mila ?kar\b|\btotal (kitna|kitne)\b|सब मिला ?कर|कुल मिला ?कर|एकूण किती|કુલ કેટલ", re.I)
+_ONE_KIND = re.compile(r"\b(?:on|for|par|pe|me|mein)? ?(?:food|groceries|grocery|restaurants?|dining|khan[ae]|petrol|fuel|diesel|travel|shopping|clothes|kapd\w+|movies?|medicines?|dawa\w*|rent|kiraya|swiggy|zomato|amazon|flipkart|uber|ola)\b|"
+                       r"खाने|खाना|किराने|किराया|पेट्रोल|कपड़|दवा|शॉपिंग|जेवण|किराणा|कपडे|औषध|ખાવા|જમવા|કરિયાણ|પેટ્રોલ|કપડ|દવા|શોપિંગ|ભાડ", re.I)
 
 
 def _about_haanji(text: str) -> str | None:
@@ -658,6 +668,8 @@ class CallEngine:
             p = Parse(about, {}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting in (None, "sms_offer") and p.intent not in ("fraud_report", "scam_alert") and (about := self._about_the_answer(text)):
             self.awaiting, p = None, Parse(about, {}, 1.0, p.lang)
+        if not self.guard_hit and self.awaiting in (None, "sms_offer") and (self._last_account_answer() == "balance" and _IN_TOTAL.search(text) or _ACROSS.search(text)) and not product_for(text):
+            self.awaiting, p = None, Parse("relationship_summary", {}, 1.0, p.lang)      # "and in total?": everything, not that account again
         if not self.guard_hit and self.awaiting is None and p.intent in ("unknown", "kb_question") and _MY_NAME.fullmatch(text):
             p = Parse("greeting", {}, 1.0, p.lang)            # "mera naam Vikaas hai" is a name, not the Vikaas account
         if p.intent == "bereavement" or (self.guard_hit and self.guard_hit.kind == "third_party" and parse(text).intent == "bereavement"):
@@ -676,7 +688,9 @@ class CallEngine:
         # "Nahi, 3 lakh" after a sum is nothing to puzzle over. Anger is not a wish for a person: the model took it for one, and
         # the caller was transferred without being asked (live, 27 Dec 2026).
         upset = p.intent == "unknown" and followups.feeling(said) == "angry"
-        if not upset and not self._changes_the_sum(said):
+        if product := self._product_card(said, p):
+            self.guard_hit, self.awaiting, p = None, None, Parse("kb_question", {}, 1.0, p.lang)
+        elif not upset and not self._changes_the_sum(said):
             p = self._ask_the_model(said, p)
         caller = lang_hint if lang_hint in LANGS else spoken or (self.caller_lang if self.caller_lang in ("gu", "mr") else p.lang)
         # a turn that is only a number ("paanch paanch chhe aath", "4521") says nothing about language
@@ -724,8 +738,13 @@ class CallEngine:
                 r = r + self._r("ask_verify", "VERIFY")
             return self._finish(r)
 
-        first = self._with_care(text, self._route_all(said, p) if self.awaiting is None else self._go_on(self._route(said, p)))
-        first = self._second_opinion(said, p, first)
+        if product:
+            self.misses = 0
+            first = self._read_card(product, said)
+            self._shapes = [*self._shapes, f"Caller: {redact(said)}"][-4:]
+        else:
+            first = self._with_care(text, self._route_all(said, p) if self.awaiting is None else self._go_on(self._route(said, p)))
+            first = self._second_opinion(said, p, first)
         r = self._offer_lead(self._offer_queued(self._offer_channel(self._with_sms(first))))
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
@@ -1051,8 +1070,10 @@ class CallEngine:
         keys = [x.key for x in r.parts]
         if self.awaiting not in (None, "sms_offer", "playbook", "lead") or p.intent in checker.NOT_CHECKED or set(keys) & checker.FIXED:
             return r
-        v = c.check(text, self.lang, self._shapes, checker.shape(r), self._audit, self.s.call_id)
-        self._shapes = [*self._shapes, f"Caller: {redact(text)}"][-4:]
+        before, self._shapes = self._shapes, [*self._shapes, f"Caller: {redact(text)}"][-4:]
+        if r.card and r.citations and not (checker.OWN.search(text) or checker.MEANING.search(text)):
+            return r                                       # an approved product answer stands whatever the check says: do not wait for it
+        v = c.check(text, self.lang, before, checker.shape(r), self._audit, self.s.call_id)
         if v is None or v.verdict == "ok" or r.card and r.citations and not (
                 checker.OWN.search(text) or v.verdict == "general" and checker.MEANING.search(text)):
             return r
@@ -1064,6 +1085,13 @@ class CallEngine:
                 self._summary_focus, self._detail_note = None, None
                 self._one_fact = own_fact(v.intent, v.fact) if v.fact else None
                 new = self._run(v.intent, {})
+        elif v.verdict == "product":                       # "can I break it early?" after the deposit's details: the bank's own card says it
+            hits = self._kb_hits(text)
+            if not hits and not v.say:
+                return r
+            new = self._read_card(hits[0].card, text) if hits else self._r("cannot_see", "ANSWER")
+            if not hits:
+                new.text = new.speak = v.say
         elif v.verdict == "general":
             new = self._r("general_answer", "ANSWER")
             new.text = new.speak = v.say
@@ -1360,6 +1388,8 @@ class CallEngine:
             now, before = s["this_month"], s["last_month"]
             key = "spend_same" if now == before else "spend_more" if now > before else "spend_less"
             return self._r(key, "ANSWER", digits=digits, now=_amt(now, L), before=_amt(before, L), gap=_amt(abs(now - before), L))
+        if _ONE_KIND.search(self._said):                    # the record says how money moved, never what was bought
+            return self._r("spend_what_unknown", "ANSWER")
         if not s["kinds"]:
             return self._r("spend_none", "ANSWER", digits=digits, date=_date(d["since"], L))
         r = self._r("spend", "ANSWER", digits=digits, date=_date(d["since"], L), total=_amt(d["total"], L),
@@ -2393,8 +2423,10 @@ class CallEngine:
             r"online (?:purchas|shop)", text, re.I
         ):
             return self._r("kb_unknown", "CLARIFY")
-        papers = card["category"] in ("loans", "rates", "eligibility") and re.search(r"documents?|kagaz|papers?\b|दस्तावेज|कागज|कागदपत्र|દસ્તાવેજ", text, re.I)
+        papers = not card["id"].endswith(("_documents", "_closure")) and card["category"] in ("loans", "rates", "eligibility") and re.search(r"documents?|kagaz|papers?\b|दस्तावेज|कागज|कागदपत्र|દસ્તાવેજ", text, re.I)
         if papers and not re.search(r"\b(interest|rates?|byaj|fees?|charges?|how much|kitn[aei]|eligib\w*)\b|ब्याज|दर\b|शुल्क|फीस|फ़ीस|कितन|व्याज|વ્યાજ|ફી", text, re.I):
+            if own_list := self.kb.by_id(re.sub(r"_(rate|basics)$", "", card["id"]) + "_documents"):
+                return self._read_card(own_list)
             self.topic = card["category"]                  # the list was asked for, not the product: say only that we don't have it
             return self._r("documents_unknown", "ANSWER") + self._r("anything_else", "ANSWER")
         if m := re.fullmatch(r"fd_rate_(?:general|senior)_(\d)y", card["id"]):
@@ -2431,6 +2463,25 @@ class CallEngine:
                 r = r + self._r("your_card_has_benefit", "ANSWER", card_type=card_label(mine))
         self.topic = card["category"]
         return r + self._r("anything_else", "ANSWER")
+
+    def _product_card(self, text: str, p: Parse) -> dict | None:
+        """The approved card for a question about the bank's own rules, however much it sounds like the caller's own account.
+        Only public text is read out, so no identity check is needed; anything about fraud, cards at risk or codes goes on."""
+        if self.awaiting not in (None, "sms_offer") or _several(text) or NOT_SOLD.search(text) or about_another_bank(text):
+            return None
+        after = {"fd_info": "deposit", "fd_maturity_amount": "deposit", "loan_info": "loan", "credit_card_info": "card"}.get(self._last_asked() or "", "")
+        wanted = product_for(text, after)
+        if not wanted or p.intent not in _MAY_BE_PRODUCT and (p.intent, wanted) not in _STILL_PRODUCT:
+            return None
+        if self.guard_hit and not (self.guard_hit.kind in ("third_party", "other_customer") and wanted in ("kids_tax", "royale_family", "nri_mandate_holder")):
+            return None
+        return next((c for i in wanted.split("|") if (c := self.kb.by_id(i))), None)
+
+    def _read_card(self, card: dict, asked: str = "") -> Reply:
+        self._specialise(specialists.for_card(card))
+        self.topic = card["category"]
+        words = self.kb.render(asked and one_fact_of(card, asked) or card, self.lang)
+        return Reply(words, words, "ANSWER", self.lang, intent="kb_question", citations=[self.kb.citation(card)], card=card["id"]) + self._r("anything_else", "ANSWER")
 
     # ================================================================= specialists' playbooks
     def _say_card(self, *ids: str) -> Reply | None:
