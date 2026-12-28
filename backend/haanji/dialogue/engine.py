@@ -1105,8 +1105,13 @@ class CallEngine:
             e._audit = lambda event, payload: None
             e.gate, e.s = copy.copy(self.gate), copy.deepcopy(self.s)
             e.gate._audit = e._audit
+            # the language this reply will most likely be in; a wrong guess only means that the check is made afterwards
+            caller = spoken_language(text, self.caller_lang) or (self.caller_lang if self.caller_lang in ("gu", "mr") else p.lang)
+            caller = "hi" if caller == "hinglish" and self._asked_hindi else caller
+            if len(text.split()) > 2 and not (caller == "en" and self.caller_lang != "en" and not clearly_english(text)):
+                e.caller_lang, e.lang = caller, reply_language(caller, PACKS)
             shape, before = checker.shape(e._with_care(text, e._route_all(text, p))), list(self._shapes)
-            self._early = ((redact(text), self.lang, before, shape), _TOGETHER.submit(c.check, text, self.lang, before, shape, self._audit, self.s.call_id))
+            self._early = ((redact(text), e.lang, before, shape), _TOGETHER.submit(c.check, text, e.lang, before, shape, self._audit, self.s.call_id))
         except Exception:                           # only a head start: the check is then made as always
             self._early = None
 
@@ -3070,7 +3075,7 @@ class CallEngine:
     def _finish(self, r: Reply) -> Reply:
         # An answer ends when it is answered. "Anything else?" is still remembered as asked, so "no, that's all" closes the
         # call, and it is said when it is the whole reply. A caller who goes quiet is asked by `are_you_there`.
-        if self.turn_intent not in ("say_in", "language_request"):
+        if self.turn_intent not in ("say_in", "language_request") and not (self._shown and not self._showing and _ONLY_YES.fullmatch(self._said)):
             self._shown, self._shown_parts = self._showing, [] if self._showing else [x for x in r.parts if x.key != "anything_else"]
         self._showing, self._early = [], None
         before = r.text

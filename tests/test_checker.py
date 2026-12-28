@@ -182,7 +182,8 @@ def test_the_account_an_emi_is_cut_from_is_not_known(told):
 
 
 # 28 Dec 2026, live: replies took 3 to 6 seconds, because reading the words and checking the reply waited for each other
-def test_the_reply_is_checked_while_the_words_are_read(call, monkeypatch):
+@pytest.mark.parametrize("words", ["when is my next loan emi due", "mera loan ka EMI kab due hai batao", "मेरे लोन की ईएमआई कब देनी है"])
+def test_the_reply_is_checked_while_the_words_are_read(call, monkeypatch, words):
     e, c, m = call()
     verify(e, c)
     monkeypatch.setenv("HAANJI_NLU", "ai")
@@ -199,7 +200,7 @@ def test_the_reply_is_checked_while_the_words_are_read(call, monkeypatch):
     e._fallback, before = reads_the_words, len(m.sent)
     events, audit = [], e._audit
     e._audit = lambda ev, p: (events.append(ev), audit(ev, p))
-    r = e.handle("when is my next loan emi due")
+    r = e.handle(words)
     assert seen == [1] and len(m.sent) == before + 1, "checked once, early"
     assert keys(r)[0].startswith("loan") and e._early is None
     assert events.count("turn") == 2                       # the copy of the call wrote nothing
