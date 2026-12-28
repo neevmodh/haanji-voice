@@ -170,6 +170,7 @@ class LlmUnderstanding:
                 time.sleep(wait)
                 continue
             if r.status_code != 200:
+                limits.refused(self.base, self.model, r.status_code)
                 return None
             try:
                 body_json = r.json()

@@ -21,6 +21,14 @@ def rest(base: str, model: str, retry_after: str | None) -> float:
     return s
 
 
+def refused(base: str, model: str, status: int, retry_after: str | None = None) -> None:
+    """Remember why a service said no: 429 for as long as it asks, no credit or a bad key (402, 401, 403) for five minutes."""
+    if status == 429:
+        rest(base, model, retry_after)
+    elif status in (401, 402, 403):
+        rest(base, model, "300")
+
+
 def resting(base: str, model: str) -> bool:
     return _until.get((base, model), 0.0) > time.monotonic()
 

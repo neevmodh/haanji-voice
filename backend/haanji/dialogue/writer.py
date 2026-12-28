@@ -21,6 +21,7 @@ import time
 
 import httpx
 
+from haanji.dialogue import limits
 from haanji.dialogue.chat import _GENDER, _HINDI_WORDS, _LEAVE, _WILL_DO
 from haanji.dialogue.phrasing import LANGUAGE_NAME, PHRASE_MOVES, PHRASEABLE, Part, Phraser, new_words
 from haanji.gate import output_guard
@@ -243,6 +244,7 @@ class Writer:
         """(what the model wrote, why there is nothing)"""
         try:
             r = self._client.post(self.url, headers={"api-subscription-key": self.key}, json=body, timeout=max(0.1, seconds))
+            limits.refused(self.url, self.model, r.status_code)
             said = " ".join((r.json()["choices"][0]["message"]["content"] or "").split()).strip('"“” ') if r.status_code == 200 else ""
         except httpx.TimeoutException:
             return "", "timeout"
@@ -272,6 +274,8 @@ class Writer:
         """(what is shown, what is said), or None: the approved reply is spoken."""
         if not self.enabled:
             return None
+        if limits.resting(self.url, self.model):
+            return None                                     # out of credit or quota: the approved sentence, without the wait
         src = self.source(text, speak, parts, card, move, lang)
         if not src or len(src[0]) > MAX_SOURCE:
             return None
