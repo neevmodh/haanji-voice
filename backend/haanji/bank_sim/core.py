@@ -70,6 +70,9 @@ class SimulatedCoreBanking:
     def load(cls, path: Path | None = None) -> "SimulatedCoreBanking":
         """HAANJI_BANK_DATA points at another data file (AU's imported package lives in the
         gitignored data/private/ folder); without it the synthetic look-alike is used."""
+        if path is None and (url := os.environ.get("HAANJI_BANK_DATABASE_URL")):      # its own database, read-only login
+            from .database import DatabaseCoreBanking
+            return DatabaseCoreBanking(url)
         path = path or Path(os.environ.get("HAANJI_BANK_DATA") or DEFAULT_DATA)
         if not path.exists() and path == DEFAULT_DATA:
             from .synthetic import write

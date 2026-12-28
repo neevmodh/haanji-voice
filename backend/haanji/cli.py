@@ -74,6 +74,10 @@ def main(argv: list[str] | None = None) -> None:
     ck.add_argument("--prev", help="last hash of the file before this one")
     nu = sub.add_parser("numbers", help="the last minutes in counts and milliseconds, for monitoring")
     nu.add_argument("--minutes", type=int, default=1)
+    ct = sub.add_parser("cost", help="what the AI of each stored voice call cost a minute, at list prices; marks calls above the target")
+    ct.add_argument("--ledger", default=None, help="ledger file (default: this server's own)")
+    ct.add_argument("--since", default="", help="only calls from this date on, YYYY-MM-DD")
+    sub.add_parser("db-setup", help="make the PostgreSQL tables with the owner's login and give the app's logins only what they need")
     sub.add_parser("record", help="a page on this computer to record the lines of bench/voice_lines.yaml")
     bv = sub.add_parser("bench-voices", help="score real recordings (needs SARVAM_API_KEY); writes bench/voices_report.md")
     bv.add_argument("--text", action="store_true", help="score the written lines alone: no recordings, no network")
@@ -86,6 +90,15 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     if args.cmd == "bench" and args.judge and (not args.live or args.pauses):
         ap.error("--judge requires --live without --pauses")
+    if args.cmd == "cost":
+        from haanji.api import DATABASE_URL, LEDGER_PATH
+        from haanji.ledger import CallLedger
+        from haanji.ledger.cost import report
+        print(report(CallLedger(args.ledger or DATABASE_URL or LEDGER_PATH).events(), since=args.since))
+        return 0
+    if args.cmd == "db-setup":
+        from haanji.db_setup import main as db_setup
+        return db_setup()
     if args.cmd == "import-bank":
         import json
         from pathlib import Path

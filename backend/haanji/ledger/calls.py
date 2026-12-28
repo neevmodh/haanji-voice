@@ -20,6 +20,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from haanji.crypto import derive
+from haanji.ledger.store import tables_ready
 
 log = logging.getLogger("haanji")
 LEFT_AFTER = timedelta(minutes=30)      # nothing recorded for this long, and never closed: the caller has left
@@ -94,7 +95,9 @@ class CallBook:
         self.ledger, pg = ledger, ledger._pg
         self.table = re.sub(r"_?events$", "", pg.table) + "_calls" if pg else "calls"
         schema = [_SCHEMA, "CREATE INDEX IF NOT EXISTS {t}_owner ON {t}(owner, started_at)", "CREATE INDEX IF NOT EXISTS {t}_time ON {t}(started_at)"]
-        if pg:
+        if pg and tables_ready():
+            pass
+        elif pg:
             with pg._connect().transaction():       # servers that start together take turns
                 pg._conn.execute("SELECT pg_advisory_xact_lock(%s)", (724_265_443,))
                 for sql in schema:

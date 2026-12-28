@@ -53,7 +53,7 @@ class _Pickler(pickle.Pickler):
             return "kb"
         if obj is rt.ledger:
             return "ledger"
-        if type(obj).__name__ == "Lockouts":
+        if type(obj).__name__ in ("Lockouts", "SharedLockouts"):
             return "lockouts"
         # The code must go to the inbox of the server that takes the next turn. Saved by value, this method would carry
         # a copy of the old server along, and the code would land in an inbox nobody reads.

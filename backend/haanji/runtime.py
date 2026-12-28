@@ -89,8 +89,8 @@ class Runtime:
 
     @classmethod
     def create(cls, ledger_path: str | Path = ":memory:", bank: SimulatedCoreBanking | None = None,
-               kb: KnowledgeBase | None = None) -> "Runtime":
-        return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path))
+               kb: KnowledgeBase | None = None, lockouts: Lockouts | None = None) -> "Runtime":
+        return cls(bank or SimulatedCoreBanking.load(), kb or KnowledgeBase(), CallLedger(ledger_path), lockouts=lockouts or Lockouts())
 
     def new_call(self, caller_mobile: str | None, fallback=None, translator=None, bank=None,
                  callers: tuple[str, ...] = (), texts: bool | str = True, card_changes: bool = True) -> CallEngine:
