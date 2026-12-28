@@ -103,3 +103,10 @@ def test_short_answers_say_only_what_the_rate_sheet_says():
     text = Path("backend/haanji/kb/short.py").read_text(encoding="utf-8")
     assert "metro branch" not in text                              # the sheet names branch categories, not cities
     assert "The part of your savings above" in text                # each slab's rate is for that part of the balance
+
+
+@pytest.mark.parametrize("text,card", [
+    ("what balance does the Swadesh account need?", "swadesh_eligibility"), ("Swadesh account mein kitna balance chahiye", "swadesh_eligibility"),
+    ("what is the Kisan debit card fee?", "kisan_eligibility"), ("Vikaas account mein mahine mein kitna credit ho sakta hai", "vikaas_credit_limit")])
+def test_a_named_account_goes_to_its_own_card(text, card):
+    assert product_for(text) == card
