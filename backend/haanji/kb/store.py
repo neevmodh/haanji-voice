@@ -264,7 +264,7 @@ class KnowledgeBase:
         routed = routes.card_for(query)
         if routed == routes.NO_CARD:
             return []
-        if card := self.by_id(routed) if routed else None:
+        if card := next((c for i in (routed or "").split("|") if (c := self.by_id(i))), None):      # "a|b": b when the file has no a
             return [Hit(card, ROUTED)]
         q = _norm(query)
         q_tokens = set(q.split())
@@ -316,7 +316,7 @@ class KnowledgeBase:
         hits.sort(key=lambda h: h.score, reverse=True)
         return [h for h in hits if h.score >= MIN_SCORE and (h.score >= 1.0 or routes.same_subject(query, h.card))][:k]
 
-    def index_for(self, question: str, cards: list[dict] | None = None, limit: int = 80) -> list[dict]:
+    def index_for(self, question: str, cards: list[dict] | None = None, limit: int = 160) -> list[dict]:
         """The cards a selector is shown. A small knowledge base is shown whole, so a bad keyword match cannot hide the
         right card; a large one is cut to the lexical shortlist."""
         cards = [c for c in _product_cards(question, self.cards if cards is None else cards) if not _other_product(question, c)]

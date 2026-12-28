@@ -29,6 +29,8 @@ def _all(*parts: str, no: str = r"(?!)") -> tuple[tuple[re.Pattern, ...], re.Pat
 _ROUTES: list[tuple[tuple, str]] = [
     (_all(r"\b(repo|crr|slr) rate\b|रेपो रेट|રેપો રેટ"), NO_CARD),                              # the RBI's own rates
     (_all(r"\b(interest|tds|balance) certificate\b"), NO_CARD),
+    (_all(r"\bcompany secretar(y|ies)\b", _ACCOUNT, no=r"\b(current|business|offers?|movie|zomato|bookmyshow)\b"), "professional_programs"),
+    (_all(r"\bstudent\b", _ACCOUNT, no=_LOAN), NO_CARD),
     (_all(_CREDIT, r"\b(foreign|international|forex|abroad|videsh|currency)\b|विदेश|વિદેશ", no=r"\b(off|band|chalu|enable\w*|disable\w*)\b"), "credit_card_forex"),
     (_all(_CREDIT, r"\b(interest|byaj|penalty|late|revolving|cash (nika\w*|withdraw\w*|advance))\b|ब्याज|जुर्मान|लेट|व्याज|વ્યાજ",
           no=r"\bannual\b|\bemi\b|\bzenith\b"), "credit_card_charges"),
@@ -43,7 +45,7 @@ _ROUTES: list[tuple[tuple, str]] = [
     (_all(r"\b(nri|nre|nro)\b|एनआरआई|એનઆરઆઈ", _ACCOUNT, no=r"\b(interest|rate|platinum|royale|world|premium|minimum)\b"), "nri_savings"),
     (_all(_FD, _DAYS_SHORT + "|" + _MONTHS_SHORT, no=r"\b(my|mera|meri|mere|saal|years?|premature|break|tod\w*|matur\w*|nr[eio]|recurring)\b|मेर[ाीे]|साल|वर्ष|વર્ષ|\bfcnr\b|\bdollar"), "fd_rate_short"),
     (_all(r"\bsenior\b|वरिष्ठ|सीनियर|સિનિયર|ज्येष्ठ", r"\bemis?\b|ईएमआई|किस्त|ઈએમઆઈ|हप्ता", no=_FD), NO_CARD),        # no approved card about it
-    (_all(_LOAN, r"\b(against|on|par|pe)\b.{0,12}" + _FD), "fd_premature"),          # the card about an overdraft on a deposit
+    (_all(_LOAN, r"\b(against|on|par|pe)\b.{0,12}" + _FD), "fd_overdraft|fd_premature"),          # an overdraft on a deposit
     (_all(_FD, r"\b(online|how|kaise)\b|कैसे|ऑनलाइन|कशी|કેવી રીતે", r"\b(open|start|book|kar\w*|khol\w*)\b|कर|खोल|उघड|ખોલ", no=r"\b(break|tod\w*|close|premature|renew)\b|तोड़"), "fd_basics"),
     (_all(r"\bsenior\b|वरिष्ठ|सीनियर|સિનિયર", r"\b(2|two|do) (years?|saal)\b|(दो|2) साल|(બે|2) વર્ષ|(दोन|2) वर्ष"), "fd_rate_general_2y"),
     (_all(r"\bsenior\b|वरिष्ठ|सीनियर|સિનિયર", r"\b(3|three|teen) (years?|saal)\b|(तीन|3) साल|(ત્રણ|3) વર્ષ|(तीन|3) वर्ष"), "fd_rate_general_3y"),
@@ -67,6 +69,67 @@ def card_for(query: str) -> str | None:
     if re.search(_FD, q, _F) and (m := _CRORE.search(q)) and not re.search(r"\b(my|mera|meri|mere|nr[eio])\b", q, _F):
         return "fd_bulk" if 1 <= float(m[1]) < 3 else NO_CARD          # the approved sheet stops below 3 crore
     return next((card for (need, no), card in _ROUTES if all(p.search(q) for p in need) and not no.search(q)), None)
+
+
+# Questions about the bank's own rules that sound like a request about the caller's record: "what happens if I pay my personal
+# loan EMI late" is not "show my loan". The card answers them at once, with no identity check and no model.
+_IF = r"(\bif\b|\bwhat happens\b|\bagar\b|\bto kya\b|\bkya hoga\b|\b(hone|karne|bharne) par\b|\bpenalty\b|\bcharges?\b|\bfees?\b|अगर|क्या होगा|(करने|होने|भरने) पर|जुर्मान|चार्ज|शुल्क|जर\b|काय होईल|જો\b|શું થશે|ચાર્જ)"
+_LATE = r"(\b(late|miss|skip|delay\w*|bounce\w*|overdue)\b|\bder se\b|\b(nahi|na) (bhar|de|pay)\w*|लेट|देर|मिस|नहीं (भर|दे)|उशिर|चुकल|મોડ[ીોું]|ચૂક[ીેા])"
+_EMI = r"(\bemis?\b|\bkist\w*|\binstall?ments?\b|\bloan\b|ईएमआई|किस्त|हप्त|લોન|હપ્ત|ઈએમઆઈ)"
+_HOW = r"(\bhow\b|\bkaise\b|कैसे|कसा|कसे|कशी|કેવી રીતે|કઈ રીતે)"
+_RATE = r"(\b(rate|interest|byaj|percent)\b|ब्याज|व्याज|दर\b|रेट|વ્યાજ|દર\b)"
+_ALREADY = r"\b(was i|did i|have i|charged me|kat[aei]? (gaya|hai|liya)|mera kitna|already (paid|charged)|was (any|there|a)|(been|was) (added|charged)|added to|lag[aie] (hai|tha|thi|gaya|gayi))\b|कट गय|कटा है|लग[ाी] (है|था|थी)|लगल|લાગ્યો|લાગી છે"
+_HOME = r"(\bhome loans?\b|\bhouse loan\b|होम लोन|गृह ?कर्ज|હોમ લોન)"
+_PRODUCT_ROUTES: list[tuple[tuple, str]] = [
+    (_all(r"\broyale\b", r"\b(family|wife|husband|parents?|mother|father|parivar|biwi|mummy|papa)\b|परिवार|पत्नी|कुटुंब|પરિવાર"), "royale_family"),
+    (_all(r"\b(difference|compare\w*|instead of|vs|versus|better|fark|farak)\b|अंतर|फर्क|फरक|તફાવત|ફરક", r"\b(royale)\b.*\b(platinum|value)\b|\b(platinum|value)\b.*\b(royale|platinum|value)\b", no=r"\bcards?\b|\bworld\b"), "savings_compare"),
+    (_all(r"\bmutual funds?\b|म्यूचुअल फंड|म्युच्युअल फंड|મ્યુચ્યુઅલ ફંડ", r"\b(redeem\w*|withdraw\w*|nika\w*|wapas|wapis|take (my |the )?money out)\b|निकाल|वापस|काढ|ઉપાડ|પાછ"), "mutual_fund_redeem"),
+    (_all(r"\broyale world\b", r"\b(balance|minimum|need|kitna|kitne)\b|बैलेंस|બેલેન્સ"), "royale_world"),
+    (_all(r"\btax\b|टैक्स|ટેક્સ", r"\b(kids?|child|children|son|daughter|bachch\w*|bet[aei])\b|बच्च|મુલા|બાળક", r"\b(account|interest|khat[ae]|byaj)\b|खात|ब्याज|ખાત"), "kids_tax"),
+    (_all(_LOAN, _ACCOUNT, r"\bzero[ -]balance\b|ज़ीरो बैलेंस|जीरो बैलेंस|ઝીરો બેલેન્સ", r"\b(car|vehicle|home|house|gaadi)\b|होम|कार|गाड़ी|હોમ|કાર"), "aarambh_savings"),
+    (_all(_FD, r"\b(every month|monthly|har mahine|quarterly|auto.?renew\w*|renew\w*)\b|हर महीने|दर महिन|દર મહિને|रिन्यू|રિન્યૂ", no=r"\b(rate|kitna|how much|this|yeh?|meri|mera)\b|यह|मेर[ीा]|\bdeposit (every|monthly)\b|\brecurring\b"), "fd_payout_renewal"),
+    (_all(_FD, r"\b(without breaking|(tod\w*|break) (nahi|na|bina)|bina tod\w*|nahi tod\w*|(don't|do not) want to break)\b|तोड़े बिना|बिना तोड़|न मोडता|તોડ્યા વગર|તોડ્યા વિના"), "fd_overdraft"),
+    (_all(_HOME, r"\b(shift|transfer|move|switch|renovat\w*|repair|top.?up|plot|construct\w*|banwa\w*)\b|ट्रांसफर|मरम्मत|ટ્રાન્સફર", no=r"\b(emi|outstanding|money|paise)\b"), "home_loan_types"),
+    (_all(r"\bpersonal loan\b|पर्सनल लोन|પર્સનલ લોન", r"\b(pay ?off|repay|close|clear|finish|band)\b|बंद|બંધ", r"\b(early|jaldi|before time|pehle|penalty|charges?)\b|जल्दी|पहले|चार्ज|વહેલ"), "personal_loan_foreclosure"),
+    (_all(_FD, r"\b(take|get|withdraw)\b.{0,25}\b(out|money)\b|\bwithdraw\w*\b", r"\b(before|early)\b"), "fd_premature"),
+    (_all(r"\bgold loan\b|गोल्ड लोन|ગોલ્ડ લોન", r"\b(close|foreclos\w*|band|pay ?off)\b|बंद|બંધ", r"\b(charges?|penalty|fees?)\b|चार्ज|ચાર્જ", no=_ALREADY), "gold_loan_charges"),
+    (_all(r"\b(salary|income|earn)\b|वेतन|सैलरी|પગાર", r"\b(which|kaun ?s[aie]|konsa)\b|कौन ?स[ाी]|कोणत|કયું", _ACCOUNT, r"\bsuit\w*\b"), "savings_variants"),
+    (_all(r"\bminimum balance\b|मिनिमम बैलेंस|न्यूनतम बैलेंस", r"\b(supposed to|need to|have to|must|required|rakhna|maintain)\b|रखना|रखनी|maintain", no=r"\b(did|have) i\b|मैंने|\bmaine\b|\b(current|business|nri|nre|nro|royale|platinum|value|vikaas|kisan|swadesh|women|senior|digital|kids|ivy|eternity)\b|" + _ALREADY), "savings_variants"),
+    (_all(r"\bgold loan\b|गोल्ड लोन|ગોલ્ડ લોન", _HOW, r"\bapply\b|अप्लाई|आवेदन|अर्ज|અરજી"), "gold_loan_documents"),
+    (_all(_HOME, r"\btax\b|टैक्स|कर सवलत|ટેક્સ"), "home_loan_repayment"),
+    (_all(_LOAN, r"\b(shops?|salon|kirana|dukaa?n|unregistered|not registered|restaurant|dairy|poultry)\b|दुकान|किराणा|દુકાન", no=r"\b(gold|home|car|vehicle|personal|my loan|emi)\b"), "business_loan_eligibility"),
+    (_all(r"\b(kisan|farmers?)\b|किसान|शेतकरी|ખેડૂત", _ACCOUNT + r"|\bkhate\b", r"\b(balance|who|eligib\w*|kaun|open|khol\w*|rakhna)\b|बैलेंस|कौन|शिल्लक|બેલેન્સ|કોણ"), "kisan_eligibility"),
+    (_all(r"\bvikaas\b|विकास", _ACCOUNT + r"|\bkhate\b", r"\b(maximum|limit|credited)\b|लिमिट"), "vikaas_credit_limit"),
+    (_all(r"\bvikaas\b|विकास", _ACCOUNT + r"|\bkhate\b", r"\b(cash|charges?|fees?)\b|चार्ज|शुल्क|फीस"), "vikaas_charges"),
+    (_all(r"\bbalance\b|बैलेंस|शिल्लक|બેલેન્સ", r"\b(kam|below|less|short\w*|(don't|not|can't|nahi) (maintain|keep|rakh\w*|rakha)|non.?maintenance)\b|कम|ઓછ|कमी", _IF, r"\b(kat\w*|charges?|penalty|happens?|lagega|hoga|fees?)\b|कट|चार्ज|शुल्क|ચાર્જ|જુર્માન",
+          no=_ALREADY + r"|\bcurrent\b|\b(zero|no) balance\b"), "balance_shortfall_charge"),
+    (_all(r"\b(current|business) account\b|करंट अकाउंट|चालू खात|કરંટ એકાઉન્ટ|ચાલુ ખાત", r"\b(documents?|papers?|kagaz\w*|kyc)\b|दस्तावेज|कागद|कागज|દસ્તાવેજ"), "current_account_documents"),
+    (_all(r"\bhealth (insurance|cover|policy)\b|हेल्थ इंश्योरेंस|હેલ્થ ઇન્શ્યોરન્સ", r"\b(more cover|extra cover|top.?up|increase|badha\w*|already have)\b"), "health_top_up"),
+    (_all(r"\b(tractors?|trucks?|commercial vehicles?|three.?wheelers?|auto.?rickshaw)\b|ट्रैक्टर|ट्रॅक्टर|ट्रक|ટ્રેક્ટર|ટ્રક", _RATE), "vehicle_loan_other_rates"),
+    (_all(r"\b(home|ghar|doorstep)\b|घर|ઘર", r"\b(collect|pick ?up|pick|come|lene|deliver\w*)\b|लेने|घ्यायला|લેવા", r"\b(cash|che(que|ck)s?|paisa|paise)\b|कैश|पैस|પૈસા|ચેક|चेक", no=_LOAN), "doorstep_banking"),
+    (_all(r"\bpersonal loan\b|पर्सनल लोन|પર્સનલ લોન", _HOW, r"\b(apply|le|lu|loon|lena|get|milega)\b|अप्लाई|आवेदन|अर्ज|અરજી|लें|ले\b"), "personal_loan_apply"),
+    (_all(r"\bnoc\b|\bno objection\b|एनओसी|એનઓસી|\bhypothecation\b", no=r"\b(home|personal|gold|business)\b"), "vehicle_loan_closure"),
+    (_all(_EMI, _LATE, _IF, no=_ALREADY + r"|\bbalance\b|\bdue date\b|\b(na|not) (ho|to)\b|\bcredit card\b|क्रेडिट|ક્રેડિટ|\bcard\b"), "loan_late_payment"),
+    (_all(r"\bnre\b|एनआरई|એનઆરઈ", r"\bnro\b|एनआरओ|એનઆરઓ", r"\b(difference|fark|farak|vs|versus|better)\b|फर्क|अंतर|फरक|તફાવત|ફરક"), "nre_nro_difference"),
+    (_all(r"\bnr[ieo]\b|एनआरआई|એનઆરઆઈ", r"\b(brother|sister|father|mother|wife|husband|family|operate|mandate|bhai)\b|भाई|परिवार|ભાઈ", _ACCOUNT), "nri_mandate_holder"),
+]
+# the same after the caller's own record was read out: "can I break it early?", "and if I pay late?"
+_AFTER = {
+    "deposit": [(_all(r"\b(loan|overdraft|borrow)\b|लोन|कर्ज|લોન", r"\b(it|this|that|is|us|uspe|ispe|against|par|pe)\b|इस|उस|यावर|આના|એના"), "fd_overdraft|fd_premature"),
+                (_all(r"\b(break|tod\w*|tud\w*|withdraw|close|premature\w*|early|beech mein|pehle)\b|तोड़|मोड|तुड़|તોડ|વહેલ|जल्दी", no=r"\bmatur\w*|\bkab\b|\bwhen\b|\bhow much\b|\bkitn\w*|कितन|किती|કેટલ|\b(yes|haan)\b"), "fd_premature")],
+    "loan": [(_all(_LATE, no=_ALREADY), "loan_late_payment")],
+    "card": [(_all(_LATE, no=_ALREADY), "credit_card_charges")],
+}
+
+
+def product_for(query: str, after: str = "") -> str | None:
+    """The card about the bank's own rule this question asks for, or None. `after`: whose record was read out just before
+    ("deposit", "loan", "card"), for a question that only says "it"."""
+    q = query.replace("’", "'")
+    if len(q.split()) > 26:
+        return None
+    routes_ = [*_PRODUCT_ROUTES, *(_AFTER.get(after, ()) if len(q.split()) <= 12 else ())]
+    return next((card for (need, no), card in routes_ if all(p.search(q) for p in need) and not no.search(q)), None)
 
 
 OTHER_BANK = re.compile(r"\b(hdfc|sbi|icici|axis bank|kotak|pnb|canara|yes bank|idfc|indusind|bank of baroda|bob|union bank|bandhan|equitas|ujjivan|bajaj|muthoot|post office|paytm)\b|एचडीएफसी|एसबीआई|आईसीआईसीआई|એચડીએફસી|એસબીઆઈ", _F)
