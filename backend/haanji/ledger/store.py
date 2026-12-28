@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import sqlite3
 import threading
 from collections.abc import Callable
@@ -76,6 +77,11 @@ def is_database_url(path) -> bool:
     return isinstance(path, str) and path.startswith(("postgres://", "postgresql://"))
 
 
+def tables_ready() -> bool:
+    """True where `haanji db-setup` made the tables: the server's own login may not create or change any."""
+    return os.environ.get("HAANJI_DB_READY") == "1"
+
+
 class _Postgres:
     """The few statements the ledger needs, on one connection per process (reopened if it drops)."""
 
@@ -83,6 +89,8 @@ class _Postgres:
         if not table.replace("_", "").isalnum():
             raise ValueError("table name must be letters, digits and underscores")
         self._url, self.table, self._conn = url, table, None
+        if tables_ready():
+            return
         with self._connect().transaction():
             # instances that start together would race on CREATE OR REPLACE FUNCTION ("tuple concurrently updated")
             self._conn.execute("SELECT pg_advisory_xact_lock(%s)", (_PG_LOCK + 1,))
@@ -92,7 +100,8 @@ class _Postgres:
         import psycopg
         if self._conn is None or self._conn.closed:
             # prepare_threshold=None: safe behind a pooled (pgbouncer) connection string
-            self._conn = psycopg.connect(self._url, autocommit=True, prepare_threshold=None, connect_timeout=10)
+            self._conn = psycopg.connect(self._url, autocommit=True, prepare_threshold=None,
+                                         connect_timeout=int(os.environ.get("HAANJI_DB_TIMEOUT_S") or 10))
         return self._conn
 
     def _retry(self, fn):
@@ -186,6 +195,19 @@ class CallLedger:
                 self.on_closed(call_id)
             except Exception as err:         # noqa: BLE001 - an index must never break the record or the call
                 log.warning("call book: end not written: %s", type(err).__name__)
+
+    def ready(self) -> bool:
+        """Asked before a card is changed. With a database, everything up to the caller's yes is written first; if that fails,
+        the change must not happen, because nobody could show later why it did."""
+        if not self._pg:
+            return True
+        try:
+            self.flush()
+            self._pg.rows("SELECT 1")
+            return True
+        except Exception as err:             # noqa: BLE001
+            log.error("ALARM records database unavailable, no action runs: %s", type(err).__name__)
+            return False
 
     def _rows(self, sql: str, params: tuple = ()) -> list[tuple]:
         if self._pg:

@@ -26,9 +26,12 @@ from haanji import call_record, whatsapp
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.lang.scripts import add_scripts, heard_scripts, two_scripts
+from haanji.gate.lockout import Lockouts
 from haanji.ledger.calls import owner_code
+from haanji.ledger.store import tables_ready
 from haanji.recordings import CallTape, Recordings
 from haanji.runtime import Runtime, phone_details
+from haanji.shared import Shared, SharedLockouts
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
 from haanji.voice.echo import is_self_echo
@@ -49,15 +52,24 @@ app = FastAPI(title="HaanJi", version="0.1.0",
               description="Multilingual inbound voice agent. Core banking is SIMULATED.")
 
 
+shared = Shared()                     # several servers together; off unless HAANJI_SHARED_URL is set
+
+
+def _lockouts() -> Lockouts:
+    return SharedLockouts(shared) if shared.on else Lockouts()
+
+
 def _runtime(database_url: str | None = DATABASE_URL, ledger_path: str = LEDGER_PATH) -> Runtime:
     if database_url:
+        if tables_ready():           # several servers, one record: a server that cannot reach it must not take calls
+            return Runtime.create(database_url, lockouts=_lockouts())
         try:
-            return Runtime.create(database_url)
+            return Runtime.create(database_url, lockouts=_lockouts())
         except Exception as err:     # an unreachable database must never take the call line down
             # the error text names the failing statement, never the connection string
             log.warning("shared ledger unavailable, using the local file: %s: %s", type(err).__name__,
                         str(err).splitlines()[0][:200] if str(err) else "")
-    return Runtime.create(ledger_path)
+    return Runtime.create(ledger_path, lockouts=_lockouts())
 
 
 rt = _runtime()
@@ -84,11 +96,14 @@ async def _browser_safety_headers(request: Request, call_next):
     r = await call_next(request)
     for k, v in SAFETY_HEADERS.items():
         r.headers.setdefault(k, v)
+    if SERVER_NAME:
+        r.headers["x-haanji-server"] = SERVER_NAME
     if request.headers.get("x-forwarded-proto") == "https":
         r.headers.setdefault("strict-transport-security", "max-age=63072000; includeSubDomains")
     return r
 
 
+SERVER_NAME = os.environ.get("HAANJI_SERVER_NAME", "")      # shown in a header, to see which of several servers answered
 SAFETY_HEADERS = {"x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",
                   "x-frame-options": "SAMEORIGIN", "permissions-policy": "microphone=(self), camera=(), geolocation=()"}
 load_env()
@@ -130,9 +145,66 @@ def _turn_model():
     return _turn_model_cache[0]
 
 
-def call_lock(call_id: str) -> threading.Lock:
+def call_lock(call_id: str):
     with _lock:
-        return call_locks.setdefault(call_id, threading.Lock())
+        local = call_locks.setdefault(call_id, threading.Lock())
+    return _SharedTurn(call_id, local) if shared.on else local
+
+
+class _SharedTurn:
+    """With several servers: this turn is the only one anywhere, and the call as it stands afterwards is there for the next one.
+    A streaming call keeps one of these and uses it for every turn."""
+
+    def __init__(self, call_id: str, local: threading.Lock):
+        self.call_id, self.local, self.everywhere = call_id, local, None
+
+    def __enter__(self):
+        self.local.acquire()
+        try:
+            self.everywhere = shared.turn(self.call_id)
+            self.everywhere.__enter__()
+        except BaseException:
+            self.local.release()
+            raise
+
+    def __exit__(self, *err):
+        try:
+            e = calls.get(self.call_id)
+            if e is not None:
+                e.shared_version = getattr(e, "shared_version", 0) + 1
+                shared.save_call(self.call_id, e.shared_version, dump_state(rt, e))
+        finally:
+            try:
+                self.everywhere.__exit__(None, None, None)
+            finally:
+                self.local.release()
+
+
+def _newest(call_id: str, e: CallEngine | None) -> CallEngine | None:
+    """The call as the last server to take a turn left it."""
+    found = shared.load_call(call_id) if shared.on else None
+    if found and found[0] > getattr(e, "shared_version", 0):
+        try:
+            e, _ = load_state(rt, found[1], call_id)
+        except StateError as err:
+            log.warning("shared call not usable: %s", err)
+            return e
+        with _lock:
+            calls[call_id] = e
+    return e
+
+
+def _taken_over(call_id: str, e: CallEngine) -> bool:
+    """Another server has gone on with this call: here it is only an old copy, to be dropped without a goodbye."""
+    found = shared.load_call(call_id) if shared.on else None
+    return bool(found and found[0] > getattr(e, "shared_version", 0))
+
+
+@contextlib.contextmanager
+def _turn(call_id: str, state: str | None):
+    e = _call(call_id, state)
+    with call_lock(call_id):
+        yield _newest(call_id, e) or e
 
 
 def evict_calls(now: float | None = None) -> list[str]:
@@ -143,7 +215,8 @@ def evict_calls(now: float | None = None) -> list[str]:
         for cid, e in list(calls.items()):
             seen = call_seen.setdefault(cid, now)
             if (e.ended and now - seen > ENDED_KEEP_S) or now - seen > IDLE_KEEP_S:
-                e.hangup()
+                if not _taken_over(cid, e):
+                    e.hangup()
                 for table in (calls, call_seen, call_locks):
                     table.pop(cid, None)
                 dropped.append(cid)
@@ -225,7 +298,7 @@ AWAY_WEB_S, AWAY_PHONE_S = 15.0, 20.0     # quiet this long: "are you there?" (s
 
 
 def _call(call_id: str, state: str | None = None) -> CallEngine:
-    e = calls.get(call_id)
+    e = _newest(call_id, calls.get(call_id))
     if state:
         # On serverless hosting this instance may hold an older copy of the call than the snapshot
         # the browser sends back. The snapshot wins when it has more turns; an equal or newer copy in
@@ -256,9 +329,10 @@ def _ip(request: Request) -> str:
 def _limit(request: Request, per_minute: int | None = None, what: str = "voice requests") -> None:
     """Small per-client limit: on the endpoints that spend speech credits, on new calls and on staff sign-in."""
     key, now = _ip(request) if what == "voice requests" else f"{what}|{_ip(request)}", time.time()
+    everywhere = shared.hit(key, per_minute or VOICE_PER_MINUTE) if shared.on else None
     with _lock:
         recent = [t for t in _hits.get(key, []) if now - t < 60]
-        if len(recent) >= (per_minute or VOICE_PER_MINUTE):
+        if not everywhere if everywhere is not None else len(recent) >= (per_minute or VOICE_PER_MINUTE):      # all servers' count, else our own
             raise HTTPException(429, f"too many {what}; wait a minute")
         recent.append(now)
         _hits[key] = recent
@@ -282,9 +356,16 @@ def _chain_ok(max_age_s: float = 30.0) -> bool:
     return _chain["ok"]
 
 
+@app.get("/api/ready")
+def ready():
+    """For a load balancer, every second or two: this server answers. The full check of the record is /api/health."""
+    return {"ok": True, "server": SERVER_NAME}
+
+
 @app.get("/api/health")
 def health():
-    return {"ok": True, "ledger_chain_ok": _chain_ok(), "ledger_encrypted": rt.ledger.encrypted,
+    more = {"shared": shared.status, "server": SERVER_NAME} if shared.on else {}
+    return {"ok": True, **more, "ledger_chain_ok": _chain_ok(), "ledger_encrypted": rt.ledger.encrypted,
             "ledger_store": rt.ledger.backend, "core_banking": "SIMULATED"}
 
 
@@ -318,22 +399,21 @@ def start_call(body: StartCall, request: Request):
         e = rt.new_call(mobile, bank=rt.bank_for(body.visitor),
                         callers=((f"visitor:{body.visitor}",) if body.visitor else ()) + (f"ip:{_ip(request)}",))
         calls[e.s.call_id] = e
-    out = _reply(e, e.greet(body.lang))
+    with call_lock(e.s.call_id):
+        out = _reply(e, e.greet(body.lang))
     rt.book.open(e.s.call_id, owner_code(body.me), "web")
     return out
 
 
 @app.post("/api/calls/{call_id}/say")
 def say(call_id: str, body: Say, x_haanji_state: str | None = Header(None)):
-    e = _call(call_id, x_haanji_state)
-    with call_lock(call_id):
+    with _turn(call_id, x_haanji_state) as e:
         return {**_reply(e, e.handle(body.text)), "heard_both": heard_scripts(body.text, e.caller_lang)}
 
 
 @app.post("/api/calls/{call_id}/keypad")
 def keypad(call_id: str, body: Keypad, x_haanji_state: str | None = Header(None)):
-    e = _call(call_id, x_haanji_state)
-    with call_lock(call_id):
+    with _turn(call_id, x_haanji_state) as e:
         return _reply(e, e.keypad(body.digits))
 
 
@@ -364,8 +444,7 @@ def english(call_id: str, body: Line, x_haanji_state: str | None = Header(None))
 
 @app.post("/api/calls/{call_id}/hangup")
 def hangup(call_id: str, x_haanji_state: str | None = Header(None)):
-    e = _call(call_id, x_haanji_state)
-    with call_lock(call_id):
+    with _turn(call_id, x_haanji_state) as e:
         e.hangup()
     return {"ended": True, "outcome": e.outcome}
 
@@ -408,6 +487,8 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
     t0 = time.perf_counter()
     tape = CallTape(recordings, e)
     with call_lock(call_id):
+        if (newest := _newest(call_id, e)) is not e:
+            e, tape = newest, CallTape(recordings, newest)
         before, awaiting = tape.turns("caller"), e.awaiting
         r = e.handle(stt.transcript, lang_hint=lang_hint)
         if data[:4] == b"RIFF":
@@ -461,7 +542,10 @@ def _hang_up_if_nobody_returns(call_id: str) -> None:
     async def later():
         await asyncio.sleep(STREAM_GRACE_S)
         e = calls.get(call_id)
-        if e and not e.ended and call_seen.get(call_id) == left_at:
+        if e and _taken_over(call_id, e):
+            with _lock:
+                calls.pop(call_id, None)
+        elif e and not e.ended and call_seen.get(call_id) == left_at:
             with call_lock(call_id):
                 e.hangup()
     task = asyncio.create_task(later())
@@ -495,7 +579,7 @@ async def _stream(ws: WebSocket, call_id: str):
     from haanji.voice.near import NearVoice
     from haanji.voice.ears import Ear
     from haanji.voice.stream import VAD_WEB, StreamSession, SttSupervisor, watch_caller
-    e = calls.get(call_id)
+    e = _newest(call_id, calls.get(call_id))
     if not e or not voice.enabled:
         await ws.close(code=4404 if not e else 4503)
         return

@@ -26,8 +26,9 @@ Our own scripted calls of 0.6 to 1.5 minutes come to ₹1.10 to ₹2.90 for spee
 
 ## Scaling path
 
-- The engine is stateless per request apart from the in-memory call session. Move sessions to Redis to run several API workers behind a load balancer.
-- The ledger moves from SQLite to Postgres (same hash-chain scheme, one chain per day or per shard).
+- Two servers, two PostgreSQL databases and Valkey are built and tested, and off by default: see [scale.md](scale.md). Who receives which data: [vendors.md](vendors.md).
+- `haanji cost` works out what the AI of each stored voice call cost at list prices (`backend/haanji/ledger/prices.yaml`) and marks calls above ₹2 a minute. On 37 of our own calls since 25 December 2026: ₹1.98 a minute, ₹5.81 a call; 31 calls were above ₹2, mostly short ones. An estimate, not a bill.
+- Backup of the AWS server: `ops/aws/setup_backup.sh` makes the private bucket and CloudTrail; `haanji-backup.timer` copies the database and recordings, still encrypted, every night at 03:10 IST. Copies are deleted after 7 days. The first one was restored on 28 December 2026: 17,604 records, chain unbroken.
 - Streaming voice and the Twilio phone adapter (`/telephony/twilio/*`) run on a long-lived host: build the `Dockerfile` and point the carrier's webhook at `https://<host>/telephony/twilio/voice`. Set `TWILIO_AUTH_TOKEN` so the webhook rejects unsigned requests.
 
 **Render (recommended host).** `render.yaml` is a Blueprint: in Render choose New → Blueprint, pick this repo, paste `SARVAM_API_KEY` and `TWILIO_AUTH_TOKEN` when asked (the state key and staff token are generated). Use the Starter plan: the free plan sleeps and would drop the first call. The ledger lives in `/tmp` there, so it resets on each deploy until a shared database is added. Vercel keeps serving the product site.

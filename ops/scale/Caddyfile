@@ -1,0 +1,15 @@
+{
+	admin off
+	auto_https off
+}
+:8480 {
+	reverse_proxy app1:8000 app2:8000 {
+		lb_policy cookie haanji_server     # a caller stays with one server while it lives
+		health_uri /api/ready
+		health_interval 1s
+		health_timeout 1s
+		fail_duration 5s
+		lb_try_duration 5s
+		lb_try_interval 100ms
+	}
+}

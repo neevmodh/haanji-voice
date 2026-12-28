@@ -1,0 +1,121 @@
+# A bank-scale proof on one computer: two HaanJi servers behind Caddy, two databases, Valkey. Start it with ./up.sh
+# Synthetic customers only. For a bank: servers in two zones, and managed databases with a standby (docs/scale.md).
+name: haanji-scale
+
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-app: &app
+  <<: *locked
+  build: {context: ../.., dockerfile: ops/scale/Dockerfile}
+  image: haanji-scale:local
+  tmpfs: [/tmp]
+  mem_limit: 700m
+  pids_limit: 200
+  volumes: ["certs-ca:/ca:ro"]
+  networks: [edge, records, bank, live]
+  depends_on:
+    setup: {condition: service_completed_successfully}
+    valkey: {condition: service_healthy}
+  healthcheck: &ready
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/ready', timeout=2)"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+x-app-env: &app-env
+  HAANJI_NO_DOTENV: "1"
+  HAANJI_DB_READY: "1"
+  HAANJI_DB_TIMEOUT_S: "2"
+  HAANJI_STATE_KEY: ${STATE_KEY:?run ./up.sh}
+  HAANJI_DATABASE_URL: postgresql://haanji_app:${RECORDS_APP}@records-db:5432/records?sslmode=verify-full&sslrootcert=/ca/ca.crt
+  HAANJI_BANK_DATABASE_URL: postgresql://haanji_bank_reader:${BANK_READER}@bank-db:5432/bank?sslmode=verify-full&sslrootcert=/ca/ca.crt
+  HAANJI_SHARED_URL: valkeys://haanji:${VALKEY_APP}@valkey:6379/0?ssl_ca_certs=/ca/ca.crt&ssl_check_hostname=true
+  HAANJI_CALLS_PER_MINUTE: ${CALLS_PER_MINUTE:-300}
+
+x-db: &db
+  image: postgres:18-alpine
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 400m
+  command: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/certs/server.crt", "-c", "ssl_key_file=/certs/server.key", "-c", "ssl_min_protocol_version=TLSv1.3", "-c", "log_connections=on"]
+
+services:
+  certs:
+    image: postgres:18                   # it has openssl
+    entrypoint: ["sh", "/make-certs.sh"]
+    network_mode: none
+    volumes: ["./make-certs.sh:/make-certs.sh:ro", "certs-ca:/ca", "certs-records:/records", "certs-bank:/bank", "certs-valkey:/valkey"]
+
+  records-db:
+    <<: *db
+    environment: {POSTGRES_USER: records_owner, POSTGRES_PASSWORD: "${RECORDS_OWNER:?run ./up.sh}", POSTGRES_DB: records, APP_ROLE: haanji_app, APP_PASSWORD: "${RECORDS_APP}"}
+    volumes: ["records-data:/var/lib/postgresql", "certs-records:/certs:ro", "./init-role.sh:/docker-entrypoint-initdb.d/init-role.sh:ro"]
+    networks: [records]
+    depends_on: {certs: {condition: service_completed_successfully}}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U records_owner -d records"], interval: 2s, retries: 30}
+
+  bank-db:
+    <<: *db
+    environment: {POSTGRES_USER: bank_owner, POSTGRES_PASSWORD: "${BANK_OWNER:?run ./up.sh}", POSTGRES_DB: bank, APP_ROLE: haanji_bank_reader, APP_PASSWORD: "${BANK_READER}"}
+    volumes: ["bank-data:/var/lib/postgresql", "certs-bank:/certs:ro", "./init-role.sh:/docker-entrypoint-initdb.d/init-role.sh:ro"]
+    networks: [bank]
+    depends_on: {certs: {condition: service_completed_successfully}}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bank_owner -d bank"], interval: 2s, retries: 30}
+
+  valkey:
+    <<: *locked
+    image: valkey/valkey:8-alpine
+    user: "999:1000"
+    mem_limit: 200m
+    environment: {VALKEY_APP: "${VALKEY_APP:?run ./up.sh}"}
+    # nothing on disk; no plain port; the default user is off and HaanJi's own user reaches only its own names
+    command: ["sh", "-c", "exec valkey-server --port 0 --tls-port 6379 --tls-cert-file /certs/server.crt --tls-key-file /certs/server.key --tls-ca-cert-file /ca/ca.crt --tls-auth-clients no --save '' --appendonly no --maxmemory 128mb --maxmemory-policy volatile-ttl --user default off --user haanji on \">$$VALKEY_APP\" '~haanji:*' +@read +@write +@scripting +@transaction +@connection -@dangerous"]
+    tmpfs: [/data]
+    volumes: ["certs-valkey:/certs:ro", "certs-ca:/ca:ro"]
+    networks: [live]
+    depends_on: {certs: {condition: service_completed_successfully}}
+    healthcheck: {test: ["CMD-SHELL", "valkey-cli --tls --cacert /ca/ca.crt --user haanji --pass $$VALKEY_APP --no-auth-warning ping | grep -q PONG"], interval: 2s, retries: 30}
+
+  setup:                                   # the only container that has the owners' logins; it ends after making the tables
+    <<: *locked
+    image: haanji-scale:local
+    build: {context: ../.., dockerfile: ops/scale/Dockerfile}
+    restart: "no"
+    command: ["haanji", "db-setup"]
+    tmpfs: [/tmp]
+    environment:
+      HAANJI_NO_DOTENV: "1"
+      HAANJI_DATABASE_OWNER_URL: postgresql://records_owner:${RECORDS_OWNER}@records-db:5432/records?sslmode=verify-full&sslrootcert=/ca/ca.crt
+      HAANJI_BANK_OWNER_URL: postgresql://bank_owner:${BANK_OWNER}@bank-db:5432/bank?sslmode=verify-full&sslrootcert=/ca/ca.crt
+    volumes: ["certs-ca:/ca:ro"]
+    networks: [records, bank]
+    depends_on: {records-db: {condition: service_healthy}, bank-db: {condition: service_healthy}}
+
+  app1:
+    <<: *app
+    environment: {<<: *app-env, HAANJI_SERVER_NAME: app1}
+  app2:
+    <<: *app
+    environment: {<<: *app-env, HAANJI_SERVER_NAME: app2}
+
+  caddy:
+    <<: *locked
+    image: caddy:2
+    cap_add: [NET_BIND_SERVICE]
+    tmpfs: [/data, /config]
+    ports: ["127.0.0.1:${PORT:-8480}:8480"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks: [edge]
+    depends_on: {app1: {condition: service_healthy}, app2: {condition: service_healthy}}
+
+networks:
+  edge: {}
+  records: {internal: true}
+  bank: {internal: true}
+  live: {internal: true}
+
+volumes: {certs-ca: {}, certs-records: {}, certs-bank: {}, certs-valkey: {}, records-data: {}, bank-data: {}}

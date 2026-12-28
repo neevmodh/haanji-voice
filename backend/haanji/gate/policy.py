@@ -290,7 +290,8 @@ class PolicyGate:
             return self._decide(s, Decision("CANCELLED", p.tool, reason="caller declined"))
         if s.tier < TOOLS[p.tool].min_tier:
             return self._deny(s, p.tool, "authentication no longer sufficient")
-        result = self._execute(s.cif, p)
+        can_record = getattr(self._audit, "ready", None)
+        result = self._execute(s.cif, p) if can_record is None or can_record() else ActionResult(ok=False, action=p.tool, error="records unavailable")
         kind = "EXECUTED" if result.ok else "FAILED"
         if result.ok and p.tool != "create_lead":
             s.done = {"tool": p.tool, "ref_id": result.ref_id, "detail": result.detail}
