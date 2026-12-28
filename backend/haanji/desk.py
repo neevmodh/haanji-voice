@@ -7,8 +7,13 @@ callers first, then the longest waiting.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
+from haanji.call_record import understood
+from haanji.dialogue import summary
+from haanji.ledger import cost
+
+IST = timezone(timedelta(hours=5, minutes=30))
 ACTIONS = {"accept": "accepted", "resolve": "resolved"}
 URGENT_DEPTS = {"FRAUD"}
 # Our own targets for picking up a call, in seconds; the bank sets the real ones.
@@ -53,8 +58,10 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
     now = now or datetime.now(timezone.utc)
     items: dict[str, dict] = {}
     steps: dict[str, list[str]] = {}
+    whole: dict[str, list[dict]] = {}
     for e in events:
         cid = e["call_id"]
+        whole.setdefault(cid, []).append(e)
         line = timeline_step(e)
         if line:
             steps.setdefault(cid, []).append(line)
@@ -76,6 +83,8 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
     out = []
     for cid, it in items.items():
         it["timeline"] = steps.get(cid, [])[-30:]
+        it["about"] = next((w for i in reversed(it.get("intents") or []) if i != "human" and (w := understood(i))), "")
+        it["cost"], it["ai_summary"] = cost.shown(whole[cid]), summary.stored(whole[cid])
     for it in items.values():
         it["waiting_s"] = _age_s(it["queued_at"], now) if it["status"] == "queued" else 0
         it.pop("_from", None)
@@ -108,6 +117,15 @@ def stats(items: list[dict]) -> dict:
     return {**by, "longest_wait_s": max(waits, default=0), "late_now": sum(i["late"] for i in items if i["status"] == "queued"),
             "in_time_pct": round(100 * sum(not i["late"] for i in answered) / len(answered)) if answered else None,
             "avg_handled_s": round(sum(handled) / len(handled)) if handled else None}
+
+
+def spending(events: list[dict]) -> dict:
+    """What the AI of all heard voice calls cost: today (Indian time), and on average. An estimate at list prices, not a bill."""
+    rows = [r for r in cost.by_call(events) if not r["test"]]
+    day = datetime.now(IST).date()
+    today = [r for r in rows if datetime.fromisoformat(r["started"] + "+00:00").astimezone(IST).date() == day]
+    return {"all": cost.summary(rows), "today": cost.summary(today), "today_inr": round(sum(r["inr"] for r in today), 2),
+            "target": cost.PRICES["target_inr_per_minute"]}
 
 
 def record(ledger, items: list[dict], call_id: str, action: str, agent: str, note: str = "") -> dict:

@@ -56,11 +56,17 @@ def wait_ms(p: dict) -> int | None:
     return round(sum(parts)) if all(x is not None for x in parts) else None
 
 
+def _written_later(e: dict) -> bool:
+    """The staff summary is written after the call: it must not make an old call look longer, or still in progress."""
+    return e["event"] == "call_summary" or (e["event"] == "llm_turn" and e["payload"].get("kind") == "summary")
+
+
 def summarise(events: list[dict]) -> dict:
     """The row of one call, from its ledger events."""
+    of_call = [e for e in events if not _written_later(e)] or events
     langs, topics, desks, actions, waits = Counter(), [], [], [], []
     tier = turns = refused = 0
-    outcome, handed_to, mode, end = "open", None, "typed", events[-1]["ts"]
+    outcome, handed_to, mode, end = "open", None, "typed", of_call[-1]["ts"]
     for e in events:
         p, ev = e["payload"], e["event"]
         tier = max(tier, int(p.get("tier") or 0)) if ev == "gate_decision" else tier
@@ -83,7 +89,7 @@ def summarise(events: list[dict]) -> dict:
                 waits.append(wait_ms(p))
         elif ev == "call_closed":
             outcome, end = p.get("outcome") or "closed", e["ts"]
-    return {"last_at": events[-1]["ts"], "seconds": _seconds(events[0]["ts"], end), "outcome": outcome, "mode": mode,
+    return {"last_at": of_call[-1]["ts"], "seconds": _seconds(events[0]["ts"], end), "outcome": outcome, "mode": mode,
             "language": langs.most_common(1)[0][0] if langs else None, "tier": tier, "topics": ",".join(dict.fromkeys(topics)),
             "specialists": ",".join(dict.fromkeys(desks)), "actions": json.dumps(actions), "turns": turns, "refused": refused,
             "handed_to": handed_to, "reply_ms": round(statistics.median(waits)) if waits else None, "records": len(events),

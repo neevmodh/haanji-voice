@@ -23,10 +23,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from haanji import call_record, whatsapp
+from haanji.dialogue import summary as call_summary
 from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.lang.scripts import add_scripts, heard_scripts, two_scripts
 from haanji.gate.lockout import Lockouts
+from haanji.ledger import cost
 from haanji.ledger.calls import owner_code
 from haanji.ledger.store import tables_ready
 from haanji.recordings import CallTape, Recordings
@@ -1058,8 +1060,36 @@ def desk_queue(request: Request):
     """Transferred calls with the context packet, most urgent first. Staff only."""
     from haanji import desk
     _desk_staff(request)
-    items = desk.queue(rt.ledger.events())
-    return {"stats": desk.stats(items), "items": items}
+    events = rt.ledger.events()
+    items = desk.queue(events)
+    return {"stats": desk.stats(items), "items": items, "cost": _spending(events), "supervisor": _is_staff(request),
+            "can_summarise": call_summary.shared().enabled}
+
+
+_spent: list = [0.0, None]
+
+
+def _spending(events: list[dict]) -> dict:
+    """Worked out at most twice a minute: the desk asks every few seconds."""
+    from haanji import desk
+    if _spent[1] is None or time.monotonic() - _spent[0] > 30:
+        _spent[:] = [time.monotonic(), desk.spending(events)]
+    return _spent[1]
+
+
+def _summary_of(call_id: str) -> dict:
+    known = [str(c.get("name", "")).split()[0] for c in rt.bank._customers.values() if c.get("name")]
+    return {"summary": call_summary.shared().make(rt.ledger, call_id, rt.ledger.call(call_id)[0], known)}
+
+
+@app.post("/api/desk/{call_id}/summary")
+def desk_summary(request: Request, call_id: str):
+    """The AI summary of a call that was handed over, written once and kept with the call. Only calls on the desk."""
+    _desk_staff(request)
+    _limit(request, 60, "summaries")
+    if not any(e["event"] == "handoff" for e in rt.ledger.call(call_id)[0]):
+        raise HTTPException(404, "no such transfer")
+    return _summary_of(call_id)
 
 
 @app.post("/api/desk/{call_id}/{action}")
@@ -1279,7 +1309,57 @@ def past_call(call_id: str, request: Request, x_haanji_me: str | None = Header(N
     recordings.attach(call_id, rec["steps"])
     add_scripts(rec["steps"])
     return {"call_id": call_id, "started_at": events[0]["ts"], **rec, "receipt": build(events, whole),
+            "cost": cost.shown(events), "summary": call_summary.stored(events),
+            "can_summarise": call_summary.shared().enabled and call_summary.worth_it(events) and call_id not in calls,
             "store": rt.ledger.backend, "encrypted_at_rest": rt.ledger.encrypted}
+
+
+@app.post("/api/history/{call_id}/summary")
+def past_summary(call_id: str, request: Request, x_haanji_me: str | None = Header(None)):
+    """A short summary in OpenAI's words, written once per call. It never gets a figure or a name, and may write none."""
+    _reader(request, call_id, x_haanji_me)
+    return _summary_of(call_id)
+
+
+# ------------------------------------------------------------------ inside a call, for engineers (supervisors only)
+@app.get("/engineer")
+def engineer_page(request: Request):
+    return _staff_file("engineer", request)
+
+
+@app.get("/api/trace")
+def trace_list(request: Request):
+    """The newest calls, to choose one."""
+    _admin(request)
+    _limit(request, 90, "trace requests")
+    found = rt.book.calls(None, limit=30)["calls"]
+    return {"calls": [{**{k: c[k] for k in ("call_id", "started_at", "seconds", "language", "mode", "channel", "turns", "outcome", "reply_ms")},
+                       "topics": [call_record.understood(t) for t in c["topics"]]} for c in found]}
+
+
+@app.get("/api/trace/{call_id}")
+def trace_one(call_id: str, request: Request):
+    """Every step of one call: which model, how long, how much, and what the Policy Gate decided."""
+    from haanji.ledger import trace
+    _admin(request)
+    _limit(request, 90, "trace requests")
+    events, intact = rt.ledger.call(call_id)
+    if not events:
+        raise HTTPException(404, "no such call")
+    return {"call_id": call_id, "started_at": events[0]["ts"], "records": len(events), "intact": intact,
+            "live": call_id in calls and not calls[call_id].ended, **trace.build(events)}
+
+
+@app.get("/api/trace/{call_id}/otlp")
+def trace_otlp(call_id: str, request: Request):
+    """The same call as an OpenTelemetry trace (OTLP JSON), for Jaeger or Grafana. No spoken word is in it."""
+    from haanji.ledger import trace
+    _admin(request)
+    _limit(request, 90, "trace requests")
+    events, _ = rt.ledger.call(call_id)
+    if not events:
+        raise HTTPException(404, "no such call")
+    return trace.otlp(events)
 
 
 @app.get("/api/history/{call_id}/sealed")

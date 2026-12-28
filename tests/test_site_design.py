@@ -20,7 +20,8 @@ from haanji.dialogue.specialists import ABOUT, SPECIALISTS
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {"/": "site/index.html", "/specialists": "site/specialists.html", "/how": "site/how.html", "/trust": "site/trust.html",
          "/attack": "site/attack.html", "/insights": "site/insights.html", "/call": "frontend/index.html", "/calls": "frontend/calls.html",
-         "/desk": "frontend/desk.html", "/dashboard": "frontend/dashboard.html", "/staff": "frontend/staff.html"}
+         "/desk": "frontend/desk.html", "/dashboard": "frontend/dashboard.html", "/staff": "frontend/staff.html",
+         "/engineer": "frontend/engineer.html"}
 TEXT = {route: (ROOT / file).read_text(encoding="utf-8") for route, file in PAGES.items()}
 CSS = (ROOT / "site/assets/site.css").read_text()
 node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
