@@ -1,0 +1,36 @@
+# The second set: written on 28 Dec 2026 after the check existed and before its wording was tuned; nothing was changed for it.
+# Same format as followup_answers.yaml. Half of it is ordinary questions whose answers must stay as they are (keep).
+balance: "What is my balance?"
+cases:
+  - {after: balance, text: "has my salary for this month been added in this already?", want: [limit, transactions, tx_found, tx_latest, tx_none]}
+  - {after: balance, text: "is my mobile number registered on this account?", want: limit}
+  - {after: balance, text: "kitna paisa kal tak tha isme?", want: limit}
+  - {after: balance, text: "isme se kitna main abhi UPI kar sakta hoon?", want: limit}
+  - {after: balance, text: "या खात्याची शाखा कोणती आहे?", want: limit}
+  - {after: balance, text: "આ ખાતામાં નોમિની કોણ છે?", want: limit}
+  - {after: balance, text: "what is the difference between savings and current account?", want: [general, "card:*"]}
+  - {after: balance, text: "IFSC ka matlab kya hai?", want: [general, glossary]}
+  - {after: "When does my FD mature?", text: "how much did I put in it?", want: [fd, fd_amount, fd_matured]}
+  - {after: "When does my FD mature?", text: "is it joint with my wife?", want: limit}
+  - {after: "What is my loan EMI?", text: "total kitna baaki hai?", want: [loan_balance, loan]}
+  - {after: "What is my loan EMI?", text: "was last month's one paid on time?", want: [limit, loan_detail_unknown]}
+  - {after: "What is my loan EMI?", text: "which car is this loan for?", want: limit}
+  - {after: "What is my credit card outstanding?", text: "which was my biggest purchase on it?", want: limit}
+  - {after: "What is my credit card outstanding?", text: "कब तक भरना है?", want: [card_due_date, credit_card, due_first]}
+  - {after: "Show my last three transactions", text: "who did I pay in the second one?", want: [limit, transactions, tx_latest, tx_found]}
+  - {after: "Show my last three transactions", text: "cheque clear hone mein kitna time lagta hai?", want: [general, limit, "card:*"]}
+  - {after: balance, text: "what is the minimum balance for the Value account?", want: "card:*", keep: true}
+  - {after: balance, text: "gold loan ka byaj kitna hai?", want: "card:*", keep: true}
+  - {after: balance, text: "senior citizen ko 3 saal ki FD par kitna milega?", want: "card:*", keep: true}
+  - {after: balance, text: "how do I open a savings account?", want: "card:*", keep: true}
+  - {after: balance, text: "mera loan kitna baaki hai?", want: [loan_balance, loan], keep: true}
+  - {after: balance, text: "what is my credit card limit?", want: [card_limit, credit_card], keep: true}
+  - {after: balance, text: "is my debit card active?", want: debit_card, keep: true}
+  - {after: balance, text: "last salary kab aayi thi?", want: [transactions, tx_found, tx_latest], keep: true}
+  - {after: "When does my FD mature?", text: "माझी शिल्लक सांगा", want: balance, keep: true}
+  - {after: "When does my FD mature?", text: "what is my balance?", want: balance, keep: true}
+  - {after: "What is my loan EMI?", text: "મારું બેલેન્સ કેટલું છે?", want: balance, keep: true}
+  - {after: "What is my loan EMI?", text: "what does the Zenith Plus card cost every year?", want: "card:*", keep: true}
+  - {after: "What is my credit card outstanding?", text: "personal loan ke liye kaun se documents chahiye?", want: "card:*", keep: true}
+  - {after: "Show my last three transactions", text: "mera FD kitne ka hai?", want: [fd, fd_amount, fd_matured], keep: true}
+  - {after: "Show my last three transactions", text: "loan ki agli EMI kab hai?", want: [loan_due, loan], keep: true}

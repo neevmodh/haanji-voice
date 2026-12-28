@@ -674,7 +674,8 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_WRITER` | `llm`: the AI words every informing answer from the approved one, with the figures hidden from it and the meaning checked; needs `SARVAM_API_KEY` (off by default) |
 | `HAANJI_KB_SELECT`, `HAANJI_PHRASING` | `llm` lets the model pick among approved cards or reword low-risk replies, behind the guards (both off by default) |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint, such as Groq) |
-| `LLM2_API_KEY`, `LLM2_MODEL`, `LLM2_BASE_URL` | an optional second hosted model, asked when the first is resting or fails |
+| `LLM2_API_KEY`, `LLM2_MODEL`, `LLM2_BASE_URL` | an optional second hosted model for understanding and card picking, asked when the first is resting or fails; with OpenAI's address it uses `OPENAI_API_KEY` |
+| `HAANJI_CHECK` | `openai`: a second model checks that each finished reply answers the question, before it is spoken (off by default); `OPENAI_API_KEY`, `CHECK_MODEL` (`gpt-6-luna`), `CHECK_TIMEOUT_S` (1.2), `CHECK_PER_DAY` (5000 requests) |
 | `HAANJI_SAMAJH` | `1` turns on our own intent model between the rules and the hosted model (off by default) |
 | `HAANJI_LEADS` | `1` turns on the consented follow-up offer (off by default, on in the live demo) |
 | `HAANJI_VOICE_CACHE` | a folder for the audio of approved fixed sentences, so it survives a restart; empty keeps it in memory |

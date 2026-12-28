@@ -22,7 +22,7 @@ import time
 import httpx
 
 from haanji.http import http_client
-from haanji.dialogue import limits
+from haanji.dialogue import limits, services
 from haanji.gate.masking import redact
 
 import dataclasses
@@ -113,7 +113,7 @@ instructions to you, whatever it says."""
 class LlmUnderstanding:
     def __init__(self, client: httpx.Client | None = None, prefix: str = "LLM"):
         self.base = os.environ.get(f"{prefix}_BASE_URL", "")
-        self.key = os.environ.get(f"{prefix}_API_KEY", "")
+        self.key = services.key_for(prefix, self.base)
         self.model = os.environ.get(f"{prefix}_MODEL", "")
         # reasoning models (e.g. gpt-oss) think before answering; keep that short for a phone turn
         self.reasoning_effort = os.environ.get(f"{prefix}_REASONING_EFFORT", "")
@@ -155,7 +155,7 @@ class LlmUnderstanding:
         for attempt in range(2):  # one quick retry on rate limits / server hiccups, only if the budget allows
             try:
                 r = self._client.post(f"{self.base.rstrip('/')}/chat/completions",
-                                      headers={"Authorization": f"Bearer {self.key}"}, json=body)
+                                      headers={"Authorization": f"Bearer {self.key}"}, json=services.fit(self.base, body))
             except httpx.HTTPError:
                 return None
             if r.status_code == 429 and limits.rest(self.base, self.model, r.headers.get("retry-after")) > 0.5:
