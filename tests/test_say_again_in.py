@@ -84,3 +84,9 @@ def test_only_changing_the_language_repeats_nothing(call, text):
 def test_what_can_you_do_in_hindi(call):
     e, r = call("What can you help me with in Hindi?")
     assert r.lang == "hi" and e.turn_intent == "capabilities"
+
+
+def test_a_yes_in_between_does_not_lose_the_answer(call):
+    e, first = call(*ALL)
+    e.handle("Yes.")
+    assert figures(e.handle("Can you repeat that slowly in Hindi?")) == figures(first)
