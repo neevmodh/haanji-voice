@@ -32,6 +32,34 @@ def _model_inr(p: dict, prices: dict) -> tuple[float, bool]:
     return (a * into + b * out) / 1e6, bool(total or p.get("tokens_in"))
 
 
+def one(evs: list[dict], prices: dict = PRICES) -> dict:
+    """What the AI of one call cost, any length. A typed call buys models only, no listening and no voice."""
+    turns = [e for e in evs if e["event"] == "turn"]
+    voice = any(e["event"] == "latency" for e in evs)
+    end = next((e["ts"] for e in evs if e["event"] == "call_closed"), (turns or evs)[-1]["ts"])
+    seconds = max(0.0, (datetime.fromisoformat(end) - datetime.fromisoformat(evs[0]["ts"])).total_seconds())
+    chars = sum(len(e["payload"].get("text") or "") for e in turns if e["payload"].get("role") == "agent")
+    models = [_model_inr(e["payload"], prices) for e in evs if e["event"] == "llm_turn"]
+    row = {"voice": voice, "seconds": seconds, "minutes": seconds / 60, "listening": seconds / 60 * prices["listening_inr_per_minute"] if voice else 0.0,
+           "speaking": chars / 1000 * prices["speaking_usd_per_1k_chars"] * prices["usd_inr"] if voice else 0.0, "models": sum(m[0] for m in models),
+           "characters": chars, "model_calls": len(models), "guessed": sum(not m[1] for m in models)}
+    row["inr"] = row["listening"] + row["speaking"] + row["models"]
+    row["inr_per_minute"] = row["inr"] / row["minutes"] if row["minutes"] else 0.0
+    row["test"] = chars / FASTEST > seconds
+    return row
+
+
+def shown(evs: list[dict], prices: dict = PRICES) -> dict | None:
+    """The same for a page. A rate per minute only where a minute means something: a heard voice call of 20 seconds or more."""
+    if not evs:
+        return None
+    r = one(evs, prices)
+    rate = round(r["inr_per_minute"], 2) if r["voice"] and not r["test"] and r["seconds"] >= MIN_SECONDS else None
+    return {k: round(r[k], 3) for k in ("inr", "listening", "speaking", "models")} | {
+        "voice": r["voice"], "seconds": round(r["seconds"]), "characters": r["characters"], "model_calls": r["model_calls"], "guessed": r["guessed"],
+        "inr_per_minute": rate, "target": prices["target_inr_per_minute"]}
+
+
 def by_call(events: list[dict], prices: dict = PRICES) -> list[dict]:
     """One row for each voice call that lasted long enough."""
     calls: dict[str, list[dict]] = defaultdict(list)
@@ -40,23 +68,11 @@ def by_call(events: list[dict], prices: dict = PRICES) -> list[dict]:
             calls[e["call_id"]].append(e)
     out = []
     for cid, evs in calls.items():
-        turns = [e for e in evs if e["event"] == "turn"]
-        if not any(e["event"] == "latency" for e in evs) or not turns:      # typed calls buy no speech
+        if not any(e["event"] == "latency" for e in evs) or not any(e["event"] == "turn" for e in evs):      # typed calls buy no speech
             continue
-        end = next((e["ts"] for e in evs if e["event"] == "call_closed"), turns[-1]["ts"])
-        seconds = (datetime.fromisoformat(end) - datetime.fromisoformat(evs[0]["ts"])).total_seconds()
-        if seconds < MIN_SECONDS:
-            continue
-        chars = sum(len(e["payload"].get("text") or "") for e in turns if e["payload"].get("role") == "agent")
-        models = [_model_inr(e["payload"], prices) for e in evs if e["event"] == "llm_turn"]
-        row = {"call_id": cid, "started": evs[0]["ts"][:16], "minutes": seconds / 60, "listening": seconds / 60 * prices["listening_inr_per_minute"],
-               "speaking": chars / 1000 * prices["speaking_usd_per_1k_chars"] * prices["usd_inr"], "models": sum(m[0] for m in models),
-               "model_calls": len(models), "guessed": sum(not m[1] for m in models)}
-        row["inr"] = row["listening"] + row["speaking"] + row["models"]
-        row["inr_per_minute"] = row["inr"] / row["minutes"]
-        row["test"] = chars / FASTEST > seconds
-        row["over"] = row["inr_per_minute"] > prices["target_inr_per_minute"]
-        out.append(row)
+        r = one(evs, prices)
+        if r["seconds"] >= MIN_SECONDS:
+            out.append({"call_id": cid, "started": evs[0]["ts"][:16], **r, "over": r["inr_per_minute"] > prices["target_inr_per_minute"]})
     return out
 
 

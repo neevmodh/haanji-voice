@@ -99,5 +99,24 @@ window.CallRecord = (() => {
   const shape = (c) => c.specialists[c.specialists.length - 1] || "key";
   const title = (c) => c.topics.find((t) => t !== "Talk to a person") || c.topics[0] || "Short call";
 
-  return { words, me, blocks, play, hush, peek, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
+  // ---------------------------------------------------------------- the staff summary and the cost of a call, on every page the same
+  const MOOD = { calm: ["Calm", "ok"], worried: ["Worried", "warn"], upset: ["Upset", "bad"] };
+  function summary(d) {
+    const [mood, tone] = MOOD[d.mood] || MOOD.calm;
+    return `<dl class="gist-say"><dt>Why they called</dt><dd>${esc(d.why)}</dd><dt>What HaanJi did</dt><dd>${esc(d.done)}</dd><dt>Next step</dt><dd class="next">${esc(d.next)}</dd></dl>
+      <p class="gist-foot"><span class="chip ${tone}">${mood} caller</span><span>Written by OpenAI. It never sees numbers.</span></p>`;
+  }
+  const rupees = (x) => (x > 0 && x < 0.005 ? "under ₹0.01" : `₹${x.toFixed(2)}`);
+  function cost(c) {
+    if (!c) return `<p class="muted">Nothing to count.</p>`;
+    const parts = [["speaking", "Voice", "ElevenLabs"], ["listening", "Listening", "Sarvam"], ["models", "Thinking", "AI models"]].map(([k, n, who]) => ({ k, n, who, v: c[k] }));
+    const rate = c.inr_per_minute;
+    return `<p class="cost-sum"><b>${rupees(c.inr)}</b>${rate == null ? `<span>${c.voice ? "Too short to give a cost per minute" : "Typed call: no voice was bought"}</span>`
+      : `<span class="chip ${rate <= c.target ? "ok" : "warn"}">₹${rate.toFixed(2)} a minute</span>`}</p>
+      <div class="cost-bar" aria-hidden="true">${parts.filter((p) => p.v > 0).map((p) => `<i class="c-${p.k}" style="flex-grow:${p.v}"></i>`).join("")}</div>
+      <dl class="cost-parts">${parts.map((p) => `<dt class="c-${p.k}">${p.n} <small>${p.who}</small></dt><dd>${rupees(p.v)}</dd>`).join("")}</dl>
+      <p class="small muted">Estimate at list prices. Phone line and hosting are not in it.</p>`;
+  }
+
+  return { summary, cost, rupees, words, me, blocks, play, hush, peek, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
 })();
