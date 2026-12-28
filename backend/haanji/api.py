@@ -437,7 +437,8 @@ async def stream_call(ws: WebSocket, call_id: str):
     (heard, reply, audio, stop, ended). Needs a long-lived server, not a serverless function."""
     import asyncio
 
-    from haanji.voice.stream import VAD_WEB, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
+    from haanji.voice.ears import Ear
+    from haanji.voice.stream import VAD_WEB, StreamSession, SttSupervisor, watch_caller
     await ws.accept()
     ip = _ws_ip(ws)
     if not ws_admit(ip):
@@ -492,7 +493,8 @@ async def _stream(ws: WebSocket, call_id: str):
     import asyncio
 
     from haanji.voice.near import NearVoice
-    from haanji.voice.stream import VAD_WEB, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
+    from haanji.voice.ears import Ear
+    from haanji.voice.stream import VAD_WEB, StreamSession, SttSupervisor, watch_caller
     e = calls.get(call_id)
     if not e or not voice.enabled:
         await ws.close(code=4404 if not e else 4503)
@@ -523,7 +525,7 @@ async def _stream(ws: WebSocket, call_id: str):
     if first.get("pcm") is True:                # a page that can play a sentence while it is still being made
         session.piece_codec = "pcm24"
     # reopened if Sarvam closes it; the caller's language so far is used each time
-    ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **VAD_WEB), session)
+    ear = SttSupervisor(lambda: Ear(voice.key, VAD_WEB), session)
     holder["ear"] = ear
     near = NearVoice() if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
     goodbye = False                             # True once the caller hung up; a dropped line is not a goodbye
@@ -789,7 +791,8 @@ def _phone_sms_sender():
 async def twilio_stream(ws: WebSocket):
     import asyncio
 
-    from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
+    from haanji.voice.ears import Ear
+    from haanji.voice.stream import VAD_PHONE, StreamSession, SttSupervisor, watch_caller
     from haanji.voice.telephony import STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164
     await ws.accept()
     if _phone_line_off():
@@ -809,7 +812,8 @@ async def _twilio(ws: WebSocket):
     import asyncio
 
     from haanji.voice.near import GAP_PHONE_DB, NearVoice
-    from haanji.voice.stream import VAD_PHONE, SarvamRealtimeStt, StreamSession, SttSupervisor, watch_caller
+    from haanji.voice.ears import Ear
+    from haanji.voice.stream import VAD_PHONE, StreamSession, SttSupervisor, watch_caller
     from haanji.voice.telephony import (LAST_WORDS_S, STT_FORMAT, TTS_FORMAT, TwilioBridge, mobile_from_e164, mulaw8k_to_pcm16k,
                                         valid_stream_token)
     if not voice.enabled:
@@ -862,7 +866,7 @@ async def _twilio(ws: WebSocket):
         session = StreamSession(e, speech, bridge.send, rt.ledger, tts_format=TTS_FORMAT, min_words=2,   # noisy line
                                 lock=call_lock(e.s.call_id), turn_model=_turn_model(), tape=CallTape(recordings, e))
         bridge.playing = lambda: session.speaking
-        ear = SttSupervisor(lambda: SarvamRealtimeStt(voice.key, **STT_FORMAT, **VAD_PHONE), session,
+        ear = SttSupervisor(lambda: Ear(voice.key, VAD_PHONE, **STT_FORMAT), session,
                             bytes_per_s=32000)
         near = NearVoice(GAP_PHONE_DB) if os.environ.get("HAANJI_NEAR_VOICE", "1") != "0" else bytes
         await session.greet("en")                  # the welcome is in English; every answer follows the caller's language

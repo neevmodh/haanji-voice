@@ -119,8 +119,7 @@ class CardSelector:
         try:
             r = self._client.post(f"{self.base.rstrip('/')}/chat/completions",
                                   headers={"Authorization": f"Bearer {self.key}"}, json=services.fit(self.base, body))
-            if r.status_code == 429:
-                limits.rest(self.base, self.model, r.headers.get("retry-after"))
+            limits.refused(self.base, self.model, r.status_code, r.headers.get("retry-after"))
             if r.status_code != 200:
                 self.last_error = f"http {r.status_code}"
                 return None

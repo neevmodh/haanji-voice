@@ -58,6 +58,8 @@ The ledger is a hash chain, so deleting a row in the middle would break verifica
 | Phrasing | the reply template with placeholders such as `{amount}`, the last two caller sentences with digits replaced by `#`, the reply language | the facts that fill the placeholders: code fills them after the model has answered |
 | Answer check (`HAANJI_CHECK=openai`, off by default) | the caller's sentence after redaction, the last turns, and the reply as a pattern such as `Your {acc_type} account ending {digits} has a balance of {amount}`; a product answer goes as it is, because it is public text | balances, dates, names, card or account endings from the bank record. Digits the caller says themselves are hidden only when they form an ID, a code or a long number |
 
+With `HAANJI_SPARE=openai`, the caller's **voice** goes to OpenAI for speech-to-text while Sarvam cannot listen, and small talk goes to it as redacted text. With `LLM2_*` set to OpenAI, understanding and card selection do too, with the same hiding as above.
+
 The answer check uses OpenAI, whose servers may be outside India. Requests ask not to be stored (`store: false`), which does not change the provider's own abuse-monitoring retention. The demo holds only made-up customers; a real bank would need to approve this or use a model hosted in India (`CHECK_BASE_URL` takes any OpenAI-compatible service).
 
 Caller sentences that contain a government ID are not answered from it: HaanJi says it does not need it, and logs an `id_shared` security event without the value.

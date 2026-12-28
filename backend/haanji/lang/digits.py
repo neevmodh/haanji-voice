@@ -39,7 +39,7 @@ _add(9, "nauh")
 # Gujarati / Marathi in Roman script
 _add(2, "be", "don"); _add(3, "tran", "tran"); _add(5, "paanch"); _add(6, "chha", "saha"); _add(9, "nava", "nau")
 # Devanagari: Hindi and Marathi
-_add(0, "शून्य", "जीरो"); _add(1, "एक"); _add(2, "दो", "दोन"); _add(3, "तीन"); _add(4, "चार")
+_add(0, "शून्य", "जीरो", "ज़ीरो", "ज़ीरो"); _add(1, "एक"); _add(2, "दो", "दोन"); _add(3, "तीन", "त्रण"); _add(4, "चार")
 _add(5, "पांच", "पाँच", "पाच"); _add(6, "छह", "छः", "छै", "छे", "सहा"); _add(7, "सात"); _add(8, "आठ")
 _add(9, "नौ", "नऊ")
 # Gujarati script

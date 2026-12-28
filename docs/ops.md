@@ -199,6 +199,11 @@ Off by default. `HAANJI_PHRASING=llm` plus `SARVAM_API_KEY` turn it on; the stan
 - **Ledger:** every attempt is an `llm_turn` event with `kind: phrase`, model, ms, verdict, reason and the rewritten template. `bench.guard_stats` counts the rejections by reason.
 - **Try it:** `uv run haanji phrase-ab` plays five calls twice (templates, model) against the synthetic bank and writes `bench/phrasing_ab.md` with the transcripts, every guard verdict and the timings.
 
+## When Sarvam cannot answer (`voice/ears.py`, `dialogue/services.py`)
+`HAANJI_SPARE=openai` with `OPENAI_API_KEY`. A refusal (402 no credit, 429 limit, a refused socket) rests Sarvam for up to five minutes and OpenAI takes the job, in the middle of a call too. Understanding and card picking use the `LLM2_*` settings in the same way. Rewording is skipped: the approved sentence is spoken.
+
+Measured on 28 December 2026: 100 phone-quality lines, Sarvam 98 understood, OpenAI `gpt-transcribe` 88 and about half a second slower. 107 hard sentences, Gemma 4 98 (26 December), `gpt-6-luna` 88 to 93, `gpt-6.2-sol` 94 at 1.5 s. So Sarvam stays first. AU's 184 turns with OpenAI doing every job: 179 with the answer check off, 178 with it on, 0 invented figures.
+
 ## Answer check (`dialogue/checker.py`, `CallEngine._second_opinion`)
 Off by default. `HAANJI_CHECK=openai` with `OPENAI_API_KEY` turns it on; setting it back to `off` restores the earlier behaviour.
 

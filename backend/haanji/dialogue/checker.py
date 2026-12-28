@@ -149,8 +149,7 @@ class Checker:
                 v = self._read(json.loads(re.search(r"\{.*\}", r.json()["choices"][0]["message"]["content"], re.S).group(0)))
             else:
                 why = f"status {r.status_code}"
-                if r.status_code == 429:
-                    limits.rest(self.base, self.model, r.headers.get("retry-after"))
+                limits.refused(self.base, self.model, r.status_code, r.headers.get("retry-after"))
         except (httpx.HTTPError, KeyError, ValueError, IndexError, TypeError, AttributeError) as err:
             why = type(err).__name__
         if v and v.say and (bad := _usable(v.say, lang)):

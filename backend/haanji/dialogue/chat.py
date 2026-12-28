@@ -15,6 +15,7 @@ import time
 
 import httpx
 
+from haanji.dialogue import services
 from haanji.gate import output_guard
 from haanji.gate.masking import redact
 from haanji.http import http_client
@@ -134,7 +135,7 @@ class Chat:
 
     @property
     def enabled(self) -> bool:
-        return os.environ.get("HAANJI_CHAT", "off") == "llm" and bool(self.key)
+        return os.environ.get("HAANJI_CHAT", "off") == "llm" and bool(self.key or services.spare_key())
 
     def reply(self, text: str, lang: str, history: list[tuple[str, str]], audit, call_id: str) -> tuple[str, str] | None:
         """(kind, reply), or None: the reviewed sentence is spoken. ("bank", "") when it is a banking question after all;
@@ -150,16 +151,16 @@ class Chat:
                 "messages": [{"role": "system", "content": PROMPT.replace("@STYLE@", "- " + STYLE[lang]).replace("@LANGUAGE@", LANGS[lang])},
                              {"role": "user", "content": f"<so_far>{json.dumps(talk, ensure_ascii=False)}</so_far>\n"
                                                          f"Reply in {LANGS[lang]}.\n<caller>{masked(text)}</caller>"}]}
-        t0, kind, said, why = time.perf_counter(), "", "", None
+        t0, kind, said, why, model = time.perf_counter(), "", "", None, self.model
         try:
-            r = self._client.post(self.url, headers={"api-subscription-key": self.key}, json=body)
+            r, model = services.ask(self._client, self.url, self.key, body)
             data = json.loads(re.search(r"\{.*\}", r.json()["choices"][0]["message"]["content"], re.S).group(0)) if r.status_code == 200 else {}
             kind, said = str(data.get("kind", "")), without_haan_ji(" ".join(str(data.get("reply") or "").split()))
         except (httpx.HTTPError, KeyError, ValueError, IndexError, TypeError, AttributeError) as err:
             why = type(err).__name__
         if why is None:
             why = (None if kind == "bank" else problem(said, lang, before)) if kind in ("talk", "unclear", "dont_know", "bank") else "no kind"
-        audit("llm_turn", {"call_id": call_id, "kind": "chat", "model": self.model, "ms": round((time.perf_counter() - t0) * 1000, 1),
+        audit("llm_turn", {"call_id": call_id, "kind": "chat", "model": model, "ms": round((time.perf_counter() - t0) * 1000, 1),
                            "verdict": "rejected" if why else "accepted", "reason": why or kind, "candidate": redact(said)})
         if why:
             return ("talk", "") if kind == "talk" else None
