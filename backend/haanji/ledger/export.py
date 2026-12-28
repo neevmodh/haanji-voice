@@ -75,7 +75,8 @@ def numbers(ledger: CallLedger, minutes: int = 1, now: datetime | None = None) -
         n["AiCalls"] += ev == "llm_turn"
         n["SpeechErrors"] += ev == "voice_metric" and p.get("name") == "stt_error"
         if ev == "latency":
-            first_audio += [float(p["first_audio_ms"])] if p.get("first_audio_ms") is not None else []
+            if p.get("first_audio_ms") is not None and (p.get("think_ms") is None or float(p["think_ms"]) >= 5):
+                first_audio.append(float(p["first_audio_ms"]))      # the stored welcome plays in 5 ms and would hide a slow reply
             engine += [float(p["engine"])] if p.get("engine") is not None else []
     out = {"Up": 1, "Calls": len({c for c, ev, _ in events if ev == "turn"}),
            **{k: int(n[k]) for k in ("Turns", "Refusals", "Transfers", "SecurityEvents", "AiCalls", "SpeechErrors")}}
