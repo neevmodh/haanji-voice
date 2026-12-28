@@ -366,7 +366,7 @@ _HOLD_MEANS = re.compile(r"\b(mean\w*|matlab|what is an?)\b|मतलब|म्�
 _MAY_SPEND = re.compile(r"(?=.*\b(that|this|it|all|amount|balance|whole|full|money|yeh?|poora|pura|sab|saara|itna|utna|paisa|paise)\b)(?=.*(\b(can i|i can) (actually |really )?(spend|use|withdraw|take out)\b|\b(kharch|nikaa?l|use|istemal)\w* (kar )?sakt[aei]\b))|"
                         r"(खर्च|निकाल|इस्तेमाल) ?(कर)? सकत|(खर्च करू|काढू|वापरू) शकत|(ખર્ચ કરી|ઉપાડી|વાપરી) શક", re.I)
 _NOT_THE_BALANCE = re.compile(r"\b(cards?|limit|credit|fds?|fixed|deposits?|loan|atm|per day|a day|every day|rozz?|abroad|minimum)\b|कार्ड|लिमिट|एफ ?डी|लोन|एटीएम|कार्ड|કાર્ડ|લિમિટ|એફડી|લોન|એટીએમ", re.I)
-_THIS_ACCOUNT = re.compile(r"\bwhich (one|account) (are you|is (this|that|it)|was (this|that|it)|did you|do you mean)\b|\bwhich account('s)? (balance )?(is|was) (this|that)\b|"
+_THIS_ACCOUNT = re.compile(r"\bwhich (one|account) (are you|is (this|that)|was (this|that)|(is|was) it(?=\W*$)|did you|do you mean)\b|\bwhich account('s)? (balance )?(is|was) (this|that)\b|"
                            r"\b(yeh?|ye|woh?) (kaun ?s[aei]|konsa|kis|kaunse) (wale )?(account|khaa?t\w*)\b|\b(kaun ?s[aei]|konsa) (account|khaa?t\w*) (check|dekh|bata)|"
                            r"(यह|ये|वह) (कौन ?से|कौन ?सा|किस) (अकाउंट|खात)|(हे|हा) (कोणत्या|कोणते) (खात|अकाउंट)|આ (કયા|કયું) (ખાત|અકાઉન્ટ|એકાઉન્ટ)", re.I)
 _ONCE_MORE = re.compile(r"\b(again|repeat|once more|dobara|dubara|phir se|fir se)\b|दोबारा|दुबारा|फिर से|पुन्हा|ફરી", re.I)
@@ -933,7 +933,7 @@ class CallEngine:
                     and not marker and not named)
         # One word can fool a rule: "card se block hata do" is no request to block. Three unseen sets on 27 December 2026
         # were wrong only where a rule was sure, so these sentences get a second look before anything is done with them.
-        second_look = (self.awaiting is None and not (unknown or marker or followup) and (p.intent in SECOND_LOOK and len(text.split()) >= 4 or ai and p.intent in CHECKED and len(text.split()) >= 5) and os.environ.get("HAANJI_SECOND_LOOK", "1") != "0")
+        second_look = (self.awaiting is None and not (unknown or marker or followup or named) and (p.intent in SECOND_LOOK and len(text.split()) >= 4 or ai and p.intent in CHECKED and len(text.split()) >= 5) and os.environ.get("HAANJI_SECOND_LOOK", "1") != "0")
         # The question goes to the fact picker at the same moment, so that two answers take the time of one.
         picking = _TOGETHER.submit(self._pick, text) if ai and p.intent in ("unknown", "kb_question") and len(text.split()) >= 3 else None
         try:
@@ -972,6 +972,8 @@ class CallEngine:
             # taken only when the model is sure and names another everyday request; never a goodbye, a person or a trick
             sure = u.confidence >= SURE_OF_MISTAKE and u.parse.intent != p.intent and u.parse.intent in CORRECTIONS | CHECKED \
                 and not (ai_only and u.parse.intent == "kb_question" and _MINE.search(text))
+            if sure and self._outvoted(text, ctx, u, event):
+                sure = False
             self._audit("llm_turn", {**event, "outcome": "adopted" if sure else "kept_rules", "changed": sure})
             return Parse(u.parse.intent, {**p.slots, **u.parse.slots}, u.confidence, p.lang) if sure else p
         # a garbled sentence taken as "tell me everything about my accounts" would ask for the digits for nothing
@@ -992,6 +994,8 @@ class CallEngine:
             self._audit("llm_turn", {**event, "outcome": "asked_first", "changed": True})
             return Parse("maybe_goodbye", {}, u.confidence, p.lang)
         adopt = unknown or followup or u.is_correction or bool(u.second_intent)
+        if adopt and not unknown and u.parse.intent != p.intent and self._outvoted(text, ctx, u, event):
+            adopt = False
         new = u.parse if adopt else p
         if new.intent == "human" and p.intent != "human":     # a guess never moves the caller to a person: ask first
             new = Parse("maybe_human", {}, u.confidence, p.lang)
@@ -1000,6 +1004,15 @@ class CallEngine:
         self._audit("llm_turn", {**event, "outcome": "adopted" if adopt else "kept_rules",
                                  "changed": (new.intent, new.slots) != (p.intent, p.slots)})
         return new
+
+    def _outvoted(self, text: str, ctx, u, event: dict) -> bool:
+        """A rule was sure and one model disagrees. With a second hosted model, both must name the same request before the rule
+        is overruled (28 December 2026: AU's own questions were lost mostly where one model alone overruled a right rule)."""
+        ask = getattr(self._fallback, "second_voice", None)
+        said = ask(text, ctx, getattr(u, "model", "")) if ask else None
+        if said is not None:
+            event["second_voice"] = said or "no_answer"
+        return said is not None and said != u.parse.intent
 
     def wants_speech(self, text: str) -> bool:
         """False while HaanJi waits for the keypad code, has reminded the caller once, and this speech is not about
@@ -1040,15 +1053,11 @@ class CallEngine:
             return r
         v = c.check(text, self.lang, self._shapes, checker.shape(r), self._audit, self.s.call_id)
         self._shapes = [*self._shapes, f"Caller: {redact(text)}"][-4:]
-        if v is None or v.verdict == "ok" or r.card and r.citations and not checker.OWN.search(text):
+        if v is None or v.verdict == "ok" or r.card and r.citations and not (
+                checker.OWN.search(text) or v.verdict == "general" and checker.MEANING.search(text)):
             return r
-        verified = self.s.tier >= Tier.VERIFIED
         if v.verdict == "reroute":
-            if v.intent == "this_account":
-                if not (verified and (a := self._this_account())):
-                    return r
-                new = self._r("this_account", "ANSWER", acc_type=a["type"], digits=_dig(a["last4"], self.lang))
-            elif v.intent not in _LOOKUPS | {"relationship_summary"} or v.intent == p.intent and not (v.fact and own_fact(v.intent, v.fact)):
+            if v.intent not in _LOOKUPS | {"relationship_summary"} or v.intent == p.intent and not (v.fact and own_fact(v.intent, v.fact)):
                 return r
             else:
                 self.awaiting = None
@@ -1073,7 +1082,7 @@ class CallEngine:
             return "held_funds"
         if self._last_account_answer() == "balance" and _MAY_SPEND.search(text) and not _NOT_THE_BALANCE.search(text):
             return "held_funds"
-        if self.s.tier >= Tier.VERIFIED and self._last_account_answer() and _THIS_ACCOUNT.search(text) and len(text.split()) <= 14 and self._this_account():
+        if self.s.tier >= Tier.VERIFIED and self._last_asked() in ("balance", "transactions") and _THIS_ACCOUNT.search(text) and len(text.split()) <= 14 and self._this_account():
             return "this_account"
         if (code := named_language(text)) in PACKS and _ONCE_MORE.search(text) and self._last_asked() in _LOOKUPS | {"kb_question"} and (
                 self.s.tier >= Tier.VERIFIED or self._last_asked() == "kb_question"):
@@ -2327,6 +2336,11 @@ class CallEngine:
         elif s.card_id is None:
             event.update(outcome="none", confidence=s.confidence)
             hits = lex if _ai_first() and lex and lex[0].score >= ROUTED else []       # the question names a product and what it says
+            spare = getattr(sel, "spare", None)
+            if not hits and strong and spare and spare.enabled:                          # the words match a card well: the other model decides
+                other = spare._ask(redact(text), cards, before)
+                if other and other.card_id == strong[0].card["id"] and other.confidence >= MIN_CONFIDENCE:
+                    event["outcome"], event["chosen"], hits = "second_voice", other.card_id, strong
         else:
             event.update(outcome="selected", chosen=s.card_id, confidence=s.confidence)
             card = self.kb.by_id(s.card_id)

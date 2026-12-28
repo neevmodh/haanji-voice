@@ -71,13 +71,16 @@ def _confidence(value) -> float:
 
 
 class CardSelector:
-    def __init__(self, client: httpx.Client | None = None, prefix: str = "LLM"):
+    def __init__(self, client: httpx.Client | None = None, prefix: str | None = None):
+        first = "LLM2" if os.environ.get("KB_SELECT_WITH") == "LLM2" else "LLM"      # the best reader need not be the best picker
+        other = "LLM" if first == "LLM2" else "LLM2"
+        is_spare, prefix = prefix is not None, prefix or first
         self.base = os.environ.get(f"{prefix}_BASE_URL", "")
         self.key = services.key_for(prefix, self.base)
         self.model = os.environ.get(f"{prefix}_MODEL", "")
         self.reasoning_effort = os.environ.get(f"{prefix}_REASONING_EFFORT", "")
-        # LLM2_* picks the card when the first service is out of quota or fails
-        self.spare = CardSelector(client, "LLM2") if prefix == "LLM" and os.environ.get("LLM2_BASE_URL") else None
+        # the other service picks the card when the first service is out of quota or fails
+        self.spare = CardSelector(client, other) if not is_spare and os.environ.get(f"{other}_BASE_URL") else None
         self.mode = os.environ.get("HAANJI_KB_SELECT", "off")
         try:
             # With the model reading every question, a slow pick is worth a moment more than a wrong "I don't know".

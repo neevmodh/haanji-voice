@@ -161,3 +161,21 @@ def test_hold_on_and_a_held_card_are_not_a_held_amount(told):
     e, _ = told
     assert keys(e.handle("hold on please"))[:1] != ["available_gap"]
     assert keys(e.handle("put my card on hold"))[:1] != ["available_gap"]
+
+
+def test_the_questions_of_one_real_call_in_order(told):
+    e, c = told
+    said = [e.handle(t) for t in ("Is that the amount I can spend right now?", "Which account are you checking? Just the last four digit.",
+                                  "Can you repeat the balance slowly in Hindi?")]
+    assert [keys(r)[0] for r in said] == ["available_gap", "this_account", "balance"] and said[-1].lang == "hi"
+
+
+def test_a_meaning_may_replace_a_charge_but_not_a_rate():
+    assert all(checker.MEANING.search(t) for t in ("what is NEFT?", "RTGS એટલે શું?", "IFSC ka matlab kya hai", "NEFT म्हणजे काय?"))
+    assert not checker.MEANING.search("how much is the NEFT charge")
+
+
+def test_the_account_an_emi_is_cut_from_is_not_known(told):
+    e, _ = told
+    e.handle("what is my loan emi?")
+    assert keys(e.handle("from which account is it cut?"))[:1] != ["this_account"]
