@@ -230,9 +230,9 @@ T: dict[str, dict[str, str]] = {
         "hi": "मुझे यह सुनकर बहुत दुख हुआ। खाते के लिए हमारी टीम आपकी मदद करेगी और बताएगी कि कौन से काग़ज़ चाहिए। मैं इस कॉल पर वह खाता नहीं खोल सकती। क्या मैं आपको उनसे जोड़ दूँ?",
     },
     "account_service": {
-        "en": "Our team does this, because your documents have to be checked first. I haven't changed anything. Shall I connect you to them?",
-        "hinglish": "Yeh kaam hamari team karti hai, kyunki pehle aapke documents check hote hain. Maine kuch nahi badla. Kya main aapko unse jod doon?",
-        "hi": "यह काम हमारी टीम करती है, क्योंकि पहले आपके दस्तावेज़ जाँचे जाते हैं। मैंने कुछ नहीं बदला। क्या मैं आपको उनसे जोड़ दूँ?",
+        "en": "Our team does this. I haven't changed anything. Shall I connect you to them?",
+        "hinglish": "Yeh kaam hamari team karti hai. Maine kuch nahi badla. Kya main aapko unse jod doon?",
+        "hi": "यह काम हमारी टीम करती है। मैंने कुछ नहीं बदला। क्या मैं आपको उनसे जोड़ दूँ?",
     },
     "no_money_moves": {
         "en": "I can't send money on this call. I haven't moved anything.",

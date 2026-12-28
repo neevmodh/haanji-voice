@@ -96,3 +96,10 @@ def test_a_rule_question_is_no_moment_to_sell_and_an_open_offer_does_not_swallow
     assert e.handle("can I break it early?").card == "fd_premature" and e.awaiting != "lead"
     e.awaiting = "lead"
     assert e.handle("can I take a loan on it?").card in ("fd_overdraft", "fd_premature")
+
+
+def test_short_answers_say_only_what_the_rate_sheet_says():
+    from pathlib import Path
+    text = Path("backend/haanji/kb/short.py").read_text(encoding="utf-8")
+    assert "metro branch" not in text                              # the sheet names branch categories, not cities
+    assert "The part of your savings above" in text                # each slab's rate is for that part of the balance
