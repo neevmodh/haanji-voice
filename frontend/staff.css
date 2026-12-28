@@ -57,3 +57,9 @@ dialog h2 { font-size: 34px; } dialog label { display: block; margin: 14px 0 8px
 @media (max-width: 1180px) { .flow { grid-template-columns: repeat(4, minmax(0, 1fr)); } .flow li:not(:last-child)::after { display: none; } .case-main { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .two-panes, .turns > li { grid-template-columns: minmax(0, 1fr); } .queue { position: static; max-height: 60svh; } .case { padding: 22px; } }
 @media (max-width: 620px) { .pane { padding: 20px 18px; } .tickets { margin: 0 -18px; padding: 4px 18px; } .queue .seg button { padding: 0 5px; font-size: 15px; } .tools a { padding: 0 11px; font-size: 16px; } .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lane { grid-template-columns: 112px minmax(0, 1fr) 58px; } .staff-top .stage { width: 84px; } .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- knowledge ---------- */
+.proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; } .said { font-size: 24px; font-weight: 600; line-height: 1.35; }
+.source { background: var(--lilac); } .source blockquote { margin: 0 0 10px; font-size: 18px; line-height: 1.45; overflow-wrap: anywhere; } .queue > .btn { justify-content: center; }
+form.me { display: grid; gap: 6px; } .case-head .go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.around { white-space: pre-line; margin: 10px 0; padding: 14px 18px; border-radius: 18px; background: var(--mist); font-size: 16px; }
