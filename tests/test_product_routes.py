@@ -82,3 +82,17 @@ def test_it_still_means_the_deposit_one_question_later(monkeypatch):
     assert asked and asked["id"] in ("fd_overdraft", "fd_premature")
     e.intents += ["balance"]
     assert e._product_card("can I take a loan on it?", Parse("unknown", {}, 1.0, "en")) is None
+
+
+def test_a_rule_question_is_no_moment_to_sell_and_an_open_offer_does_not_swallow_the_next(monkeypatch):
+    monkeypatch.setenv("HAANJI_NLU", "rules")
+    monkeypatch.setenv("HAANJI_LEADS", "1")
+    rt = Runtime.create(":memory:")
+    c = next(v for v in rt.bank._customers.values() if v["debit_card"] and v.get("fd"))
+    e = rt.new_call(c["mobile"])
+    e.greet("en")
+    e.handle("when does my FD mature?")
+    e.handle(c["debit_card"]["last4"])
+    assert e.handle("can I break it early?").card == "fd_premature" and e.awaiting != "lead"
+    e.awaiting = "lead"
+    assert e.handle("can I take a loan on it?").card in ("fd_overdraft", "fd_premature")

@@ -745,7 +745,8 @@ class CallEngine:
         else:
             first = self._with_care(text, self._route_all(said, p) if self.awaiting is None else self._go_on(self._route(said, p)))
             first = self._second_opinion(said, p, first)
-        r = self._offer_lead(self._offer_queued(self._offer_channel(self._with_sms(first))))
+        r = self._offer_queued(self._offer_channel(self._with_sms(first)))
+        r = r if product else self._offer_lead(r)          # "what if I pay late?" is no moment to sell something
         if self.caller_lang != self.lang and not self._lang_noted and not r.end_call:
             self._lang_noted = True
             note = "language_note_translated" if self._translates() else "language_note"
@@ -2467,7 +2468,7 @@ class CallEngine:
     def _product_card(self, text: str, p: Parse) -> dict | None:
         """The approved card for a question about the bank's own rules, however much it sounds like the caller's own account.
         Only public text is read out, so no identity check is needed; anything about fraud, cards at risk or codes goes on."""
-        if self.awaiting not in (None, "sms_offer") or _several(text) or NOT_SOLD.search(text) or about_another_bank(text):
+        if self.awaiting not in (None, "sms_offer", "lead", "card_more") or _several(text) or NOT_SOLD.search(text) or about_another_bank(text):
             return None
         after = {"fd_info": "deposit", "fd_maturity_amount": "deposit", "loan_info": "loan", "credit_card_info": "card"}
         recent = [i for i in self.intents if i not in ("unknown", "digits")][-3:]
