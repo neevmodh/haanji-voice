@@ -77,6 +77,7 @@ class TtsResult:
     audio_b64: str
     codec: str
     ms: float
+    voice: str = ""          # whose voice this is, when a chain of voices chose it
 
 
 class SarvamError(Exception):
@@ -84,6 +85,8 @@ class SarvamError(Exception):
 
 
 class SarvamVoice:
+    name = "sarvam"
+
     def __init__(self, api_key: str | None = None, client: httpx.Client | None = None):
         self.key = api_key if api_key is not None else os.environ.get("SARVAM_API_KEY", "")
         self.stt_model = os.environ.get("SARVAM_STT_MODEL", "saaras:v4")

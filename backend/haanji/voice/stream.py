@@ -148,6 +148,7 @@ class StreamSession:
         self.clock, self.filler_after = clock, filler_after
         self._sending = False                  # still sending sentences of a reply
         self._fillers = self._lookups = 0
+        self._said_by: dict[str, int] = {}     # characters of this reply, by the voice that said them
         self.show_timing = False                # the call page shows how long each reply took; a phone line has no page
         self.piece_codec = "mulaw" if (tts_format or {}).get("codec") == "mulaw" else None   # "pcm24": a page that can play pieces
         self._sound_at: tuple[float, float] | None = None      # when the first sound of this reply was sent
@@ -425,6 +426,9 @@ class StreamSession:
             await self._deliver_inner(r, t0, measure)
         finally:
             self._delivering -= 1
+            for who, n in self._said_by.items():
+                self._log("voice_metric", {"name": "spoken_by", "voice": who, "value": n})
+            self._said_by = {}
 
     async def _deliver_inner(self, r, t0: float, measure: bool) -> None:
         await self.send({"type": "reply", **asdict(r), "tier": int(self.e.s.tier), "awaiting": self.e.awaiting,
@@ -462,6 +466,7 @@ class StreamSession:
     async def _say(self, text: str, lang: str, seq: int = 0, tag: str = "reply", track: bool = False) -> None:
         started = time.perf_counter()
         if track and await self._say_in_pieces(text, lang, seq, tag):
+            self._note_voice(text)
             turn_trace.record_ms("tts", (time.perf_counter() - started) * 1000)
             return
         try:
@@ -472,6 +477,7 @@ class StreamSession:
             return
         finally:
             turn_trace.record_ms("tts", (time.perf_counter() - started) * 1000)
+        self._note_voice(text)
         mark = self._track(audio.audio_b64, audio.codec) if track and audio.audio_b64 else None
         if mark is not None:
             self._mark_text[mark] = text
@@ -482,6 +488,10 @@ class StreamSession:
         self._first_sound(track)
         if self.tape and tag == "reply" and audio.audio_b64:
             await asyncio.to_thread(self.tape.said, base64.b64decode(audio.audio_b64), audio.codec)
+
+    def _note_voice(self, text: str) -> None:
+        if who := getattr(self.tts, "name", ""):
+            self._said_by[who] = self._said_by.get(who, 0) + len(text)
 
     def _first_sound(self, track: bool) -> None:
         if track and self._sound_at is None:

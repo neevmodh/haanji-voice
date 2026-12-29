@@ -74,8 +74,8 @@ def build(events: list[dict], prices: dict = cost.PRICES) -> dict:
         elif ev == "latency" and turns:                       # written once the voice has started: it belongs to the last reply
             turns[-1].update(wait_ms=wait_ms(p), **{k: p.get(k) for k in ("listen_ms", "think_ms", "voice_ms")})
     steps = [s for t in turns for s in t["steps"]]
-    speak = prices["speaking_usd_per_1k_chars"] * prices["usd_inr"] / 1000
     price = cost.shown(events, prices)
+    speak = price["speaking"] / price["characters"] if price["characters"] else 0
     for t in turns:
         t["models_inr"] = round(sum(s["inr"] for s in t["steps"]), 4)
         t["voice_inr"] = round(t["chars"] * speak, 4) if price["voice"] else 0

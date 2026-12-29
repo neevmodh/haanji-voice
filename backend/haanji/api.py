@@ -381,8 +381,15 @@ def voice_status():
     from haanji.voice.elevenlabs import ElevenLabsVoice, speaks_first
     live = "ElevenLabs" if ElevenLabsVoice().enabled and speaks_first() else "Sarvam"      # who speaks on a live call (see _with_spare)
     return {"server_voice": turn_voice.enabled, "live_voice": live, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""),
-            "streaming": streaming, "stt_model": turn_voice.stt_model, "tts_model": turn_voice.speaking.tts_model,
+            "streaming": streaming, "live_choices": ["elevenlabs", "sarvam"] if ElevenLabsVoice().enabled else ["sarvam"],
+            "turn_voice": getattr(turn_voice.speaking, "name", ""), "stt_model": turn_voice.stt_model, "tts_model": turn_voice.speaking.tts_model,
             "speaker": turn_voice.speaking.speaker, "fallback": "browser Web Speech API"}
+
+
+def _spoken_by(call_id: str, made, text: str) -> None:
+    """Whose voice said this: the cost of the call is counted at that company's price."""
+    if who := getattr(made, "voice", ""):
+        rt.ledger.append("voice_metric", {"call_id": call_id, "name": "spoken_by", "voice": who, "value": len(text)})
 
 
 @app.post("/api/calls/{call_id}/speak")
@@ -425,6 +432,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
         out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec, speak_rest=rest)
         tape.said(base64.b64decode(tts.audio_b64 or ""), tts.codec)
         tts_ms = tts.ms
+        _spoken_by(call_id, tts, first)
     except SarvamError:
         out.update(audio_b64=None)
         tts_ms = None
@@ -476,15 +484,15 @@ def _hang_up_if_nobody_returns(call_id: str) -> None:
 _fixed: list = []
 
 
-def _with_spare(speech, call_id: str):
+def _with_spare(speech, call_id: str, want: str | None = None):
     """Two voices, so a streaming call never goes silent: one says what the other cannot. Sarvam speaks first and
-    ElevenLabs is the spare; HAANJI_SPEAKER=elevenlabs swaps them."""
+    ElevenLabs is the spare; HAANJI_SPEAKER=elevenlabs swaps them, and the voice picked on the call page (`want`) goes before both."""
     from haanji.voice.elevenlabs import ElevenLabsVoice, SpareVoice, speaks_first
     from haanji.voice.tts_cache import CachedVoice, fixed_sentences
     if not _fixed:
         _fixed.append(fixed_sentences(rt.kb))
     spare = ElevenLabsVoice()
-    if spare.enabled and speaks_first():
+    if spare.enabled and (want == "elevenlabs" or want != "sarvam" and speaks_first()):
         speech, spare = spare, speech
     speech = CachedVoice(speech, _fixed[0])        # inside the spare voice: only the main voice is ever kept
     if not spare.enabled:
@@ -515,7 +523,7 @@ async def _stream(ws: WebSocket, call_id: str):
         return
     call_seen[call_id] = time.time()
     holder: dict = {}
-    speech = _with_spare(for_call(voice), call_id)                    # the text-to-speech socket when HAANJI_TTS=ws, else the plain requests
+    speech = _with_spare(for_call(voice), call_id, first.get("voice"))                    # the text-to-speech socket when HAANJI_TTS=ws, else the plain requests
 
     async def send(event: dict) -> None:
         if event.get("type") == "reply":         # the page needs the newest state and the active specialist here too
@@ -955,6 +963,7 @@ def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = F
     if call and x_haanji_state and call in calls:          # the rest of a reply on the call page: part of its recording
         _own_call(call, x_haanji_state)
         CallTape(recordings, calls[call]).said(base64.b64decode(t.audio_b64 or ""), t.codec)
+        _spoken_by(call, t, body.text)
     return {"audio_b64": t.audio_b64, "audio_codec": t.codec, "ms": round(t.ms)}
 
 
