@@ -758,6 +758,60 @@ async def twilio_whisper(wid: str, request: Request):
     return Response(whisper_twiml(summary), media_type="text/xml")
 
 
+_TRANSFERS: dict[str, dict] = {}     # transfers now ringing: which call, its language, and the apology once it is recorded
+
+
+def _remember_transfer(call_id: str, lang: str) -> str:
+    import secrets
+    tid = secrets.token_urlsafe(16)
+    while len(_TRANSFERS) >= 200:
+        _TRANSFERS.pop(next(iter(_TRANSFERS)))
+    _TRANSFERS[tid] = {"call_id": call_id, "lang": lang}
+    return tid
+
+
+@app.post("/telephony/twilio/after/{tid}")
+async def twilio_after(tid: str, request: Request):
+    """Twilio asks this once a transfer is over. Nobody answered: the caller hears so in their own language, and the desk
+    shows that a call back is needed. The two did talk: the call ends without another word."""
+    import asyncio
+
+    from haanji.dialogue.templates import say
+    from haanji.voice.telephony import after_transfer_twiml, valid_signature, was_answered
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    if token and not valid_signature(token, f"https://{host}{request.url.path}", form, request.headers.get("x-twilio-signature", "")):
+        raise HTTPException(403, "bad signature")
+    t = _TRANSFERS.get(tid)
+    if t is None:
+        raise HTTPException(404, "unknown transfer")
+    answered = was_answered(form)
+    if not t.get("told"):                             # Twilio may ask twice; the call has one result
+        t["told"] = True
+        await asyncio.to_thread(rt.ledger.append, "transfer_result", {"call_id": t["call_id"], "answered": answered, "status": form.get("DialCallStatus", "")[:20]})
+    if answered:
+        return Response(after_transfer_twiml(True), media_type="text/xml")
+    lang, url = t["lang"], ""
+    try:
+        got = await asyncio.wait_for(asyncio.to_thread(turn_voice.synthesize, say("care_busy", lang), lang), 6)
+        t["audio"], url = base64.b64decode(got.audio_b64), f"https://{host}/telephony/twilio/sorry/{tid}"
+        t["type"] = "audio/mpeg" if got.codec == "mp3" else f"audio/{got.codec}"
+    except Exception:  # noqa: BLE001 - no recording in time: Twilio's own voice says it
+        pass
+    spoken = lang if lang in ("en", "hi") else "hi"      # Twilio's voices for certain: English and Hindi
+    return Response(after_transfer_twiml(False, say("care_busy", spoken), spoken, url), media_type="text/xml")
+
+
+@app.get("/telephony/twilio/sorry/{tid}")
+def twilio_sorry(tid: str):
+    """The recorded apology Twilio plays. One fixed sentence with nothing of the caller in it, behind an unguessable name."""
+    t = _TRANSFERS.get(tid) or {}
+    if "audio" not in t:
+        raise HTTPException(404, "no recording")
+    return Response(t["audio"], media_type=t["type"], headers={"Cache-Control": "no-store"})
+
+
 chats = whatsapp.Chats()
 
 
@@ -943,8 +997,9 @@ async def _twilio(ws: WebSocket):
         cfg, care = _twilio_settings(), os.environ.get("HAANJI_CARE_NUMBER", "")
         host = ws.headers.get("x-forwarded-host") or ws.headers.get("host", "")
         wid = add_whisper(summary or "a caller asked for help")
+        after = {"after_url": f"https://{host}/telephony/twilio/after/{_remember_transfer(e.s.call_id, e.lang)}"} if e else {}
         await asyncio.to_thread(transfer_call, cfg[0], cfg[1], call_sid["v"], care=care, caller_id=cfg[2],
-                                whisper_url=f"https://{host}/telephony/twilio/whisper/{wid}")
+                                whisper_url=f"https://{host}/telephony/twilio/whisper/{wid}", **after)
         if e:
             rt.ledger.append("transfer_dialed", {"call_id": e.s.call_id})
     live_transfer = bool(_twilio_settings() and os.environ.get("HAANJI_CARE_NUMBER"))

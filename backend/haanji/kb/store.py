@@ -271,6 +271,8 @@ class KnowledgeBase:
             return []
         if card := next((c for i in (routed or "").split("|") if (c := self.by_id(i))), None):      # "a|b": b when the file has no a
             return [Hit(card, ROUTED)]
+        if routed and routed.endswith("|" + routes.NO_CARD):      # "a|-": the honest "I don't know" when the file has no a
+            return []
         q = _norm(query)
         q_tokens = set(q.split())
         # Keep exact aliases, but also match product and attribute across possessives.

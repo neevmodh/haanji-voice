@@ -28,7 +28,7 @@ from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
 from haanji.receipt import call_ref
 
-from . import checker, fd_quote, followups, playbooks, writer
+from . import checker, fd_quote, followups, playbooks, sums, writer
 from .calc import emi_estimate, fd_maturity_estimate, rd_estimate, savings_interest
 from .phrasing import Part, Phraser
 from .llm_nlu import MIN_CONFIDENCE, QUEUEABLE, SERVICES, SLOTS, Context, Understanding, allowed_intents
@@ -290,11 +290,17 @@ _ONE_KIND = re.compile(r"\b(?:on|for|par|pe|me|mein)? ?(?:food|groceries|grocery
                        r"खाने|खाना|किराने|किराया|पेट्रोल|कपड़|दवा|शॉपिंग|जेवण|किराणा|कपडे|औषध|ખાવા|જમવા|કરિયાણ|પેટ્રોલ|કપડ|દવા|શોપિંગ|ભાડ", re.I)
 
 
+_WHATS_MY_NAME = re.compile(r"\b(mera|my) (naam|name) (kya|kaun|pata|jaant\w*)\b|\b(what('s| is)|tell me|say|know) my name\b|\bmera naam (jaant\w*|bata\w*|pata)|मेरा नाम (क्या|जानत|बता|पता)"
+                            r"|(माझे|माझं) नाव (काय|सांग|माहि)|મારું નામ (શું|કહો|ખબર|જાણ)", re.I)
+
+
 def _about_haanji(text: str) -> str | None:
     if _WHY_VERIFY.search(text):
         return "why_verify"
     if _DATA_SAFE.search(text):
         return "data_safe"
+    if _WHATS_MY_NAME.search(text):
+        return "your_name"
     return "how_block" if _HOW_BLOCK.search(text) and not _LOST.search(text) else None
 
 
@@ -476,6 +482,9 @@ _NORMAL_SPEED = re.compile(
     r"(नॉर्मल|सामान्य|નોર્મલ|સામાન્ય) (स्पीड|गति|वेग|સ્પીડ|ગતિ)", re.I)
 _TOO_FAST = re.compile(r"(\b(too|so|very|not|stop)\b|n'?t\b).{0,14}\b(fast|quick\w*)\b|\b(itna|itni|bahut|zyada)\b.{0,6}\b(tez|fast|jaldi)\b|(इतना|इतनी|बहुत|ज़्यादा) (तेज|जल्दी)|(खूप|फार) (जलद|वेगाने|भरभर)|(બહુ|ખૂબ) (ઝડપ|જલ્દી)", re.I)
 _SUMS = {"emi_quote", "emi_quote_term", "emi_upto", "emi_total", "fd_quote", "fd_quote_months", "fd_quote_term", "fd_interest_part", "which_scale"}
+_MORE_SUMS = {"rd_total", "rd_quote", "loan_for_emi", "loan_for_emi_ask", "emi_months", "emi_too_small", "simple_interest", "gold_price_ask", "gold_estimate", "fee_upto"}
+# replies that only say a sentence was not caught: the sum before it is still the one being talked about
+_NOT_CAUGHT = {"say_again", "not_understood", "kb_unknown", "go_on", "agent_hint"}
 _HIGHEST = {"emi_upto", "emi_total"}            # the bank's highest rate was just used, and the caller's own was asked for
 _TWO_WHEELS = re.compile(r"\b(bikes?|scooty|scooter|two.?wheeler|motorcycle)\b|बाइक|स्कूट|બાઇક|સ્કૂટ", re.I)
 _USED = re.compile(r"\b(used|second.?hand|old|puran[iae]|pre.?owned)\b|पुरान|सेकंड|जुन[ीाे]|જૂન|સેકન્ડ", re.I)
@@ -561,6 +570,7 @@ class CallEngine:
     _pb: dict | None = None                           # the open playbook: specialist, facts, what was asked, first sentence
     _wants_channel: str | None = None                 # "card se online payment nahi ho raha": offer to switch it on
     _quote: dict | None = None            # a new-FD question waiting for its tenure
+    _asked_sum: dict | None = None        # the last of `sums.read`'s sums, so that "and for 7 years?" can redo it
     _last_sum: dict | None = None         # the sum just given (EMI or deposit), so that "sorry, I meant 7 lakh" can redo it
     _fd_years = ""                        # the length of deposit whose rate was given last
     _cared: tuple = ()                    # feelings already answered on this call: said once, never as a refrain
@@ -744,7 +754,10 @@ class CallEngine:
         # "Nahi, 3 lakh" after a sum is nothing to puzzle over. Anger is not a wish for a person: the model took it for one, and
         # the caller was transferred without being asked (live, 27 Dec 2026).
         upset = p.intent == "unknown" and followups.feeling(said) == "angry"
-        if product := self._product_card(said, p):
+        product = None
+        if self._sum_wanted(said) and p.intent in playbooks.MAY_BE_AN_ANSWER | {"transactions"}:
+            p = Parse("kb_question", {}, 1.0, p.lang)          # a sum with its figures in it: worked out by code, no model is asked
+        elif product := self._product_card(said, p):
             self.guard_hit, self.awaiting, p = None, None, Parse("kb_question", {}, 1.0, p.lang)
         elif not upset and not self._changes_the_sum(said):
             p = self._ask_the_model(said, p)
@@ -1004,7 +1017,7 @@ class CallEngine:
         if self.awaiting == "clarify" and self.clarify and (self._resolve_option(p) or p.slots.get("salary")):
             # the rules already read the answer ("temporary", "the second one", "the salary one")
             return p
-        if self.awaiting is None and p.intent in ("why_verify", "data_safe", "how_block") or p.intent == "unknown" and _ONLY_YES.fullmatch(text):
+        if self.awaiting is None and p.intent in ("why_verify", "data_safe", "how_block", "your_name") or p.intent == "unknown" and _ONLY_YES.fullmatch(text):
             return p
         if self.awaiting is None and p.intent == "unknown" and (_ABOUT_FD.fullmatch(text.strip()) or _BREAK_FD.search(text)):
             return Parse("kb_question", {}, 1.0, p.lang)          # "about FD": the product, never a guess that it is their own deposit
@@ -1600,6 +1613,8 @@ class CallEngine:
         if r := self._payments_again(text):
             return r
         a = self.awaiting
+        if r := self._work_out(text):
+            return r
         if (a is None or a == "playbook" and _HIGHEST & set(self._last_keys)) and p.intent in ("unknown", "digits", "kb_question", "loan_info", "transactions", "fd_info", "fd_maturity_amount", "balance") and (
                 r := self._sum_again(text) or self._part_of_the_sum(text)):
             return r
@@ -1613,7 +1628,7 @@ class CallEngine:
             return self._r("take_time", "ANSWER")          # "ruko, ruko": they need a moment; the open question stays open
         if p.intent == "block_modes":
             return self._r("block_modes", "ANSWER") + self._ask_again()
-        if p.intent in ("why_verify", "data_safe", "how_block"):
+        if p.intent in ("why_verify", "data_safe", "how_block", "your_name"):
             if a == "sms_offer":
                 self.awaiting = None
             return self._r(p.intent, "ANSWER") + self._ask_again()
@@ -1904,7 +1919,7 @@ class CallEngine:
             if r.move != "ANSWER" or r.end_call:
                 return r
             self.awaiting, self.offered_human = "offer_human", True
-            return r + self._r("offer_open", "ANSWER")
+            return self._without_tail(r) + self._r("offer_open", "ANSWER")
         if intent == "greeting":
             return self._r("listening", "ANSWER")
         if intent == "maybe_human":
@@ -2819,7 +2834,7 @@ class CallEngine:
                 r = None if spoken else self._playbook_card(sid, said)
             if savings and r:
                 self.awaiting, self.offered_human = "offer_human", True
-                return r + self._r("offer_open", "ANSWER")
+                return self._without_tail(r) + self._r("offer_open", "ANSWER")
             return r + more if r else more
         if sid == "deposits":
             r = self._fd_estimate(f["amount"], f["term"], f.get("senior", False)) if f.get("amount") and f.get("term") else None
@@ -2922,7 +2937,102 @@ class CallEngine:
         if card:
             r.citations, r.card, self.topic = [self.kb.citation(card)], card["id"], "deposits"
         self.misses = 0
+        if monthly:
+            self._asked_sum = {"kind": "rd", "amount": monthly, "years": months / 12, "rate": rate}
         return r + self._r("anything_else", "ANSWER")
+
+    def _sum_wanted(self, text: str) -> dict | None:
+        """The sums of `sums.py`: asked in one sentence, or the one just given with another figure."""
+        if self.guard_hit or self.awaiting not in (None, "playbook"):
+            return None
+        f, last = sums.read(text), self._last_sum
+        if not f and last and last["kind"] == "emi" and "rate" in last["facts"] and _SUMS & set(self._last_keys):
+            f = sums.two_terms_again(text, last["facts"]["amount"], last["facts"]["rate"])
+        if not f and self._asked_sum and _MORE_SUMS & set(self._last_keys):
+            f = sums.changed(self._asked_sum, text)
+        return f
+
+    def _work_out(self, text: str) -> Reply | None:
+        f = self._sum_wanted(text)
+        got = self._sum_reply(f) if f else None
+        if not got:
+            return None
+        r, card = got
+        self._pb = self.awaiting = None
+        self._asked_sum, self.misses, r.intent = f, 0, "kb_question"
+        self.topic = "deposits" if f["kind"] in ("rd", "simple") else "savings" if f["kind"] == "shortfall" else "loans"
+        if card:
+            r.citations, r.card = [self.kb.citation(card)], card["id"]
+            self._specialise(specialists.for_card(card))
+        return r if r.move == "CLARIFY" else r + self._r("anything_else", "ANSWER")
+
+    def _sum_reply(self, f: dict) -> tuple[Reply, dict | None] | None:
+        """The sentence for one of these sums, and the approved card a bank percentage came from. None when no card has it."""
+        L, kind = self.lang, f["kind"]
+
+        def figures(card_id: str, *keys: str) -> tuple[dict, dict] | None:
+            card = self.kb.by_id(card_id)
+            v = card["value"] if card and isinstance(card["value"], dict) else {}
+            return (card, v) if set(keys) <= set(v) else None
+
+        def length(years: float) -> str:
+            return fd_quote.term_words(round(years * 12), 0, L)
+        if kind == "how_much":
+            if not (f.get("rate") and f.get("years")):
+                return self._r("loan_for_emi_ask", "CLARIFY", emi=_amt(f["emi"], L)), None
+            loan = sums.loan_for(f["emi"], f["rate"], f["years"])
+            return self._r("loan_for_emi", "ANSWER", emi=_amt(f["emi"], L), term=length(f["years"]), rate=f"{f['rate']:g}", amount=_amt(loan, L)), None
+        if kind == "how_long":
+            months = sums.months_for(f["amount"], f["emi"], f["rate"])
+            if months is None or months > 360:
+                return self._r("emi_too_small", "ANSWER", emi=_amt(f["emi"], L), amount=_amt(f["amount"], L), rate=f"{f['rate']:g}"), None
+            return self._r("emi_months", "ANSWER", emi=_amt(f["emi"], L), amount=_amt(f["amount"], L), rate=f"{f['rate']:g}", term=length(months / 12)), None
+        if kind == "two_terms":
+            r = None
+            for n, years in enumerate(f["terms"]):
+                if not 1 <= years <= 30:
+                    return None
+                emi = emi_estimate(f["amount"], f["rate"], years)
+                part = {"term": length(years), "emi": _amt(emi, L), "interest": _amt(emi * years * 12 - f["amount"], L)}
+                one = self._r("emi_first", "ANSWER", amount=_amt(f["amount"], L), rate=f"{f['rate']:g}", **part) if n == 0 else self._r("emi_second", "ANSWER", **part)
+                r = r + one if r else one
+            return r, None
+        if kind == "rd":
+            months, kw = max(1, round(f["years"] * 12)), {"amount": _amt(f["amount"], L)}
+            rate = f.get("rate")
+            r = self._r("rd_quote", "ANSWER", **kw, term=length(f["years"]), rate=f"{rate:g}", total=_amt(rd_estimate(f["amount"], rate, months), L)) if rate else \
+                self._r("rd_total", "ANSWER", **kw, term=length(f["years"]), total=_amt(f["amount"] * months, L))
+            return r, self.kb.by_id("rd_rate")
+        if kind == "simple":
+            interest = sums.simple_interest(f["amount"], f["rate"], f["years"])
+            return self._r("simple_interest", "ANSWER", amount=_amt(f["amount"], L), rate=f"{f['rate']:g}", term=length(f["years"]), interest=_amt(interest, L),
+                           total=_amt(f["amount"] + interest, L)), None
+        if kind == "gold" and (got := figures("gold_loan_amount", "ltv")):
+            card, v = got
+            if not f.get("price"):
+                return self._r("gold_price_ask", "CLARIFY", pct=str(v["ltv"])), card
+            most = sums.gold_loan(f["grams"], f["price"], v["ltv"])
+            return self._r("gold_estimate", "ANSWER", grams=f"{f['grams']:g}", price=_amt(f["price"], L), pct=str(v["ltv"]), amount=_amt(most, L)), card
+        if kind == "fee":
+            home = bool(re.search(r"\b(home|house|housing|ghar)\b|होम|घर|गृह|હોમ|ઘર", self._said, re.I))
+            other = re.search(r"\b(car|bike|gaadi|gadi|vehicle|gold|business|education)\b|कार|गाड़ी|गोल्ड|सोन|કાર|ગોલ્ડ|સોન", self._said, re.I)
+            if other or not (got := figures("home_loan_rate" if home else "personal_loan_rate", "fee")):
+                return None
+            card, v = got
+            fee = sums.processing_fee(f["amount"], v["fee"], playbooks.rupees(v.get("min_fee", "")) or 0)
+            return self._r("fee_upto", "ANSWER", loan=word("loan_home" if home else "loan_personal", L), amount=_amt(f["amount"], L), pct=str(v["fee"]), fee=_amt(fee, L)), card
+        if kind == "shortfall" and (got := figures("balance_shortfall_charge", "pct", "rcap", "vcap")):
+            (card, v), own = got, figures(f"{f['account']}_savings", "amb")
+            needed = playbooks.rupees(own[1]["amb"]) if own else None
+            if not needed:
+                return None
+            most = playbooks.rupees(v["rcap" if f["account"] == "royale" else "vcap"])
+            charge = sums.shortfall_charge(f["kept"], needed, v["pct"], most)
+            name = word("account_" + f["account"], L)
+            if not charge:
+                return self._r("shortfall_none", "ANSWER", name=name, needed=_amt(needed, L)), card
+            return self._r("shortfall_charge", "ANSWER", name=name, needed=_amt(needed, L), short=_amt(needed - f["kept"], L), charge=_amt(charge, L)), card
+        return None
 
     def _part_of_the_sum(self, text: str) -> Reply | None:
         """ "Usme byaj kitna hai?", "total kitna dena padega?" right after a sum."""
@@ -3143,6 +3253,8 @@ class CallEngine:
                 self._wait_tries = 0               # a fresh question: count non-answers from zero
         if self.awaiting not in ("auth", "otp"):
             self._wait_tries = 0
+        if set(keys) and set(keys) <= _NOT_CAUGHT:
+            keys = keys + [k for k in self._last_keys if k in _SUMS | _MORE_SUMS]
         self._last_keys = keys
         self._shapes = [*self._shapes, f"HaanJi: {checker.shape(r)}"][-4:]
         self.history.append(("agent", r.text))
