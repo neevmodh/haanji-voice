@@ -199,7 +199,7 @@ def grown(amount: int, rate: Decimal, months: int, days: int) -> Decimal:
 
 
 # "Kitna jama karun ki 5 saal mein 10 lakh mile?": the sum named is the goal, not what is put in
-_GOAL = re.compile(r"(?:\bkitn\w+|\bhow much|कितन\S*|किती|કેટલ\S*)(?:\W+\S+){0,4}?\W+(?:rakh|daal|dal|jama|put|deposit|invest|lagau|रख|डाल|जमा|ठेव|भर|રાખ|મૂક|જમા|ભર)", re.I)
+_GOAL = re.compile(r"(?:\bkitn\w+|\bhow much|कितन\S*|किती|કેટલ\S*)(?:\W+\S+){0,4}?\W+(?:rakh|daal|dal|jama|put|deposit|invest|lagau|fds?\b|एफ ?डी|એફ ?ડી|रख|डाल|जमा|ठेव|भर|રાખ|મૂક|જમા|ભર)", re.I)
 _REACH = re.compile(r"\b(to (get|have|reach|make)|so that|taaki|taki|chahiye|mile|milen|mil ja\w*|ban ja\w*|banane|ho ja\w*)\b|ताकि|मिले(?![ंग])|मिलें(?!ग)|मिल जा|चाहिए|बन जा|हो जा|मिळाव|हवे|होतील|જોઈએ|મળે|થાય", re.I)
 
 

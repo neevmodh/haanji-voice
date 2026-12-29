@@ -239,6 +239,11 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "Is call par main paise nahi bhej sakti. Maine kuch nahi bheja.",
         "hi": "इस कॉल पर मैं पैसे नहीं भेज सकती। मैंने कुछ नहीं भेजा।",
     },
+    "your_name": {
+        "en": "For your safety, I don't say the account holder's name on a call. What would you like help with?",
+        "hinglish": "Aapki suraksha ke liye, main call par account holder ka naam nahi bolti. Bataiye, kis cheez mein madad karoon?",
+        "hi": "आपकी सुरक्षा के लिए, मैं कॉल पर खाताधारक का नाम नहीं बोलती। बताइए, किस चीज़ में मदद करूँ?",
+    },
     "why_verify": {
         "en": "It's how I make sure only you can see or change your account. Never say your OTP or PIN aloud; type the OTP on the keypad.",
         "hinglish": "Taaki aapka account sirf aap hi dekh ya badal sakein. OTP ya PIN kabhi bolkar mat bataiye, OTP sirf keypad par type kijiye.",
@@ -1162,6 +1167,71 @@ T: dict[str, dict[str, str]] = {
         "hinglish": "{amount} har mahine, {term} ke liye, {rate} percent par lagbhag {total} ho jayega. Yeh aapke bataye rate par andaaza hai.",
         "hi": "{amount} हर महीने, {term} के लिए, {rate} प्रतिशत पर लगभग {total} हो जाएगा। यह आपकी बताई दर पर अनुमान है।",
     },
+    "care_busy": {
+        "en": "I'm sorry, nobody from our team is free right now. They have your details and will call you back. Thank you.",
+        "hinglish": "Maaf kijiye, abhi hamari team mein koi khaali nahi hai. Aapki jaankari unke paas hai, aur woh aapko call karenge. Dhanyavaad.",
+        "hi": "माफ़ कीजिए, अभी हमारी टीम में कोई ख़ाली नहीं है। आपकी जानकारी उनके पास है, और वे आपको कॉल करेंगे। धन्यवाद।",
+    },
+    "loan_for_emi": {
+        "en": "With an EMI of {emi} for {term} at {rate} percent, the loan comes to about {amount}. This is only a sum at the rate you told me. The bank decides the real amount after its checks.",
+        "hinglish": "{emi} ki EMI, {term} aur {rate} percent par, loan lagbhag {amount} banta hai. Yeh sirf aapke bataye rate ka hisaab hai. Asli rakam bank jaanch ke baad tay karta hai.",
+        "hi": "{emi} की ईएमआई, {term} और {rate} प्रतिशत पर, लोन लगभग {amount} बनता है। यह सिर्फ़ आपकी बताई दर का हिसाब है। असली रकम बैंक जाँच के बाद तय करता है।",
+    },
+    "loan_for_emi_ask": {
+        "en": "For an EMI of {emi}, tell me the number of years and the interest rate, and I'll work out the loan.",
+        "hinglish": "{emi} ki EMI ke liye, kitne saal aur kaunsa byaj rate, yeh bataiye. Phir main loan ka hisaab bataungi.",
+        "hi": "{emi} की ईएमआई के लिए, कितने साल और कौन सी ब्याज दर, यह बताइए। फिर मैं लोन का हिसाब बताऊँगी।",
+    },
+    "emi_months": {
+        "en": "{amount} at {rate} percent, with an EMI of {emi}, takes about {term} to repay. This is an estimate at the rate you told me.",
+        "hinglish": "{amount} ka loan {rate} percent par, {emi} ki EMI se lagbhag {term} mein poora hoga. Yeh aapke bataye rate par andaaza hai.",
+        "hi": "{amount} का लोन {rate} प्रतिशत पर, {emi} की ईएमआई से लगभग {term} में पूरा होगा। यह आपकी बताई दर पर अनुमान है।",
+    },
+    "emi_too_small": {
+        "en": "An EMI of {emi} is too small to repay {amount} at {rate} percent within 30 years. A larger EMI is needed.",
+        "hinglish": "{emi} ki EMI se {amount} ka loan {rate} percent par 30 saal mein bhi poora nahi hoga. EMI zyada rakhni hogi.",
+        "hi": "{emi} की ईएमआई से {amount} का लोन {rate} प्रतिशत पर 30 साल में भी पूरा नहीं होगा। ईएमआई ज़्यादा रखनी होगी।",
+    },
+    "emi_first": {
+        "en": "{amount} at {rate} percent: for {term}, the EMI is about {emi} and total interest about {interest}.",
+        "hinglish": "{amount} ka loan {rate} percent par: {term} mein EMI lagbhag {emi} aur kul byaj lagbhag {interest}.",
+        "hi": "{amount} का लोन {rate} प्रतिशत पर: {term} में ईएमआई लगभग {emi} और कुल ब्याज लगभग {interest}।",
+    },
+    "emi_second": {
+        "en": "For {term}, the EMI is about {emi} and total interest about {interest}. These are estimates at the rate you told me.",
+        "hinglish": "{term} mein EMI lagbhag {emi} aur kul byaj lagbhag {interest}. Yeh aapke bataye rate par andaaza hai.",
+        "hi": "{term} में ईएमआई लगभग {emi} और कुल ब्याज लगभग {interest}। यह आपकी बताई दर पर अनुमान है।",
+    },
+    "simple_interest": {
+        "en": "Simple interest on {amount} at {rate} percent for {term} is {interest}, so {total} in all. This is only the sum you asked for, not a rate of the bank.",
+        "hinglish": "{amount} par {rate} percent se {term} ka simple interest {interest} hai, kul {total}. Yeh sirf aapka poocha hua hisaab hai, bank ka rate nahi.",
+        "hi": "{amount} पर {rate} प्रतिशत से {term} का साधारण ब्याज {interest} है, कुल {total}। यह सिर्फ़ आपका पूछा हुआ हिसाब है, बैंक की दर नहीं।",
+    },
+    "gold_price_ask": {
+        "en": "You can borrow up to {pct} percent of your gold's value. What is the price of one gram today, for your gold's purity?",
+        "hinglish": "Sone ki keemat ka {pct} percent tak loan mil sakta hai. Aapke sone ki shuddhta ke hisaab se aaj ek gram ka bhaav kya hai?",
+        "hi": "सोने की क़ीमत का {pct} प्रतिशत तक लोन मिल सकता है। आपके सोने की शुद्धता के हिसाब से आज एक ग्राम का भाव क्या है?",
+    },
+    "gold_estimate": {
+        "en": "{grams} grams at {price} a gram could get a loan of up to about {amount}, at our limit of {pct} percent. The branch checks purity and weight without stones before deciding.",
+        "hinglish": "{grams} gram sone par, {price} prati gram ke bhaav se, lagbhag {amount} tak ka loan ban sakta hai, hamari {pct} percent ki seema par. Shuddhta aur pattharon ke bina wajan dekhkar branch tay karegi.",
+        "hi": "{grams} ग्राम सोने पर, {price} प्रति ग्राम के भाव से, लगभग {amount} तक का लोन बन सकता है, हमारी {pct} प्रतिशत की सीमा पर। शुद्धता और पत्थरों के बिना वज़न देखकर शाखा तय करेगी।",
+    },
+    "fee_upto": {
+        "en": "The processing fee on a {loan} of {amount} is at most about {fee}, which is up to {pct} percent. Your exact fee depends on your profile.",
+        "hinglish": "{amount} ke {loan} par processing fee zyada se zyada lagbhag {fee} hogi, yaani {pct} percent tak. Sahi fee aapki profile par depend karti hai.",
+        "hi": "{amount} के {loan} पर प्रोसेसिंग फ़ीस ज़्यादा से ज़्यादा लगभग {fee} होगी, यानी {pct} प्रतिशत तक। सही फ़ीस आपकी प्रोफ़ाइल पर निर्भर करती है।",
+    },
+    "shortfall_charge": {
+        "en": "{name} needs {needed}. You are short by {short}, so the charge is about {charge} a month.",
+        "hinglish": "{name} account mein {needed} chahiye. Aapke {short} kam hain, to charge lagbhag {charge} mahina lagega.",
+        "hi": "{name} खाते में {needed} चाहिए। आपके {short} कम हैं, तो शुल्क लगभग {charge} महीना लगेगा।",
+    },
+    "shortfall_none": {
+        "en": "No shortfall charge. {name} needs {needed}, and you have that much.",
+        "hinglish": "Koi charge nahi lagega. {name} account mein {needed} chahiye, aur aapke paas utna hai.",
+        "hi": "कोई शुल्क नहीं लगेगा। {name} खाते में {needed} चाहिए, और आपके पास उतना है।",
+    },
     "savings_quote": {
         "en": "{amount} kept in savings for {term} earns about {interest} in interest. This is an estimate at the current rates.",
         "hinglish": "Savings mein {amount} {term} ke liye rakhne par lagbhag {interest} byaj milega. Yeh abhi ke rates par andaaza hai.",
@@ -1291,6 +1361,8 @@ WORDS = {
     "lead_deposits": {"en": "a fixed deposit", "hinglish": "fixed deposit", "hi": "फिक्स्ड डिपॉज़िट"},
     "lead_credit_card": {"en": "a credit card", "hinglish": "credit card", "hi": "क्रेडिट कार्ड"},
     "lead_home_loan": {"en": "a home or property loan", "hinglish": "home ya property loan", "hi": "होम या प्रॉपर्टी लोन"},
+    "loan_personal": {"en": "personal loan", "hinglish": "personal loan", "hi": "पर्सनल लोन"},
+    "loan_home": {"en": "home loan", "hinglish": "home loan", "hi": "होम लोन"},
     "account_vikaas": {"en": "Vikaas", "hinglish": "Vikaas", "hi": "विकास"},
     "account_value": {"en": "Value", "hinglish": "Value", "hi": "वैल्यू"},
     "account_platinum": {"en": "Platinum", "hinglish": "Platinum", "hi": "प्लैटिनम"},

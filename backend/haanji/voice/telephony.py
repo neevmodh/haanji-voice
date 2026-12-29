@@ -108,14 +108,34 @@ TRANSFER_FALLBACK = ("Maaf kijiye, abhi hamari team ka koi saathi uplabdh nahi h
 
 
 def transfer_call(account_sid: str, auth_token: str, call_sid: str, *, care: str, caller_id: str, whisper_url: str,
-                  client=None) -> None:
+                  after_url: str = "", client=None) -> None:
     """Move the live call off the AI stream and ring the customer-care number. The agent first hears a short
-    summary (`whisper_url`); if nobody answers, the caller hears an apology and a call-back promise."""
+    summary (`whisper_url`). Afterwards Twilio asks `after_url` what to do, so that the caller is told in their own language when
+    nobody answered, and never after a talk that did take place. Without one, the apology below is spoken."""
+    after = f" action={quoteattr(after_url)}" if after_url else ""
     xml = ('<?xml version="1.0" encoding="UTF-8"?><Response>'
-           f"<Dial callerId={quoteattr(caller_id)} timeout=\"25\">"
+           f"<Dial callerId={quoteattr(caller_id)} timeout=\"25\"{after}>"
            f"<Number url={quoteattr(whisper_url)}>{escape(care)}</Number></Dial>"
            f"<Say language=\"hi-IN\">{escape(TRANSFER_FALLBACK)}</Say></Response>")
     _twilio_post(account_sid, auth_token, f"Calls/{call_sid}.json", {"Twiml": xml}, client)
+
+
+def was_answered(form: dict[str, str]) -> bool:
+    """Whether the caller and the agent were really put through (Twilio's report after a `<Dial>`)."""
+    bridged = form.get("DialBridged", "").lower()
+    return bridged == "true" if bridged else form.get("DialCallStatus") in ("completed", "answered")
+
+
+def after_transfer_twiml(answered: bool, words: str = "", lang: str = "en", audio_url: str = "") -> str:
+    """After an answered transfer the call simply ends. Otherwise the caller hears `audio_url` (HaanJi's own voice), or the
+    words in Twilio's voice."""
+    if answered:
+        inside = ""
+    elif audio_url:
+        inside = f"<Play>{escape(audio_url)}</Play>"
+    else:
+        inside = f'<Say language="{"en-IN" if lang == "en" else "hi-IN"}">{escape(words)}</Say>'
+    return f'<?xml version="1.0" encoding="UTF-8"?><Response>{inside}<Hangup/></Response>'
 
 
 def whisper_twiml(summary: str) -> str:
