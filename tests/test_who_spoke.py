@@ -51,9 +51,9 @@ def test_both_voices_and_old_calls():
     def said(who, n):
         return {"event": "voice_metric", "payload": {"name": "spoken_by", "voice": who, "value": n}}
     dear = cost.PRICES["speaking_usd_per_1k_chars"] * cost.PRICES["usd_inr"]
-    assert cost._speech_price([], cost.PRICES) == (dear, [])
-    per, who = cost._speech_price([said("sarvam", 50), said("elevenlabs", 50)], cost.PRICES)
-    assert who == ["elevenlabs", "sarvam"] and per == pytest.approx((dear + 2.0) / 2)
+    assert cost._speech_price([], cost.PRICES) == (dear, [], 0)
+    per, who, n = cost._speech_price([said("sarvam", 50), said("elevenlabs", 50)], cost.PRICES)
+    assert who == ["elevenlabs", "sarvam"] and n == 100 and per == pytest.approx((dear + 2.0) / 2)
 
 
 def test_a_turn_by_turn_answer_says_whose_voice_it_is():
@@ -68,3 +68,27 @@ def test_the_picked_voice_goes_first(monkeypatch):
         assert api._with_spare(V("sarvam"), "CALL-1", want).name == who
     monkeypatch.setenv("HAANJI_SPEAKER", "")
     assert api._with_spare(V("sarvam"), "CALL-1", None).name == "sarvam"
+
+
+def test_a_typed_call_counts_the_speech_made_for_it(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import haanji.api as api
+    monkeypatch.setattr(api, "turn_voice", VoiceChain([V("sarvam"), V("elevenlabs")], [V("elevenlabs"), V("sarvam")]))
+    c = TestClient(api.app)
+    r = c.post("/api/calls", json={"customer_index": 0}).json()
+    cid, own = r["call_id"], {"X-HaanJi-State": r["state"]}
+    before = cost.shown(api.rt.ledger.events(cid))
+    assert before["speaking"] == 0 and before["voices"] == []
+    monkeypatch.setattr(api.CallTape, "said", lambda *a: pytest.fail("a typed call is not recorded"))
+    assert c.post(f"/api/tts?lang=en&call={cid}&tape=false", json={"text": "x" * 100}, headers=own).status_code == 200
+    row = cost.shown(api.rt.ledger.events(cid))
+    assert row["voices"] == ["elevenlabs"] and row["speaking"] == pytest.approx(cost.PRICES["speaking_usd_per_1k_chars"] * cost.PRICES["usd_inr"] / 10, abs=0.001)
+    assert row["listening"] == 0
+
+
+def test_a_browser_checks_for_a_newer_script():
+    from fastapi.testclient import TestClient
+
+    from haanji.api import app
+    assert TestClient(app).get("/static/app.js").headers["cache-control"] == "no-cache"

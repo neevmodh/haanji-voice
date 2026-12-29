@@ -86,6 +86,8 @@ async def _browser_safety_headers(request: Request, call_next):
     r = await call_next(request)
     for k, v in SAFETY_HEADERS.items():
         r.headers.setdefault(k, v)
+    if request.url.path.endswith((".js", ".css")):          # a browser asks before it uses its saved copy: nobody runs last week's page
+        r.headers.setdefault("cache-control", "no-cache")
     if request.headers.get("x-forwarded-proto") == "https":
         r.headers.setdefault("strict-transport-security", "max-age=63072000; includeSubDomains")
     return r
@@ -950,7 +952,7 @@ def metric(call_id: str, m: Metric, x_haanji_state: str | None = Header(None)):
 
 
 @app.post("/api/tts")
-def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = False, calm: bool = False, call: str | None = None,
+def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = False, calm: bool = False, call: str | None = None, tape: bool = True,
              x_haanji_state: str | None = Header(None)):
     """Speak a reply with the server voice (used for the greeting and keypad turns)."""
     if not turn_voice.enabled:
@@ -962,7 +964,8 @@ def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = F
         raise HTTPException(502, str(err)) from err
     if call and x_haanji_state and call in calls:          # the rest of a reply on the call page: part of its recording
         _own_call(call, x_haanji_state)
-        CallTape(recordings, calls[call]).said(base64.b64decode(t.audio_b64 or ""), t.codec)
+        if tape:
+            CallTape(recordings, calls[call]).said(base64.b64decode(t.audio_b64 or ""), t.codec)
         _spoken_by(call, t, body.text)
     return {"audio_b64": t.audio_b64, "audio_codec": t.codec, "ms": round(t.ms)}
 
