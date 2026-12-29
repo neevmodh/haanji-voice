@@ -272,12 +272,13 @@ class VoiceChain:
     def transcribe(self, *a, **kw) -> SttResult:
         return self._each(lambda v: v.transcribe(*a, **kw))
 
-    def synthesize(self, *a, **kw) -> TtsResult:
+    def synthesize(self, *a, first: str = "", **kw) -> TtsResult:
+        """`first` names the voice to ask before the others; the rest still stand in when it fails."""
         def say(v):
             r = v.synthesize(*a, **kw)
             r.voice = getattr(v, "name", "")
             return r
-        return self._each(say, self.speakers)
+        return self._each(say, sorted(self.speakers, key=lambda v: getattr(v, "name", "") != first) if first else self.speakers)
 
 
 def speaks_first() -> bool:

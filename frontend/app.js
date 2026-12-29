@@ -140,7 +140,7 @@ async function playFiller() {
   try {
     const f = await (await fetch(`/api/calls/${state.call}/filler`)).json();
     if (!fillerCache[f.lang]) {
-      const r = await fetch(`/api/tts?lang=${f.lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: f.text }) });
+      const r = await fetch(`/api/tts?lang=${f.lang}&call=${state.call}&tape=false`, { method: "POST", headers: { "Content-Type": "application/json", "X-HaanJi-State": state.token }, body: JSON.stringify({ text: f.text }) });
       if (!r.ok) return;
       fillerCache[f.lang] = await r.json();
     }
