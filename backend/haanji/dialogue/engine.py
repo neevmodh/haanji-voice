@@ -254,6 +254,9 @@ def _missing_detail(intent: str, text: str) -> tuple[str, str] | None:
 
 
 _TOPIC_WORDS = {"balance", "transactions", "fd_info", "loan_info", "credit_card_info", "debit_card_status", "block_card", "kb_question", "fraud_report"}
+_CARD_NOT_LOAN = re.compile(r"\b(?:zenith|altura|vetta)\b", re.I)
+_ASKS_FOR = re.compile(r"\b(?:batao|bata|bataiye|dikhao|dekhna|check|chahiye|show|tell|give|need|want|nahi+n?|not|haven'?t|didn'?t|sanga|dakhva|kaho|kiti|ketl[aiu]|kadhi|kyare)\b|"
+                       r"बता|दिखा|देख|चाहिए|नहीं|सांगा|दाखव|हवं|हवी|नाही|જણાવ|બતાવ|કહો|જોઈએ|નથી", re.I)
 _LOOKUPS = {"balance", "transactions", "fd_info", "fd_maturity_amount", "loan_info", "credit_card_info", "debit_card_status"}
 _CHANGES = {"block_card"}          # "turn off online and ATM" is one request, not two
 _HOLD_ON = re.compile(r"\W*(?:(?:arre|haan|ha|ek|one|just|please|zara|thoda|a|mujhe|abhi|bas|give me|i need|do|two|teen|three|cha+r|four|pa+nch|five|das|ten|\d\d?|"
@@ -530,6 +533,7 @@ class CallEngine:
     _todo: tuple = ()                # the rest of "balance, FD date and EMI", said in one breath
     _salary_said: tuple = ()
     _account = None                  # the account the caller chose: not asked for again on this call
+    _plus_card = ""                  # "Zenith" or "Altura", whichever Plus card was named last
     _card_question = ""              # the last question answered from a card about cards
     _said = ""
     _shapes: tuple | list = ()            # the last turns as patterns, without figures or names: what the second opinion may read
@@ -642,6 +646,10 @@ class CallEngine:
         if self.topic == "cards" and (again := same_question(self._card_question, text)) and parse(text).intent in ("unknown", "kb_question") \
                 and not re.search(_CARD_FACT, text, re.I):
             text = again                          # "only for Zenith Plus": the same question, for that card
+        if named := re.findall(r"\b(zenith|altura) plus\b", text, re.I):
+            self._plus_card = named[-1]
+        elif self._plus_card:                     # the line cut the name off: "...Plus credit card ki fee" is the one just spoken about
+            text = re.sub(r"^\W*plus(?= (?:credit )?card\b)", f"{self._plus_card} Plus", text, flags=re.I)
         just_sent, self._fresh, self.texted = self.texted is not None, False, None
         if (self.awaiting is None and self._last_asked() in ("balance", "transactions") and _OTHER_CARD.search(text)
                 and self._own_other_account(as_account := _OTHER_CARD.sub("khaate", text))):
@@ -658,6 +666,8 @@ class CallEngine:
         if self.awaiting is None and self.topic == "deposits" and self._fd_years and followups.only_senior(text):
             text = self._said = f"{self._fd_years} saal senior citizen fd rate"       # "and for senior citizens?": for the years just named
             p = replace(parse(text), lang=p.lang)
+        if p.intent == "loan_info" and _CARD_NOT_LOAN.search(text) and not re.search(r"\bloans?\b|लोन|कर्ज|લોન", text, re.I):
+            p = Parse("kb_question", {}, 1.0, p.lang)          # "Zenith Plus credit card ki EMI": the card, never their loan or the four digits
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
         if self.guard_hit and (self._own_other_account(text) or self.guard_hit.kind == "other_customer" and self._account
@@ -1056,6 +1066,9 @@ class CallEngine:
             return Parse(u.parse.intent, {**p.slots, **u.parse.slots}, u.confidence, p.lang) if sure else p
         # a garbled sentence taken as "tell me everything about my accounts" would ask for the digits for nothing
         vague = u.parse.intent == "relationship_summary" and self.s.tier < Tier.VERIFIED and u.confidence < 0.9
+        # "Credit karke account mein ki gayi hai", a misheard sentence, was taken for transactions at 0.6 and the digits were asked for
+        vague = vague or (unknown and u.parse.intent in _LOOKUPS and self.s.tier < Tier.VERIFIED and u.confidence < 0.75
+                          and not (_QUESTION.search(text) or _MINE.search(text) or _ASKS_FOR.search(text)))
         if u.confidence < MIN_CONFIDENCE or vague:
             self._audit("llm_turn", {**event, "outcome": "low_confidence", "changed": False})
             return p
