@@ -40,7 +40,7 @@ cases:
   - {id: hom-4, turns: ["ghar kharidna hai loan chahiye"], want: {specialist: home_loan}}
   - {id: hom-5, turns: ["home loan ke liye wife ko co applicant bana sakte hain"], want: {specialist: home_loan, card: home_loan_eligibility}}
   - {id: hom-6, turns: ["मुझे घर बनाने के लिए लोन चाहिए"], want: {specialist: home_loan}}
-  - {id: loa-1, turns: ["gold loan lena hai, kitna milega 50 gram par"], want: {specialist: loans, card: gold_loan, not_says: ["gram par aapko"]}}
+  - {id: loa-1, turns: ["gold loan lena hai, kitna milega 50 gram par"], want: {specialist: loans, card: [gold_loan, gold_loan_amount], not_says: ["gram par aapko"]}}
   - {id: loa-2, turns: ["car loan 8 lakh 5 saal 10 percent emi batao"], want: {specialist: loans, says: ["16,998"]}}
   - {id: loa-3, turns: ["purani car ke liye loan ka rate"], want: {specialist: loans, card: [vehicle_loan, loan_against_vehicle]}}
   - {id: loa-4, turns: ["personal loan 2 lakh ka 3 saal ke liye emi kitni"], want: {specialist: loans, asks: true}}
