@@ -97,6 +97,50 @@ def other_account(text: str) -> int | None:
     return None
 
 
+# the same inside a longer sentence: "mujhe pehle wale account ka dekhna hai", "what about the first one?"
+_NTH = (r"(?:pehl[aei]|pahl[aei]|pehel[aei]|pahel[aeiu]|pel[ae]|pahil(?:[aei]|y\w*)|first|पहल[ाेी]|पहिल\S*|પહેલ\S*)",
+        r"(?:doosr[aei]|dusr(?:[aei]|y\w*)|second|दूसर[ाेी]|दुस[रऱ]\S*|બીજ\S*)")
+_NTH_ONE = (r"\s+(?:(?:savings?|bachat|bank|digital|बचत|બચત)\s+)?(?:[wv]a+l[aeiy]\w*|one|accounts?|kha+t[aey]\w*|वाल[ाेी]\S*|खात\S*|अकाउंट\S*|अकाऊंट\S*|એકાઉન્ટ\S*|અકાઉન્ટ\S*|ખાત\S*|વાળ\S*)")
+# another thing is counted ("pehla wala transaction"), an account to open or close, or an order of telling ("pehle account ka balance, phir FD")
+_NOT_AN_ACCOUNT = re.compile(r"\b(transactions?|payments?|cards?|fds?|deposits?|loans?|emis?|cheques?|options?|sms|message|nominee|open\w*|khol\w*|close|band|bandh|block|new|naya|naye|phir|uske baad|then|and then|"
+                             r"not|nahi|nahin|nako|both|dono|all|sab|difference|compare)\b|कार्ड|लोन|कर्ज|एफ ?डी|ट्रांज|व्यवहार|खोल|उघड|बंद|फिर|नंतर|नहीं|नाही|नको|दोनों|दोन्ही|કાર્ડ|લોન|એફ ?ડી|વ્યવહાર|ખોલ|બંધ|પછી|નહીં|નથી|બંને", _F)
+_ITS_PAYMENTS = re.compile(r"\b(?:ka|ke|ki|mein|me|in|of|from|for|on|chya|che|na)\s+(?:\S+\s+){0,4}?(?:transactions?|payments?)\b|\b(?:transactions?|payments?)\s+(?:of|in|from|for|on)\b", _F)
+
+
+ABOUT_THE_ACCOUNT = re.compile(r"\b(interest|rates?|byaj|vyaj|charges?|fees?|minimum|average|statement|type|kind|ifsc|branch|benefits?|features?|number|update|change)\b|ब्याज|व्याज|दर|शुल्क|चार्ज|न्यूनतम|स्टेटमेंट|વ્યાજ|દર|ચાર્જ|ફી|સ્ટેટમેન્ટ", _F)
+
+
+_MY_WORDS = re.compile(r"\W*(?:(?:mujhe|mera|mere|meri|main|aur|ab|abhi|please|zara|the|my|me|show|tell|give|what|about|is|in|of|for|and|now|balance|batao|bataiye|dikhao|"
+                       r"मुझे|मेरा|मेरे|और|अब|मला|माझ्या|माझे|आणि|आता|મને|મારા|મારું|અને|હવે)\W+)*", _F)
+
+
+def my_second_account(text: str) -> bool:
+    """ "Mujhe doosre wale account ka dekhna hai": the caller's own second one. Only the caller's own words may stand before it:
+    "Ramesh ke doosre account ka" and "doosre customer ka" are still about somebody else."""
+    m = re.match(_MY_WORDS.pattern + _NTH[1] + _NTH_ONE, text, _F)
+    return bool(m) and named_account(text) == 1 and not _SOMEONE.search(text[m.end():])
+
+
+_PLAIN = re.compile(r"\b(mujhe|mera|mere|meri|main|aur|ab|abhi|please|zara|the|my|me|show|tell|give|what|what's|about|is|are|in|of|for|and|now|i|want|to|see|know|check|how|much|money|there|have|do|account|balance|"
+                    r"batao|bataiye|bata|dikhao|dekhna|dekhni|janna|chahiye|chahta|chahti|karna|karo|kar|do|de|ka|ke|ki|ko|mein|se|kitn[aei]|paise|paisa|hai|hain|hoon|phir|wala|wale|kiti|aahet|ahe|ketla|che|ma|na|nu|cha|che|chi)\b|"
+                    r"खात\S*|अकाउंट|ખાત\S*|मुझे|मेरा|मेरे|और|अब|मला|माझ्या|माझे|आणि|आता|का|की|के|में|कितन[ाेी]|पैसे|है|हैं|देखना|बताओ|बताइए|बैलेंस|किती|आहेत|आहे|बघायचे|सांगा|शिल्लक|"
+                    r"મને|મારા|મારું|અને|હવે|કેટલા|કેટલું|પૈસા|છે|જોવું|કહો|જણાવો|બેલેન્સ|નું|માં", _F)
+
+
+def only_which_account(text: str) -> bool:
+    """The sentence asks for the balance of the account it points at, and for nothing else ("why", "since when", a charge)."""
+    return named_account(text) is not None and not re.sub(r"[\W_]+", "", _PLAIN.sub(" ", re.sub("|".join(n + _NTH_ONE for n in _NTH), " ", text, flags=_F)))
+
+
+_SOMEONE = re.compile(r"\b(customer|person|someone|somebody|kisi|user|holder|bhai|behen|papa|mummy|wife|husband|patni|pati|friend|dost|his|her|their|naam|name|not mine|uska|unka|uske|unke)\b|ग्राहक|किसी|व्यक्ति|पत्नी|पति|भाई|दोस्त|उसक|उनक|ગ્રાહક|કોઈ|પત્ની|ભાઈ|મિત્ર", _F)
+
+
+def named_account(text: str) -> int | None:
+    """0 or 1 when the sentence points at the first or the second account; None when it points at both, at neither, or at something else."""
+    found = [i for i, nth in enumerate(_NTH) if re.search(rf"(?<![\w\u0900-\u0AFF]){nth}{_NTH_ONE}", text, _F)]
+    return found[0] if len(found) == 1 and not _NOT_AN_ACCOUNT.search(_ITS_PAYMENTS.sub(" ", text)) else None
+
+
 # ---------------------------------------------------------------- two product questions in one breath
 _BETWEEN = re.compile(r"\s*[,;?।]\s*(?:(?:aur|and|also|और|आणि|અને)\s+)*|\s+(?:aur|and|और|तथा|आणि|અને)\s+(?:also\s+|saath mein\s+)?", _F)
 _ONE_QUESTION = re.compile(r"\b(difference|compare|comparison|between|versus|vs|better|or|ya|fark|if|agar|nahi|not|no|sorry|matlab|meant)\b|फर्क|अंतर|तुलना|या\b|अगर|नहीं|फरक|नाही|તફાવત|નહીં", _F)
