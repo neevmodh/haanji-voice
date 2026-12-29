@@ -15,6 +15,9 @@ _FD = r"(\bfds?\b|\bfixed deposits?\b|\bdeposits?\b|एफ ?डी|मुदत 
 _ACCOUNT = r"(\baccounts?\b|\bkhat[ae]\b|\bsavings?\b|खात|अकाउंट|ખાત|એકાઉન્ટ)"
 _CREDIT = r"(\bcredit card\b|\bcard (ka )?bill\b|क्रेडिट कार्ड|ક્રેડિટ કાર્ડ)"
 _LOAN = r"(\bloans?\b|\bkarz\w*|लोन|कर्ज|ऋण|લોન)"
+_PERSONAL = r"(\bpersonal loans?\b|पर्सनल लोन|वैयक्तिक कर्ज|પર્સનલ લોન)"
+_HOMELOAN = r"(\bhome loans?\b|\bhouse loans?\b|होम लोन|गृह ?कर्ज|હોમ લોન)"
+_BIKE = r"\b(two.?wheeler|bike|scooty|scooter|motorcycle)\b|बाइक|टू.?व्हीलर|स्कूट|दुचाकी|બાઇક|ટુ.?વ્હીલર|સ્કૂટ"
 _COST = r"(\bcharges?\b|\bfees?\b|\bcost\w*|\bkitn[aei]\b|\bhow much\b|शुल्क|फीस|फ़ीस|चार्ज|कितन|किती|ચાર્જ|કેટલ)"
 _MONTHS_SHORT = r"\b[1-6] ?(months?|mahin\w*)\b|(?<!\d)[1-6] ?(महीन|महिन|મહિન)"
 _DAYS_SHORT = r"\b([7-9]|[1-9]\d|1[0-7]\d) ?-?(days?|din)\b|(?<!\d)([7-9]|[1-9]\d|1[0-7]\d) ?(दिन|दिवस|દિવસ)"
@@ -30,7 +33,16 @@ _ROUTES: list[tuple[tuple, str]] = [
     (_all(r"\b(repo|crr|slr) rate\b|रेपो रेट|રેપો રેટ"), NO_CARD),                              # the RBI's own rates
     (_all(r"\b(interest|tds|balance) certificate\b"), NO_CARD),
     (_all(r"\bcompany secretar(y|ies)\b", _ACCOUNT, no=r"\b(current|business|offers?|movie|zomato|bookmyshow)\b"), "professional_programs"),
-    (_all(r"\bstudent\b", _ACCOUNT, no=_LOAN), NO_CARD),
+    (_all(r"\b(students?|college)\b|छात्र|विद्यार्थ|स्टूडेंट|વિદ્યાર્થ|સ્ટુડન્ટ", _ACCOUNT, no=_LOAN), "student_savings|" + NO_CARD),
+    (_all(_PERSONAL, r"\b(how (fast|quick\w*|soon|long)|kitn[ei] (din|time|der|jaldi)|approval time|kitna time)\b|कितनी जल्दी|कितने दिन|कितना (समय|टाइम)|किती (दिवस|वेळ|लवकर)|કેટલા દિવસ|કેટલો સમય|કેટલી (જલ્દી|ઝડપ)",
+          no=r"\b(tenure|repay\w*|emi|bhar\w*)\b"), "personal_loan_speed"),
+    (_all(_HOMELOAN, r"\b(maximum|max|longest|zyada|jyada)\b|ज़्यादा|ज्यादा|अधिकतम|जास्तीत|વધુમાં", r"\b(tenure|years?|saal|period)\b|साल|अवधि|वर्ष|વર્ષ|મુદત", no=r"\bemi\b"), "home_loan_tenure"),
+    (_all(_HOMELOAN, r"\b(balance transfer|top.?up|(transfer|shift|move|switch))\b|ट्रांसफर|ट्रान्सफर|टॉप.?अप|ટ્રાન્સફર|ટોપ.?અપ", no=r"\b(emi|outstanding|money|paise)\b"), "home_loan_transfer|home_loan_types"),
+    (_all(_BIKE, _LOAN, no=r"\b(my|mera|meri|mere|against|emi|noc|fees?|charges?|used|second hand|old|purani)\b"), "two_wheeler_loan|vehicle_loan"),
+    (_all(r"\b(gold|sona|sone)\b|गोल्ड|सोन|ગોલ્ડ|સોન", r"\b(eligib\w*|who can|kaun|umar|age|carats?|karats?|purity|shuddhta)\b|पात्र|कौन|उम्र|कैरेट|शुद्ध|कोण|वय|कॅरेट|પાત્ર|કોણ|ઉંમર|કેરેટ|શુદ્ધ",
+          no=r"\b(\d+ ?(gram|gm|g|tola)|rate|price|bhaav)\b"), "gold_loan_eligibility|gold_loan"),
+    (_all(r"\bcash credit\b|कैश क्रेडिट|कॅश क्रेडिट|કેશ ક્રેડિટ|\bworking capital\b|वर्किंग कैपिटल", no=r"\b(my|mera|meri)\b"), "working_capital_loans|business_loan"),
+    (_all(r"\b(doctors?|chartered accountants?|ca|agri|pharma)\b|डॉक्टर|सीए|ડોક્ટર", r"\b(current|business) account\b|करंट|चालू खात|કરંટ|ચાલુ ખાત", no=r"\b(document|papers?)\b"), "current_account_professionals"),
     (_all(_CREDIT, r"\b(foreign|international|forex|abroad|videsh|currency)\b|विदेश|વિદેશ", no=r"\b(off|band|chalu|enable\w*|disable\w*)\b"), "credit_card_forex"),
     (_all(_CREDIT, r"\b(interest|byaj|penalty|late|revolving|cash (nika\w*|withdraw\w*|advance))\b|ब्याज|जुर्मान|लेट|व्याज|વ્યાજ",
           no=r"\bannual\b|\bemi\b|\bzenith\b"), "credit_card_charges"),
@@ -80,7 +92,19 @@ _HOW = r"(\bhow\b|\bkaise\b|कैसे|कसा|कसे|कशी|કેવ
 _RATE = r"(\b(rate|interest|byaj|percent)\b|ब्याज|व्याज|दर\b|रेट|વ્યાજ|દર\b)"
 _ALREADY = r"\b(was i|did i|have i|charged me|kat[aei]? (gaya|hai|liya)|mera kitna|already (paid|charged)|was (any|there|a)|(been|was) (added|charged)|added to|lag[aie] (hai|tha|thi|gaya|gayi))\b|कट गय|कटा है|लग[ाी] (है|था|थी)|लगल|લાગ્યો|લાગી છે"
 _HOME = r"(\bhome loans?\b|\bhouse loan\b|होम लोन|गृह ?कर्ज|હોમ લોન)"
+_WHICH = r"\b(which|kaun ?s[aei]|kis|konsa)\b|कौन ?स|किस|कोणत|કયા|કયું"
 _PRODUCT_ROUTES: list[tuple[tuple, str]] = [
+    (_all(_PERSONAL, r"\b(guarantors?|guarantee|collateral|security|girvi)\b|गारंट|गिरवी|जामीन|तारण|ગેરંટ|ગીરવ|જામીન"), "personal_loan_security"),
+    (_all(_HOMELOAN, r"\b(how (do|to|can)|kaise|process|steps?)\b|कैसे|प्रक्रिया|कसा|कसे|કેવી રીતે", r"\b(apply|process|steps?|milega|le)\b|आवेदन|अप्लाई|मिलेगा|प्रक्रिया|अर्ज|અરજી|મળે", no=r"\b(repay|emi|close|tax)\b"), "home_loan_apply"),
+    (_all(r"\batms?\b|एटीएम|એટીએમ", r"\b(free|how many|kitn[ei] baar|limit)\b|मुफ्त|मुफ़्त|फ्री|कितनी बार|मोफत|किती वेळा|મફત|ફ્રી|કેટલી વખત|કેટલી વાર", no=r"\b(vikaas|international|abroad|foreign|credit|pin|my|mera|meri|per day|daily|ek din)\b|विदेश"), "atm_free_withdrawals"),
+    (_all(r"\b(which|kaun ?s[aei]|kis|konsa)\b|कौन ?स|किस|कोणत|કયા|કયું", _ACCOUNT, r"\blounge\b|लाउंज|લાઉન્જ"), "lounge_by_account"),
+    (_all(r"\b(which|kaun ?s[aei]|kis|konsa)\b|कौन ?स|किस|कोणत|કયા|કયું", _ACCOUNT, r"\bcash ?back\b|कैशबैक|कॅशबॅक|કેશબેક"), "cashback_accounts"),
+    (_all(r"\b(which|kaun ?s[aei]|kis|konsa)\b|कौन ?स|किस|कोणत|કયા|કયું", _ACCOUNT, r"\brelationship manager\b|रिलेशनशिप|રિલેશનશિપ"), "relationship_manager"),
+    (_all(_HOMELOAN, r"\b(documents?|papers?|kagaz\w*)\b|दस्तावेज|कागद|कागज|काग़ज|દસ્તાવેજ"), "home_loan_apply"),
+    (_all(_BIKE, _LOAN, r"\b(milega|milta|possible|can i|do you|give|dete)\b|मिल|मिळ|મળ", no=r"\b(my|mera|meri|mere|against|emi|noc|rate|interest|fees?|charges?|used|old|purani)\b|दर|ब्याज"), "two_wheeler_loan|vehicle_loan"),
+    (_all(_WHICH, _ACCOUNT, r"\blockers?\b|लॉकर|લોકર", r"\b(discount|off|chh?oot)\b|छूट|डिस्काउंट|सवलत|છૂટ"), "locker_discount"),
+    (_all(_PERSONAL, r"\b(use|used|purpose|kis kaam|wedding|shaadi|shadi|travel|trip|combine|consolidat\w*)\b|शादी|लग्न|किस काम|લગ્ન", no=r"\b(rate|emi|kitna|how much|chahiye|need|want|my|mera|meri)\b"), "personal_loan_uses|personal_loan_basics"),
+    (_all(r"\bhospital\w*\b|अस्पताल|हॉस्पिटल|रुग्णालय|હોસ્પિટલ", r"\b(insurance|cover|bima|plan)\b|बीमा|इंश्योरेंस|विमा|વીમો|ઇન્શ્યોરન્સ"), "health_hospitalisation|health_insurance"),
     (_all(r"\broyale\b", r"\b(family|wife|husband|parents?|mother|father|parivar|biwi|mummy|papa)\b|परिवार|पत्नी|कुटुंब|પરિવાર"), "royale_family"),
     (_all(r"\b(difference|compare\w*|instead of|vs|versus|better|fark|farak)\b|अंतर|फर्क|फरक|તફાવત|ફરક", r"\b(royale)\b.*\b(platinum|value)\b|\b(platinum|value)\b.*\b(royale|platinum|value)\b", no=r"\bcards?\b|\bworld\b"), "savings_compare"),
     (_all(r"\bmutual funds?\b|म्यूचुअल फंड|म्युच्युअल फंड|મ્યુચ્યુઅલ ફંડ", r"\b(redeem\w*|withdraw\w*|nika\w*|wapas|wapis|take (my |the )?money out)\b|निकाल|वापस|काढ|ઉપાડ|પાછ"), "mutual_fund_redeem"),
@@ -89,11 +113,14 @@ _PRODUCT_ROUTES: list[tuple[tuple, str]] = [
     (_all(_LOAN, _ACCOUNT, r"\bzero[ -]balance\b|ज़ीरो बैलेंस|जीरो बैलेंस|ઝીરો બેલેન્સ", r"\b(car|vehicle|home|house|gaadi)\b|होम|कार|गाड़ी|હોમ|કાર"), "aarambh_savings"),
     (_all(_FD, r"\b(every month|monthly|har mahine|quarterly|auto.?renew\w*|renew\w*)\b|हर महीने|दर महिन|દર મહિને|रिन्यू|રિન્યૂ", no=r"\b(rate|kitna|how much|this|yeh?|meri|mera)\b|यह|मेर[ीा]|\bdeposit (every|monthly)\b|\brecurring\b"), "fd_payout_renewal"),
     (_all(_FD, r"\b(without breaking|(tod\w*|break) (nahi|na|bina)|bina tod\w*|nahi tod\w*|(don't|do not) want to break)\b|तोड़े बिना|बिना तोड़|न मोडता|તોડ્યા વગર|તોડ્યા વિના"), "fd_overdraft"),
+    (_all(_HOME, r"\b(shift|transfer|move|switch|top.?up)\b|ट्रांसफर|ટ્રાન્સફર", no=r"\b(emi|outstanding|money|paise|renovat\w*|repair|plot|construct\w*)\b"), "home_loan_transfer|home_loan_types"),
     (_all(_HOME, r"\b(shift|transfer|move|switch|renovat\w*|repair|top.?up|plot|construct\w*|banwa\w*)\b|ट्रांसफर|मरम्मत|ટ્રાન્સફર", no=r"\b(emi|outstanding|money|paise)\b"), "home_loan_types"),
     (_all(r"\bpersonal loan\b|पर्सनल लोन|પર્સનલ લોન", r"\b(pay ?off|repay|close|clear|finish|band)\b|बंद|બંધ", r"\b(early|jaldi|before time|pehle|penalty|charges?)\b|जल्दी|पहले|चार्ज|વહેલ"), "personal_loan_foreclosure"),
     (_all(_FD, r"\b(take|get|withdraw)\b.{0,25}\b(out|money)\b|\bwithdraw\w*\b", r"\b(before|early)\b"), "fd_premature"),
     (_all(r"\bgold loan\b|गोल्ड लोन|ગોલ્ડ લોન", r"\b(close|foreclos\w*|band|pay ?off)\b|बंद|બંધ", r"\b(charges?|penalty|fees?)\b|चार्ज|ચાર્જ", no=_ALREADY), "gold_loan_charges"),
     (_all(r"\b(salary|income|earn)\b|वेतन|सैलरी|પગાર", r"\b(which|kaun ?s[aie]|konsa)\b|कौन ?स[ाी]|कोणत|કયું", _ACCOUNT, r"\bsuit\w*\b"), "savings_variants"),
+    (_all(r"\bbalance\b|बैलेंस|शिल्लक|બેલેન્સ", r"\b(kam|below|less|short\w*|(don't|not|can't|nahi) (maintain|keep|rakh\w*|rakha)|non.?maintenance)\b|कम|ઓછ|कमी", _IF, r"\b(kat\w*|charges?|penalty|happens?|lagega|hoga|fees?)\b|कट|चार्ज|शुल्क|ચાર્જ|જુર્માન",
+          no=_ALREADY + r"|\bcurrent\b|\b(zero|no) balance\b"), "balance_shortfall_charge"),
     (_all(r"\bminimum balance\b|मिनिमम बैलेंस|न्यूनतम बैलेंस", r"\b(supposed to|need to|have to|must|required|rakhna|maintain)\b|रखना|रखनी|maintain", no=r"\b(did|have) i\b|मैंने|\bmaine\b|\b(current|business|nri|nre|nro|royale|platinum|value|vikaas|kisan|swadesh|women|senior|digital|kids|ivy|eternity)\b|" + _ALREADY), "savings_variants"),
     (_all(r"\bgold loan\b|गोल्ड लोन|ગોલ્ડ લોન", _HOW, r"\bapply\b|अप्लाई|आवेदन|अर्ज|અરજી"), "gold_loan_documents"),
     (_all(_HOME, r"\btax\b|टैक्स|कर सवलत|ટેક્સ"), "home_loan_repayment"),
@@ -103,8 +130,6 @@ _PRODUCT_ROUTES: list[tuple[tuple, str]] = [
     (_all(r"\bswadesh\b|स्वदेश|સ્વદેશ", r"\b(balance|minimum|who|eligib\w*|kaun|open|khol\w*|rakhna)\b|बैलेंस|कौन|शिल्लक|બેલેન્સ|કોણ"), "swadesh_eligibility"),
     (_all(r"\bvikaas\b|विकास", _ACCOUNT + r"|\bkhate\b", r"\b(maximum|limit|credit|credited)\b|लिमिट", no=r"\bcredit card\b"), "vikaas_credit_limit"),
     (_all(r"\bvikaas\b|विकास", _ACCOUNT + r"|\bkhate\b", r"\b(cash|charges?|fees?)\b|चार्ज|शुल्क|फीस"), "vikaas_charges"),
-    (_all(r"\bbalance\b|बैलेंस|शिल्लक|બેલેન્સ", r"\b(kam|below|less|short\w*|(don't|not|can't|nahi) (maintain|keep|rakh\w*|rakha)|non.?maintenance)\b|कम|ઓછ|कमी", _IF, r"\b(kat\w*|charges?|penalty|happens?|lagega|hoga|fees?)\b|कट|चार्ज|शुल्क|ચાર્જ|જુર્માન",
-          no=_ALREADY + r"|\bcurrent\b|\b(zero|no) balance\b"), "balance_shortfall_charge"),
     (_all(r"\b(current|business) account\b|करंट अकाउंट|चालू खात|કરંટ એકાઉન્ટ|ચાલુ ખાત", r"\b(documents?|papers?|kagaz\w*|kyc)\b|दस्तावेज|कागद|कागज|દસ્તાવેજ"), "current_account_documents"),
     (_all(r"\bhealth (insurance|cover|policy)\b|हेल्थ इंश्योरेंस|હેલ્થ ઇન્શ્યોરન્સ", r"\b(more cover|extra cover|top.?up|increase|badha\w*|already have)\b"), "health_top_up"),
     (_all(r"\b(tractors?|trucks?|commercial vehicles?|three.?wheelers?|auto.?rickshaw)\b|ट्रैक्टर|ट्रॅक्टर|ट्रक|ટ્રેક્ટર|ટ્રક", _RATE), "vehicle_loan_other_rates"),

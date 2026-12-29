@@ -111,6 +111,9 @@ _UNIT = (("percent", r"\s*(?:%|percent|pratishat|प्रतिशत|परस
          ("day", r"[\s-]*(?:days?|din|दिन)"), ("lakh", r"\s*(?:lakhs?|lacs?|लाख)"), ("crore", r"\s*(?:crores?|karod|करोड़)"))
 
 
+_LEGAL = re.compile(r"solicitation|\birdai\b|market risks?|aagrah|आग्रह|जोखिम|आईआरडीए", re.I)
+
+
 def _split_question(text: str) -> tuple[str, str]:
     """(what is told, what is asked): the closing question decides how the next answer is read, so it is kept as it is."""
     parts = [s for s in re.split(r"(?<=[.!?।])\s+", text.strip()) if s]
@@ -280,6 +283,8 @@ class Writer:
         if not src or len(src[0]) > MAX_SOURCE:
             return None
         template, disp, spk, question = src
+        if _LEGAL.search(template):
+            return None                                     # a statutory line is said as approved ("IRDAI does not sell policies" became "we do not")
 
         def masked(t):
             return re.sub(r"\d", "#", redact(t))[:160]

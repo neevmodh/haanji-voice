@@ -33,7 +33,7 @@
   function row(i) {
     const time = i.status === "queued" ? `<span class="t${i.late ? " late" : ""}">${i.late ? "late, " : ""}${mmss(i.waiting_s)}</span>` : `<span class="t">${i.status === "accepted" ? esc(i.agent) : R.when(i.queued_at)}</span>`;
     return `<li class="${known.has(i.call_id) || first ? "" : "new"}"><button type="button" data-id="${esc(i.call_id)}"${i.call_id === chosen ? ' aria-current="true"' : ""}><span class="line"><b>${esc(team(i.department))}</b>${time}</span>
-      <small>${esc(i.ai_summary?.why || i.about || words(i.reason))}</small><small>${esc(i.language)} · ${i.verified ? "verified" : "not verified"}${i.priority >= 40 ? " · urgent" : ""}</small></button></li>`;
+      <small>${esc(i.ai_summary?.why || i.about || words(i.reason))}</small><small>${esc(i.language)} · ${i.verified ? "verified" : "not verified"}${i.priority >= 40 ? " · urgent" : ""}${i.callback && i.status !== "resolved" ? " · <b>call back needed</b>" : ""}</small></button></li>`;
   }
   const lead = (l) => `<li class="lead"><b>${esc(words(l.product))}</b><br>${esc(l.customer_ref)} · ${esc(l.language)}<br>Call back: ${esc(l.preferred_time)}<br><small>${esc(l.ref_id)}</small></li>`;
 
@@ -56,7 +56,7 @@
     const i = items.find((x) => x.call_id === chosen), box = $("case");
     if (!i) { box.innerHTML = `<p class="pick-one">${tab === "leads" ? "Leads are callers who said yes to a call back." : 'No call here. <a href="/call">Call HaanJi</a> and ask for a person, and the call appears within seconds.'}</p>`; drawn = ""; return; }
     const writing = asked.has(i.call_id + i.status) && !i.ai_summary && i.asking;
-    const now = JSON.stringify([i.call_id, i.status, i.ai_summary, writing, i.history, i.cost]);
+    const now = JSON.stringify([i.call_id, i.status, i.callback, i.ai_summary, writing, i.history, i.cost]);
     const clock = i.status === "queued" ? `${i.late ? "Late. " : ""}Waiting ${mmss(i.waiting_s)}, target ${mmss(i.target_s)}` : `${i.agent || "An agent"} picked up in ${mmss(i.answered_s)}${i.handled_s == null ? "" : `, handled in ${mmss(i.handled_s)}`}`;
     if (now === drawn) { $("clock").textContent = clock; return; }              // only the clock moved: an open list stays open
     drawn = now;
@@ -65,7 +65,7 @@
     const facts = { Caller: `${i.customer_first_name || "Name not known"}, ${i.verified ? (i.auth_tier > 1 ? "verified with a one-time code" : "verified by the last four digits") : "not verified yet"}`, Language: i.language,
       "Why a person": words(i.reason), "Changed in the bank": done, ...(i.specialist ? { Specialist: i.specialist } : {}) };
     box.innerHTML = `<div class="case-head"><div><h2>${esc(team(i.department))}</h2><p id="clock">${esc(clock)}</p>
-        <div class="chips">${i.priority >= 40 ? '<span class="chip bad">Urgent</span>' : ""}<span class="chip ${i.verified ? "ok" : "neutral"}">${i.verified ? "Verified" : "Not verified"}</span><span class="chip brand">${esc(i.language)}</span></div></div>${btn}</div>
+        <div class="chips">${i.callback && i.status !== "resolved" ? '<span class="chip bad">Call back needed</span>' : ""}${i.priority >= 40 ? '<span class="chip bad">Urgent</span>' : ""}<span class="chip ${i.verified ? "ok" : "neutral"}">${i.verified ? "Verified" : "Not verified"}</span><span class="chip brand">${esc(i.language)}</span></div></div>${btn}</div>
       <div class="case-main"><section class="note"><h3>Summary</h3>${i.ai_summary ? R.summary(i.ai_summary) : writing ? '<div class="gist-wait"><i></i><i></i><i></i></div><p class="small muted">OpenAI is reading the call…</p>' : `<p>${esc(i.summary)}</p>`}</section>
         <section><h3>AI cost of this call</h3>${R.cost(i.cost)}</section></div>
       <dl class="facts">${Object.entries(facts).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>

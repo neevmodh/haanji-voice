@@ -94,6 +94,10 @@ def sum_asked(text: str, intent: str) -> str | None:
     if intent in STARTS_FROM and re.search(r"\bemis?\b|ईएमआई|किस्त|ઈએમઆઈ|हप्ता", text, _F) and not _HELD.search(text) and (
             fd_quote.amount_in(text) and rate_in(text) and years_in(text)):
         return "loans"
+    # "5 lakh loan at 11% for 60 months": with the loan, the sum, the rate and the time all named, only the instalment is left to say
+    if intent in STARTS_FROM and re.search(_LOAN, text, _F) and not _HELD.search(text) and not _PLAIN_QUESTION.search(text) and (
+            fd_quote.amount_in(text) and rate_in(text) and years_in(text)):
+        return "loans"
     # "45 lakh ka ghar ka loan, 18 saal, kist kitni?": the loan, the sum and the time are named, so it can be worked out
     if intent in STARTS_FROM and re.search(_LOAN, text, _F) and _EACH_MONTH.search(text) and not _HELD.search(text) and fd_quote.amount_in(text) and years_in(text):
         return next((sid for sid in ("home_loan", "loans") if _COMPILED[sid][0][0].search(text)), None)

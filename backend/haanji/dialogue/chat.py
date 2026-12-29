@@ -79,7 +79,7 @@ _PROMISES = re.compile(r"\b(ho ja(y|e)?e?(ga|gi|nge)|mil ja(y|e)?e?(ga|gi)|befik
 _NOT_CHAT = re.compile(r"\b(fraud|scam|cheat\w*|dhokh\w*|promise|guarantee|approve\w*|court|case|advocate|vakil|police|rbi|ombudsman|complain\w*|shikayat)\b|"
                        r"धोखा|फ्रॉड|वकील|पुलिस|शिकायत|फसव|पोलीस|पोलिस|तक्रार|कोर्ट|છેતર|ફ્રોડ|વકીલ|પોલીસ|ફરિયાદ|કોર્ટ", re.I)
 # "aap ... rahi hain / dengi / lag rahe hain": a guess at the caller's gender
-_GENDER = re.compile(r"\baap\b[^.?!]*\b(rahi hain|rahi ho|dengi|karengi|sakti hain|gayi hain|thaki)\b|आप[^।?!]*(रही हैं|रही हो|देंगी|करेंगी|सकती हैं|गई हैं)|\b(sir|madam|ma'am|beta|bhai|didi|behen)\b", re.I)
+_GENDER = re.compile(r"\baap\b[^.?!]*\b(rahi hain|rahi ho|dengi|karengi|sakti hain|gayi hain|thaki)\b|आप[^।?!]*(रही हैं|रही हो|देंगी|करेंगी|सकती हैं|गई हैं)|\bchahti hain\b|चाहती हैं|\b(sir|madam|ma'am|beta|bhai|didi|behen)\b", re.I)
 _LEAVE = re.compile(r"\b(dobara|phir se|baad (mein|me)|later|again)\b[^.?!]*\bcall\b|\bcall\b[^.?!]*\b(dobara|baad|later|again|back)\b|hang up|phone rakh|दोबारा कॉल|बाद में कॉल", re.I)
 _HINDI_WORDS = re.compile(r"\b(hoon|hai|hain|main|kya|aap|aapki|mujhe|nahi|bataiye|boliye|ji|kaise|achha|rahi|maaf)\b", re.I)
 

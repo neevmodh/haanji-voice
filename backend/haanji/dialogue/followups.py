@@ -73,6 +73,9 @@ def sum_change(text: str) -> dict:
         f["years"], f["days"], rest = term[0] / 12, term[1], re.sub(r"\b(mein|me|in|after|baad|then|long|milega|milenge)\b|में|मे(?!\S)|बाद|मिलेगा|मिलेंगे|मध्ये|नंतर|मिळतील|માં|પછી|મળશે|मिळ\S+|होत\S+|होईल|किती|કેટલ\S*|થાય|થશે|आणि|અને", " ", fd_quote.without_term(rest), flags=_F)
         if not term[1]:
             del f["days"]
+    if f:                                            # "kya EMI kam ho sakti hai agar 7 saal karun?", "3 વર્ષ હોય તો?", "3 वर्षे असेल तर?"
+        rest = re.sub(r"\b(kya|karun|karu|karoon|kar(oon|un)?ga|lu|lun|loon|rakhun|kam|zyada|ho|sakt[aei]|can|could|my|less|lower|take|keep|do|monthly|mahin[ae])\b|"
+                      r"क्या|करूँ|करूं|लूँ|लूं|रखूँ|रखूं|असेल|असतील|केल\S*|घेतल\S*|तर(?![\u0900-\u0AFF])|હોય|કરું|લઉં|રાખું|તો(?![\u0900-\u0AFF])", " ", rest, flags=_F)
     if (amount := fd_quote.amount_in(rest)) and not re.search(r"(?<![\d,])\d{4}(?![\d,]|\s*[a-z\u0900-\u0AFF])", rest):      # four bare digits are a card ending
         f["amount"], rest = amount, _AMOUNT.sub(" ", rest)
     return f if f and not _left(rest).strip(" .,!?।-") else {}

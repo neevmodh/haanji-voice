@@ -158,6 +158,9 @@ def step(e: dict) -> dict:
         return {"type": "sms", "text": p.get("text", "")}
     if ev == "handoff":
         return {"type": "note", "shape": "agent", "text": f"Handed to a person: {str(p.get('department', '')).lower()} team. {p.get('summary', '')}".strip()}
+    if ev == "transfer_result":
+        return {"type": "note", "shape": "agent", "text": "A person answered and the caller was put through." if p.get("answered") else
+                "Nobody answered the transfer. The caller was told, and a call back is needed."}
     if ev == "call_closed":
         return {"type": "note", "shape": "key", "text": _CLOSED.get(p.get("outcome"), "The call ended.")}
     if ev == "csat":

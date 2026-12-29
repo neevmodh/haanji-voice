@@ -38,7 +38,8 @@ NOT_CHECKED = {"social_engineering", "secret_request", "fraud_report", "scam_ale
                "digits", "block_card", "unblock_card", "card_channel", "held_funds", "this_account", "say_in", "language_request", "sms_request", "send_money"}
 # replies that are already an honest limit, a step of a procedure or small talk
 FIXED = {"available_gap", "this_account", "cancelled", "offer_human", "ask_verify", "otp_sent", "which_account", "which_card", "thanks", "lang_ok", "fraud_first",
-         "maintenance_unknown", "loan_detail_unknown", "bill_detail_unknown", "renewal_unknown", "fd_quote", "emi_quote", "rate_by_profile", "sms_sent"}
+         "maintenance_unknown", "loan_detail_unknown", "bill_detail_unknown", "renewal_unknown", "fd_quote", "emi_quote", "rate_by_profile", "sms_sent",
+         "loan_for_emi", "loan_for_emi_ask", "emi_months", "emi_too_small", "emi_first", "simple_interest", "gold_price_ask", "gold_estimate", "fee_upto", "shortfall_charge", "shortfall_none"}
 LANGUAGE = {"en": "English", "hinglish": "Hinglish: everyday Hindi in Roman letters", "hi": "Hindi in Devanagari", "mr": "Marathi in Devanagari", "gu": "Gujarati script"}
 
 # The second line of defence: a product question ("home loan ka rate") that found its approved card is never turned into "I can't see that"

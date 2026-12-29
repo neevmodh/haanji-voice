@@ -68,8 +68,10 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
         if e["event"] == "handoff":
             p = e["payload"]
             items[cid] = {**p, "queued_at": e["ts"], "status": "queued", "history": [],
-                          "priority": priority(p), "agent": None, "answered_s": None, "handled_s": None,
+                          "priority": priority(p), "agent": None, "answered_s": None, "handled_s": None, "callback": False,
                           "target_s": URGENT_WITHIN_S if priority(p) >= 40 else ANSWER_WITHIN_S}
+        elif e["event"] == "transfer_result" and cid in items:
+            items[cid]["callback"] = not e["payload"].get("answered")
         elif e["event"] == "desk_action" and cid in items:
             it = items[cid]
             it["status"] = ACTIONS.get(e["payload"].get("action"), it["status"])
