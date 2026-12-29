@@ -108,12 +108,12 @@ window.CallRecord = (() => {
   }
   const rupees = (x) => (x > 0 && x < 0.005 ? "under ₹0.01" : `₹${x.toFixed(2)}`);
   const VOICE = { elevenlabs: "ElevenLabs", sarvam: "Sarvam" };
-  const voices = (c) => (c.voices || []).map((v) => VOICE[v] || v).join(" and ") || "ElevenLabs";
+  const voices = (c) => (c.voices || []).map((v) => VOICE[v] || v).join(" and ") || (c.speaking > 0 ? "ElevenLabs" : "not used");
   function cost(c) {
     if (!c) return `<p class="muted">Nothing to count.</p>`;
-    const parts = [["speaking", "Voice", voices(c)], ["listening", "Listening", "Sarvam"], ["models", "Thinking", "AI models"]].map(([k, n, who]) => ({ k, n, who, v: c[k] }));
+    const parts = [["speaking", "Voice", voices(c)], ["listening", "Listening", c.listening > 0 ? "Sarvam" : "not used"], ["models", "Thinking", "AI models"]].map(([k, n, who]) => ({ k, n, who, v: c[k] }));
     const rate = c.inr_per_minute;
-    return `<p class="cost-sum"><b>${rupees(c.inr)}</b>${rate == null ? `<span>${c.voice ? "Too short to give a cost per minute" : "Typed call: no voice was bought"}</span>`
+    return `<p class="cost-sum"><b>${rupees(c.inr)}</b>${rate == null ? `<span>${c.voice ? "Too short to give a cost per minute" : c.speaking > 0 ? "Typed call: nothing to listen to" : "Typed call: no voice was bought"}</span>`
       : `<span class="chip ${rate <= c.target ? "ok" : "warn"}">₹${rate.toFixed(2)} a minute</span>`}</p>
       <div class="cost-bar" aria-hidden="true">${parts.filter((p) => p.v > 0).map((p) => `<i class="c-${p.k}" style="flex-grow:${p.v}"></i>`).join("")}</div>
       <dl class="cost-parts">${parts.map((p) => `<dt class="c-${p.k}">${p.n} <small>${p.who}</small></dt><dd>${rupees(p.v)}</dd>`).join("")}</dl>
