@@ -350,7 +350,8 @@ function pickVoice(lang) {
 async function speak(text, lang, done) {
   if (useSarvam()) {
     try {
-      const res = await fetch(`/api/tts?lang=${lang}${state.slow ? "&slow=true" : ""}${state.calm ? "&calm=true" : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const res = await fetch(`/api/tts?lang=${lang}${state.slow ? "&slow=true" : ""}${state.calm ? "&calm=true" : ""}${state.token ? `&call=${state.call}&tape=false` : ""}`, { method: "POST",
+        headers: { "Content-Type": "application/json", ...(state.token ? { "X-HaanJi-State": state.token } : {}) }, body: JSON.stringify({ text }) });      // the call is named so that its cost counts this
       if (res.ok) {
         const a = await res.json();
         if (state.ended) return;

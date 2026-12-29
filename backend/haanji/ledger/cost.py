@@ -32,29 +32,29 @@ def _model_inr(p: dict, prices: dict) -> tuple[float, bool]:
     return (a * into + b * out) / 1e6, bool(total or p.get("tokens_in"))
 
 
-def _speech_price(evs: list[dict], prices: dict) -> tuple[float, list[str]]:
-    """(rupees for 1,000 characters, whose voices spoke). Calls before 29 December 2026 did not record it: priced as ElevenLabs."""
+def _speech_price(evs: list[dict], prices: dict) -> tuple[float, list[str], int]:
+    """(rupees for 1,000 characters, whose voices spoke, characters they are known to have said). Calls before 29 December 2026 did not record it: priced as ElevenLabs."""
     said: dict[str, int] = defaultdict(int)
     for e in evs:
         if e["event"] == "voice_metric" and e["payload"].get("name") == "spoken_by":
             said[e["payload"].get("voice") or ""] += e["payload"].get("value") or 0
     dear, total = prices["speaking_usd_per_1k_chars"] * prices["usd_inr"], sum(said.values())
     if not total:
-        return dear, []
-    return sum(n * (prices["speaking_sarvam_inr_per_1k_chars"] if who == "sarvam" else dear) for who, n in said.items()) / total, sorted(w for w, n in said.items() if n)
+        return dear, [], 0
+    return sum(n * (prices["speaking_sarvam_inr_per_1k_chars"] if who == "sarvam" else dear) for who, n in said.items()) / total, sorted(w for w, n in said.items() if n), total
 
 
 def one(evs: list[dict], prices: dict = PRICES) -> dict:
-    """What the AI of one call cost, any length. A typed call buys models only, no listening and no voice."""
+    """What the AI of one call cost, any length. A typed call buys no listening, and only the speech that was made for it."""
     turns = [e for e in evs if e["event"] == "turn"]
     voice = any(e["event"] == "latency" for e in evs)
     end = next((e["ts"] for e in evs if e["event"] == "call_closed"), (turns or evs)[-1]["ts"])
     seconds = max(0.0, (datetime.fromisoformat(end) - datetime.fromisoformat(evs[0]["ts"])).total_seconds())
     chars = sum(len(e["payload"].get("text") or "") for e in turns if e["payload"].get("role") == "agent")
-    per_1k, voices = _speech_price(evs, prices)
+    per_1k, voices, said = _speech_price(evs, prices)
     models = [_model_inr(e["payload"], prices) for e in evs if e["event"] == "llm_turn"]
     row = {"voice": voice, "seconds": seconds, "minutes": seconds / 60, "listening": seconds / 60 * prices["listening_inr_per_minute"] if voice else 0.0,
-           "speaking": chars / 1000 * per_1k if voice else 0.0, "models": sum(m[0] for m in models),
+           "speaking": (chars if voice else said) / 1000 * per_1k, "models": sum(m[0] for m in models),
            "characters": chars, "voices": voices, "model_calls": len(models), "guessed": sum(not m[1] for m in models)}
     row["inr"] = row["listening"] + row["speaking"] + row["models"]
     row["inr_per_minute"] = row["inr"] / row["minutes"] if row["minutes"] else 0.0
