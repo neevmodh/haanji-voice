@@ -30,7 +30,7 @@ Our own scripted calls of 0.6 to 1.5 minutes come to ₹1.10 to ₹2.90 for spee
 - The ledger moves from SQLite to Postgres (same hash-chain scheme, one chain per day or per shard).
 - Streaming voice and the Twilio phone adapter (`/telephony/twilio/*`) run on a long-lived host: build the `Dockerfile` and point the carrier's webhook at `https://<host>/telephony/twilio/voice`. Set `TWILIO_AUTH_TOKEN` so the webhook rejects unsigned requests.
 
-**Render (recommended host).** `render.yaml` is a Blueprint: in Render choose New → Blueprint, pick this repo, paste `SARVAM_API_KEY` and `TWILIO_AUTH_TOKEN` when asked (the state key and staff token are generated). Use the Starter plan: the free plan sleeps and would drop the first call. The ledger lives in `/tmp` there, so it resets on each deploy until a shared database is added. Vercel keeps serving the product site.
+**Render (an alternative, not used now).** The live site runs on one AWS server in Mumbai. `render.yaml` is a Blueprint: in Render choose New → Blueprint, pick this repo, paste `SARVAM_API_KEY` and `TWILIO_AUTH_TOKEN` when asked (the state key and staff token are generated). Use the Starter plan: the free plan sleeps and would drop the first call. The ledger lives in `/tmp` there, so it resets on each deploy until a shared database is added.
 - Rate limits per caller number and per IP; timeouts and retries on speech providers with a browser or human fallback.
 
 ## Reliability rules
@@ -41,7 +41,7 @@ Our own scripted calls of 0.6 to 1.5 minutes come to ₹1.10 to ₹2.90 for spee
 
 ## Security and data handling
 
-- The repository, tests and benchmarks use synthetic data. AU's package stays in `data/private/` (gitignored; a pre-commit hook blocks it and `.env`). The live demo runs on two derived files from it: to deploy them, temporarily allow `data/private/au_bank.json` and `data/private/au_fact_cards.yaml` in `.vercelignore` (do not commit that change), set `HAANJI_BANK_DATA` and `HAANJI_KB` to those paths in Vercel, deploy, then restore `.vercelignore`. Without that, a deploy serves the synthetic data.
+- The repository, tests and benchmarks use synthetic data. AU's package stays in `data/private/` (gitignored; a pre-commit hook blocks it and `.env`). The live site on AWS reads files derived from it, which are copied to the server only and mounted read-only. For a Vercel copy (not used since 27 December 2026), temporarily allow `data/private/au_bank.json` and `data/private/au_fact_cards.yaml` in `.vercelignore` (do not commit that change), set `HAANJI_BANK_DATA` and `HAANJI_KB` to those paths in Vercel, deploy, then restore `.vercelignore`. Without that, a deploy serves the synthetic data.
 - Secrets come from environment variables; nothing is logged in clear.
 - The ledger stores redacted text and last-4 digits only; OTPs are compared as HMACs and never stored.
 

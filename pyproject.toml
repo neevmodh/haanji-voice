@@ -37,7 +37,7 @@ packages = ["backend/haanji"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["backend"]
+pythonpath = ["backend", "."]
 
 [tool.vercel]
 entrypoint = "app:app"

@@ -23,7 +23,7 @@ def test_moves_used_earlier_in_the_call_stay_marked_and_reset_per_call():
 def test_landing_page_shows_only_the_live_languages_and_proven_figures():
     page = Path("site/index.html").read_text()
     assert 'class="langs full"' in page and 'coming soon' not in page.lower()
-    assert "0.9 s" in page and "0.62 s" not in page and "184/184" in page and "0.4–1.2 s" not in page
+    assert "1.5 s" in page and "0.9 s" not in page and "0.62 s" not in page and "184/184" in page and "0.4–1.2 s" not in page
 
 
 def test_filtered_cards_really_hide():

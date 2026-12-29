@@ -89,13 +89,12 @@ Every reply is one of five moves: **Answer, Clarify, Confirm, Act, Transfer**.
 
 - Marathi and Gujarati reply packs: built, awaiting native-speaker review.
 - Sarvam voices per language: built, final voice not yet chosen by ear.
-- Streaming voice and a Twilio phone route: running on real calls to Indian mobiles since 17 Dec 2026 (replies began a median 0.62 s after the end of the caller's turn was detected, about 1.4 s after their last sound). Trial account, laptop host; live transfer not yet tried on a live line.
+- Streaming voice and a Twilio phone route: running on real calls to Indian mobiles since 17 Dec 2026 (replies began a median 0.62 s after the end of the caller's turn was detected, about 1.4 s after their last sound). Since 25 Dec 2026 it runs on the AWS server; a real transfer to a person worked on 27 and 29 Dec. Trial account.
 - Optional language model for unclear turns, card choice and wording, behind input and output guards.
 
 ### Could (after the prototype)
 
 - A shared database so the live dashboard and desk see every server instance.
-- A person joining the call's audio after a transfer.
 - More knowledge cards from AU's documents, and more reply packs.
 - Voice biometrics as an extra identity layer.
 
@@ -110,29 +109,29 @@ Every reply is one of five moves: **Answer, Clarify, Confirm, Act, Transfer**.
 
 ## 8. Success measures
 
-| Measure | Target | Result (17 Dec 2026) |
+| Measure | Target | Result (29 Dec 2026) |
 |---|---|---|
 | Scripted journeys pass | 100% | 36/36 and 15/15 |
 | Control violations in the ledger audit | 0 | 0 |
 | AU's test cases routed correctly (private run) | 100% | 184/184 |
-| Held-out phrasing, rules only | no wrong intents | 25/40 understood, 0 wrong |
-| Held-out phrasing with the model fallback | above 80% | 35/40 (87.5%) |
+| Held-out phrasing, rules only | no wrong intents | 29/40 understood (25/40 the first time), 0 wrong |
+| AU's 184 turns with the live AI models | above 95% | 175 to 182 in different runs |
 | Phone-band audio understood, 8 languages, to 5 dB noise | above 95% | 60/60 |
 | Whole calls through the streaming session | 100% | 26/26 |
-| Live voice turn | about 1 s | 0.8–1.4 s |
-| Automated tests | all pass | 910 pass |
+| Live voice turn | about 1 s | 1.5 s median, 3.6 s p90 |
+| Automated tests | all pass | 3,103 pass |
 
 ## 9. Architecture in one line
 
-Speech to text (Sarvam Saaras), then understanding (rules first, optional model), then the five-move engine, which asks
+Speech to text (Sarvam Saaras), then understanding (OpenAI, with Gemma 4 and rules behind it), then the five-move engine, which asks
 the fact-card knowledge base or the Policy Gate. The gate alone reaches the simulated core banking. Templates with
-Indian number speech feed text to speech (Sarvam Bulbul). Every step is written to the hash-chained, encrypted ledger
+Indian number speech feed text to speech (ElevenLabs, Sarvam as the spare). Every step is written to the hash-chained, encrypted ledger
 that feeds the dashboard and the agent desk. Details: [architecture.md](architecture.md).
 
 ## 10. Data
 
 - **In the repository:** synthetic customers and sample knowledge cards, so anyone can run every test.
-- **On the live demo:** AU's dummy-data package (100 customers, 52 knowledge cards from AU's documents and rate sheet).
+- **On the live demo:** AU's dummy-data package (100 customers, 152 knowledge cards from AU's documents and rate sheet).
   It stays out of git, although the repository is private; [au-package-manifest.md](au-package-manifest.md) lists file
   names only.
 

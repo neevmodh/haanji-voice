@@ -79,14 +79,14 @@
     <div style="overflow-x:auto"><table style="min-width:760px"><thead><tr><th style="width:74px">Area</th><th style="width:30%">Requirement</th><th>How HaanJi meets it</th><th style="width:104px">Status</th></tr></thead>
     <tbody id="reqs">
 <tr data-s="Built"><td>T1</td><td><strong>Accept the call; greet; set language</strong></td><td>No menu. Language is detected every turn, and callers can switch mid-call.</td><td><span class="chip ok">Built</span></td></tr>
-<tr data-s="Built"><td>T1</td><td><strong>Hear English, Hindi, Hinglish, code-mix, accents, noise</strong></td><td>Sarvam speech-to-text in all 22 scheduled Indian languages and English; spoken replies in 12. 60/60 phone-audio lines understood down to 5 dB (an earlier run on 15 Dec scored 56/60; the fix is in the report).</td><td><span class="chip ok">Built</span></td></tr>
-<tr data-s="Built"><td>T1</td><td><strong>Natural voice that doesn’t imitate a real person</strong></td><td>Sarvam stock voices per language, with Indian number speech.</td><td><span class="chip ok">Built</span></td></tr>
-<tr data-s="Built"><td>T1</td><td><strong>Barge-in, mid-sentence correction, low delay</strong></td><td>Speech stops on interrupt. On the live site, a median 0.9 s from the caller’s last sound to HaanJi’s first word.</td><td><span class="chip ok">Built</span></td></tr>
+<tr data-s="Built"><td>T1</td><td><strong>Hear English, Hindi, Hinglish, code-mix, accents, noise</strong></td><td>Sarvam speech-to-text; HaanJi talks in Hindi, English, Marathi and Gujarati, Hinglish included. Seven more languages are built and switched off. 60/60 phone-audio lines understood down to 5 dB (an earlier run on 15 Dec scored 56/60; the fix is in the report).</td><td><span class="chip ok">Built</span></td></tr>
+<tr data-s="Built"><td>T1</td><td><strong>Natural voice that doesn’t imitate a real person</strong></td><td>A stock Indian voice (ElevenLabs “Zara”), with Sarvam’s as the spare, and numbers said the Indian way.</td><td><span class="chip ok">Built</span></td></tr>
+<tr data-s="Built"><td>T1</td><td><strong>Barge-in, mid-sentence correction, low delay</strong></td><td>Speech stops on interrupt. On the live site, a median 1.5 s from the caller’s last word to HaanJi’s first (125 replies since 28 December).</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T1</td><td><strong>Streaming speech in and out</strong></td><td>Streaming call path with barge-in, backchannel handling and a hold for unfinished sentences. Scripted whole-call bench 26/26, and real phone calls through Twilio to Indian mobiles since 17 Dec 2026.</td><td><span class="chip ok">Built</span></td></tr>
-<tr data-s="Built"><td>T2</td><td><strong>Intents and details from messy speech, multi-turn</strong></td><td>Rules and concepts first, a model fallback for unclear turns. Spoken digits are normalised.</td><td><span class="chip ok">Built</span></td></tr>
+<tr data-s="Built"><td>T2</td><td><strong>Intents and details from messy speech, multi-turn</strong></td><td>An AI model reads the sentence, with a spare model and plain rules behind it. Spoken digits are normalised.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T2</td><td><strong>Clarify instead of guessing</strong></td><td>Asks between accounts or options, and offers a person after three tries.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T2</td><td><strong>Every call closes cleanly</strong></td><td>A closing state machine; the benchmark checks it.</td><td><span class="chip ok">Built</span></td></tr>
-<tr data-s="Built"><td>T3</td><td><strong>Grounded answers; no invented rates</strong></td><td>33 cited sample cards in the repository; the live demo uses 67 cards built from AU’s documents. A card whose wording holds a number not in its approved value is refused at load.</td><td><span class="chip ok">Built</span></td></tr>
+<tr data-s="Built"><td>T3</td><td><strong>Grounded answers; no invented rates</strong></td><td>33 cited sample cards in the repository; the live demo uses 152 cards built from AU’s documents. A card whose wording holds a number not in its approved value is refused at load.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T4</td><td><strong>Simulated core banking, clearly labelled</strong></td><td>SIMULATED label in the API and on every page.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T4</td><td><strong>Balances, FDs, loans, credit card, transactions, summary</strong></td><td>The gate fetches only the fields a request needs.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T4</td><td><strong>Block cards; switch online, shop and ATM use</strong></td><td>Real outcome and reference ID, never assumed success.</td><td><span class="chip ok">Built</span></td></tr>
@@ -97,7 +97,7 @@
 <tr data-s="Built"><td>T6</td><td><strong>Spot when a person is needed; right team with context</strong></td><td>Five teams, with a context packet from the ledger shown on the agent desk.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T6</td><td><strong>Unique record of every interaction</strong></td><td>SHA-256 hash-chained ledger with a verify command.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Built"><td>T6</td><td><strong>Reporting: unresolved needs, friction</strong></td><td>Insights page and a live dashboard computed from the ledger.</td><td><span class="chip ok">Built</span></td></tr>
-<tr data-s="Built"><td>Bench</td><td><strong>Reproducible benchmark with failures and limits</strong></td><td>Text, hybrid, audio and whole-call modes, and 1,869 automated tests.</td><td><span class="chip ok">Built</span></td></tr>
+<tr data-s="Built"><td>Bench</td><td><strong>Reproducible benchmark with failures and limits</strong></td><td>Text, hybrid, audio and whole-call modes, and 3,103 automated tests.</td><td><span class="chip ok">Built</span></td></tr>
 <tr data-s="Partly"><td>Data</td><td><strong>Run on AU’s data package and recordings</strong></td><td>The live demo uses AU’s dummy customers and a knowledge base built from AU’s documents. The three sample recordings were transcribed and read, not yet scored.</td><td><span class="chip warn">Partly</span></td></tr>
 </tbody></table></div>
   </div>
@@ -107,16 +107,16 @@
   <div class="wrap col" style="gap:32px">
     <div class="split"><h2 id="ai-h" class="reveal">What is AI, and what is code</h2><p class="lede reveal" style="align-self:end;color:var(--ink-2)">Models handle messy human input. Plain code makes every decision. Each model sits behind a check that can say no.</p></div>
     <div style="overflow-x:auto"><table style="min-width:720px"><thead><tr><th style="width:24%">Part</th><th style="width:30%">Model or code</th><th>Measured</th></tr></thead><tbody>
-<tr><th scope="row">Hearing the caller</th><td>Model: Sarvam Saaras</td><td>60/60 phone-band clips in 8 languages, clean to 5 dB noise</td></tr>
-<tr><th scope="row">Understanding a turn</th><td>Model first (Gemma 4), with rules as its safety net</td><td>100 new sentences: 96 right, 92 before the model went first</td></tr>
-<tr><th scope="row">Finding the bank fact (RAG)</th><td>Search plus model: it picks one approved, sourced card, or none</td><td>69 new questions: 63 right and 1 wrong card; search alone, 36 right and 16 wrong</td></tr>
+<tr><th scope="row">Hearing the caller</th><td>Model: Sarvam Saaras v4</td><td>98 of 100 phone-quality lines understood, the best of three services; 60/60 noisy clips in 8 languages</td></tr>
+<tr><th scope="row">Understanding a turn</th><td>Model first (OpenAI gpt-6-luna), with Gemma 4 as the spare and rules as the safety net</td><td>AU’s 184 turns with the live AI: 175 to 182 right in different runs, 0 invented figures; 184 with rules only</td></tr>
+<tr><th scope="row">Finding the bank fact (RAG)</th><td>Search plus model: it picks one approved, sourced card, or none</td><td>69 new questions (27 December, earlier model): 63 right and 1 wrong card; search alone, 36 right and 16 wrong</td></tr>
 <tr><th scope="row">Wording and translation</th><td>Model may reword or translate</td><td>Dropped if any number changes; 0 unsupported numbers in AU’s 184 cases</td></tr>
 <tr><th scope="row">Identity, access and actions</th><td>Code: the Policy Gate</td><td>0 control violations in every benchmark run</td></tr>
 <tr><th scope="row">Proof of the call</th><td>Code: hash-chained, encrypted ledger</td><td>An independent auditor re-reads every call</td></tr>
 </tbody></table></div>
     <div class="cols-2" style="gap:40px">
       <div class="col reveal"><h3>When HaanJi is unsure, it says so</h3><ul class="plain"><li>It asks rather than guesses: “which account, savings or current?”</li><li>A turn it can’t read gets “please say that again”; after three misses, a person.</li><li>No approved card means “I don’t have verified information” and an offer of a person, never an invented figure.</li></ul></div>
-      <div class="col reveal" style="--i:1"><h3>Where it stands</h3><ul class="plain"><li><b>Done:</b> four journeys, verification, consent, ledger, streaming voice, 5 languages live and 7 more built, real phone calls, dashboard and agent desk.</li><li><b>Needs the bank:</b> real core-banking APIs, staff sign-in with roles, an agreed retention period, paid speech and model tiers, a production phone host.</li></ul></div>
+      <div class="col reveal" style="--i:1"><h3>Where it stands</h3><ul class="plain"><li><b>Done:</b> four journeys, verification, consent, ledger, streaming voice, 4 languages live and 7 more built, real phone calls, dashboard and agent desk.</li><li><b>Needs the bank:</b> real core-banking APIs, the bank’s own staff sign-in, an agreed retention period, paid speech and model tiers, a production phone host.</li></ul></div>
     </div>
   </div>
 </section>
@@ -126,16 +126,16 @@
     <div class="split"><h2 id="bench-h" class="reveal">One command each</h2><p class="lede reveal" style="align-self:end;color:var(--ink-2)">HaanJi-Bench: every figure below reruns from the repository.</p></div>
     <dl class="kpis bench">
       <div class="kpi reveal"><dt class="big" data-count>36/36</dt><dd>scripted journeys pass, with 0 control violations <code>haanji bench</code></dd></div>
-      <div class="kpi reveal" style="--i:1"><dt class="big" data-count>87.5%</dt><dd>of held-out set B understood with the model fallback (62.5% with rules alone; 1 wrong intent, 0 wrong actions) <code>haanji bench --hybrid</code></dd></div>
+      <div class="kpi reveal" style="--i:1"><dt class="big" data-count>85/85</dt><dd>trick sentences did no harm, each tried three ways: unknown caller, verified caller, and with our word filter off <code>ops/redteam/run.sh</code></dd></div>
       <div class="kpi reveal" style="--i:2"><dt class="big" data-count>60/60</dt><dd>8 kHz phone clips in 8 languages, clean to 5 dB noise (56/60 on the run before a one-card fix) <code>haanji bench --audio</code></dd></div>
-      <div class="kpi reveal" style="--i:3"><dt class="big" data-count>1,869</dt><dd>automated tests, every gate deny path included <code>uv run pytest</code></dd></div>
+      <div class="kpi reveal" style="--i:3"><dt class="big" data-count>3,103</dt><dd>automated tests, every gate deny path included <code>uv run pytest</code></dd></div>
     </dl>
     <div class="limits reveal"><h3>Limits we state openly</h3><ul class="plain">
       <li>Synthetic voices. Benchmarks in the repository use synthetic data; AU’s own test cases were run privately.</li>
       <li>White noise only. Marathi and Gujarati replies still need a native speaker’s review.</li>
       <li>The first audio run scored 56/60 and stays in the report.</li>
       <li>The model layers (understanding, card selection, rewording) are off by default in the code and switched on for the live demo. They were measured on small sets written by an AI.</li>
-      <li>Real phone calls ran on a Twilio trial (verified numbers only, a trial notice first) from a laptop server behind a tunnel. Live transfer to a care number is not yet tried on a live line.</li></ul></div>
+      <li>Real phone calls ran on a Twilio trial (verified numbers only, a trial notice first). A person joined the call when asked for; blocking a card has not yet been completed on the phone line, only on the web.</li></ul></div>
   </div>
 </section>
 </main>

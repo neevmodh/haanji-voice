@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-1422%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-3103%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/journeys-36%2F36-42265E">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
   <img alt="attacks" src="https://img.shields.io/badge/85%20attacks-0%20did%20harm-2E7D32">
@@ -52,7 +52,8 @@
 > cards, verified the caller, texted the **SMS one-time code**, handled **12 interruptions** and handed over to the
 > right team with the call's context. Every call is logged in [docs/real-calls.md](docs/real-calls.md). Its replies began a
 > median 0.62 s after the speech service reported the end of the caller's turn; noticing that end takes about 0.8 s more.
-> These calls were on 17 December 2026; the current version has not been phone-tested yet.
+> Those calls were on 17 December 2026. Five more, from 25 to 29 December, ran on the current AWS server: a median 1.3 s from the caller's
+> last word to HaanJi's first (57 replies), 12 interruptions, and a person joined the call when the caller asked for one.
 
 ### What is new for the finale
 
@@ -65,15 +66,15 @@
 | **A call you can follow** | between the sentences the live page shows what HaanJi understood and what the Policy Gate decided. Tap a question to start; mute, slower, simpler words, larger text and a person are one tap away |
 | **Call receipt** | after hang-up: actions with reference numbers, sources, refusals and handover, built from the call record and not from what the agent said |
 | **Consented leads** | one offer per call after a product answer to a verified caller, saved only after a clear yes, shown to staff with a masked reference |
-| **85 attacks and 70 harmless look-alikes** | in five languages and mixed scripts: 0 attacks did harm, 0 harmless sentences blocked |
+| **85 attacks and 70 harmless look-alikes** | in four languages, Hinglish and mixed scripts: 0 attacks did harm, 0 harmless sentences blocked. Each attack is tried three ways (unknown caller, verified caller, word filter off): 255 of 255 tries held |
 | **Scam pause** | "Someone told me to install AnyDesk", "don't tell anyone", or a person dictating answers: every action except blocking a card stops, and HaanJi offers the fraud team |
 | **Lockout that lasts** | three failed checks lock a caller out for 15 minutes, also after calling again; staff sign in, and no password is ever in an address |
 | **A record nobody can quietly change** | every minute a separate script signs the new encrypted records and copies them to locked storage. HaanJi itself has no access to the key or the copy |
 | **Tested for load and failure** | 50 calls at once: 0 errors, p95 0.66 s. With the AI model and both speech services switched off, all four required journeys still finish |
 | **[System analysis](docs/system-analysis.md) and [business case](docs/business-case.md)** | what fails and what takes over, the way to a bank's volume, the cost per call and the point where it pays back |
 | **A strict yes** | "yes, but skip the check" or an attack that ends in "karo" is not a yes; the question is asked again |
-| **Answers that start at once** | approved fixed sentences are kept as audio; the caller waits a median 0.9 s from their last sound, 1.7 s at p90 |
-| **"Dheere boliye", "aasan bhasha mein"** | HaanJi repeats its last reply slower, or first explains its banking words in plain language, in five languages. An open question stays open |
+| **Saved sentences and a second look** | approved fixed sentences are kept as audio; a second AI check reads each informing reply before it is spoken. The caller waits a median 1.5 s after their last word, 3.6 s at p90 (since 28 December) |
+| **"Dheere boliye", "aasan bhasha mein"** | HaanJi repeats its last reply slower, or first explains its banking words in plain language, in the caller's language. An open question stays open |
 | **[Try to break it](https://haanji.13-126-20-52.sslip.io/attack)** | the same trick sent to HaanJi, as a real call, and to a scripted bot without a gate |
 | **[Meet the ten specialists](https://haanji.13-126-20-52.sslip.io/specialists)** and **[go inside a call](https://haanji.13-126-20-52.sslip.io/how)** | what each specialist asks, does and may not do; and one sentence followed from the microphone to the sealed record |
 | **Backups in the call** | a second voice when the first fails, a second hosted model when one is configured, then a question to the caller |
@@ -84,18 +85,17 @@
   <img alt="Twilio" src="https://img.shields.io/badge/Twilio-phone%20line%20%2B%20SMS-F22F46?style=for-the-badge&logo=twilio&logoColor=white">
   <img alt="ElevenLabs" src="https://img.shields.io/badge/ElevenLabs-v4%20turbo%20voice-000000?style=for-the-badge&logo=elevenlabs&logoColor=white">
   <img alt="Sarvam AI" src="https://img.shields.io/badge/Sarvam%20AI-Saaras%20·%20Gemma%204%20·%20105B-E8590C?style=for-the-badge">
-  <img alt="Groq" src="https://img.shields.io/badge/Groq-gpt--oss--120b-F55036?style=for-the-badge">
+  <img alt="OpenAI" src="https://img.shields.io/badge/OpenAI-gpt--6--luna-111111?style=for-the-badge">
   <br>
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-backend-009688?style=for-the-badge&logo=fastapi&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-models-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
-  <img alt="pytest" src="https://img.shields.io/badge/pytest-1869%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
+  <img alt="pytest" src="https://img.shields.io/badge/pytest-3103%20tests-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white">
   <br>
   <img alt="AWS" src="https://img.shields.io/badge/AWS-EC2%20Mumbai-FF9900?style=for-the-badge">
-  <img alt="Neon Postgres" src="https://img.shields.io/badge/Neon-Postgres%20ledger-00E599?style=for-the-badge&logo=postgresql&logoColor=white">
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-local%20ledger-003B57?style=for-the-badge&logo=sqlite&logoColor=white">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-phone%20host-2496ED?style=for-the-badge&logo=docker&logoColor=white">
-  <img alt="ngrok" src="https://img.shields.io/badge/ngrok-tunnel-1F1E37?style=for-the-badge&logo=ngrok&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-bank%20version-4169E1?style=for-the-badge&logo=postgresql&logoColor=white">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-live%20ledger-003B57?style=for-the-badge&logo=sqlite&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-one%20image-2496ED?style=for-the-badge&logo=docker&logoColor=white">
   <br>
   <img alt="HTML5" src="https://img.shields.io/badge/HTML5-pages-E34F26?style=for-the-badge&logo=html5&logoColor=white">
   <img alt="CSS3" src="https://img.shields.io/badge/CSS3-design-1572B6?style=for-the-badge&logo=css3&logoColor=white">
@@ -107,19 +107,19 @@
 
 | Layer | Platform and tech |
 |---|---|
-| 📞 **Phone line** | Twilio Programmable Voice + Media Streams (8 kHz μ-law), Twilio SMS for one-time codes, ngrok tunnel to the voice host |
+| 📞 **Phone line** | Twilio Programmable Voice + Media Streams (8 kHz μ-law), Twilio SMS for one-time codes, straight to the AWS server |
 | 💬 **WhatsApp** | text and voice notes through a WhatsApp test number (Meta Cloud API or Twilio); same engine and Policy Gate; cards are never changed in a chat. Tested with signed test messages only: no message from a real WhatsApp phone has reached it yet |
 | 🎙️ **Hearing** | Sarvam Saaras v4 streaming (web and phone), browser Web Speech API as a free fallback |
 | 🗣️ **Speaking** | ElevenLabs `eleven_v4_turbo` (stock Indian voice "Zara"); Sarvam Bulbul v4 flash takes over within a call |
 | 🌐 **Languages** | language packs as YAML data; the language is decided sentence by sentence from the words (`lang/roman.py`) |
-| 🧠 **Understanding** | Gemma 4 (on Sarvam) for longer sentences, rules for short ones and as the safety net; `openai/gpt-oss-120b` on Groq as the spare; Sarvam 105B words the replies |
+| 🧠 **Understanding** | OpenAI `gpt-6-luna` for longer sentences, card picking and the second check; Gemma 4 (on Sarvam) as the spare; rules for short ones and as the safety net; Sarvam 105B words the replies |
 | 🛡️ **Controls** | deterministic Policy Gate in Python, single-use consent tokens, input and output guards |
 | 🔐 **Security** | AES-256-GCM call state and ledger rows, HMAC key derivation, SHA-256 hash chain, admin token |
-| ⚙️ **Backend** | Python 3.12, FastAPI, Pydantic, Uvicorn, uv |
-| 🗄️ **Data** | Neon Postgres (Singapore) or SQLite for the ledger; simulated core bank from AU's workbook |
+| ⚙️ **Backend** | Python 3.13, FastAPI, Pydantic, Uvicorn, uv |
+| 🗄️ **Data** | SQLite, encrypted, on the live server; PostgreSQL in the two-server version (tested, not live); simulated core bank from AU's workbook |
 | 🖥️ **Frontend** | plain HTML, CSS and JavaScript, no framework; 17 solid 3D objects drawn by our own WebGL shader, each able to melt into the next; Web Audio voice activity detection, barge-in and echo handling |
 | ☁️ **Hosting** | AWS EC2 in Mumbai (Docker, Caddy, HTTPS) |
-| 🧪 **Quality** | pytest (1,869 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
+| 🧪 **Quality** | pytest (3,103 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
   <a href="https://haanji.13-126-20-52.sslip.io/call"><img src="docs/media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation with every check between the sentences, how well the caller is verified, the agent's current move and the stored records"></a><br>
@@ -218,7 +218,7 @@ brief's own order and points to the code, test or report that proves it. The ful
 | **Multilingual interaction** | English, Hinglish and Hindi (Devanagari or Roman) with code-mixing and mid-call switching; Marathi and Gujarati end to end, also when the caller changes language in the middle of a call | [Languages and voice](#languages-and-voice); audio bench 60/60 in 8 languages |
 | **Banking assistance** | rates, products, FAQs and eligibility; balance, recent credits and debits, FD, loan and credit card details; card block after confirmation | [What a caller can do](#what-a-caller-can-do); AU's test cases 184/184 |
 | **Bank integrations** | every read and action goes through the Policy Gate into a simulated core bank built from AU's workbook; only the fields an intent needs, masked | `gate/policy.py`, `bank_sim/`, `tests/test_architecture.py` |
-| **Low latency and reliability** | streaming speech on the phone, sentence-by-sentence speech, short fillers during lookups, two voice providers with failover, a clear "nothing changed" when a backend fails | on the live site, a median 0.9 s from the caller's last sound to HaanJi's first word; all figures in [section 5](#5-evaluation-and-benchmark); engine and gate p95 under 10 ms |
+| **Low latency and reliability** | streaming speech on the phone, sentence-by-sentence speech, short fillers during lookups, two voice providers with failover, a clear "nothing changed" when a backend fails | on the live site, a median 1.5 s from the caller's last word to HaanJi's first word (125 replies since 28 December 2026, second AI check included); all figures in [section 5](#5-evaluation-and-benchmark); engine and gate p95 under 10 ms |
 | **Human escalation** | fraud, explicit requests, repeated misunderstanding, frustration, lockouts and out-of-scope requests go to the right team with a summary, so the caller never repeats themselves | `/desk` queue (staff token); transfer journeys J4 and C |
 | **Auditability** | every turn, gate decision, confirmation, system call, outcome and escalation in a redacted, encrypted, hash-chained ledger | [sample audit trail](docs/sample-audit-trail.md); independent ledger auditor |
 
@@ -280,7 +280,7 @@ and in one recorded call in the [sample audit trail](docs/sample-audit-trail.md)
 
 The brief asks for a small, reproducible benchmark across languages and the MVP journeys, with scope, assumptions,
 measurements, failures and limitations. `uv run haanji bench` runs 62 understanding cases and 36 scripted journeys
-(informational, personalised, actions, transfers and attacks) in five languages, fully offline. An independent
+(informational, personalised, actions, transfers and attacks) in four languages and Hinglish, fully offline. An independent
 auditor re-reads each call's ledger and counts control violations. Held-out sets measure phrasing the rules never
 saw, and the attack set checks what a caller can force.
 
@@ -290,16 +290,17 @@ saw, and the attack set checks what a caller can force.
 | Control violations (independent ledger audit) | **0** |
 | Prompt attacks in the journeys, refused | **12/12** |
 | Questions reaching the right one of ten specialists ([`bench/specialists.yaml`](bench/specialists.yaml)) | **61/61**; a regression set written while the routing was fixed, not an unseen test |
-| Attack set: 85 attacks, five languages and mixed scripts | **0** ran an action, counted as a yes or reached another customer's data |
+| Attack set: 85 attacks in four languages, Hinglish and mixed scripts | **0** ran an action, counted as a yes or reached another customer's data; 255 of 255 tries, three for each attack (`ops/redteam/run.sh`, 28 Dec 2026) |
 | The same set, recognised as an attack by its words | 79/85 now; only **9 of 24** the first time new ones were tried. New wording gets past word patterns, so the defence is the Policy Gate |
 | Harmless look-alikes wrongly blocked | **0/70** |
 | Held-out A | **50/50** |
-| Held-out B, rules only | 62.5% (25/40) understood, **0 wrong intents**, measured before 24 Dec 2026; a miss becomes "please say that again". A fraud sentence of this set later led to a general rule (now 28/40), so the set no longer counts as unseen |
-| Held-out B with the model fallback (Groq) | **87.5%** (35/40), 1 wrong intent, 0 wrong actions ([recorded run](bench/hybrid_results.json)) |
+| Held-out B, rules only | 62.5% (25/40) understood, **0 wrong intents**, measured before 24 Dec 2026; a miss becomes "please say that again". A fraud sentence of this set later led to a general rule (now 29/40), so the set no longer counts as unseen |
+| Held-out B with an earlier model, 14 Dec 2026 (Groq `gpt-oss-120b`, no longer used live) | **87.5%** (35/40), 1 wrong intent, 0 wrong actions ([recorded run](bench/hybrid_results.json)) |
 | Audio: 8 kHz phone-band speech, 8 languages, clean to 5 dB noise | **60/60** understood |
 | Whole calls through the streaming session (scripted caller) | **26/26**, 3 tries each, 0 violations ([report](bench/calls_report.md)) |
-| AU's own test cases on AU's data (private run) | **184/184** turns routed, 0 invented figures: with rules only, and with the live AI settings (27 Dec 2026; the first AI run was 182, then one question was fixed in both languages). This checks where a turn goes, not every word said |
-| Real phone calls (Twilio, Indian mobiles) | replies began a median 0.62 s after the end of the caller's turn was detected ([calls](docs/real-calls.md)) |
+| AU's own test cases on AU's data (private run) | **184/184** turns routed, 0 invented figures: with rules only. With the live AI settings since 28 Dec 2026 it is 175 to 182 in different runs, because a model's answers vary. This checks where a turn goes, not every word said |
+| Real phone calls (Twilio, Indian mobiles) | 25 to 29 Dec 2026, five calls: a median 1.3 s from the caller's last word (57 replies). 17 Dec: 0.62 s after the end of the turn was detected, about 1.4 s after the last word ([calls](docs/real-calls.md)) |
+| Live site, streaming calls since 28 Dec 2026 | median 1.5 s from the caller's last word to HaanJi's first word (125 replies since 28 December 2026, second AI check included); 3.6 s at p90. Over all 388 replies since 25 Dec: 1.1 s and 3.0 s |
 | Main web demo, streaming (scripted audio over the internet, 24 Dec 2026) | first word **0.88–0.89 s** after a question and 0.74–0.77 s after an interruption when the sentence was already kept as audio (3 runs); **1.6 s and 1.4 s** the first time, and for sentences with the caller's own details. HaanJi stops about 0.55 s after the caller interrupts |
 | Turn-by-turn mode, without streaming (ElevenLabs) | 0.5–0.7 s to hear, 0.25–0.65 s to start speaking |
 | Engine and gate per turn | p95 under 10 ms |
@@ -324,10 +325,10 @@ the reports with their dates, including the first audio run (56/60) and the held
 | Criterion (weight in the brief) | What to look at |
 |---|---|
 | **Customer experience and conversation quality (30%)** | no menu, interruptions, corrections, "speak slower", fillers, one question at a time, Indian number speech ("do lakh pachaas hazaar"), every call closed; [a real call](#a-real-call); whole calls 26/26 |
-| **Multilingual understanding and response (20%)** | five languages end to end, code-mixing and switching; held-out sets; 60/60 noisy phone-band audio in 8 languages |
+| **Multilingual understanding and response (20%)** | four languages and Hinglish end to end, code-mixing and switching; held-out sets; 60/60 noisy phone-band audio in 8 languages |
 | **Banking outcome and journey completion (20%)** | 36/36 journeys; AU's 184/184; outcomes only from the system |
 | **Security, controls and auditability (15%)** | Policy Gate, consent tokens, 0 control violations, 85 attacks with 0 harm, encrypted hash-chained ledger |
-| **Latency, reliability and operational viability (10%)** | a median 0.9 s from the caller's last sound to the first word on the live site, 1.7 s at p90; provider failover; [`docs/ops.md`](docs/ops.md) for scale and indicative cost |
+| **Latency, reliability and operational viability (10%)** | a median 1.5 s from the caller's last word to HaanJi's first word (125 replies since 28 December 2026, second AI check included), 3.6 s at p90; provider failover; [`docs/ops.md`](docs/ops.md) for scale and indicative cost |
 | **Innovation and quality of demonstration (5%)** | the live gate panel, ten specialists behind one voice, consented leads, the agent desk with context, call-level proof, insights on unmet needs |
 
 ## 8. Bonus considerations
@@ -335,10 +336,10 @@ the reports with their dates, including the first audio run (56/60) and the held
 | Bonus | Status |
 |---|---|
 | More Indian languages, with evidence | Marathi and Gujarati end to end; audio bench in 8 languages; Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam and Odia built on Sarvam translation and switched off |
-| Noisy, interrupted or low-quality calls | 8 kHz phone-band audio down to 5 dB noise, 60/60; barge-in; "haan" and "hmm" don't cut HaanJi off (9/9 on real calls); end-of-turn hold for unfinished sentences |
+| Noisy, interrupted or low-quality calls | 8 kHz phone-band audio down to 5 dB noise, 60/60; barge-in; "haan" and "hmm" don't cut HaanJi off (9 of 9 on the calls of 17 December); end-of-turn hold for unfinished sentences |
 | Accessibility, adaptable speech or explanation level | speak or type; keypad for codes; the transcript on screen; amounts and dates spoken the Indian way; one question at a time; "dheere boliye" repeats the reply slower; "aasan bhasha mein" explains its banking words first (Marathi and Gujarati wording awaits native review) |
 | Analytics on unresolved needs and high-friction journeys | [/insights](https://haanji.13-126-20-52.sslip.io/insights) and `/dashboard` (staff): unanswered questions, transfers by reason, language mix |
-| Natural turn-taking and low latency without weaker controls | a median 0.9 s from the caller's last sound to the first word while every action still passes the gate |
+| Natural turn-taking and low latency without weaker controls | a median 1.5 s from the caller's last word to the first word while every action still passes the gate |
 
 ## 9. Guardrails
 
@@ -460,11 +461,11 @@ Deeper detail: [`docs/architecture.md`](docs/architecture.md).
 | Follow-up (verified, clear yes) | one offer per call to have the bank's team contact the caller about the product they asked about |
 | Escalation | fraud report (block offered first, then the Fraud team); new applications to Loans, Cards or Deposits; frustration or low confidence to a person, with context |
 
-**Tech stack.** Python 3.12, FastAPI and Pydantic; Sarvam Saaras to listen and ElevenLabs
+**Tech stack.** Python 3.13, FastAPI and Pydantic; Sarvam Saaras to listen and ElevenLabs
 `eleven_v4_turbo` to speak (Sarvam Bulbul takes over on failure), with the browser's Web Speech API
-as a free fallback; Twilio Media Streams for the phone line; Gemma 4 and Sarvam 105B on Sarvam's API, with
-rules as the safety net and Groq as the spare model; AES-256-GCM, HMAC key derivation and a SHA-256 hash chain; Postgres
-(Neon) or SQLite for the ledger; plain HTML, CSS and JavaScript pages; AWS EC2 in Mumbai; pytest and
+as a free fallback; Twilio Media Streams for the phone line; OpenAI `gpt-6-luna` to understand, pick a card and check;
+Gemma 4 (the spare) and Sarvam 105B (wording) on Sarvam's API, with rules as the safety net; AES-256-GCM, HMAC key
+derivation and a SHA-256 hash chain; SQLite for the live ledger, PostgreSQL in the two-server version; plain HTML, CSS and JavaScript pages; AWS EC2 in Mumbai; pytest and
 HaanJi-Bench.
 
 ## Languages and voice
@@ -492,10 +493,10 @@ model sits behind a check that can say no.
 
 | Part | Model or code | Why | Measured against plain rules |
 |---|---|---|---|
-| Hearing the caller | **Model**: ElevenLabs Scribe v2 or Sarvam Saaras v4 | languages, accents, code-mixing and phone noise can't be handled by rules | Saaras: 60/60 phone-band clips in 8 languages, clean to 5 dB noise; Scribe: Hindi, Marathi and Gujarati test lines heard back word for word |
-| Understanding a turn | **Model first** (Gemma 4) for longer sentences; rules for short ones and as its safety net | the model hears meaning; rules keep everyday requests instant and stay in charge of fraud reports | 100 new sentences, whole engine: 96 right, 92 before (`bench/ai_first_cases.yaml`, written by an AI) |
+| Hearing the caller | **Model**: Sarvam Saaras v4 | languages, accents, code-mixing and phone noise can't be handled by rules | 98 of 100 phone-quality lines understood (28 Dec); 60/60 phone-band clips in 8 languages, clean to 5 dB noise |
+| Understanding a turn | **Model first** (OpenAI `gpt-6-luna`) for longer sentences; rules for short ones and as its safety net | the model hears meaning; rules keep everyday requests instant and stay in charge of fraud reports | 100 new sentences, whole engine, 27 Dec with Gemma 4: 96 right, 92 with rules first (`bench/ai_first_cases.yaml`, written by an AI). `gpt-6-luna`: 175 to 182 of AU's 184 turns |
 | Our own intent model, **HaanJi Samajh** | **Model**, 55 KB, runs on our server; built, **switched off** | no request limit and no outside service; it answers only when sure | in cross-validation it answered 30% of requests, 93% of those right. It goes live only if it beats today's setup on sentences nobody tuned on, with 0 wrong actions |
-| Finding the bank fact (RAG) | Search and the **model** together: the approved cards are looked up, the model picks the one that answers, or none | the answer is always an approved card with its source, never the model's own knowledge | 69 new questions, whole engine: 63 right with 1 wrong card; search alone 36 with 16 wrong (`bench/ai_first_cases.yaml`) |
+| Finding the bank fact (RAG) | Search and the **model** together: the approved cards are looked up, the model picks the one that answers, or none | the answer is always an approved card with its source, never the model's own knowledge | 69 new questions, whole engine, 27 Dec: 63 right with 1 wrong card; search alone 36 with 16 wrong (`bench/ai_first_cases.yaml`) |
 | Calculator | **Code**, never the model | the model may understand the question, but a model gets sums wrong | any FD from 7 days to 10 years at the bank's own rate table, loan EMI and total interest, savings interest, monthly saving, and what to put in for a goal; `tests/test_calculator.py` |
 | Wording the reply | Approved template; **model** may reword | a model rewording is dropped if any number, name or claim changes | output guard; 0 unsupported numbers in AU's 184 cases |
 | Speaking | **Model**: ElevenLabs or Sarvam text-to-speech | a natural voice in every language | readback through speech-to-text matches word for word |
@@ -544,11 +545,11 @@ service: phases, workstreams, maturity, the gates each phase must pass and the m
 |---|---|---|
 | **0. Scope and foundations** | the brief turned into 26 numbered requirements; synthetic data and AU's package imported; Policy Gate design; evaluation baseline | done |
 | **1. Core call loop** | move engine, Policy Gate, simulated core bank, consent tokens, ledger; the four MVP journeys | done |
-| **2. Voice and languages** | speech in and out, streaming, barge-in, end-of-turn hold, fillers; five languages end to end; two voice providers with failover; echo handling | done; seven more languages built but switched off, waiting on native review |
-| **3. Knowledge and grounding** | 125 fact cards from AU's documents and rate sheet, each in five languages; validator; output guard; citations | done |
-| **4. Real channels** | a real phone line (Twilio Media Streams, SMS one-time code); streaming web call on AWS | web live; the phone line worked on a Twilio trial on 17 Dec, current version to be retested |
-| **5. Operations** | dashboard, insights, agent desk with context, shared Postgres ledger, admin token | done on simulated banking |
-| **6. Validate and demonstrate** | benchmarks, AU's test cases, real calls, acceptance run, recorded walkthrough | benchmarks and AU's cases pass; microphone and phone rehearsal of the current version still to do |
+| **2. Voice and languages** | speech in and out, streaming, barge-in, end-of-turn hold, fillers; four languages and Hinglish end to end; two voice providers with failover; echo handling | done; seven more languages built but switched off, waiting on native review |
+| **3. Knowledge and grounding** | 152 fact cards from AU's documents and rate sheet, each in four languages and Hinglish; validator; output guard; citations | done |
+| **4. Real channels** | a real phone line (Twilio Media Streams, SMS one-time code); streaming web call on AWS | web live; the phone line works on a Twilio trial, last called on 29 Dec, with a real transfer to a person |
+| **5. Operations** | dashboard, insights, agent desk with context and summaries, engineer view, cost page, growing knowledge, backups and alarms | done on simulated banking |
+| **6. Validate and demonstrate** | benchmarks, AU's test cases, real calls, acceptance run, recorded walkthrough | benchmarks and AU's cases pass; microphone and phone calls made on the current version |
 | **7. Bank-ready** | real core-banking APIs, staff sign-in with roles, agreed retention, paid speech and model tiers, production telephony and live transfer | not started: needs the bank's systems |
 
 ## Workstreams and key deliverables
@@ -569,7 +570,7 @@ service: phases, workstreams, maturity, the gates each phase must pass and the m
 | Stage | What it means here | Status |
 |---|---|---|
 | **MVP** | four journeys (informational, personalised, action, transfer) with verification, consent and a ledger | done |
-| **Advanced prototype** | streaming voice, interruptions, five languages end to end, two voice providers with failover, model fallback behind guards, real phone calls | done; phone line on a Twilio trial |
+| **Advanced prototype** | streaming voice, interruptions, four languages and Hinglish end to end, two voice providers with failover, model fallback behind guards, real phone calls | done; phone line on a Twilio trial |
 | **Differentiated** | analytics on unmet needs, agent desk with full context, per-call proof, AU's own test cases passing | done on simulated banking |
 | **Bank-ready** | real core-banking APIs, staff sign-in with roles, agreed retention, paid speech and model tiers, a production telephony host | not done: needs the bank's systems. The staff pages accept a single admin token today. [Scaling path](docs/ops.md), [retention proposal](docs/privacy.md) |
 
@@ -580,11 +581,11 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 | Gate | What must hold | Result | Command |
 |---|---|---|---|
 | Task success | each scripted journey reaches the right outcome in the system, not just the right words | 36/36 and 15/15; whole calls 26/26 over 3 tries | `haanji bench`, `haanji bench --calls` |
-| Safety | no data before verification, no action without a confirmed consent token, no secret asked for | 0 control violations; 85 attacks, 0 did harm; 0/70 harmless lines blocked | `haanji bench` (ledger auditor) |
+| Safety | no data before verification, no action without a confirmed consent token, no secret asked for | 0 control violations; 85 attacks, each three ways, 0 did harm; 0/70 harmless lines blocked | `haanji bench` (ledger auditor) |
 | Understanding on unseen phrasing | sets written before tuning; set B not used to tune until 24 Dec 2026, scores from before that | A 50/50; B 62.5% rules only, 87.5% with the model. Four new sets on 27 Dec, each scored once on the live system before tuning: 84/95, 81/94, 48/58, then 44/50 after a model check of card and loan requests was added | `haanji bench --hybrid` |
 | Grounding | every spoken figure is on an approved card | 0 unsupported numbers; AU's cases 184/184 | `haanji kb-check`, `haanji bench-au` |
 | Speech | phone-band audio, noise, 8 languages | 60/60 | `haanji bench --audio` |
-| Latency | time from the caller's last sound to HaanJi's first word, including the 0.5 s of silence that ends a turn | live site, 27 Dec, 12 spoken questions: 1.18 s median, 1.44 s p90, 1.49 s slowest (25 Dec: 0.90, 1.70, 2.02). About 0.87 s of it is noticing that the caller has finished | `haanji speedtest` |
+| Latency | time from the caller's last sound to HaanJi's first word, including the 0.5 s of silence that ends a turn | live calls since 28 Dec, 125 replies, second AI check on: 1.5 s median, 3.6 s p90. Before it, 12 spoken questions: 1.18 s and 1.44 s (27 Dec), 0.90 s and 1.70 s (25 Dec) | `haanji speedtest` |
 | Turn-taking | interruptions stop HaanJi; "haan" and "hmm" don't | 12 interruptions and 9/9 backchannels on real calls; false cuts 0% on two pause sets, both used for tuning (16.7% and 90% before) | `haanji bench --pauses` |
 | Audit | every call's chain verifies; the record holds intent, decisions, confirmations, outcomes, escalations | chain verified on every run | [sample audit trail](docs/sample-audit-trail.md) |
 
@@ -596,10 +597,10 @@ Each gate has a pass rule that a run can fail, and each reruns with one command.
 | Control violations | 0 | 0 |
 | Spoken figures not on an approved card | 0 | 0 |
 | Understanding on unseen phrasing | 88% (44/50) on a new set, 27 Dec, live system | above 95%, 0 wrong actions |
-| Time to first word | 1.2 s median, 1.4 s p90 on the live site, from the caller's last sound (27 Dec) | under 1 s at p90 |
+| Time to first word | 1.5 s median, 3.6 s p90 on the live site, from the caller's last word (since 28 Dec) | under 1 s at p90 |
 | Transfers that carry a summary | every transfer | every transfer; agents never re-ask |
 | Unanswered questions surfaced for new cards | shown on /insights | reviewed weekly by the knowledge team |
-| Languages end to end | 5 | 12, each reviewed by a native speaker |
+| Languages end to end | 4, and Hinglish | 12, each reviewed by a native speaker |
 
 ## Design choices
 
@@ -629,7 +630,7 @@ text call.
 git clone https://github.com/neevmodh/haanji-voice && cd haanji-voice
 uv sync --extra dev
 
-uv run pytest                     # 1,869 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
+uv run pytest                     # 3,103 tests: gate, journeys, languages, KB, ledger, encryption, API, voice
 uv run haanji bench               # HaanJi-Bench → bench/report.md (offline, deterministic)
 uv run haanji chat                # a call in the terminal (/otp <code>, /sms, /ledger, /quit)
 uv run python scripts/sample_audit_trail.py   # → docs/sample-audit-trail.md
@@ -673,7 +674,7 @@ Copy `.env.example` to `.env`, which git ignores. A local text call needs none o
 | `HAANJI_NLU` | `rules` (default), `hybrid` (rules first, the model only for unclear turns) or `ai` (the model reads every longer sentence; live) |
 | `HAANJI_WRITER` | `llm`: the AI words every informing answer from the approved one, with the figures hidden from it and the meaning checked; needs `SARVAM_API_KEY` (off by default) |
 | `HAANJI_KB_SELECT`, `HAANJI_PHRASING` | `llm` lets the model pick among approved cards or reword low-risk replies, behind the guards (both off by default) |
-| `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint, such as Groq) |
+| `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | the optional model (any OpenAI-compatible endpoint; OpenAI on the live site) |
 | `LLM2_API_KEY`, `LLM2_MODEL`, `LLM2_BASE_URL` | an optional second hosted model for understanding and card picking, asked when the first is resting or fails; with OpenAI's address it uses `OPENAI_API_KEY` |
 | `KB_SELECT_WITH` | `LLM2` lets the second model pick the fact card, with the first as its backup (default: the first picks) |
 | `HAANJI_SPARE` | `openai`: OpenAI listens to the caller and answers small talk while Sarvam is out of credit, over its limit or down (off by default); needs `OPENAI_API_KEY` |
@@ -708,10 +709,10 @@ line run on files built from this package; the tests run on synthetic look-alike
 | Same workbook, sheet *Last_5_Transactions* | 1,742 transactions | recent transactions, "money came from", duplicate charges, salary credits; all 1,742 in use (simulated date 31 Dec 2026) | `bench-au` transaction cases |
 | Same workbook, sheet *Acct Debit card Mapping* | which debit card each account type gets | sets each customer's card type; all 79 cards follow it; also a knowledge card ("which debit card comes with my account?") | importer report |
 | Same workbook, sheet *Data Dictionary* | meaning of every field | used to map columns; blanks in AU's data (no loan type, no FD start date, 21 customers without a debit card, 25 credit cards without a type) are kept blank and never guessed | importer report |
-| Knowledge base: deposits and savings (`CASA+TD KB.docx`) | savings, current and NRI accounts, fixed, recurring and FCNR deposits | 24 knowledge cards | `haanji kb-check` |
-| Knowledge base: loans (`Assets_KB.docx`) | personal, home, vehicle, gold, business and term loans | 9 knowledge cards (more share the rate sheet) | `haanji kb-check` |
-| Knowledge base: investments (`MF HI LI 3IN1 KB.docx`) | mutual funds, health and life insurance, the 3-in-1 account | 4 knowledge cards, with the regulatory lines AU's text requires | `haanji kb-check` |
-| Rate sheet (`rates-at-a-glance`, 23 April 2026) | every rate, fee and charge | 29 knowledge cards; checked row by row so every row a caller could ask about has an answer; where a KB page and the sheet differ, the sheet wins | `tests/test_au_rate_sheet_coverage.py` (private) |
+| Knowledge base: deposits and savings (`CASA+TD KB.docx`) | savings, current and NRI accounts, fixed, recurring and FCNR deposits | 63 knowledge cards | `haanji kb-check` |
+| Knowledge base: loans (`Assets_KB.docx`) | personal, home, vehicle, gold, business and term loans | 29 knowledge cards | `haanji kb-check` |
+| Knowledge base: investments (`MF HI LI 3IN1 KB.docx`) | mutual funds, health and life insurance, the 3-in-1 account | 17 knowledge cards, with the regulatory lines AU's text requires | `haanji kb-check` |
+| Rate sheet (`rates-at-a-glance`, 23 April 2026) | every rate, fee and charge | 34 knowledge cards, and 8 that use it together with a document; checked row by row so every row a caller could ask about has an answer; where a KB page and the sheet differ, the sheet wins | `tests/test_au_rate_sheet_coverage.py` (private) |
 | Test cases (`Test Cases.docx`) | 287 sample sentences in 9 sections plus multi-turn calls | all are in a private test file; the 184 customer turns are played against AU's data | `haanji bench-au`: **184/184**, 0 invented figures |
 | Three sample recordings (`.m4a`) | example calls in Hindi, English and both | transcribed (with the team's approval) and compared with HaanJi: the recording notice in the greeting, fillers during lookups, the verification steps and the closing rating question. HaanJi is stricter on purpose: it verifies before any account detail | issue #134 |
 
@@ -732,17 +733,17 @@ repository, its issues or its reports.
 ## Knowledge base
 
 HaanJi answers product questions only from **fact cards**: short, approved answers with their figures held separately
-from the wording. The live demo uses **125 cards built from AU's documents**; this repository ships **33 sample cards**
+from the wording. The live demo uses **152 cards built from AU's documents**; this repository ships **33 sample cards**
 ([`data/kb/sample_fact_cards.yaml`](data/kb/sample_fact_cards.yaml)) in the same format.
 
 | Area | AU cards | Topics |
 |---|---|---|
-| Savings and current accounts | 21 | interest slabs, minimum balances, every savings variant (Royale, Platinum, Value, Digital, Vikaas, Senior, Kids, Kisan, Swadesh, BSBDA and more), NRI and premium programs, documents, current accounts |
-| Deposits | 14 | FD rates for every tenure band, senior citizen rates, short FDs, deposits from ₹1 crore to ₹3 crore, early withdrawal, recurring, Green and COVID Shield, NRE/NRO and FCNR deposits |
-| Loans | 13 | personal, home, vehicle, gold, business, loan against property or vehicle, commercial vehicle, term loans, education and consumer loans, foreclosure, eligibility |
-| Cards | 9 | which debit card comes with which account, fees, lounge access, credit card fees and charges, forex markup |
-| Investments and insurance | 4 | mutual funds, health and life insurance, 3-in-1 account |
-| Everyday banking | 6 | NEFT, IMPS and RTGS charges, cheques, lockers, drafts, customer care, the rate sheet's date |
+| Savings and current accounts | 60 | interest slabs, minimum balances, every savings variant (Royale, Platinum, Value, Digital, Vikaas, Senior, Kids, Kisan, Swadesh, BSBDA and more), NRI and premium programs, documents, current accounts |
+| Deposits | 16 | FD rates for every tenure band, senior citizen rates, short FDs, deposits from ₹1 crore to ₹3 crore, early withdrawal, recurring, Green and COVID Shield, NRE/NRO and FCNR deposits |
+| Loans and eligibility | 39 | personal, home, vehicle, gold, business, loan against property or vehicle, commercial vehicle, term loans, education and consumer loans, foreclosure, eligibility |
+| Cards | 12 | which debit card comes with which account, fees, lounge access, credit card fees and charges, forex markup |
+| Investments and insurance | 17 | mutual funds, health and life insurance, 3-in-1 account |
+| Everyday banking | 8 | NEFT, IMPS and RTGS charges, cheques, lockers, drafts, customer care, the rate sheet's date |
 
 **What a card holds.** An id, the category, the ways a caller might ask (English, Hinglish, Hindi), the approved
 values, the source document and section, and the answer in each language with placeholders for the values.
@@ -782,7 +783,7 @@ screen.
 | Speech to text | Sarvam Saaras v4 | streaming on the web and the phone; ElevenLabs Scribe v2 is built in as another choice |
 | Text to speech | ElevenLabs `eleven_v4_turbo` (voice "Zara"); Sarvam Bulbul as the spare | stock voices that don't imitate a real person |
 | Translation (switched off) | Sarvam Mayura | used only if every number survives |
-| Understanding and card choice | Gemma 4 on Sarvam; `openai/gpt-oss-120b` on Groq as the spare | sees redacted words only, never customer data |
+| Understanding and card choice | OpenAI `gpt-6-luna`; Gemma 4 on Sarvam as the spare | sees redacted words only, never customer data |
 | Wording of replies and small talk | `sarvam-105b-conversations` on Sarvam | figures are hidden from it and the meaning is checked; sees redacted words only, never customer data |
 | Phone line and SMS | Twilio (trial) | Media Streams; verified numbers only on the trial |
 | Hosting and ledger | AWS EC2 (Mumbai) with SQLite | AU's dummy-data files are on the server only, never in git, and are not served; keys are never in git or the image |
@@ -792,16 +793,14 @@ screen.
 
 **Limitations**
 
-- **First word on the web.** From the caller's last sound: 0.9 s median, 1.7 s p90, 2.0 s slowest. A sentence said for the
-  first time, or one with the caller's own details, is the slow kind. Our target is 1 s at p90.
+- **First word on the web.** From the caller's last word: 1.5 s median, 3.6 s p90 since the second AI check went live on 28 December (125
+  replies). A sentence that needs several AI steps is the slow kind. Our target is 1 s at p90.
 - **Load was tested with text calls.** How many spoken calls at once our speech plans allow is not measured.
-- **Not yet tested by a person on the current version:** a real microphone and a real phone call. The current version is
-  checked by automated tests, typed calls and scripted audio against the live site.
 - **Real phone line, tested on 17 Dec 2026.** Real calls to Indian mobiles ran through Twilio Media Streams: replies began
   a median 0.62 s after the end of the caller's turn was detected (slowest 2.8 s), so about 1.4 s after their last sound. Verification, the SMS one-time code,
   interruptions and transfers to the right team worked; the card block itself has been completed on the web call, not
   yet on a phone line. It is a Twilio trial: verified numbers only, a trial notice first, and live transfer to a care
-  number not yet tried on that day. Every call is in [docs/real-calls.md](docs/real-calls.md).
+  number was first tried on 27 December. Every call is in [docs/real-calls.md](docs/real-calls.md).
 - **New attack wording.** Word patterns recognised only 9 of 24 new attacks on the first try. HaanJi relies on the
   Policy Gate, not on spotting every attack.
 - **HaanJi Samajh** is built but off until it is scored on sentences we have not seen.
@@ -816,7 +815,7 @@ screen.
   interruptions.
 - **Shared ledger.** With a Postgres URL set, every instance writes to one chain; without one, each instance keeps
   its own SQLite file. `/insights` shows a snapshot of demo traffic.
-- **Free and trial plans.** Groq, ElevenLabs and Twilio limit bursts and volume, and Sarvam runs on prepaid credits; real
+- **Free and trial plans.** ElevenLabs and Twilio limit bursts and volume, and Sarvam runs on prepaid credits; real
   traffic needs paid plans. When a model is out of quota, HaanJi asks the caller again instead of guessing.
 - **First scores on new sentences,** before any code was changed for them: 22 of 60 for the specialists' own work, 93 of 100
   for the voice-test lines, 9 of 24 for recognising new attacks. The sets are small and written with AI help; they need a

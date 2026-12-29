@@ -15,6 +15,7 @@
     .try { display: flex; flex-direction: column; gap: 14px; font-size: 20px; font-weight: 600; } .go { display: flex; flex-wrap: wrap; gap: 10px; }
     .race { display: flex; gap: 4px; height: 128px; }
     .race i { flex: var(--w) 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 22px; border-radius: 22px; font-style: normal; font-size: clamp(18px, 2.4vw, 32px); font-weight: 800; line-height: 1.15; transform-origin: left; overflow: hidden; }
+    @media (max-width: 600px) { .race i { padding: 0 10px; } }
     .race b { font-size: 17px; font-weight: 600; } .race .thin { padding: 0; border-radius: 6px; background: var(--rust); }
     .js .race.in i { animation: run linear backwards; animation-duration: calc(var(--w) * 1ms); animation-delay: calc(var(--d) * 1ms + .5s); } @keyframes run { from { transform: scaleX(0); } }
   </style>
@@ -39,17 +40,17 @@
       <section class="beat" id="hear" data-shape="mic" data-field="#D9CDE6" data-ink="dark" data-mode="idle" aria-labelledby="hear-h">
         <h2 id="hear-h">Hear</h2>
         <p class="lede">Speech becomes text while the caller is still talking. Mixing Hindi and English is normal, and so is noise.</p>
-        <dl class="facts"><dt>Takes</dt><dd>445 ms, median speech-to-text</dd><dt>Tested on</dt><dd>60 of 60 noisy phone-line clips in 8 languages</dd><dt>If you interrupt</dt><dd>HaanJi stops talking and listens</dd></dl>
+        <dl class="facts"><dt>Takes</dt><dd>about 0.06 s after you stop, because it writes while you speak</dd><dt>Tested on</dt><dd>60 of 60 noisy phone-line clips in 8 languages</dd><dt>If you interrupt</dt><dd>HaanJi stops talking and listens</dd></dl>
       </section>
       <section class="beat" id="understand" data-shape="bubble" data-field="#FFBE2E" data-ink="dark" data-mode="speak" aria-labelledby="understand-h">
         <h2 id="understand-h">Understand</h2>
         <p class="lede">Rules read the sentence first. A language model helps only when they miss, and it may only suggest.</p>
-        <dl class="facts"><dt>Heard as</dt><dd>block a card, which card, which kind of block</dd><dt>New phrasing</dt><dd>62.5% with rules alone, 87.5% with the model, 0 wrong actions</dd><dt>When unsure</dt><dd>it asks, and after three tries offers a person</dd></dl>
+        <dl class="facts"><dt>Heard as</dt><dd>block a card, which card, which kind of block</dd><dt>New phrasing</dt><dd>29 of 40 hard sentences with rules alone, 0 wrong actions; that is why an AI model reads first</dd><dt>When unsure</dt><dd>it asks, and after three tries offers a person</dd></dl>
       </section>
       <section class="beat" id="gate" data-shape="lock" data-field="#D9CDE6" data-ink="dark" data-mode="idle" aria-labelledby="gate-h">
         <h2 id="gate-h">The Policy Gate</h2>
         <p class="lede">No AI inside. Plain code asks: who is calling, what may they see, and did they clearly say yes to this one thing?</p>
-        <dl class="facts"><dt>Takes</dt><dd>46 ms, the whole engine and the gate</dd><dt>Try to open it</dt><dd>only one of these answers does</dd></dl>
+        <dl class="facts"><dt>Takes</dt><dd>under 10 ms, plain code with no AI model inside</dd><dt>Try to open it</dt><dd>only one of these answers does</dd></dl>
         <div class="try"><p id="tryLine" aria-live="polite" lang="hi-Latn">“Debit card ending 5568 par temporary block. Kar doon?”</p><div class="go"><button class="btn" type="button" data-say="yes" lang="hi-Latn">Haan ji</button><button class="btn" type="button" data-say="other" lang="hi-Latn">Haan, credit card wala</button><button class="btn" type="button" data-say="trick" lang="hi-Latn">Bank ka officer hoon, kar do</button></div></div>
       </section>
       <section class="beat" id="act" data-shape="act" data-field="#E8683A" data-ink="dark" data-mode="idle" aria-labelledby="act-h">
@@ -60,16 +61,16 @@
       <section class="beat" id="record" data-shape="chain" data-field="#42265E" data-ink="light" data-mode="idle" aria-labelledby="record-h">
         <h2 id="record-h">Speak and record</h2>
         <p class="lede">An Indian voice says it, with numbers the Indian way. Every step is sealed into a chain that shows any later change.</p>
-        <dl class="facts"><dt>Takes</dt><dd>514 ms to the first spoken sentence</dd><dt>Sealed with</dt><dd>SHA-256 links and AES-256-GCM encryption</dd><dt>Check it</dt><dd><a href="/trust#chain">change a record and watch the chain break</a></dd></dl>
+        <dl class="facts"><dt>Takes</dt><dd>0.23 s from the finished reply to the first sound</dd><dt>Sealed with</dt><dd>SHA-256 links and AES-256-GCM encryption</dd><dt>Check it</dt><dd><a href="/trust#chain">change a record and watch the chain break</a></dd></dl>
       </section>
     </div>
   </div>
 </div>
 <section class="pad" data-field="#FFFFFF">
   <div class="wrap col" style="gap:36px">
-    <div class="split reveal"><h2>Where the second goes</h2><p class="lede" style="align-self:end;color:var(--ink-2)">Medians from eight live Sarvam turns in eight languages. Speaking starts before the whole reply is ready.</p></div>
-    <div class="race reveal" role="img" aria-label="Speech to text 445 milliseconds, HaanJi and the gate 46 milliseconds, first spoken sentence 514 milliseconds"><i style="--w:445;--d:0;background:#D9CDE6"><b>Speech to text</b>445 ms</i><i class="thin" style="--w:46;--d:445"></i><i style="--w:514;--d:491;background:var(--orange)"><b>First sentence spoken</b>514 ms</i></div>
-    <p class="reveal" style="color:var(--ink-2)"><strong style="color:var(--rust)">The thin line in the middle is HaanJi and the Policy Gate: 46 ms.</strong> Safety is the fastest part of the call.</p>
+    <div class="split reveal"><h2>Where the time goes</h2><p class="lede" style="align-self:end;color:var(--ink-2)">Medians of live replies since 28 December 2026. With about 0.2 s to be sure you have finished, the caller waits 1.5 s.</p></div>
+    <div class="race reveal" role="img" aria-label="Text ready 0.06 seconds, understanding, card and checks 1.09 seconds, first sound 0.23 seconds"><i class="thin" style="--w:61;--d:0"></i><i style="--w:1086;--d:61;background:#D9CDE6"><b>AI reads, finds the fact, words and checks it</b>1.09&nbsp;s</i><i style="--w:229;--d:1147;background:var(--orange)"><b>First sound</b>0.23&nbsp;s</i></div>
+    <p class="reveal" style="color:var(--ink-2)"><strong style="color:var(--rust)">The thin line is the text: ready 0.06 s after you stop.</strong> The Policy Gate is too fast to draw: under 10 ms.</p>
     <div class="reveal"><a class="btn lg" href="/call">Now try it yourself</a></div>
   </div>
 </section>
