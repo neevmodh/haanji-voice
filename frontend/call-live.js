@@ -77,7 +77,7 @@ window.CallLive = (() => {
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   function draw() {
     meter = requestAnimationFrame(draw);
-    const on = $("engine").value, l = on === "stream" ? StreamVoice.level() : on === "sarvam" ? ServerVoice.level() : { mic: 0, voice: state.speaking ? null : 0 };
+    const on = $("engine").value, l = on.startsWith("stream") ? StreamVoice.level() : on === "sarvam" ? ServerVoice.level() : { mic: 0, voice: state.speaking ? null : 0 };
     const beat = (Math.sin(performance.now() / 90) + 1) * 0.2 + 0.25;               // speaking, but its loudness cannot be measured
     const voice = l.voice === null ? beat : l.voice, stage = document.querySelector("#scene .stage").stage;
     if (stage) stage.level(voice > 0.02 ? voice : l.mic > 0.05 ? l.mic : null);

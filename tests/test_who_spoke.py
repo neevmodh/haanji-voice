@@ -1,0 +1,70 @@
+"""The voice that is picked is the voice that speaks, and the cost card names it and uses its price."""
+import asyncio
+import base64
+
+import pytest
+
+from haanji.ledger import cost, trace
+from haanji.runtime import Runtime
+from haanji.voice.elevenlabs import SpareVoice, VoiceChain
+from haanji.voice.sarvam import SarvamError, TtsResult
+from haanji.voice.stream import StreamSession
+
+
+class V:
+    enabled, tts_model = True, "m"
+
+    def __init__(self, name, fail=False):
+        self.name, self.fail = name, fail
+
+    def synthesize(self, text, lang, **kw):
+        if self.fail:
+            raise SarvamError("down")
+        return TtsResult(base64.b64encode(b"x").decode(), "mp3", 1.0)
+
+
+def _call(tts):
+    async def go():
+        rt = Runtime.create()
+        e = rt.new_call(None)
+
+        async def send(m):
+            pass
+        s = StreamSession(e, tts, send, rt.ledger)
+        s.on_final("What is the interest rate on a one year fixed deposit?", "en-IN")
+        await s.wait()
+        return rt.ledger.events()
+    return asyncio.run(go())
+
+
+@pytest.mark.parametrize("first,spare,who", [
+    (V("sarvam"), V("elevenlabs"), "sarvam"), (V("elevenlabs"), V("sarvam"), "elevenlabs"), (V("elevenlabs", True), V("sarvam"), "sarvam")])
+def test_the_cost_names_and_prices_the_voice_that_spoke(first, spare, who):
+    evs = _call(SpareVoice(first, spare))
+    row, p = cost.shown(evs), cost.PRICES
+    each = p["speaking_sarvam_inr_per_1k_chars"] if who == "sarvam" else p["speaking_usd_per_1k_chars"] * p["usd_inr"]
+    assert row["voices"] == [who] and row["characters"] and row["speaking"] == round(row["characters"] / 1000 * each, 3)
+    assert abs(sum(t["voice_inr"] for t in trace.build(evs)["turns"]) - row["speaking"]) < 0.01
+
+
+def test_both_voices_and_old_calls():
+    def said(who, n):
+        return {"event": "voice_metric", "payload": {"name": "spoken_by", "voice": who, "value": n}}
+    dear = cost.PRICES["speaking_usd_per_1k_chars"] * cost.PRICES["usd_inr"]
+    assert cost._speech_price([], cost.PRICES) == (dear, [])
+    per, who = cost._speech_price([said("sarvam", 50), said("elevenlabs", 50)], cost.PRICES)
+    assert who == ["elevenlabs", "sarvam"] and per == pytest.approx((dear + 2.0) / 2)
+
+
+def test_a_turn_by_turn_answer_says_whose_voice_it_is():
+    assert VoiceChain([V("sarvam"), V("elevenlabs")], [V("elevenlabs", True), V("sarvam")]).synthesize("x", "en").voice == "sarvam"
+
+
+def test_the_picked_voice_goes_first(monkeypatch):
+    import haanji.api as api
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "k")
+    monkeypatch.setenv("HAANJI_SPEAKER", "elevenlabs")
+    for want, who in ((None, "elevenlabs"), ("sarvam", "sarvam"), ("elevenlabs", "elevenlabs"), ("<junk>", "elevenlabs")):
+        assert api._with_spare(V("sarvam"), "CALL-1", want).name == who
+    monkeypatch.setenv("HAANJI_SPEAKER", "")
+    assert api._with_spare(V("sarvam"), "CALL-1", None).name == "sarvam"

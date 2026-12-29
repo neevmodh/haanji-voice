@@ -27,7 +27,7 @@
       { name: "Policy Gate", who: checks.length ? `${checks.length} ${checks.length === 1 ? "decision" : "decisions"}, ${stop} refused` : "fixed rules, no AI", text: checks.length ? (stop ? "refused" : "allowed") : "–", used: checks.length > 0 },
       { ...ai("Facts", ["kb_select"]), ...(sources.length ? { who: t ? sources.join(", ") : `${sources.length} ${sources.length === 1 ? "source" : "sources"}`, used: true } : {}) },
       ai("Check", ["check"]), ai("Word", ["write", "phrase", "chat"]),
-      { name: "Speak", who: voice ? "ElevenLabs, Zara" : "typed", ms: timed("voice_ms"), used: timed("voice_ms") != null }];
+      { name: "Speak", who: voice ? R.voices(call.cost) : "typed", ms: timed("voice_ms"), used: timed("voice_ms") != null }];
     $("flow").innerHTML = cells.map((c) => `<li class="${c.used ? "used" : ""}"><b>${c.name}</b><small>${esc(c.who)}</small><span class="ms">${c.text || (c.ms == null ? (c.used ? "ready" : "–") : sec(c.ms))}</span></li>`).join("");
   }
 
