@@ -62,7 +62,10 @@ def pace_for(lang: str, slow: bool = False, calm: bool = False) -> float | None:
 KEYTERMS = ["AU Bank", "HaanJi", "FD", "EMI", "debit card", "credit card", "RuPay", "Royale", "Vikaas",
             "BSBDA", "Platinum", "OTP", "ATM", "POS", "online",
             # misheard on a real phone call, 26 Dec 2026 ("dusre khaate mein" came back as "dusri baat")
-            "balance", "transaction", "kharcha", "khaata", "pehla wala", "doosra wala", "dusre khaate mein"]
+            "balance", "transaction", "kharcha", "khaata", "pehla wala", "doosra wala", "dusre khaate mein",
+            # real phone call, 29 Dec 2026: "Zenith Plus" came back as "Gelip Plus" and "Galileo". The same sound with these words
+            # came back right, and 38 of 40 clips of earlier calls did not change. The service takes 50 words at most.
+            "Zenith Plus", "Altura Plus", "Vetta", "annual fee", "fixed deposit", "interest rate"]
 
 
 @dataclass

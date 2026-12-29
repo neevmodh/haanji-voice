@@ -11,6 +11,7 @@ _F = re.I
 # what speech-to-text makes of the card names on a phone line ("Genis Plus", "Janit Plus", "Genit Plus" on 25 December)
 _MISHEARD = [(re.compile(p, _F), r) for p, r in (
     (r"\b(z|j|g|s)[aei]n+[aei](th?|ts?|s|d|ck?)h?e?\b(?= (plus|card|credit)\b)", "zenith"), (r"\bzenith ?\+", "zenith plus"),
+    (r"\b[zjgs][aeiy]{1,2}[nlmr]{1,2}[aeiy]{1,2}(?:[a-z]{1,2})?\b(?= plus\b(?: (?:credit|card)\b|\W*$))", "zenith"),       # "Gelip Plus", 29 December
     (r"(ज़|ज़|ज|झ)[ेै]न[िी][थतटस]", "zenith"), (r"[ઝજ][ેૅ]નિ[થટસ]", "zenith"), (r"(?<=zenith )(प्लस|પ્લસ)", "plus"),
     (r"\b(coal|cold|goal|gol|coll?)\b(?= loan\b)", "gold"),
     (r"\b(al+t(u|oo|o)r+a|alto ra)\b|अल्टूरा|ऑल्टुरा|आल्टुरा", "altura"), (r"(?<=altura )(प्लस|પ્લસ)", "plus"),
