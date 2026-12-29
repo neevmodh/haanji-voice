@@ -12,7 +12,7 @@ from haanji.voice.stream import StreamSession
 
 
 class V:
-    enabled, tts_model = True, "m"
+    enabled, tts_model, speaker = True, "m", "s"
 
     def __init__(self, name, fail=False):
         self.name, self.fail = name, fail
@@ -92,3 +92,22 @@ def test_a_browser_checks_for_a_newer_script():
 
     from haanji.api import app
     assert TestClient(app).get("/static/app.js").headers["cache-control"] == "no-cache"
+    r = TestClient(app).get("/call")
+    assert r.headers.get("cache-control") in ("no-cache", "no-store")
+
+
+def test_one_turn_mode_speaks_with_sarvam_and_a_dropped_live_call_keeps_its_voice(monkeypatch):
+    import haanji.api as api
+    from haanji.voice.sarvam import SarvamVoice
+
+    class Sarvam(SarvamVoice):
+        def synthesize(self, *a, **kw):
+            return V("sarvam").synthesize("x", "en")
+    chain = VoiceChain([Sarvam(api_key="k"), V("elevenlabs")], [V("elevenlabs"), Sarvam(api_key="k")])
+    monkeypatch.setattr(api, "turn_voice", chain)
+    monkeypatch.setattr(api, "_live_voice", {"CALL-ZARA": "elevenlabs"})
+    assert chain.synthesize("x", "en", **api._turn_first("CALL-1")).voice == "sarvam"
+    assert chain.synthesize("x", "en", **api._turn_first("CALL-ZARA")).voice == "elevenlabs"
+    assert api.voice_status()["turn_voice"] == "sarvam"
+    broke = VoiceChain([Sarvam(api_key="k")], [V("elevenlabs"), V("sarvam", True)])
+    assert broke.synthesize("x", "en", first="sarvam").voice == "elevenlabs"

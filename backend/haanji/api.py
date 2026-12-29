@@ -34,7 +34,7 @@ from haanji.runtime import Runtime, phone_details
 from haanji.state import StateError, dump as dump_state, load as load_state
 from haanji.voice.chunking import first_and_rest
 from haanji.voice.echo import is_self_echo
-from haanji.voice.elevenlabs import build_voice
+from haanji.voice.elevenlabs import VoiceChain, build_voice
 from haanji.voice.sarvam import SarvamError, SarvamVoice, hear, pace_for
 from haanji.voice.tts_stream import for_call
 
@@ -86,7 +86,8 @@ async def _browser_safety_headers(request: Request, call_next):
     r = await call_next(request)
     for k, v in SAFETY_HEADERS.items():
         r.headers.setdefault(k, v)
-    if request.url.path.endswith((".js", ".css")):          # a browser asks before it uses its saved copy: nobody runs last week's page
+    if request.url.path.endswith((".js", ".css")) or r.headers.get("content-type", "").startswith("text/html"):
+        # a browser asks before it uses its saved copy, of the page too: nobody runs last week's page
         r.headers.setdefault("cache-control", "no-cache")
     if request.headers.get("x-forwarded-proto") == "https":
         r.headers.setdefault("strict-transport-security", "max-age=63072000; includeSubDomains")
@@ -384,8 +385,18 @@ def voice_status():
     live = "ElevenLabs" if ElevenLabsVoice().enabled and speaks_first() else "Sarvam"      # who speaks on a live call (see _with_spare)
     return {"server_voice": turn_voice.enabled, "live_voice": live, "provider": turn_voice.primary.__class__.__name__.replace("Voice", ""),
             "streaming": streaming, "live_choices": ["elevenlabs", "sarvam"] if ElevenLabsVoice().enabled else ["sarvam"],
-            "turn_voice": getattr(turn_voice.speaking, "name", ""), "stt_model": turn_voice.stt_model, "tts_model": turn_voice.speaking.tts_model,
+            "turn_voice": _turn_first("").get("first") or getattr(turn_voice.speaking, "name", ""), "stt_model": turn_voice.stt_model, "tts_model": turn_voice.speaking.tts_model,
             "speaker": turn_voice.speaking.speaker, "fallback": "browser Web Speech API"}
+
+
+_live_voice: dict[str, str] = {}        # call_id -> the voice its live stream speaks with
+
+
+def _turn_first(call_id: str) -> dict:
+    """Who speaks in one-turn mode: Sarvam, as the page's list says. A call whose live line dropped keeps the voice it had."""
+    if not isinstance(turn_voice, VoiceChain) or not isinstance(turn_voice.primary, SarvamVoice):
+        return {}
+    return {"first": _live_voice.get(call_id, "sarvam")}
 
 
 def _spoken_by(call_id: str, made, text: str) -> None:
@@ -430,7 +441,7 @@ def speak_turn(request: Request, call_id: str, audio: UploadFile = File(...), ov
     first, rest = first_and_rest(r.speak)
     try:
         # speak the first sentence as soon as it's ready; the browser fetches the rest meanwhile
-        tts = turn_voice.synthesize(first, r.lang, **({"pace": p} if (p := pace_for(r.lang, e.slow, e.calm)) else {}))
+        tts = turn_voice.synthesize(first, r.lang, **_turn_first(call_id), **({"pace": p} if (p := pace_for(r.lang, e.slow, e.calm)) else {}))
         out.update(audio_b64=tts.audio_b64, audio_codec=tts.codec, speak_rest=rest)
         tape.said(base64.b64decode(tts.audio_b64 or ""), tts.codec)
         tts_ms = tts.ms
@@ -526,6 +537,9 @@ async def _stream(ws: WebSocket, call_id: str):
     call_seen[call_id] = time.time()
     holder: dict = {}
     speech = _with_spare(for_call(voice), call_id, first.get("voice"))                    # the text-to-speech socket when HAANJI_TTS=ws, else the plain requests
+    _live_voice[call_id] = getattr(speech, "name", "") or "sarvam"
+    while len(_live_voice) > 2000:
+        _live_voice.pop(next(iter(_live_voice)))
 
     async def send(event: dict) -> None:
         if event.get("type") == "reply":         # the page needs the newest state and the active specialist here too
@@ -959,7 +973,7 @@ def tts_only(request: Request, body: Say, lang: str = "hinglish", slow: bool = F
         raise HTTPException(503, "server voice not configured")
     _limit(request)
     try:
-        t = turn_voice.synthesize(body.text, lang, **({"pace": p} if (p := pace_for(lang, slow, calm)) else {}))
+        t = turn_voice.synthesize(body.text, lang, **_turn_first(call or ""), **({"pace": p} if (p := pace_for(lang, slow, calm)) else {}))
     except SarvamError as err:
         raise HTTPException(502, str(err)) from err
     if call and x_haanji_state and call in calls:          # the rest of a reply on the call page: part of its recording
