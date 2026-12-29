@@ -660,7 +660,8 @@ class CallEngine:
             p = replace(parse(text), lang=p.lang)
         # Injection and impersonation are caught first: no language model is asked about these words.
         self.guard_hit = input_guard.check(text)
-        if self.guard_hit and self._own_other_account(text):
+        if self.guard_hit and (self._own_other_account(text) or self.guard_hit.kind == "other_customer" and self._account
+                               and self.s.tier >= Tier.VERIFIED and self._other_account() and followups.my_second_account(text)):
             self.guard_hit = None                 # "the other account", from a caller who has two of their own
         if self.guard_hit:
             p = Parse("social_engineering", {}, 1.0, p.lang)
@@ -700,6 +701,15 @@ class CallEngine:
             # "nahi, doosra wala": the other one of their two accounts, as the Policy Gate lists them
             chosen = own[nth] if own[nth] != self._account or nth == 0 else self._other_account()
             self.awaiting, p = None, Parse(before, {"last4": chosen}, 1.0, p.lang)
+        elif (not self.guard_hit and self.awaiting in (None, "sms_offer") and self._account and self.s.tier >= Tier.VERIFIED
+                and p.intent in ("unknown", "kb_question", "balance", "transactions") and not p.slots.get("last4")
+                and (nth := followups.named_account(text)) is not None and len(own := self._own_accounts()) > 1
+                and (asked := p.intent if p.intent in ("balance", "transactions") else None if followups.ABOUT_THE_ACCOUNT.search(text)
+                     else self._last_account_answer() or (p.intent == "unknown" and self._last_asked() in ("balance", "transactions") and self._last_asked()))):
+            # "mujhe pehle wale account ka dekhna hai": the account they point at, never the one they chose before (live, 29 Dec 2026)
+            chosen = self._other_account() if nth and own[nth] == self._account and not re.search(r"\bsecond\b", text, re.I) else own[nth]
+            if chosen:
+                self.awaiting, p = None, Parse(asked, {**p.slots, "last4": chosen}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting in (None, "auth", "otp", "clarify", "sms_offer") and (about := _about_haanji(text)):
             p = Parse(about, {}, 1.0, p.lang)
         if not self.guard_hit and self.awaiting in (None, "sms_offer") and p.intent not in ("fraud_report", "scam_alert") and (about := self._about_the_answer(text)):
@@ -1152,6 +1162,8 @@ class CallEngine:
         if self.awaiting not in (None, "sms_offer", "playbook", "lead") or p.intent in checker.NOT_CHECKED or set(keys) & checker.FIXED:
             return r
         before, self._shapes = self._shapes, [*self._shapes, f"Caller: {redact(text)}"][-4:]
+        if keys[:1] == ["balance"] and p.slots.get("last4") and followups.only_which_account(text):
+            return r                                       # the account was settled by the caller's own words; the check cannot see which one is "the second"
         if r.card and r.citations and not (checker.OWN.search(text) or checker.MEANING.search(text)):
             return r                                       # an approved product answer stands whatever the check says: do not wait for it
         if p.intent == "unknown" and _ONLY_YES.fullmatch(text):
