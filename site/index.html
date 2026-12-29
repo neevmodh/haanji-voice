@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HaanJi · The bank call that waits for your yes</title>
-  <meta name="description" content="A voice agent for bank calls in five Indian languages. Nothing happens until the caller says yes.">
+  <meta name="description" content="A voice agent for bank calls in Hindi, English, Marathi and Gujarati. Nothing happens until the caller says yes.">
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,9 +29,9 @@
     .ask .go { gap: 12px; } #askYes { animation: call 2.4s ease-in-out infinite; }
     @keyframes call { 50% { box-shadow: 0 0 0 12px rgba(255, 190, 46, .22); } }
     .lane { position: relative; overflow: hidden; } .lane svg { display: block; width: 100%; height: 140px; fill: none; stroke-linecap: round; }
-    .lane i { position: absolute; inset: 0; border-left: 3px solid var(--ink); animation: play 4s linear infinite; }
+    .lane i { position: absolute; inset: 0; border-left: 3px solid var(--ink); animation: play 4.6s linear infinite; }
     @keyframes play { from { transform: translateX(0); } to { transform: translateX(100%); } }
-    .marks { display: grid; grid-template-columns: 38.6% 22.8% 38.6%; font-weight: 600; margin: 8px 0 4px; } .marks b { text-align: center; color: var(--rust); } .marks span:last-child { text-align: right; }
+    .marks { display: grid; grid-template-columns: 33.7% 32.6% 33.7%; font-weight: 600; margin: 8px 0 4px; } .marks b { text-align: center; color: var(--rust); } .marks span:last-child { text-align: right; }
     .kpis dd { margin-top: 8px; color: var(--ink-2); max-width: 22em; } .kpis .kpi { flex-basis: 240px; }
     .langs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px clamp(28px, 4.4vw, 64px); }
     .langs b { display: block; font-size: clamp(56px, 7vw, 100px); line-height: 1.25; font-weight: 800; color: var(--gold); white-space: nowrap; transition: transform .5s var(--spring); transform-origin: 50% 80%; }
@@ -77,7 +77,7 @@
     <div class="hero-card">
       <div class="say">
         <h1 class="rise">Nothing happens until you say <span class="ha" lang="hi">हाँ जी</span></h1>
-        <p class="lede">HaanJi is a voice agent for bank calls. It looks up accounts, blocks a lost card and hands you to the right person, in five languages and with no “press 1”.</p>
+        <p class="lede">HaanJi is a voice agent for bank calls. It looks up accounts, blocks a lost card and hands you to the right person, in four languages and with no “press 1”.</p>
         <div class="go"><a class="btn lg" href="/call">Call HaanJi</a><a class="more" href="https://youtu.be/yB9Ia20sGYA" target="_blank" rel="noopener">Watch the 2:30 demo</a></div>
       </div>
       <div class="stage lead-stage" data-stage="key" data-mode="gate" data-field="#FFBE2E"><img src="/assets/obj/key.webp" width="640" height="640" alt="The HaanJi logo as a solid key with four voice bars. The orange bar stands up while HaanJi waits for a yes."><canvas aria-hidden="true"></canvas></div>
@@ -91,10 +91,10 @@
 
 <section class="pad" data-field="#FFFFFF">
   <div class="wrap col" style="gap:40px">
-    <div class="split reveal"><h2>You stop talking. It answers in 0.9 s.</h2><p class="lede" style="align-self:end;color:var(--ink-2)">Median on the live site, from your last sound to HaanJi’s first word. The wait to be sure you have finished is included.</p></div>
+    <div class="split reveal"><h2>You stop talking. It answers in 1.5 s.</h2><p class="lede" style="align-self:end;color:var(--ink-2)">Median of 125 live replies since 28 December 2026, from your last word to HaanJi’s first. It includes a second AI check of the reply. One reply in ten takes 3.6 s or more.</p></div>
     <div class="reveal wave">
-      <div class="lane"><svg viewBox="0 0 1200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M8 36V104M23 42V98M38 61V79M53 66V74M68 50V90M83 39V101M98 55V85M113 43V97M128 20V120M143 30V110M158 62V78M173 49V91M188 53V87M203 66V74M218 66V74M233 44V96M248 28V112M263 41V99M278 55V85M293 27V113M308 29V111M323 55V85M338 60V80M353 65V75M368 55V85M383 60V80M398 46V94M413 22V118M428 29V111M443 64V76M458 39V101" stroke="#42265E" stroke-width="7"/><path d="M466 70H734" stroke="#B8400F" stroke-width="3" stroke-dasharray="2 9"/><path d="M742 59V81M757 64V76M772 56V84M787 34V106M802 32V108M817 60V80M832 36V104M847 23V117M862 41V99M877 65V75M892 59V81M907 62V78M922 56V84M937 60V80M952 31V109M967 22V118M982 47V93M997 49V91M1012 32V108M1027 44V96M1042 64V76M1057 65V75M1072 50V90M1087 43V97M1102 64V76M1117 35V105M1132 19V121M1147 37V103M1162 62V78M1177 44V96M1192 53V87" stroke="#E8683A" stroke-width="7"/></svg><i aria-hidden="true"></i></div>
-      <p class="marks"><span>Caller speaking</span><b>0.9 s</b><span>HaanJi speaking</span></p>
+      <div class="lane"><svg viewBox="0 0 1382 140" preserveAspectRatio="none" aria-hidden="true"><path d="M8 36V104M23 42V98M38 61V79M53 66V74M68 50V90M83 39V101M98 55V85M113 43V97M128 20V120M143 30V110M158 62V78M173 49V91M188 53V87M203 66V74M218 66V74M233 44V96M248 28V112M263 41V99M278 55V85M293 27V113M308 29V111M323 55V85M338 60V80M353 65V75M368 55V85M383 60V80M398 46V94M413 22V118M428 29V111M443 64V76M458 39V101" stroke="#42265E" stroke-width="7"/><path d="M466 70H916" stroke="#B8400F" stroke-width="3" stroke-dasharray="2 9"/><path transform="translate(182 0)" d="M742 59V81M757 64V76M772 56V84M787 34V106M802 32V108M817 60V80M832 36V104M847 23V117M862 41V99M877 65V75M892 59V81M907 62V78M922 56V84M937 60V80M952 31V109M967 22V118M982 47V93M997 49V91M1012 32V108M1027 44V96M1042 64V76M1057 65V75M1072 50V90M1087 43V97M1102 64V76M1117 35V105M1132 19V121M1147 37V103M1162 62V78M1177 44V96M1192 53V87" stroke="#E8683A" stroke-width="7"/></svg><i aria-hidden="true"></i></div>
+      <p class="marks"><span>Caller speaking</span><b>1.5 s</b><span>HaanJi speaking</span></p>
       <p class="small muted">Drawn to scale: the line crosses in real time.</p>
     </div>
     <dl class="kpis">
@@ -124,7 +124,7 @@
     <div class="col reveal"><h2>The AI talks. The Policy Gate decides.</h2><p class="lede" style="color:var(--ink-2)">Language models handle messy, mixed-language speech. Plain, tested code checks identity, consent and data scope before anything is read out or any card is touched. <a href="/how"><strong>Go inside a call</strong></a></p></div>
     <div class="layers">
       <div class="iso" aria-hidden="true"><div class="pile"><div class="plate p5"><i></i><i></i><i></i></div><div class="plate p4"><i></i><i></i><i></i></div><div class="plate p3"><i></i><i></i><i></i></div><div class="plate p2"><i></i><i></i><i></i></div><div class="plate p1"><i></i><i></i><i></i></div></div></div>
-      <div class="steps"><button type="button" data-step="1" aria-pressed="false"><b>1</b><span><strong>Hear</strong>ElevenLabs or Sarvam speech-to-text, code-mixed speech included. Callers can interrupt at any time.</span></button><button type="button" data-step="2" aria-pressed="false"><b>2</b><span><strong>Understand</strong>Rules first, a language model only when the rules miss. When unsure, it asks.</span></button><button type="button" data-step="3" aria-pressed="true"><b>3</b><span><strong>Policy Gate</strong>Identity tier, an explicit “haan”, minimum data and masking. No model inside.</span></button><button type="button" data-step="4" aria-pressed="false"><b>4</b><span><strong>Act</strong>Simulated core banking returns the real outcome and a reference ID, never a guess.</span></button><button type="button" data-step="5" aria-pressed="false"><b>5</b><span><strong>Speak and record</strong>Indian voices, numbers said the Indian way, and a hash-chained record of every turn.</span></button></div>
+      <div class="steps"><button type="button" data-step="1" aria-pressed="false"><b>1</b><span><strong>Hear</strong>Sarvam speech-to-text, code-mixed speech included. Callers can interrupt at any time.</span></button><button type="button" data-step="2" aria-pressed="false"><b>2</b><span><strong>Understand</strong>An AI model reads the sentence and picks a request from a fixed list. Plain rules stand behind it. When unsure, it asks.</span></button><button type="button" data-step="3" aria-pressed="true"><b>3</b><span><strong>Policy Gate</strong>Identity tier, an explicit “haan”, minimum data and masking. No model inside.</span></button><button type="button" data-step="4" aria-pressed="false"><b>4</b><span><strong>Act</strong>Simulated core banking returns the real outcome and a reference ID, never a guess.</span></button><button type="button" data-step="5" aria-pressed="false"><b>5</b><span><strong>Speak and record</strong>Indian voices, numbers said the Indian way, and a hash-chained record of every turn.</span></button></div>
     </div>
   </div>
 </section>
@@ -148,11 +148,11 @@
 
 <section class="pad f-plum" data-field="#42265E" data-ink="light">
   <div class="wrap split">
-    <div class="col reveal"><h2>Tested on a real phone line</h2><p class="lede" style="color:#E4DBEC">Real calls to Indian mobiles on 17 December 2026, through Twilio, with Sarvam speech in both directions.</p><p style="color:#E4DBEC">Limits: a Twilio trial account, so only verified numbers and a trial notice first. Transfer to a live care number is built but not yet tried on a line.</p><a class="btn white" style="align-self:flex-start" href="/trust#checklist">See the evidence</a></div>
+    <div class="col reveal"><h2>Tested on a real phone line</h2><p class="lede" style="color:#E4DBEC">Five real calls to Indian mobiles, 25 to 29 December 2026, through Twilio. Sarvam listens and ElevenLabs speaks.</p><p style="color:#E4DBEC">A person joined the call when the caller asked for one. Limits: a Twilio trial account, so only verified numbers, a trial notice first, and ten minutes a call.</p><a class="btn white" style="align-self:flex-start" href="/trust#checklist">See the evidence</a></div>
     <dl class="col" style="gap:30px">
-      <div class="line reveal"><dt class="big" data-count>22 of 30</dt><dd>replies started within one second</dd></div>
+      <div class="line reveal"><dt class="big">1.3 s</dt><dd>from the caller’s last word to HaanJi’s first, median of 57 replies</dd></div>
       <div class="line reveal" style="--i:1"><dt class="big" data-count>12</dt><dd>interruptions handled in the middle of a sentence</dd></div>
-      <div class="line reveal" style="--i:2"><dt class="big">9 of 9</dt><dd>times, “haan” and “hmm” were heard as listening, not as an interruption</dd></div>
+      <div class="line reveal" style="--i:2"><dt class="big" data-count>9</dt><dd>times, HaanJi heard a “haan” or “hmm” as listening and kept talking</dd></div>
     </dl>
   </div>
 </section>
@@ -162,7 +162,7 @@
     <h2 class="reveal" style="flex-grow:1.6;font-size:clamp(44px,6.4vw,92px)">Lose a card. See what it does.</h2>
     <div class="col reveal" style="align-items:flex-start"><a class="btn lg" href="/call">Call HaanJi</a><p>Works in Chrome with a microphone, or by typing. The bank and its customers are simulated.</p></div>
   </div>
-  <ul class="tech-stack" aria-label="Built with"><li>Twilio</li><li>ElevenLabs</li><li>Sarvam AI</li><li>Groq</li><li>gpt-oss-120b</li><li>Python 3.12</li><li>FastAPI</li><li>AWS Mumbai</li><li>SQLite</li><li>AES-256-GCM</li><li>pytest, 1,869 tests</li><li aria-hidden=true>Twilio</li><li aria-hidden=true>ElevenLabs</li><li aria-hidden=true>Sarvam AI</li><li aria-hidden=true>Groq</li><li aria-hidden=true>gpt-oss-120b</li><li aria-hidden=true>Python 3.12</li><li aria-hidden=true>FastAPI</li><li aria-hidden=true>AWS Mumbai</li><li aria-hidden=true>SQLite</li><li aria-hidden=true>AES-256-GCM</li><li aria-hidden=true>pytest, 1,869 tests</li></ul>
+  <ul class="tech-stack" aria-label="Built with"><li>Twilio</li><li>ElevenLabs</li><li>Sarvam AI</li><li>OpenAI</li><li>gpt-6-luna</li><li>Python 3.13</li><li>FastAPI</li><li>AWS Mumbai</li><li>SQLite</li><li>AES-256-GCM</li><li>pytest, 3,103 tests</li><li aria-hidden=true>Twilio</li><li aria-hidden=true>ElevenLabs</li><li aria-hidden=true>Sarvam AI</li><li aria-hidden=true>OpenAI</li><li aria-hidden=true>gpt-6-luna</li><li aria-hidden=true>Python 3.13</li><li aria-hidden=true>FastAPI</li><li aria-hidden=true>AWS Mumbai</li><li aria-hidden=true>SQLite</li><li aria-hidden=true>AES-256-GCM</li><li aria-hidden=true>pytest, 3,103 tests</li></ul>
 </section>
 </main>
 <footer class="site-foot"><div class="wrap">

@@ -47,7 +47,7 @@ The language layer only proposes. Plain code, the **Policy Gate**, decides who t
 
 - Word patterns recognise only part of new attacks: 9 of 24 on their first unseen run. The defence is the Policy Gate; no attack in our set of 85 ran an action, was taken as a yes, or reached another customer's data.
 - Marathi and Gujarati replies have not been fully reviewed by native speakers.
-- From the caller's last sound to HaanJi's first word: 0.9 seconds median, 1.7 at p90 (12 spoken questions on the live site, 25 December 2026). Our target is 1 second at p90.
+- From the caller's last word to HaanJi's first word: 1.5 seconds median, 3.6 at p90 (125 live replies since 28 December 2026, when the second AI check went live). Our target is 1 second at p90.
 - The phone line is a trial line: only verified phones can use it. Judges use the web call.
 - HaanJi makes no outbound sales calls.
 - HaanJi Samajh, our own intent model, is built but switched off until it is scored on sentences we have not seen.

@@ -14,7 +14,7 @@ So "a bot that answers calls" is not new to the bank. The open question is the n
 
 | Who | Today | With HaanJi |
 |---|---|---|
-| Caller | waits, repeats the problem, may not get their own language | an answer or a card block in one call, in five languages; a person whenever they ask |
+| Caller | waits, repeats the problem, may not get their own language | an answer or a card block in one call, in four languages; a person whenever they ask |
 | Care agent | repeats identity checks and simple questions | gets the calls that need a person, with a summary |
 | Risk and audit | listens to samples | every action has its check, its "yes" and its result in a signed record |
 | Product teams | learn about gaps late | unanswered questions are listed and become new approved cards |
@@ -27,6 +27,7 @@ So "a bot that answers calls" is not new to the bank. The open question is the n
 | A commercial voice AI call | about ₹21 | the same vendor, all costs, 1 lakh calls a month, 2.5 minutes [5] |
 | A platform price | about ₹7.50 | Sarvam's "as low as ₹3 a minute" for voice agents, 2.5 minutes [6] |
 | HaanJi, speech only | ₹1.10 to ₹2.90 | our own scripted calls of 0.6 to 1.5 minutes at list prices: ₹0.49 a minute heard, ₹2 per 1,000 characters spoken [6]. Without phone line, hosting, support and people |
+| HaanJi, all AI, measured | ₹5.79 (₹2.24 a minute) | 60 of our own voice calls, 25 to 29 December 2026, list prices, ElevenLabs voice: speaking ₹1.58, listening ₹0.49, language models ₹0.17 a minute. An estimate, not a bill |
 
 ## When it pays back
 
