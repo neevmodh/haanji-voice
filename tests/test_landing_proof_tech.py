@@ -16,7 +16,7 @@ def test_landing_shows_twilio_proof_banner_before_the_hero():
 def test_landing_lists_the_tech_stack():
     assert 'class="tech-stack"' in INDEX
     stack = INDEX[INDEX.index('class="tech-stack"'):]
-    for name in ("Twilio", "ElevenLabs", "Sarvam", "Groq", "FastAPI", "Python", "AWS", "SQLite"):
+    for name in ("Twilio", "ElevenLabs", "Sarvam", "OpenAI", "FastAPI", "Python", "AWS", "SQLite"):
         assert name in stack[:4000], name
 
 

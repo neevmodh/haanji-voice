@@ -27,11 +27,11 @@ Our own scripted calls of 0.6 to 1.5 minutes come to ₹1.10 to ₹2.90 for spee
 ## Scaling path
 
 - Two servers, two PostgreSQL databases and Valkey are built and tested, and off by default: see [scale.md](scale.md). Who receives which data: [vendors.md](vendors.md).
-- `haanji cost` works out what the AI of each stored voice call cost at list prices (`backend/haanji/ledger/prices.yaml`) and marks calls above ₹2 a minute. On 37 of our own calls since 25 December 2026: ₹1.98 a minute, ₹5.81 a call; 31 calls were above ₹2, mostly short ones. An estimate, not a bill.
+- `haanji cost` works out what the AI of each stored voice call cost at list prices (`backend/haanji/ledger/prices.yaml`) and marks calls above ₹2 a minute. On 37 of our own calls since 25 December 2026: ₹1.98 a minute, ₹5.81 a call; 31 calls were above ₹2, mostly short ones. On 60 calls until 29 December: ₹2.24 a minute, ₹5.79 a call, 50 above ₹2. An estimate, not a bill.
 - Backup of the AWS server: `ops/aws/setup_backup.sh` makes the private bucket and CloudTrail; `haanji-backup.timer` copies the database and recordings, still encrypted, every night at 03:10 IST. Copies are deleted after 7 days. The first one was restored on 28 December 2026: 17,604 records, chain unbroken.
 - Streaming voice and the Twilio phone adapter (`/telephony/twilio/*`) run on a long-lived host: build the `Dockerfile` and point the carrier's webhook at `https://<host>/telephony/twilio/voice`. Set `TWILIO_AUTH_TOKEN` so the webhook rejects unsigned requests.
 
-**Render (recommended host).** `render.yaml` is a Blueprint: in Render choose New → Blueprint, pick this repo, paste `SARVAM_API_KEY` and `TWILIO_AUTH_TOKEN` when asked (the state key and staff token are generated). Use the Starter plan: the free plan sleeps and would drop the first call. The ledger lives in `/tmp` there, so it resets on each deploy until a shared database is added. Vercel keeps serving the product site.
+**Render (an alternative, not used now).** The live site runs on one AWS server in Mumbai. `render.yaml` is a Blueprint: in Render choose New → Blueprint, pick this repo, paste `SARVAM_API_KEY` and `TWILIO_AUTH_TOKEN` when asked (the state key and staff token are generated). Use the Starter plan: the free plan sleeps and would drop the first call. The ledger lives in `/tmp` there, so it resets on each deploy until a shared database is added.
 - Rate limits per caller number and per IP; timeouts and retries on speech providers with a browser or human fallback.
 
 ## Reliability rules
@@ -42,7 +42,7 @@ Our own scripted calls of 0.6 to 1.5 minutes come to ₹1.10 to ₹2.90 for spee
 
 ## Security and data handling
 
-- The repository, tests and benchmarks use synthetic data. AU's package stays in `data/private/` (gitignored; a pre-commit hook blocks it and `.env`). The live demo runs on two derived files from it: to deploy them, temporarily allow `data/private/au_bank.json` and `data/private/au_fact_cards.yaml` in `.vercelignore` (do not commit that change), set `HAANJI_BANK_DATA` and `HAANJI_KB` to those paths in Vercel, deploy, then restore `.vercelignore`. Without that, a deploy serves the synthetic data.
+- The repository, tests and benchmarks use synthetic data. AU's package stays in `data/private/` (gitignored; a pre-commit hook blocks it and `.env`). The live site on AWS reads files derived from it, which are copied to the server only and mounted read-only. For a Vercel copy (not used since 27 December 2026), temporarily allow `data/private/au_bank.json` and `data/private/au_fact_cards.yaml` in `.vercelignore` (do not commit that change), set `HAANJI_BANK_DATA` and `HAANJI_KB` to those paths in Vercel, deploy, then restore `.vercelignore`. Without that, a deploy serves the synthetic data.
 - Secrets come from environment variables; nothing is logged in clear.
 - The ledger stores redacted text and last-4 digits only; OTPs are compared as HMACs and never stored.
 

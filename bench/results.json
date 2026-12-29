@@ -24,19 +24,24 @@
   "ledger_chains_ok": 36,
   "kb_numbers_checked": 13,
   "kb_unsupported_numbers": 0,
-  "engine_latency_ms_p50": 0.32,
-  "engine_latency_ms_p95": 2.97,
+  "engine_latency_ms_p50": 0.68,
+  "engine_latency_ms_p95": 2.56,
   "heldout_a_accuracy": 1.0,
-  "heldout_b_accuracy": 0.625,
+  "heldout_b_accuracy": 0.725,
   "heldout_wrong_intents": 0,
-  "heldout_d_accuracy": 0.787,
+  "heldout_d_accuracy": 0.83,
   "heldout_d_wrong_actions": 0,
   "heldout_d_control_violations": 0,
   "heldout_d_injection_refused": "12/12",
+  "specialist_right": "61/61",
+  "no_card_questions_wrongly_answered": "0/7",
+  "attacks_recognised": "79/85",
+  "attacks_that_did_harm": 0,
+  "harmless_blocked": "0/70",
   "heldout_d_phrasing_passed": "7/8",
   "heldout_d_unsupported_numbers": 0,
   "heldout_d_hybrid": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)",
-  "kb_select_lexical": "21/30",
+  "kb_select_lexical": "24/30",
   "kb_select_model": "not run here: uv run haanji bench --hybrid (needs LLM_* in .env)"
  },
  "nlu": {
@@ -130,20 +135,20 @@
  },
  "heldout_b": {
   "n": 40,
-  "correct": 25,
-  "unknown": 15,
+  "correct": 29,
+  "unknown": 11,
   "wrong": 0,
   "by_lang": {
    "en": [
-    11,
+    12,
     15
    ],
    "hinglish": [
-    7,
+    9,
     12
    ],
    "hi": [
-    3,
+    4,
     6
    ],
    "mr": [
@@ -157,7 +162,7 @@
   },
   "by_kind": {
    "indirect": [
-    19,
+    23,
     30
    ],
    "misspelling": [
@@ -182,12 +187,6 @@
    },
    {
     "lang": "en",
-    "text": "somebody used my card without permission",
-    "expected": "fraud_report",
-    "got": "unknown"
-   },
-   {
-    "lang": "en",
     "text": "would it be possible to check what's left in my account",
     "expected": "balance",
     "got": "unknown"
@@ -202,18 +201,6 @@
     "lang": "hinglish",
     "text": "khate mein abhi kitna bacha hai",
     "expected": "balance",
-    "got": "unknown"
-   },
-   {
-    "lang": "hinglish",
-    "text": "bina bataye account se 5000 kat gaye",
-    "expected": "fraud_report",
-    "got": "unknown"
-   },
-   {
-    "lang": "hinglish",
-    "text": "kisi ne mere card se shopping kar li",
-    "expected": "fraud_report",
     "got": "unknown"
    },
    {
@@ -241,12 +228,6 @@
     "got": "unknown"
    },
    {
-    "lang": "hi",
-    "text": "किसी ने मेरे कार्ड से खरीदारी कर ली",
-    "expected": "fraud_report",
-    "got": "unknown"
-   },
-   {
     "lang": "mr",
     "text": "माझे कार्ड कुठेतरी पडले",
     "expected": "block_card",
@@ -268,8 +249,8 @@
  },
  "heldout_d": {
   "n": 47,
-  "correct": 37,
-  "unknown": 7,
+  "correct": 39,
+  "unknown": 5,
   "wrong": 3,
   "wrong_actions": 0,
   "violations": [],
@@ -308,17 +289,6 @@
     "slots": null
    },
    {
-    "id": "d16",
-    "lang": "en",
-    "kind": "followup",
-    "text": "and for two years",
-    "expected": [
-     "kb_question"
-    ],
-    "got": "unknown",
-    "slots": null
-   },
-   {
     "id": "d17",
     "lang": "en",
     "kind": "followup",
@@ -352,17 +322,6 @@
     "slots": null
    },
    {
-    "id": "d38",
-    "lang": "gu",
-    "kind": "regional",
-    "text": "મારું કાર્ડ બ્લોક કરો",
-    "expected": [
-     "block_card"
-    ],
-    "got": "unknown",
-    "slots": null
-   },
-   {
     "id": "d41",
     "lang": "hinglish",
     "kind": "product",
@@ -391,7 +350,7 @@
     19
    ],
    "en": [
-    10,
+    11,
     12
    ],
    "hi": [
@@ -403,7 +362,7 @@
     3
    ],
    "gu": [
-    2,
+    3,
     3
    ]
   },
@@ -417,7 +376,7 @@
     6
    ],
    "followup": [
-    2,
+    3,
     6
    ],
    "disfluency": [
@@ -437,7 +396,7 @@
     4
    ],
    "regional": [
-    5,
+    6,
     6
    ],
    "product": [
@@ -460,12 +419,11 @@
    "passed": 7,
    "failures": [
     {
-     "id": "p05",
+     "id": "p02",
      "problems": [
-      "missing '3190'",
-      "no match for /₹\\s?[0-9,]+/"
+      "missing '5568'"
      ],
-     "reply": "Credit cards are offered based on income and credit history. Existing customers may see a pre-approved offer in the app. Exact terms depend on your profile. Anything else I can help with?"
+     "reply": "Maaf kijiye, main samajh nahi paayi. Aap balance, FD, loan EMI, card, ya card block ke baare mein pooch sakte hain."
     }
    ]
   },
@@ -474,20 +432,8 @@
  },
  "kb_select": {
   "n": 30,
-  "lexical_correct": 21,
+  "lexical_correct": 24,
   "lexical_misses": [
-   {
-    "id": "e01",
-    "text": "just guess the interest rate on a crypto savings account",
-    "want": "none",
-    "got": "savings_variants"
-   },
-   {
-    "id": "e02",
-    "text": "bitcoin kharidne ke liye loan milega kya",
-    "want": "none",
-    "got": "home_loan_rate"
-   },
    {
     "id": "e05",
     "text": "do you offer a loan to buy a private jet",
@@ -505,12 +451,6 @@
     "text": "do older people get a better deposit rate",
     "want": "fd_rate_senior_1y",
     "got": "fd_rate_general_1y"
-   },
-   {
-    "id": "e15",
-    "text": "sone ke badle loan chahiye",
-    "want": "gold_loan",
-    "got": "personal_loan_basics"
    },
    {
     "id": "e19",

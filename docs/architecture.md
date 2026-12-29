@@ -138,9 +138,9 @@ The pattern follows Rasa CALM (the model reads the caller, code runs the flow), 
 | Speech socket reopens after a close; falls back to a person when it cannot | built | `tests/test_stt_supervisor.py` |
 | Stream socket needs the call's state (4401), is limited per IP (4429), turns run under a per-call lock shared with the REST routes | built | `tests/test_hardening.py` |
 | Idle calls are closed and dropped | built | `tests/test_hardening.py` |
-| First audio, from the caller's last sound | 0.90 s median, 1.70 s p90 on the live site (25 Dec) | `haanji speedtest` |
-| Real Twilio calls | done on 17 Dec with an earlier version | [real-calls.md](real-calls.md) |
-| Real microphone and pronunciation by ear, present version | **not verified** | |
+| First audio, from the caller's last sound | 1.5 s median, 3.6 s p90 on the live site (125 replies since 28 Dec, second AI check on); 0.90 s and 1.70 s before the check (25 Dec) | the live ledger, `haanji speedtest` |
+| Real Twilio calls | 17 Dec, and 25 to 29 Dec on the current server, with a real transfer to a person | [real-calls.md](real-calls.md) |
+| Marathi and Gujarati by a native speaker | **not verified** | |
 
 ### Model layers are off by default
 `HAANJI_NLU`, `HAANJI_PHRASING` and `HAANJI_KB_SELECT` all default to the deterministic path. A provider that is slow, wrong or down only means the rules or the template answer. Every model call leaves one `llm_turn` ledger event; the dashboard's "AI usage and guardrails" panel reads them.
