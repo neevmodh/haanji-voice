@@ -107,9 +107,11 @@ window.CallRecord = (() => {
       <p class="gist-foot"><span class="chip ${tone}">${mood} caller</span><span>Written by OpenAI. It never sees numbers.</span></p>`;
   }
   const rupees = (x) => (x > 0 && x < 0.005 ? "under ₹0.01" : `₹${x.toFixed(2)}`);
+  const VOICE = { elevenlabs: "ElevenLabs", sarvam: "Sarvam" };
+  const voices = (c) => (c.voices || []).map((v) => VOICE[v] || v).join(" and ") || "ElevenLabs";
   function cost(c) {
     if (!c) return `<p class="muted">Nothing to count.</p>`;
-    const parts = [["speaking", "Voice", "ElevenLabs"], ["listening", "Listening", "Sarvam"], ["models", "Thinking", "AI models"]].map(([k, n, who]) => ({ k, n, who, v: c[k] }));
+    const parts = [["speaking", "Voice", voices(c)], ["listening", "Listening", "Sarvam"], ["models", "Thinking", "AI models"]].map(([k, n, who]) => ({ k, n, who, v: c[k] }));
     const rate = c.inr_per_minute;
     return `<p class="cost-sum"><b>${rupees(c.inr)}</b>${rate == null ? `<span>${c.voice ? "Too short to give a cost per minute" : "Typed call: no voice was bought"}</span>`
       : `<span class="chip ${rate <= c.target ? "ok" : "warn"}">₹${rate.toFixed(2)} a minute</span>`}</p>
@@ -118,5 +120,5 @@ window.CallRecord = (() => {
       <p class="small muted">Estimate at list prices. Phone line and hosting are not in it.</p>`;
   }
 
-  return { summary, cost, rupees, words, me, blocks, play, hush, peek, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
+  return { summary, cost, voices, rupees, words, me, blocks, play, hush, peek, line, clock, length, when, shape, title, esc, kind, LANG, END, DESK };
 })();

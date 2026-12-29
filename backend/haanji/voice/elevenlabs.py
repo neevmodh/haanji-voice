@@ -189,6 +189,7 @@ class SpareVoice:
 
     def __init__(self, first, spare, on_switch=None):
         self.first, self.spare, self.failures, self._on_switch = first, spare, 0, on_switch
+        self.name = getattr(first, "name", "")         # whose voice said the last sentence
 
     def pieces(self, text: str, lang: str, pace: float | None = None, codec: str = "mulaw"):
         """Audio in pieces when the first voice can do that and has no kept copy of the sentence; None otherwise."""
@@ -196,6 +197,7 @@ class SpareVoice:
         voice = getattr(self.first, "voice", self.first)
         if self.failures >= 2 or text in fixed or not isinstance(voice, ElevenLabsVoice):
             return None
+        self.name = voice.name
         return voice.stream(text, lang, pace, codec)
 
     def synthesize(self, *a, **kw) -> TtsResult:
@@ -203,11 +205,13 @@ class SpareVoice:
             try:
                 r = self.first.synthesize(*a, **kw)
                 self.failures = 0
+                self.name = getattr(self.first, "name", "")
                 return r
             except (SarvamError, httpx.HTTPError):
                 self.failures += 1
                 if self.failures == 1 and self._on_switch:
                     self._on_switch()
+        self.name = getattr(self.spare, "name", "")
         try:
             return self.spare.synthesize(*a, **kw)
         except httpx.HTTPError as err:
@@ -269,7 +273,11 @@ class VoiceChain:
         return self._each(lambda v: v.transcribe(*a, **kw))
 
     def synthesize(self, *a, **kw) -> TtsResult:
-        return self._each(lambda v: v.synthesize(*a, **kw), self.speakers)
+        def say(v):
+            r = v.synthesize(*a, **kw)
+            r.voice = getattr(v, "name", "")
+            return r
+        return self._each(say, self.speakers)
 
 
 def speaks_first() -> bool:

@@ -6,7 +6,7 @@
 const $ = (id) => document.getElementById(id);
 const state = { call: null, rec: null, listening: false, speaking: false, ended: true, busy: false };
 const useSarvam = () => $("engine").value === "sarvam";
-const streaming = () => $("engine").value === "stream";     // the stream speaks its own replies: the page must not speak them too
+const streaming = () => $("engine").value.startsWith("stream");     // the stream speaks its own replies: the page must not speak them too
 // One open page is one demo visitor: its calls share one private copy of the demo records. Refreshing starts afresh.
 const visitor = crypto.randomUUID ? crypto.randomUUID() : `v-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -26,12 +26,14 @@ async function loadVoiceStatus() {
     if (s.server_voice) {
       const opt = $("engine").querySelector('option[value="sarvam"]');
       opt.disabled = false;
-      opt.textContent = s.provider === "ElevenLabs" ? "ElevenLabs · natural voice" : `Sarvam · Indian voices (${s.speaker})`;
+      opt.textContent = `${s.turn_voice === "elevenlabs" ? "ElevenLabs Zara" : "Sarvam"} · one turn at a time`;      // who really speaks, not who listens
       $("engine").value = "sarvam";
     }
     if (s.streaming) {
       const st = $("engine").querySelector('option[value="stream"]');
       if (st) { st.disabled = false; st.textContent = s.live_voice === "ElevenLabs" ? "ElevenLabs Zara · live" : "Sarvam · live"; $("engine").value = "stream"; }
+      const other = $("engine").querySelector('option[value="stream-sarvam"]');
+      if (other && s.live_voice === "ElevenLabs" && (s.live_choices || []).includes("sarvam")) other.disabled = other.hidden = false;
     }
   } catch (_) {}
 }
@@ -97,6 +99,7 @@ async function startCall() {
 async function startStreamVoice() {
   try {
     await StreamVoice.start(state.call, {
+      voice: $("engine").value === "stream-sarvam" ? "sarvam" : undefined,
       state: state.token,
       onBargeIn: () => setMic("listening", "Interrupted, listening…"),
       onIdle: () => setMic("listening", "Listening… just talk (streaming)"),
