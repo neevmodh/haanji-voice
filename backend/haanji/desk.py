@@ -18,6 +18,7 @@ ACTIONS = {"accept": "accepted", "resolve": "resolved"}
 URGENT_DEPTS = {"FRAUD"}
 # Our own targets for picking up a call, in seconds; the bank sets the real ones.
 ANSWER_WITHIN_S, URGENT_WITHIN_S = 300, 60
+TYPED_STAYS = timedelta(hours=1)
 
 
 def _seconds(a: str, b: str) -> int:
@@ -95,6 +96,13 @@ def queue(events: list[dict], now: datetime | None = None) -> list[dict]:
     order = {"queued": 0, "accepted": 1, "resolved": 2}
     out.sort(key=lambda i: (order[i["status"]], -i["priority"], -i["waiting_s"]))
     return out
+
+
+def spoken(items: list[dict], typed: set[str], now: datetime | None = None) -> list[dict]:
+    """The desk without old transfers from calls that were only typed. A new one stays for an hour, so that a caller
+    who types because the microphone fails still reaches a person."""
+    since = (now or datetime.now(timezone.utc)) - TYPED_STAYS
+    return [i for i in items if i["call_id"] not in typed or datetime.fromisoformat(i["queued_at"]) > since]
 
 
 def leads(events: list[dict]) -> list[dict]:
