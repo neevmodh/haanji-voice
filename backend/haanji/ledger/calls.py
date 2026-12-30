@@ -25,6 +25,7 @@ from haanji.ledger.store import tables_ready
 log = logging.getLogger("haanji")
 LEFT_AFTER = timedelta(minutes=30)      # nothing recorded for this long, and never closed: the caller has left
 SMALL_TALK = {None, "unknown", "digits", "greeting", "thanks", "goodbye", "repeat", "simpler", "slower", "normal_speed", "who_are_you", "language_request"}
+SPOKEN = "(mode='voice' OR channel='phone')"      # a call with a voice in it; the rest was only typed
 _FIELDS = ("last_at", "seconds", "outcome", "mode", "language", "tier", "topics", "specialists", "actions", "turns", "refused",
            "handed_to", "reply_ms", "records", "last_seq")
 _COLUMNS = ("call_id", "owner", "channel", "started_at", *_FIELDS)
@@ -169,8 +170,8 @@ class CallBook:
             self.save(cid)
         return len(ids)
 
-    def _where(self, owner, outcome, channel, q) -> tuple[str, tuple]:
-        parts, params = ["turns > 0"], []
+    def _where(self, owner, outcome, channel, q, typed) -> tuple[str, tuple]:
+        parts, params = ["turns > 0"] if typed else ["turns > 0", SPOKEN], []
         for column, value in (("owner", owner), ("outcome", outcome), ("channel", channel)):
             if value:
                 parts.append(f"{column}=?")
@@ -190,17 +191,24 @@ class CallBook:
             self.save(cid)
 
     def calls(self, owner: str | None = None, outcome: str | None = None, channel: str | None = None, q: list[str] | None = None,
-              before: str | None = None, limit: int = 40) -> dict:
-        """The newest calls first. `owner` None means every call (staff). `q`: a call matches if any of these words is in it."""
+              before: str | None = None, limit: int = 40, typed: bool = True) -> dict:
+        """The newest calls first. `owner` None means every call (staff). `q`: a call matches if any of these words is in it.
+        `typed=False` leaves out the calls that were only typed."""
         if owner is None:
             self.adopt()
         self.refresh(owner)
-        where, params = self._where(owner, outcome, channel, q)
+        where, params = self._where(owner, outcome, channel, q, typed)
         total = self._run(f"SELECT COUNT(*) FROM {{t}} WHERE {where}", params)[0][0]
         if before:
             where, params = where + " AND started_at < ?", (*params, before)
         rows = self._run(f"SELECT {', '.join(_COLUMNS)} FROM {{t}} WHERE {where} ORDER BY started_at DESC LIMIT ?", (*params, limit + 1))
         return {"total": total, "calls": [self.view(r) for r in rows[:limit]], "more": len(rows) > limit}
+
+    def only_typed(self, owner: str | None = None) -> set[str]:
+        """The calls without any voice: our own tests, mostly."""
+        self.refresh(owner)
+        mine, params = (" AND owner=?", (owner,)) if owner else ("", ())
+        return {r[0] for r in self._run("SELECT call_id FROM {t} WHERE turns > 0 AND mode='typed' AND COALESCE(channel, '') <> 'phone'" + mine, params)}
 
     @staticmethod
     def view(row: tuple) -> dict:

@@ -53,7 +53,7 @@ def block(web, me):
 
 
 def past(web, me=None, path="", **q):
-    return web.get(f"/api/history{path}", params=q, headers={"X-HaanJi-Me": me} if me else {})
+    return web.get(f"/api/history{path}", params={"typed": True, **q}, headers={"X-HaanJi-Me": me} if me else {})
 
 
 # ---------------------------------------------------------------- stored, and found again
@@ -88,8 +88,8 @@ def test_long_lists_come_in_parts(web):
     for i in range(45):
         api.rt.ledger.append("turn", {"call_id": f"CALL-{i}", "role": "caller", "text": "hi", "lang": "en"})
     staff = {"X-Admin-Token": "test-staff"}
-    a = web.get("/api/history?everyone=true", headers=staff).json()
-    b = web.get("/api/history", params={"everyone": True, "before": a["calls"][-1]["started_at"]}, headers=staff).json()
+    a = web.get("/api/history?everyone=true&typed=true", headers=staff).json()
+    b = web.get("/api/history", params={"typed": True, "everyone": True, "before": a["calls"][-1]["started_at"]}, headers=staff).json()
     assert a["total"] == 45 and a["more"] and not b["more"]
     assert len({c["call_id"] for c in a["calls"] + b["calls"]}) == 45
 
