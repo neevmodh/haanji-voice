@@ -139,8 +139,8 @@ Built for **AUreka by AU Small Finance Bank, Track 3 (Use Case 3): Multilingual 
 > [!IMPORTANT]
 > **Simulated integration.** Core banking is a simulation, labelled `SIMULATED` in every response and on every page.
 > This repository ships **synthetic** customers (`data/synthetic/`) and **sample** knowledge cards (`data/kb/`), so
-> anyone with access can run every test. The live demo runs on AU's dummy-data package, which stays out of git even though
-> this repository is private (see [AU's data package](#aus-data-package-and-how-each-part-is-used)).
+> anyone with access can run every test. The live demo runs on AU's dummy-data package, which stays out of
+> this repository (see [AU's data package](#aus-data-package-and-how-each-part-is-used)).
 
 ## Try it in two minutes
 
@@ -698,7 +698,7 @@ behind Caddy, with AU's files mounted read-only and never in the image; see
 ## AU's data package and how each part is used
 
 AU gave every Track 3 team the same package of 10 files. All of it is used. The files are AU's, so they are
-**never committed**, although this repository is private: the team keeps them in `data/private/au_package/` (gitignored), and
+**never committed**: the team keeps them in `data/private/au_package/` (gitignored), and
 [`docs/au-package-manifest.md`](docs/au-package-manifest.md) lists the file names only. The live demo and the phone
 line run on files built from this package; the tests run on synthetic look-alikes so anyone with access can reproduce them.
 
