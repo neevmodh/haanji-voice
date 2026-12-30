@@ -46,5 +46,6 @@ def test_the_desk_drops_old_typed_transfers_and_keeps_new_ones(web):  # noqa: F8
     voice, typed = spoken(web, ME, "kisi insaan se baat karni hai"), play(web, ME, "kisi insaan se baat karni hai")[0]
     seen = {i["call_id"] for i in web.get("/api/desk/queue", headers=STAFF).json()["items"]}
     assert seen == {voice, typed}
+    api.rt.book._run("UPDATE {t} SET channel=NULL")            # calls from before the channel was stored
     later, items = datetime.now(timezone.utc) + timedelta(hours=2), desk.queue(api.rt.ledger.events())
     assert [i["call_id"] for i in desk.spoken(items, api.rt.book.only_typed(), later)] == [voice]

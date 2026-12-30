@@ -205,7 +205,7 @@ class CallBook:
         """The calls without any voice: our own tests, mostly."""
         self.refresh(owner)
         mine, params = (" AND owner=?", (owner,)) if owner else ("", ())
-        return {r[0] for r in self._run(f"SELECT call_id FROM {{t}} WHERE turns > 0 AND mode='typed' AND NOT {SPOKEN}{mine}", params)}
+        return {r[0] for r in self._run("SELECT call_id FROM {t} WHERE turns > 0 AND mode='typed' AND COALESCE(channel, '') <> 'phone'" + mine, params)}
 
     @staticmethod
     def view(row: tuple) -> dict:
