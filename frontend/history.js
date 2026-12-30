@@ -146,14 +146,14 @@
     const id = open.call_id, d = await sealed();
     if (!d || open.call_id !== id) return;
     let good = 0;
-    const tape = [...$("tape").children];
-    for (const [i, r] of d.rows.entries()) {
+    const tape = [...$("tape").children], block = new Map(open.steps.map((s, n) => [s.seq, tape[n]]));      // the summary has a record, but no block
+    for (const r of d.rows) {
       const text = [r.prev_hash, r.ts, d.call_id, r.event, r.payload].join("\u001f");
       const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
       if (open.call_id !== id) return;
       const ok = hash === r.hash;
       good += ok;
-      tape[i]?.classList.remove("later"); tape[i]?.classList.add(ok ? "proved" : "broken");
+      block.get(r.seq)?.classList.remove("later"); block.get(r.seq)?.classList.add(ok ? "proved" : "broken");
       $("seals").textContent = `Record ${r.seq}: ${hash.slice(0, 24)}… ${ok ? "matches" : "DOES NOT MATCH"}`;
       if (!calm()) await new Promise((r2) => setTimeout(r2, Math.min(70, 2200 / d.rows.length)));
     }
