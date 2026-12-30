@@ -1060,7 +1060,7 @@ def desk_queue(request: Request):
     from haanji import desk
     _desk_staff(request)
     events = rt.ledger.events()
-    items = desk.queue(events)
+    items = desk.spoken(desk.queue(events), rt.book.only_typed())
     return {"stats": desk.stats(items), "items": items, "cost": _spending(events), "supervisor": _is_staff(request),
             "can_summarise": call_summary.shared().enabled}
 
@@ -1268,19 +1268,20 @@ def _may_read(request: Request, call_id: str, me: str | None) -> None:
 
 @app.get("/api/history")
 def history(request: Request, everyone: bool = False, outcome: str | None = None, channel: str | None = None, q: str | None = None,
-            before: str | None = None, x_haanji_me: str | None = Header(None)):
-    """Past calls, newest first: the ones this browser made, or every call (`everyone=true`, staff only)."""
+            before: str | None = None, typed: bool = False, x_haanji_me: str | None = Header(None)):
+    """Past calls, newest first: the ones this browser made, or every call (`everyone=true`, staff only). Phone and web calls
+    with a voice; calls that were only typed come with `typed=true`, and `typed_calls` says how many this browser has."""
     _limit(request, 90, "record requests")
     staff, owner = _is_staff(request), owner_code(x_haanji_me)
     if everyone and not staff:
         raise HTTPException(401, "staff sign-in required")
     found = {"total": 0, "calls": [], "more": False}
     if everyone or owner:
-        found = rt.book.calls(None if everyone else owner, outcome, channel, call_record.search_words((q or "")[:60]), before)
+        found = rt.book.calls(None if everyone else owner, outcome, channel, call_record.search_words((q or "")[:60]), before, typed=typed)
     for c in found["calls"]:
         c["topics"] = [call_record.understood(t) for t in c["topics"]]
         c["actions"] = [{"text": call_record.TOOL_WORDS.get(a["action"], a["action"]), "ref": a["ref"]} for a in c["actions"]]
-    return {**found, "staff": staff, "store": rt.ledger.backend, "encrypted_at_rest": rt.ledger.encrypted}
+    return {**found, "typed_calls": len(rt.book.only_typed(owner)) if owner and not everyone else 0, "staff": staff, "store": rt.ledger.backend, "encrypted_at_rest": rt.ledger.encrypted}
 
 
 @app.post("/api/history/forget")
@@ -1388,10 +1389,10 @@ def knowledge_discard(request: Request, key: str):
 
 @app.get("/api/trace")
 def trace_list(request: Request):
-    """The newest calls, to choose one."""
+    """The newest calls with a voice in them, to choose one. A typed call still opens by its number."""
     _admin(request)
     _limit(request, 90, "trace requests")
-    found = rt.book.calls(None, limit=30)["calls"]
+    found = rt.book.calls(None, limit=30, typed=False)["calls"]
     return {"calls": [{**{k: c[k] for k in ("call_id", "started_at", "seconds", "language", "mode", "channel", "turns", "outcome", "reply_ms")},
                        "topics": [call_record.understood(t) for t in c["topics"]]} for c in found]}
 

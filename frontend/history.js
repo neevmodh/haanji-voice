@@ -32,7 +32,7 @@
     const asked = $("find").value.trim() || $("ended").value;
     $("count").textContent = calls.length ? `${d.total} ${d.total === 1 ? "call" : "calls"} in the ${d.store === "postgres" ? "PostgreSQL" : "SQLite"} database${d.encrypted_at_rest ? ", encrypted" : ""}` : asked ? "No call matches." : "";
     $("older").hidden = !d.more;
-    $("forget").hidden = everyone || !calls.length;
+    $("forget").hidden = everyone || !(calls.length || d.typed_calls);
     if (!calls.length && !asked && !open) $("none").hidden = false;
     if (calls.length) $("none").hidden = true;
   }
