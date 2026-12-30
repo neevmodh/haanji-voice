@@ -14,6 +14,10 @@ _F = re.I
 _FD = r"(\bfds?\b|\bfixed deposits?\b|\bdeposits?\b|एफ ?डी|मुदत ठेव|फिक्स्ड डिपॉ|એફ ?ડી|ફિક્સ્ડ ડિપોઝિટ)"
 _ACCOUNT = r"(\baccounts?\b|\bkhat[ae]\b|\bsavings?\b|खात|अकाउंट|ખાત|એકાઉન્ટ)"
 _CREDIT = r"(\bcredit card\b|\bcard (ka )?bill\b|क्रेडिट कार्ड|ક્રેડિટ કાર્ડ)"
+_CREDIT_NAMES = r"(\b(zenith|altura|vetta|lit|ixigo|nomo)\b|[जज़]़?[ेॅ]निथ|अल्टुरा|वेट्टा|ઝ[ેૅ]નિથ|અલ્ટુરા|વેટ્ટા)"
+_LOUNGE = r"(\blou?nges?\b|ल[ाॉ]उंज|ला[ऊउ]न्?[जं]|લાઉન્?ં?જ)"
+_DEBIT = r"\bdebit\b|डेबिट|ડેબિટ"
+_FEE_WORD = r"\b(fees?|charges?)\b|फीस|फ़ीस|शुल्क|चार्ज|ફી|ચાર્જ"
 _LOAN = r"(\bloans?\b|\bkarz\w*|लोन|कर्ज|ऋण|લોન)"
 _PERSONAL = r"(\bpersonal loans?\b|पर्सनल लोन|वैयक्तिक कर्ज|પર્સનલ લોન)"
 _HOMELOAN = r"(\bhome loans?\b|\bhouse loans?\b|होम लोन|गृह ?कर्ज|હોમ લોન)"
@@ -43,6 +47,9 @@ _ROUTES: list[tuple[tuple, str]] = [
           no=r"\b(\d+ ?(gram|gm|g|tola)|rate|price|bhaav)\b"), "gold_loan_eligibility|gold_loan"),
     (_all(r"\bcash credit\b|कैश क्रेडिट|कॅश क्रेडिट|કેશ ક્રેડિટ|\bworking capital\b|वर्किंग कैपिटल", no=r"\b(my|mera|meri)\b"), "working_capital_loans|business_loan"),
     (_all(r"\b(doctors?|chartered accountants?|ca|agri|pharma)\b|डॉक्टर|सीए|ડોક્ટર", r"\b(current|business) account\b|करंट|चालू खात|કરંટ|ચાલુ ખાત", no=r"\b(document|papers?)\b"), "current_account_professionals"),
+    # lounge visits on a credit card are not in the bank's files; the debit card's visits are not the answer
+    (_all(_CREDIT_NAMES, _LOUNGE, _FEE_WORD, no=_DEBIT), "credit_card_fees|" + NO_CARD),
+    (_all(_CREDIT + "|" + _CREDIT_NAMES, _LOUNGE, no=_DEBIT), NO_CARD),
     (_all(_CREDIT, r"\b(foreign|international|forex|abroad|videsh|currency)\b|विदेश|વિદેશ", no=r"\b(off|band|chalu|enable\w*|disable\w*)\b"), "credit_card_forex"),
     (_all(_CREDIT, r"\b(interest|byaj|penalty|late|revolving|cash (nika\w*|withdraw\w*|advance))\b|ब्याज|जुर्मान|लेट|व्याज|વ્યાજ",
           no=r"\bannual\b|\bemi\b|\bzenith\b"), "credit_card_charges"),
@@ -147,6 +154,12 @@ _AFTER = {
     "loan": [(_all(_LATE, no=_ALREADY), "loan_late_payment")],
     "card": [(_all(_LATE, no=_ALREADY), "credit_card_charges")],
 }
+
+
+def credit_card_lounge(query: str) -> bool:
+    """Lounge visits on a credit card: the bank's files say nothing, and the card picker must not offer the debit card's."""
+    q = query.replace("’", "'")
+    return bool(re.search(_CREDIT + "|" + _CREDIT_NAMES, q, _F) and re.search(_LOUNGE, q, _F)) and not re.search(_DEBIT, q, _F)
 
 
 def product_for(query: str, after: str = "") -> str | None:

@@ -23,7 +23,7 @@ from haanji.kb.routes import about_another_bank
 from haanji.kb.store import NOT_SOLD, ROUTED
 from haanji.kb import KnowledgeBase
 from haanji.kb.short import heard, own_fact, same_question, short as one_fact_of
-from haanji.kb.routes import NO_CARD, about_another_bank, card_for, product_for
+from haanji.kb.routes import NO_CARD, about_another_bank, card_for, credit_card_lounge, product_for
 from haanji.kb.store import NOT_SOLD, Hit, own_topic
 
 from haanji.receipt import call_ref
@@ -2530,7 +2530,7 @@ class CallEngine:
             return [Hit(card, 1.0)]                # only "about FD": the plain facts, not the foreign-currency deposit
         lex = self.kb.search(text)
         sel = self._selector
-        if not sel or not sel.enabled or self.guard_hit or (_ai_first() and (NOT_SOLD.search(text) or about_another_bank(text))):
+        if not sel or not sel.enabled or self.guard_hit or credit_card_lounge(text) or (_ai_first() and (NOT_SOLD.search(text) or about_another_bank(text))):
             return lex
         cards = self.kb.index_for(text, self.kb.cards)
         if not cards:

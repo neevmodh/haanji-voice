@@ -16,10 +16,11 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _fresh_socket_counts():
-    """The limit on call sockets per minute counts one visitor. In a test run every test is that visitor, so each starts at zero."""
+    """The limits per minute (calls, call sockets) count one visitor. In a test run every test is that visitor, so each starts at zero."""
     import sys
     api = sys.modules.get("haanji.api")
     if api:
         api._ws_open.clear()
         api._ws_hits.clear()
+        api._hits.clear()
     yield
