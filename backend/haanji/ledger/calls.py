@@ -56,14 +56,14 @@ def wait_ms(p: dict) -> int | None:
     return round(sum(parts)) if all(x is not None for x in parts) else None
 
 
-def _written_later(e: dict) -> bool:
+def written_later(e: dict) -> bool:
     """The staff summary is written after the call: it must not make an old call look longer, or still in progress."""
     return e["event"] == "call_summary" or (e["event"] == "llm_turn" and e["payload"].get("kind") == "summary")
 
 
 def summarise(events: list[dict]) -> dict:
     """The row of one call, from its ledger events."""
-    of_call = [e for e in events if not _written_later(e)] or events
+    of_call = [e for e in events if not written_later(e)] or events
     langs, topics, desks, actions, waits = Counter(), [], [], [], []
     tier = turns = refused = 0
     outcome, handed_to, mode, end = "open", None, "typed", of_call[-1]["ts"]

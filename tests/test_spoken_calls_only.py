@@ -42,6 +42,15 @@ def test_a_phone_call_is_listed_from_its_first_words(web):  # noqa: F811
     assert ids(web.get("/api/trace", headers=STAFF)) == ["CALL-PHONE"]
 
 
+def test_the_staff_summary_is_not_a_block_of_the_replay(web):  # noqa: F811
+    cid = spoken(web, ME, "FD ka rate kya hai")
+    before = past(web, ME, path=f"/{cid}").json()
+    api.rt.ledger.append("llm_turn", {"call_id": cid, "kind": "summary", "model": "m", "ms": 900})
+    api.rt.ledger.append("call_summary", {"call_id": cid, "asked": "FD rate"})
+    after = past(web, ME, path=f"/{cid}").json()
+    assert after["steps"] == before["steps"] and after["records"] == before["records"] + 2
+
+
 def test_the_desk_drops_old_typed_transfers_and_keeps_new_ones(web):  # noqa: F811
     voice, typed = spoken(web, ME, "kisi insaan se baat karni hai"), play(web, ME, "kisi insaan se baat karni hai")[0]
     seen = {i["call_id"] for i in web.get("/api/desk/queue", headers=STAFF).json()["items"]}

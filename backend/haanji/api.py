@@ -28,7 +28,7 @@ from haanji.dialogue.engine import CallEngine, Reply
 from haanji.config import load_env
 from haanji.lang.scripts import add_scripts, heard_scripts, two_scripts
 from haanji.ledger import cost
-from haanji.ledger.calls import owner_code
+from haanji.ledger.calls import owner_code, written_later
 from haanji.recordings import CallTape, Recordings
 from haanji.runtime import Runtime, phone_details
 from haanji.state import StateError, dump as dump_state, load as load_state
@@ -1306,6 +1306,8 @@ def past_call(call_id: str, request: Request, x_haanji_me: str | None = Header(N
         raise HTTPException(404, "no such call")
     whole = intact and _chain_ok()
     rec = call_record.build(events, whole)
+    after = {e["seq"] for e in events if written_later(e)}      # the staff summary, often hours later: not part of the replay
+    rec["steps"] = [s for s in rec["steps"] if s["seq"] not in after]
     recordings.attach(call_id, rec["steps"])
     add_scripts(rec["steps"])
     return {"call_id": call_id, "started_at": events[0]["ts"], **rec, "receipt": build(events, whole),
