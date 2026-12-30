@@ -132,7 +132,7 @@ that feeds the dashboard and the agent desk. Details: [architecture.md](architec
 
 - **In the repository:** synthetic customers and sample knowledge cards, so anyone can run every test.
 - **On the live demo:** AU's dummy-data package (100 customers, 152 knowledge cards from AU's documents and rate sheet).
-  It stays out of git, although the repository is private; [au-package-manifest.md](au-package-manifest.md) lists file
+  It stays out of git; [au-package-manifest.md](au-package-manifest.md) lists file
   names only.
 
 ## 11. Risks

@@ -22,8 +22,8 @@ def verified(e, c, text):
     return r
 
 
-@pytest.mark.parametrize("ask", ["I have two accounts with your bank. Please tell me the balance in both accounts separately.",
-                                 "मेरे bank में दो accounts हैं। दोनों का balance अलग-अलग बता दीजिए।"])
+@pytest.mark.parametrize("ask", ["There are two accounts in my name. What is the balance in each of them?",
+                                 "मेरे दो खाते हैं। दोनों का balance अलग-अलग बताइए।"])
 def test_both_balances_are_given_when_both_are_asked_for(ask):
     e, c = start(accounts=2)
     r = verified(e, c, ask)
@@ -67,7 +67,7 @@ def test_which_card_do_you_mean_names_the_cards_and_changes_nothing():
     e, c = start(debit_card=True, credit_card=True)
     verified(e, c, "What is my balance?")
     e.awaiting = e.clarify = None
-    r = e.handle("Wait, don't block it yet. First tell me which card you are referring to.")
+    r = e.handle("Hold on, do not block anything. Which card do you mean?")
     assert "cards_held" in [p.key for p in r.parts], r.text
     assert c["debit_card"]["last4"] in r.text and c["credit_card"]["last4"] in r.text
     assert c["debit_card"]["status"] == "ACTIVE" and r.move != "ACT"
@@ -75,7 +75,7 @@ def test_which_card_do_you_mean_names_the_cards_and_changes_nothing():
 
 def test_which_card_says_nothing_about_the_cards_before_the_check():
     e, c = start(debit_card=True)
-    r = e.handle("Wait, don't block it yet. First tell me which card you are referring to.")
+    r = e.handle("Hold on, do not block anything. Which card do you mean?")
     assert c["debit_card"]["last4"] not in r.text
 
 

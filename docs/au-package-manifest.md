@@ -1,6 +1,6 @@
 # AU Use Case 3 package: file list only
 
-The files themselves are AU's and are not in this repository, although it is private. This page lists their names and where they go, so anyone on the team can check that they have the full set. The team gets the files from Neev privately and puts them in `data/private/au_package/`, which git ignores. Never commit, paste or attach their content anywhere public.
+The files themselves are AU's and are not in this repository. This page lists their names and where they go, so anyone on the team can check that they have the full set. The team gets the files from Neev privately and puts them in `data/private/au_package/`, which git ignores. Never commit, paste or attach their content anywhere public.
 
 ```
 data/private/au_package/

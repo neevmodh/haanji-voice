@@ -41,7 +41,7 @@ def test_no_during_otp_cancels_the_action():
 
 # AU Test Cases, section 7 (product guidance): advice questions get the knowledge base, not a transfer
 @pytest.mark.parametrize("q", [
-    "I'm opening my first bank account and cannot maintain a monthly balance. Which account would suit me?",
+    "This is my first bank account and I can't keep a minimum balance. Which account suits me?",
     "I may need the money before maturity. Which FD option gives me more flexibility?",
 ])
 def test_advice_questions_are_answered_from_the_kb(q):

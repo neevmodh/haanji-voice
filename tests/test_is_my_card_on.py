@@ -6,7 +6,7 @@ from haanji.runtime import Runtime
 
 ASKS = ["Is my debit card active for online use?", "Is online shopping on for my card?", "kya mera card online chalu hai?", "mera debit card online ke liye active hai kya",
         "Are ATM withdrawals enabled on my card?", "क्या मेरा डेबिट कार्ड ऑनलाइन चालू है?", "माझे डेबिट कार्ड ऑनलाइन सुरू आहे का?", "મારું ડેબિટ કાર્ડ ઓનલાઇન ચાલુ છે?",
-        "कुछ बंद करने से पहले बताइए कि अभी card पर कौन-कौन से transactions enabled हैं", "which transactions are enabled on my card", "can you check if online use is on for my card"]
+        "पहले यह बताइए कि मेरे card पर कौन से transactions enabled हैं", "which transactions are enabled on my card", "can you check if online use is on for my card"]
 CHANGES = ["Activate my debit card for online use", "card online chalu karo", "turn on online payments", "can you turn on online for my card?", "kya aap mera card online chalu kar sakte ho?",
            "online band kar do", "is it possible to enable online use on my card", "ऑनलाइन चालू कर दो", "ઓનલાઇન ચાલુ કરો", "ऑनलाइन सुरू करा", "online band hai, chalu kar do", "ऑनलाइन बंद है, चालू कर दीजिए"]
 
