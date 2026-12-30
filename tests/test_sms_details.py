@@ -361,3 +361,19 @@ def test_every_sentence_exists_in_all_five_languages():
         assert set(LANGS) <= set(T[key]), key
         fields = {lang: set(re.findall(r"{(\w+)}", T[key][lang])) for lang in LANGS}
         assert len({frozenset(f) for f in fields.values()}) == 1, key
+
+
+# ---------------------------------------------------------------- "aa": the Gujarati "this", written in Latin letters
+@pytest.mark.parametrize("said", ["મને aa SMS કરી દો", "મને આ SMS કરી દો", "mane aa SMS karo", "aa mane message karo"])
+def test_a_latin_aa_is_only_a_small_word(said):
+    assert details.read(said) == "send" and details.rest(said) == ""
+
+
+@pytest.mark.parametrize("said", ["SMS aa gaya", "message aa gaya kya", "SMS nahi aaya"])
+def test_it_came_is_still_not_a_request(said):
+    assert details.read(said) is None
+
+
+def test_the_last_payment_goes_by_sms_after_a_latin_aa():
+    k = call("મારા વ્યવહાર બતાવો", "#", "મને aa SMS કરી દો")
+    assert "sms_sent" in keys(k.r) and k.e.s.messages and k.r.lang == "gu"
