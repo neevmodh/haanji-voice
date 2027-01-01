@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-3%2C103%20passing-2E7D32">
+  <img alt="tests" src="https://img.shields.io/badge/tests-3%2C100%2B%20passing-2E7D32">
   <img alt="journeys" src="https://img.shields.io/badge/call%20journeys-36%2F36-42265E">
   <img alt="attacks" src="https://img.shields.io/badge/85%20attacks-0%20did%20harm-2E7D32">
   <img alt="violations" src="https://img.shields.io/badge/control%20violations-0-2E7D32">
