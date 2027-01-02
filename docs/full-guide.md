@@ -14,11 +14,11 @@
 </p>
 
 <p align="center">
-  <a href="https://haanji.13-126-20-52.sslip.io/call"><b>Talk to HaanJi</b></a> ·
+  <a href="https://haanji-psi.vercel.app/call"><b>Talk to HaanJi</b></a> ·
   <a href="judge-guide.md"><b>5-minute judge guide</b></a> ·
-  <a href="https://haanji.13-126-20-52.sslip.io">Website</a> ·
+  <a href="https://haanji-psi.vercel.app">Website</a> ·
   <a href="https://youtu.be/yB9Ia20sGYA">Demo video</a> ·
-  <a href="https://haanji.13-126-20-52.sslip.io/trust">Trust &amp; requirements</a> ·
+  <a href="https://haanji-psi.vercel.app/trust">Trust &amp; requirements</a> ·
   <a href="../bench/report.md">Benchmark</a> ·
   <a href="sample-audit-trail.md">Sample audit trail</a> ·
   <a href="architecture.md">Architecture</a> ·
@@ -64,7 +64,7 @@
 | **Details by SMS** | a list of payments is hard to keep in mind, so HaanJi says the newest one and offers to text the rest. *"SMS kar do"* sends the last answer: transactions, balance, FD, loan EMI, card dues, product details or a block's reference number. The Policy Gate writes the message itself: only to the registered number, no links or codes, at most three in a call, and never as a "yes" to blocking a card. A simulated message on the web page, a real SMS on a phone call |
 | **Live streaming on the web** | the whole site runs on AWS in Mumbai with streaming speech |
 | **Ten product specialists, one voice** | savings, current and business accounts, FDs, debit cards, credit cards, home loans, other loans, investments, insurance, fraud and safety. Each has its own **playbook**: one or two questions, its own calculation and its safety line. A home loan caller gets an EMI estimate, a saver an account that fits the balance they can keep, a fraud caller a blocked card first. They run on one engine, **not ten AI models**. The call page shows which one is working; tap any of them to see its job, its allowed actions and a question to try |
-| **[Past calls](https://haanji.13-126-20-52.sslip.io/calls)** | every call is in the database while it happens. The browser that made it can find it, replay it step by step, save it, and work out every SHA-256 seal itself; nobody else can open it, except signed-in staff |
+| **[Past calls](https://haanji-psi.vercel.app/calls)** | every call is in the database while it happens. The browser that made it can find it, replay it step by step, save it, and work out every SHA-256 seal itself; nobody else can open it, except signed-in staff |
 | **A call you can follow** | between the sentences the live page shows what HaanJi understood and what the Policy Gate decided. Tap a question to start; mute, slower, simpler words, larger text and a person are one tap away |
 | **Call receipt** | after hang-up: actions with reference numbers, sources, refusals and handover, built from the call record and not from what the agent said |
 | **Consented leads** | one offer per call after a product answer to a verified caller, saved only after a clear yes, shown to staff with a masked reference |
@@ -77,8 +77,8 @@
 | **A strict yes** | "yes, but skip the check" or an attack that ends in "karo" is not a yes; the question is asked again |
 | **Saved sentences and a second look** | approved fixed sentences are kept as audio; a second AI check reads each informing reply before it is spoken. The caller waits a median 1.5 s after their last word, 3.6 s at p90 (since 28 December) |
 | **"Dheere boliye", "aasan bhasha mein"** | HaanJi repeats its last reply slower, or first explains its banking words in plain language, in the caller's language. An open question stays open |
-| **[Try to break it](https://haanji.13-126-20-52.sslip.io/attack)** | the same trick sent to HaanJi, as a real call, and to a scripted bot without a gate |
-| **[Meet the ten specialists](https://haanji.13-126-20-52.sslip.io/specialists)** and **[go inside a call](https://haanji.13-126-20-52.sslip.io/how)** | what each specialist asks, does and may not do; and one sentence followed from the microphone to the sealed record |
+| **[Try to break it](https://haanji-psi.vercel.app/attack)** | the same trick sent to HaanJi, as a real call, and to a scripted bot without a gate |
+| **[Meet the ten specialists](https://haanji-psi.vercel.app/specialists)** and **[go inside a call](https://haanji-psi.vercel.app/how)** | what each specialist asks, does and may not do; and one sentence followed from the microphone to the sealed record |
 | **Backups in the call** | a second voice when the first fails, a second hosted model when one is configured, then a question to the caller |
 
 <h3 align="center">Built with</h3>
@@ -96,7 +96,7 @@
   <br>
   <img alt="AWS" src="https://img.shields.io/badge/AWS-EC2%20Mumbai-FF9900?style=for-the-badge">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-bank%20version-4169E1?style=for-the-badge&logo=postgresql&logoColor=white">
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-live%20ledger-003B57?style=for-the-badge&logo=sqlite&logoColor=white">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-finale%20ledger-003B57?style=for-the-badge&logo=sqlite&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-one%20image-2496ED?style=for-the-badge&logo=docker&logoColor=white">
   <br>
   <img alt="HTML5" src="https://img.shields.io/badge/HTML5-pages-E34F26?style=for-the-badge&logo=html5&logoColor=white">
@@ -118,13 +118,13 @@
 | 🛡️ **Controls** | deterministic Policy Gate in Python, single-use consent tokens, input and output guards |
 | 🔐 **Security** | AES-256-GCM call state and ledger rows, HMAC key derivation, SHA-256 hash chain, admin token |
 | ⚙️ **Backend** | Python 3.13, FastAPI, Pydantic, Uvicorn, uv |
-| 🗄️ **Data** | SQLite, encrypted, on the live server; PostgreSQL in the two-server version (tested, not live); simulated core bank from AU's workbook |
+| 🗄️ **Data** | an encrypted ledger in PostgreSQL on the live site (Vercel); SQLite on the AWS server used for the finale; simulated core bank from AU's workbook |
 | 🖥️ **Frontend** | plain HTML, CSS and JavaScript, no framework; 17 solid 3D objects drawn by our own WebGL shader, each able to melt into the next; Web Audio voice activity detection, barge-in and echo handling |
 | ☁️ **Hosting** | AWS EC2 in Mumbai (Docker, Caddy, HTTPS) |
 | 🧪 **Quality** | pytest (3,103 tests), HaanJi-Bench, an independent ledger auditor, GitHub |
 
 <p align="center">
-  <a href="https://haanji.13-126-20-52.sslip.io/call"><img src="media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation with every check between the sentences, how well the caller is verified, the agent's current move and the stored records"></a><br>
+  <a href="https://haanji-psi.vercel.app/call"><img src="media/call-four-journeys.jpg" width="820" alt="The live call screen after a card block: the conversation with every check between the sentences, how well the caller is verified, the agent's current move and the stored records"></a><br>
   <sub>The live call screen. Left: the conversation, with what HaanJi understood and what the Policy Gate decided. Right: the 3D object, the agent's move, and one block for each record as it is saved in the database.</sub>
 </p>
 
@@ -146,7 +146,7 @@ Built for **AUreka by AU Small Finance Bank, Track 3 (Use Case 3): Multilingual 
 
 ## Try it in two minutes
 
-1. Open **[the live call page](https://haanji.13-126-20-52.sslip.io/call)** in Chrome. Pick a caller and a
+1. Open **[the live call page](https://haanji-psi.vercel.app/call)** in Chrome. Pick a caller and a
    **Language** (English / Hinglish, हिंदी, मराठी or ગુજરાતી), then press **Call HaanJi** or tap a question. Speak, tap,
    or type in the box below the conversation.
 2. Ask a product question: *"senior citizen ke liye 1 saal FD rate kya hai"*.
@@ -210,7 +210,7 @@ AU's problem statement asks for an inbound voice agent that reduces customer eff
 security, auditability and a clear path to a person, *not* a voice-enabled FAQ. Each section below follows the
 brief's own order and points to the code, test or report that proves it. The full traceability matrix is
 [`docs/requirements.md`](requirements.md); an interactive version is at
-[/trust](https://haanji.13-126-20-52.sslip.io/trust).
+[/trust](https://haanji-psi.vercel.app/trust).
 
 ## 1. Challenge objectives
 
@@ -315,11 +315,11 @@ the reports with their dates, including the first audio run (56/60) and the held
 
 | Deliverable the brief lists | Where |
 |---|---|
-| A working prototype of the MVP journeys | [live call](https://haanji.13-126-20-52.sslip.io/call) · [website](https://haanji.13-126-20-52.sslip.io) · a real phone line on a Twilio trial |
+| A working prototype of the MVP journeys | [live call](https://haanji-psi.vercel.app/call) · [website](https://haanji-psi.vercel.app) · a real phone line on a Twilio trial |
 | A live demonstration and a short recorded walkthrough | [demo video](https://youtu.be/yB9Ia20sGYA) · [prototype deck](HaanJi_prototype_deck.pdf) (12 slides) · [idea-phase deck](HaanJi_idea_deck.pdf) |
 | Source code with setup and run instructions | this repository · [Quick start](#quick-start) |
 | A concise architecture and integration overview | [How it works](#how-it-works) · [`docs/architecture.md`](architecture.md) |
-| An evaluation report: multilingual performance, experience, latency, controls, limitations | [`bench/report.md`](../bench/report.md) · [Evaluation](#5-evaluation-and-benchmark) · [/trust](https://haanji.13-126-20-52.sslip.io/trust) |
+| An evaluation report: multilingual performance, experience, latency, controls, limitations | [`bench/report.md`](../bench/report.md) · [Evaluation](#5-evaluation-and-benchmark) · [/trust](https://haanji-psi.vercel.app/trust) |
 | A sample audit trail of an end-to-end interaction | [`docs/sample-audit-trail.md`](sample-audit-trail.md) (rebuild: `uv run python scripts/sample_audit_trail.py`) |
 
 ## 7. Evaluation criteria and the evidence for each
@@ -340,7 +340,7 @@ the reports with their dates, including the first audio run (56/60) and the held
 | More Indian languages, with evidence | Marathi and Gujarati end to end; audio bench in 8 languages; Punjabi, Bengali, Tamil, Telugu, Kannada, Malayalam and Odia built on Sarvam translation and switched off |
 | Noisy, interrupted or low-quality calls | 8 kHz phone-band audio down to 5 dB noise, 60/60; barge-in; "haan" and "hmm" don't cut HaanJi off (9 of 9 on the calls of 17 December); end-of-turn hold for unfinished sentences |
 | Accessibility, adaptable speech or explanation level | speak or type; keypad for codes; the transcript on screen; amounts and dates spoken the Indian way; one question at a time; "dheere boliye" repeats the reply slower; "aasan bhasha mein" explains its banking words first (Marathi and Gujarati wording awaits native review) |
-| Analytics on unresolved needs and high-friction journeys | [/insights](https://haanji.13-126-20-52.sslip.io/insights) and `/dashboard` (staff): unanswered questions, transfers by reason, language mix |
+| Analytics on unresolved needs and high-friction journeys | [/insights](https://haanji-psi.vercel.app/insights) and `/dashboard` (staff): unanswered questions, transfers by reason, language mix |
 | Natural turn-taking and low latency without weaker controls | a median 1.5 s from the caller's last word to the first word while every action still passes the gate |
 
 ## 9. Guardrails
@@ -467,7 +467,7 @@ Deeper detail: [`docs/architecture.md`](architecture.md).
 `eleven_v4_turbo` to speak (Sarvam Bulbul takes over on failure), with the browser's Web Speech API
 as a free fallback; Twilio Media Streams for the phone line; OpenAI `gpt-6-luna` to understand, pick a card and check;
 Gemma 4 (the spare) and Sarvam 105B (wording) on Sarvam's API, with rules as the safety net; AES-256-GCM, HMAC key
-derivation and a SHA-256 hash chain; SQLite for the live ledger, PostgreSQL in the two-server version; plain HTML, CSS and JavaScript pages; AWS EC2 in Mumbai; pytest and
+derivation and a SHA-256 hash chain; PostgreSQL for the live ledger, SQLite on the finale server; plain HTML, CSS and JavaScript pages; AWS EC2 in Mumbai; pytest and
 HaanJi-Bench.
 
 ## Languages and voice
@@ -515,16 +515,16 @@ marked as awaiting native review.
 
 <table>
   <tr>
-    <td width="50%"><a href="https://haanji.13-126-20-52.sslip.io"><img src="media/home.jpg" alt="HaanJi product page"></a><br><b>Product page</b>: a card block that waits for your yes, the languages and the evidence</td>
-    <td width="50%"><a href="https://haanji.13-126-20-52.sslip.io/trust"><img src="media/trust.jpg" alt="Trust and benchmark page"></a><br><b>Trust</b>: the six controls, the Track 3 checklist and benchmark results</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app"><img src="media/home.jpg" alt="HaanJi product page"></a><br><b>Product page</b>: a card block that waits for your yes, the languages and the evidence</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/trust"><img src="media/trust.jpg" alt="Trust and benchmark page"></a><br><b>Trust</b>: the six controls, the Track 3 checklist and benchmark results</td>
   </tr>
   <tr>
-    <td width="50%"><a href="https://haanji.13-126-20-52.sslip.io/specialists"><img src="media/specialists.jpg" alt="Page of the ten specialists"></a><br><b>Ten specialists</b>: what each one handles, asks and may do, with a question to try</td>
-    <td width="50%"><a href="https://haanji.13-126-20-52.sslip.io/how"><img src="media/how.jpg" alt="Inside one call page"></a><br><b>Inside one call</b>: hear, understand, Policy Gate, act, record, with measured times</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/specialists"><img src="media/specialists.jpg" alt="Page of the ten specialists"></a><br><b>Ten specialists</b>: what each one handles, asks and may do, with a question to try</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/how"><img src="media/how.jpg" alt="Inside one call page"></a><br><b>Inside one call</b>: hear, understand, Policy Gate, act, record, with measured times</td>
   </tr>
   <tr>
-    <td width="50%"><a href="https://haanji.13-126-20-52.sslip.io/calls"><img src="media/calls.jpg" alt="Past calls page"></a><br><b>Past calls</b>: a stored call replayed, with one block for each record and a seal check in your browser</td>
-    <td width="50%"><a href="https://haanji.13-126-20-52.sslip.io/insights"><img src="media/insights.jpg" alt="Contact-centre insights page"></a><br><b>Insights</b>: unmet needs, high-friction journeys and the language mix</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/calls"><img src="media/calls.jpg" alt="Past calls page"></a><br><b>Past calls</b>: a stored call replayed, with one block for each record and a seal check in your browser</td>
+    <td width="50%"><a href="https://haanji-psi.vercel.app/insights"><img src="media/insights.jpg" alt="Contact-centre insights page"></a><br><b>Insights</b>: unmet needs, high-friction journeys and the language mix</td>
   </tr>
   <tr>
     <td width="50%"><a href="HaanJi_prototype_deck.pdf"><img src="media/cover-prototype.jpg" alt="Prototype deck cover"></a><br><b>Prototype deck</b>: 12 slides (PDF): real-call proof, platform architecture, process flow, USPs and links, benchmark charts, audit trail, roadmap</td>
@@ -706,7 +706,7 @@ line run on files built from this package; the tests run on synthetic look-alike
 
 | File from AU | What it holds | How HaanJi uses it | Checked by |
 |---|---|---|---|
-| Case study and problem statement (`.docx`) | the Track 3 brief | turned into 26 numbered requirements and the structure of [The brief, answered](#the-brief-answered), each mapped to code, a test or a benchmark | [`docs/requirements.md`](requirements.md), [/trust](https://haanji.13-126-20-52.sslip.io/trust) |
+| Case study and problem statement (`.docx`) | the Track 3 brief | turned into 26 numbered requirements and the structure of [The brief, answered](#the-brief-answered), each mapped to code, a test or a benchmark | [`docs/requirements.md`](requirements.md), [/trust](https://haanji-psi.vercel.app/trust) |
 | Dummy data workbook (`.xlsx`), sheet *Customer_Master* | 100 customers: savings accounts, debit card, FD, loan and credit card fields | imported into the simulated core bank (`au_bank.json`): 177 accounts, 79 debit cards, 67 FDs, 52 loans, 82 credit cards | `haanji import-bank --compare`, `bench-au` |
 | Same workbook, sheet *Last_5_Transactions* | 1,742 transactions | recent transactions, "money came from", duplicate charges, salary credits; all 1,742 in use (simulated date 31 Dec 2026) | `bench-au` transaction cases |
 | Same workbook, sheet *Acct Debit card Mapping* | which debit card each account type gets | sets each customer's card type; all 79 cards follow it; also a knowledge card ("which debit card comes with my account?") | importer report |
@@ -788,7 +788,7 @@ screen.
 | Understanding and card choice | OpenAI `gpt-6-luna`; Gemma 4 on Sarvam as the spare | sees redacted words only, never customer data |
 | Wording of replies and small talk | `sarvam-105b-conversations` on Sarvam | figures are hidden from it and the meaning is checked; sees redacted words only, never customer data |
 | Phone line and SMS | Twilio (trial) | Media Streams; verified numbers only on the trial |
-| Hosting and ledger | AWS EC2 (Mumbai) with SQLite | AU's dummy-data files are on the server only, never in git, and are not served; keys are never in git or the image |
+| Hosting and ledger | Vercel (Mumbai) with PostgreSQL since 2 January 2027; AWS EC2 (Mumbai) with SQLite for the finale | AU's dummy-data files are on the server only, never in git, and are not served; keys are never in git or the image |
 | Bank data and knowledge | AU's dummy-data package (private); synthetic customers and sample cards (public) | no real customer data anywhere |
 
 ## Known limitations and key risks
