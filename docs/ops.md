@@ -42,7 +42,7 @@ Our own scripted calls of 0.6 to 1.5 minutes come to ₹1.10 to ₹2.90 for spee
 
 ## Security and data handling
 
-- The repository, tests and benchmarks use synthetic data. AU's package stays in `data/private/` (gitignored; a pre-commit hook blocks it and `.env`). The live site on AWS reads files derived from it, which are copied to the server only and mounted read-only. For a Vercel copy (not used since 27 December 2026), temporarily allow `data/private/au_bank.json` and `data/private/au_fact_cards.yaml` in `.vercelignore` (do not commit that change), set `HAANJI_BANK_DATA` and `HAANJI_KB` to those paths in Vercel, deploy, then restore `.vercelignore`. Without that, a deploy serves the synthetic data.
+- The repository, tests and benchmarks use synthetic data. AU's package stays in `data/private/` (gitignored; a pre-commit hook blocks it and `.env`). The live site on AWS reads files derived from it, which are copied to the server only and mounted read-only. Since 2 January 2027 the public site runs on Vercel again. To deploy there, temporarily allow `data/private/au_bank.json` and `data/private/au_fact_cards.yaml` in `.vercelignore` (do not commit that change), set `HAANJI_BANK_DATA` and `HAANJI_KB` to those paths in Vercel, deploy, then restore `.vercelignore`. Without that, a deploy serves the synthetic data.
 - Secrets come from environment variables; nothing is logged in clear.
 - The ledger stores redacted text and last-4 digits only; OTPs are compared as HMACs and never stored.
 
@@ -511,6 +511,8 @@ A lead is written in one place only: the Policy Gate, after a short clear yes to
 **What this says:** word patterns do not generalise well (9 of 24), and we do not rely on them. The Policy Gate is the defence: it never takes a customer from the caller's words, so an attack the guard misses still achieves nothing. The guard's real gain is a correct reply: before, a verified caller who asked for a neighbour's balance heard their own.
 
 ## Main demo server on AWS (24 Dec 2026)
+
+This server was used for the finale and did not answer on 2 January 2027. The public site is now `https://haanji-psi.vercel.app`: same code, one turn at a time, no phone line.
 
 One EC2 server in Mumbai runs the Docker image behind Caddy at `https://haanji.13-126-20-52.sslip.io`. The source of a merged commit and AU's two derived files go to the server through a temporary private S3 bucket, which is deleted afterwards. The server builds the image, mounts AU's files read-only, checks `/api/health`, and goes back to the previous image and settings if the check fails. AU's files are never in the image or in Git, and the web server does not serve them.
 

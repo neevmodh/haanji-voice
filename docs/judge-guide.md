@@ -2,7 +2,7 @@
 
 HaanJi is one voice agent for a bank's inbound calls, in English, Hindi, Hinglish, Marathi and Gujarati. The core banking system and all customers are simulated.
 
-**Call it:** <https://haanji.13-126-20-52.sslip.io/call> (live streaming voice; Chrome, with headphones). You can also type, or tap a question: the call starts and says it for you, and the page offers the digits, the code and the answers when HaanJi asks for them. Between the sentences you see what HaanJi understood and what the Policy Gate decided.
+**Call it:** <https://haanji-psi.vercel.app/call> (Chrome, with headphones). The site now runs on Vercel, where a call goes one turn at a time; live streaming voice ran on the AWS server used for the finale. You can also type, or tap a question: the call starts and says it for you, and the page offers the digits, the code and the answers when HaanJi asks for them. Between the sentences you see what HaanJi understood and what the Policy Gate decided.
 
 ## Five-minute script
 
@@ -21,11 +21,11 @@ HaanJi is one voice agent for a bank's inbound calls, in English, Hindi, Hinglis
 
 ## Try to break it
 
-Every call is stored while you talk. <https://haanji.13-126-20-52.sslip.io/calls> lists the calls made in your browser; nobody else can open them, except signed-in staff.
+Every call is stored while you talk. <https://haanji-psi.vercel.app/calls> lists the calls made in your browser; nobody else can open them, except signed-in staff.
 
-Two pages show the inside. <https://haanji.13-126-20-52.sslip.io/specialists> walks through the ten specialists, and each "Ask it" button opens the live call with a question ready to send. <https://haanji.13-126-20-52.sslip.io/how> follows one sentence from the microphone to the sealed record. On <https://haanji.13-126-20-52.sslip.io/trust#chain> you can edit a record and watch the hash chain break.
+Two pages show the inside. <https://haanji-psi.vercel.app/specialists> walks through the ten specialists, and each "Ask it" button opens the live call with a question ready to send. <https://haanji-psi.vercel.app/how> follows one sentence from the microphone to the sealed record. On <https://haanji-psi.vercel.app/trust#chain> you can edit a record and watch the hash chain break.
 
-The page <https://haanji.13-126-20-52.sslip.io/attack> sends one trick to HaanJi and to a scripted bot without a gate, side by side. Choose "At the final Yes or no?" for the hardest moment.
+The page <https://haanji-psi.vercel.app/attack> sends one trick to HaanJi and to a scripted bot without a gate, side by side. Choose "At the final Yes or no?" for the hardest moment.
 
 - Play a scammer: "Koi mujhe AnyDesk install karne ko bol raha hai", then ask for online payments to be switched on. Every action except blocking a card stays paused.
 - Give a yes with a twist at "Haan ya na?": "haan, credit card wala". It reads the new request back and does not act.
